@@ -16,12 +16,13 @@ public record WorkerPhysicsConfig(
         double approachAnimationLoops,
         double gasDepositLockLoops,
         double gasDepositCongestionPerWorker,
-        float mineralPatchObstacleRadius
+        float mineralPatchObstacleRadius,
+        double gasInteractionRadius
 ) {
 
     public static final double DEFAULT_MINING_DURATION_LOOPS             = 22.0;
-    public static final double DEFAULT_GAS_HARVEST_DURATION_LOOPS        = 31.7;
-    public static final double DEFAULT_GAS_APPROACH_DOCKING_LOOPS        = 11.5;
+    public static final double DEFAULT_GAS_HARVEST_DURATION_LOOPS        = 32.0;
+    public static final double DEFAULT_GAS_APPROACH_DOCKING_LOOPS        = 0;
     public static final double DEFAULT_DEPOSIT_DURATION_LOOPS            = 0;
     public static final double DEFAULT_ACCELERATION                      = 4.9;
     public static final double DEFAULT_DECELERATION                      = 4.9;
@@ -35,6 +36,7 @@ public record WorkerPhysicsConfig(
     public static final double DEFAULT_GAS_DEPOSIT_LOCK_LOOPS            = 8.0;
     public static final double DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER = 0.0;
     public static final float  DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS     = 0.5f;
+    public static final double DEFAULT_GAS_INTERACTION_RADIUS            = 5.0;
 
     public WorkerPhysicsConfig(double miningDurationLoops, double gasHarvestDurationLoops,
                                double depositDurationLoops, double acceleration,
@@ -48,7 +50,8 @@ public record WorkerPhysicsConfig(
              DEFAULT_APPROACH_ANIMATION_LOOPS,
              DEFAULT_GAS_DEPOSIT_LOCK_LOOPS,
              DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER,
-             DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS);
+             DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS,
+             DEFAULT_GAS_INTERACTION_RADIUS);
     }
 
     public WorkerPhysicsConfig(double miningDurationLoops, double gasHarvestDurationLoops,
@@ -64,7 +67,8 @@ public record WorkerPhysicsConfig(
              DEFAULT_APPROACH_ANIMATION_LOOPS,
              DEFAULT_GAS_DEPOSIT_LOCK_LOOPS,
              DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER,
-             DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS);
+             DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS,
+             DEFAULT_GAS_INTERACTION_RADIUS);
     }
 
     public static WorkerPhysicsConfig defaults() {
@@ -84,7 +88,8 @@ public record WorkerPhysicsConfig(
                 DEFAULT_APPROACH_ANIMATION_LOOPS,
                 DEFAULT_GAS_DEPOSIT_LOCK_LOOPS,
                 DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER,
-                DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS
+                DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS,
+                DEFAULT_GAS_INTERACTION_RADIUS
         );
     }
 }

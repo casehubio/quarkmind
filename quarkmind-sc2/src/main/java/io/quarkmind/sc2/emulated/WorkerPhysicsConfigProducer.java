@@ -70,6 +70,10 @@ class WorkerPhysicsConfigProducer {
                     defaultValue = "0.5")
     double mineralPatchObstacleRadius;
 
+    @ConfigProperty(name = "starcraft.worker.gas-interaction-radius",
+                    defaultValue = "5.0")
+    double gasInteractionRadius;
+
 
     @Produces
     @jakarta.inject.Singleton
@@ -82,7 +86,8 @@ class WorkerPhysicsConfigProducer {
                 rerouteThresholdLoops, (float) lowSaturationDodgeScale,
                 approachAnimationLoops,
                 gasDepositLockLoops, gasDepositCongestionPerWorker,
-                (float) mineralPatchObstacleRadius);
+                (float) mineralPatchObstacleRadius,
+                gasInteractionRadius);
         SimulatedWorker.configure(config);
         return config;
     }

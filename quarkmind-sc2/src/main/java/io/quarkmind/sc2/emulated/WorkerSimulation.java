@@ -55,7 +55,6 @@ class WorkerSimulation {
 
     private Point2d gasTarget(GasSlot slot) {
         if (!useEdgeToEdge) {return slot.position;}
-        // Walk to the actual building edge — use reduced radius so ARRIVAL_THRESHOLD lands the worker at the true edge
         return edgePoint(slot.position, bases.get(slot.baseIndex).position(), GAS_BUILDING_RADIUS - (float) SimulatedWorker.ARRIVAL_THRESHOLD);
     }
 
@@ -399,6 +398,7 @@ class WorkerSimulation {
             w.assignedGasSlot = slot;
             w.task            = WorkerTask.HARVESTING_GAS;
             w.phaseEndLoop    = 0;
+            w.walkStartLoop   = currentTickStartLoop;
             setTargetWithPath(w, gasTarget(slot));
             w.waitingSinceLoop = 0;
             slot.assignedWorkers.add(w);
@@ -429,6 +429,7 @@ class WorkerSimulation {
                 w.assignedGasSlot  = slot;
                 w.task             = WorkerTask.HARVESTING_GAS;
                 w.phaseEndLoop     = 0;
+                w.walkStartLoop    = currentTickStartLoop;
                 setTargetWithPath(w, gasTarget(slot));
                 w.waitingSinceLoop = 0;
                 slot.assignedWorkers.add(w);
@@ -451,6 +452,7 @@ class WorkerSimulation {
         for (SimulatedWorker w : new ArrayList<>(slot.assignedWorkers)) {
             slot.removeWorker(w);
             w.assignedGasSlot = null;
+            w.gasEntryPosition = null;
             w.geyserWaitStartLoop = -1;
             w.task            = WorkerTask.IDLE;
             assignToNearestPatch(w, currentTickStartLoop);
@@ -818,23 +820,35 @@ class WorkerSimulation {
                     w.cargo = SimulatedWorker.GAS_CARGO;
                     slot.exitBuilding(w);
                     w.task = WorkerTask.RETURNING_GAS;
+                    if (w.gasEntryPosition != null) {
+                        w.position = w.gasEntryPosition;
+                    }
                     setTargetWithPath(w, gasReturnTarget(slot));
                 }
                 return 0;
             }
             boolean arrived = w.moveOneLoop();
+            boolean walkedEnough = w.walkStartLoop > 0
+                                   && currentLoop - w.walkStartLoop >= 2.0 * SimulatedWorker.LOOPS_PER_TICK;
+            if (walkedEnough
+                && w.position.distanceTo(slot.position) <= SimulatedWorker.GAS_INTERACTION_RADIUS
+                && slot.canEnter(currentLoop)) {
+                w.gasEntryPosition = w.position;
+                slot.enterBuilding(w, currentLoop);
+                w.phaseEndLoop        = currentLoop + SimulatedWorker.GAS_HARVEST_DURATION_LOOPS;
+                w.geyserWaitStartLoop = -1;
+                return 0;
+            }
             if (arrived) {
                 if (!w.isAtFinalTarget()) {
                     w.advanceWaypoint();
                 } else {
-                    if (w.phaseEndLoop <= 0) {
-                        w.phaseEndLoop = currentLoop + SimulatedWorker.GAS_APPROACH_DOCKING_LOOPS;
-                    }
-                    if (currentLoop >= w.phaseEndLoop && slot.canEnter(currentLoop)) {
+                    if (slot.canEnter(currentLoop)) {
+                        w.gasEntryPosition = w.position;
                         slot.enterBuilding(w, currentLoop);
                         w.phaseEndLoop        = currentLoop + SimulatedWorker.GAS_HARVEST_DURATION_LOOPS;
                         w.geyserWaitStartLoop = -1;
-                    } else if (!slot.canEnter(currentLoop) && w.geyserWaitStartLoop < 0) {
+                    } else if (w.geyserWaitStartLoop < 0) {
                         w.geyserWaitStartLoop = currentLoop;
                     }
                 }
@@ -857,8 +871,9 @@ class WorkerSimulation {
                 w.cargo = 0;
                 gasDepositLockEndLoop.put(w.baseIndex, currentLoop + GAS_DEPOSIT_LOCK_LOOPS);
                 if (SimulatedWorker.DEPOSIT_DURATION_LOOPS <= 0) {
-                    w.task = WorkerTask.HARVESTING_GAS;
-                    w.phaseEndLoop = 0;
+                    w.task          = WorkerTask.HARVESTING_GAS;
+                    w.phaseEndLoop  = 0;
+                    w.walkStartLoop = currentLoop;
                     setTargetWithPath(w, gasTarget(slot));
                 } else {
                     w.task = WorkerTask.DEPOSITING_GAS;
@@ -872,8 +887,9 @@ class WorkerSimulation {
 
         if (w.task == WorkerTask.DEPOSITING_GAS) {
             if (currentLoop >= w.phaseEndLoop) {
-                w.task = WorkerTask.HARVESTING_GAS;
-                w.phaseEndLoop = 0;
+                w.task          = WorkerTask.HARVESTING_GAS;
+                w.phaseEndLoop  = 0;
+                w.walkStartLoop = currentLoop;
                 setTargetWithPath(w, gasTarget(slot));
             }
             return 0;
@@ -1057,6 +1073,7 @@ class WorkerSimulation {
                     SimulatedWorker w = slot.assignedWorkers.remove(slot.assignedWorkers.size() - 1);
                     slot.removeWorker(w);
                     w.assignedGasSlot = null;
+            w.gasEntryPosition = null;
                     w.geyserWaitStartLoop = -1;
                     w.task = WorkerTask.IDLE;
                     assignToNearestPatch(w, currentTickStartLoop);
@@ -1076,6 +1093,7 @@ class WorkerSimulation {
                         w.assignedGasSlot  = slot;
                         w.task             = WorkerTask.HARVESTING_GAS;
                         w.phaseEndLoop     = 0;
+                        w.walkStartLoop    = currentTickStartLoop;
                         setTargetWithPath(w, gasTarget(slot));
                         w.waitingSinceLoop = 0;
                         slot.assignedWorkers.add(w);
@@ -1096,6 +1114,7 @@ class WorkerSimulation {
                     SimulatedWorker w = slot.assignedWorkers.remove(slot.assignedWorkers.size() - 1);
                     slot.removeWorker(w);
                     w.assignedGasSlot = null;
+            w.gasEntryPosition = null;
                     w.geyserWaitStartLoop = -1;
                     w.task            = WorkerTask.IDLE;
                     assignToNearestPatch(w, currentTickStartLoop);
@@ -1124,6 +1143,7 @@ class WorkerSimulation {
                     best.assignedGasSlot  = slot;
                     best.task             = WorkerTask.HARVESTING_GAS;
                     best.phaseEndLoop     = 0;
+                    best.walkStartLoop    = currentTickStartLoop;
                     setTargetWithPath(best, gasTarget(slot));
                     best.waitingSinceLoop = 0;
                     slot.assignedWorkers.add(best);
@@ -1155,6 +1175,7 @@ class WorkerSimulation {
             if (w.assignedGasSlot != null) {
                 w.assignedGasSlot.removeWorker(w);
                 w.assignedGasSlot = null;
+            w.gasEntryPosition = null;
                 w.geyserWaitStartLoop = -1;
             }
             w.task = WorkerTask.IDLE;
@@ -1211,6 +1232,7 @@ class WorkerSimulation {
         if (w.assignedGasSlot != null) {
             w.assignedGasSlot.removeWorker(w);
             w.assignedGasSlot = null;
+            w.gasEntryPosition = null;
             w.geyserWaitStartLoop = -1;
         }
         w.task             = WorkerTask.SCOUTING;

@@ -23,6 +23,8 @@ class SimulatedWorker {
     static double GAS_CARGO = GAS_CARGO_DEFAULT;
     static double GAS_HARVEST_DURATION_LOOPS = WorkerPhysicsConfig.DEFAULT_GAS_HARVEST_DURATION_LOOPS;
     static double GAS_APPROACH_DOCKING_LOOPS = WorkerPhysicsConfig.DEFAULT_GAS_APPROACH_DOCKING_LOOPS;
+    static double GAS_INTERACTION_RADIUS     = WorkerPhysicsConfig.DEFAULT_GAS_INTERACTION_RADIUS;
+
 
     static void setGasHarvestDurationLoops(double loops) {
         GAS_HARVEST_DURATION_LOOPS = loops;
@@ -75,6 +77,7 @@ class SimulatedWorker {
         WorkerSimulation.LOW_SATURATION_DODGE_SCALE        = config.lowSaturationDodgeScale();
         WorkerSimulation.GAS_DEPOSIT_LOCK_LOOPS            = config.gasDepositLockLoops();
         WorkerSimulation.GAS_DEPOSIT_CONGESTION_PER_WORKER = config.gasDepositCongestionPerWorker();
+        GAS_INTERACTION_RADIUS                                 = config.gasInteractionRadius();
     }
 
     static void resetToDefaults() {
@@ -98,6 +101,8 @@ class SimulatedWorker {
     double walkStartLoop;
     double waitingSinceLoop;
     double geyserWaitStartLoop = -1;
+    Point2d gasEntryPosition;
+
     java.util.Deque<io.quarkmind.domain.Point2d> waypoints;
 
 
