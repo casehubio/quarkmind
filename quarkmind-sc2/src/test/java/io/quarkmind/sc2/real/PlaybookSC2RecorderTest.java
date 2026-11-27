@@ -82,6 +82,94 @@ class PlaybookSC2RecorderTest {
     }
 
     @Test
+    void recordCalGasWorkerCadence3w() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
+                transport, "playbooks/cal-gas-baseline-3w.yaml");
+
+        transport.runGameLoop(adapter);
+
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(adapter.workerCadenceSnapshots().isEmpty(),
+                    "Should have recorded worker cadence snapshots");
+        assertFalse(adapter.snapshots().isEmpty(),
+                    "Should have recorded calibration snapshots");
+
+        io.quarkmind.sc2.playbook.WorkerCadenceBaseline cadenceBaseline =
+                adapter.buildWorkerCadenceBaseline(transport.baseBuild());
+        String cadenceJson   = cadenceBaseline.toJson();
+        Path   cadenceOutput = Path.of("src/test/resources/calibration/cal-gas-worker-cadence-3w.json");
+        Files.createDirectories(cadenceOutput.getParent());
+        Files.writeString(cadenceOutput, cadenceJson);
+        System.out.printf("[Recorder] Gas worker cadence baseline written to %s (%d bytes)%n",
+                          cadenceOutput, cadenceJson.length());
+
+        CalibrationBaseline calBaseline = adapter.buildBaseline(transport.baseBuild());
+        String              calJson     = calBaseline.toJson();
+        Path                calOutput   = Path.of("src/test/resources/calibration/cal-gas-baseline-3w.json");
+        Files.writeString(calOutput, calJson);
+        System.out.printf("[Recorder] Gas calibration baseline written to %s (%d bytes)%n",
+                          calOutput, calJson.length());
+
+        System.out.printf("[Recorder] Both baselines from same game run — %d ticks%n",
+                          adapter.snapshots().size());
+    }
+
+    @Test
+    void recordGasWalkPerLoop3w() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
+                transport, "playbooks/cal-gas-baseline-3w.yaml");
+        adapter.setRecordGasWalkPerLoop(true);
+
+        transport.runGameLoop(adapter);
+
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(adapter.gasWalkSnapshots().isEmpty(),
+                    "Should have recorded per-loop gas walk snapshots");
+
+        io.quarkmind.sc2.playbook.GasWalkBaseline gasWalkBaseline =
+                adapter.buildGasWalkBaseline(transport.baseBuild());
+        String gasWalkJson   = gasWalkBaseline.toJson();
+        Path   gasWalkOutput = Path.of("src/test/resources/calibration/cal-gas-walk-perloop-3w.json");
+        Files.createDirectories(gasWalkOutput.getParent());
+        Files.writeString(gasWalkOutput, gasWalkJson);
+        System.out.printf("[Recorder] Gas walk per-loop baseline written to %s (%d bytes, %d loops)%n",
+                          gasWalkOutput, gasWalkJson.length(), gasWalkBaseline.loopCount());
+    }
+
+
+    @Test
     void recordCalGasDual6w() throws Exception {
         recordPlaybook("PROTOSS", "playbooks/cal-gas-dual-6w.yaml", "calibration/cal-gas-dual-6w.json");
     }

@@ -47,6 +47,9 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
     private final java.util.Set<String> assignedGasBuildings = new java.util.HashSet<>();
     private final java.util.Set<Long> usedLarvaThisTick = new java.util.HashSet<>();
     private final List<io.quarkmind.sc2.playbook.WorkerCadenceSnapshot> workerCadenceSnapshots = new ArrayList<>();
+    private final List<io.quarkmind.sc2.playbook.GasWalkSnapshot> gasWalkSnapshots = new ArrayList<>();
+    private final java.util.Set<String> trackedGasWorkerTags = new java.util.HashSet<>();
+    private boolean recordGasWalkPerLoop;
 
     private int gameLoop = 0;
     private int tick = -1;
@@ -108,6 +111,10 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
             if (emTick >= durationTicks) {
                 transport.quit();
                 return;
+            }
+
+            if (recordGasWalkPerLoop) {
+                recordGasWorkersThisLoop(obs);
             }
 
             boolean newTick = emTick > tick;
@@ -263,6 +270,46 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
                 List.copyOf(workerCadenceSnapshots)
         );
     }
+
+    public void setRecordGasWalkPerLoop(boolean enabled) {
+        this.recordGasWalkPerLoop = enabled;
+    }
+
+    public List<io.quarkmind.sc2.playbook.GasWalkSnapshot> gasWalkSnapshots() {
+        return List.copyOf(gasWalkSnapshots);
+    }
+
+    public io.quarkmind.sc2.playbook.GasWalkBaseline buildGasWalkBaseline(String sc2Build) {
+        return new io.quarkmind.sc2.playbook.GasWalkBaseline(
+                playbookName, race.name(), sc2Build,
+                java.time.Instant.now().toString(),
+                gasWalkSnapshots.size(),
+                List.copyOf(gasWalkSnapshots),
+                capturedGeyserPositions,
+                capturedBasePosition
+        );
+    }
+
+    private void recordGasWorkersThisLoop(Observation obs) {
+        var allUnits = obs.getRaw().orElseThrow().getUnits();
+        io.quarkmind.sc2.playbook.WorkerCadenceSnapshot allWorkers =
+                ObservationTranslator.extractWorkerCadence(gameLoop, allUnits);
+
+        List<io.quarkmind.sc2.playbook.WorkerSnapshot> gasWorkers = new ArrayList<>();
+        for (io.quarkmind.sc2.playbook.WorkerSnapshot ws : allWorkers.workers()) {
+            if (ws.action() == io.quarkmind.domain.WorkerAction.GATHERING_GAS
+                || ws.action() == io.quarkmind.domain.WorkerAction.RETURNING_GAS) {
+                trackedGasWorkerTags.add(ws.tag());
+            }
+            if (trackedGasWorkerTags.contains(ws.tag())) {
+                gasWorkers.add(ws);
+            }
+        }
+        if (!gasWorkers.isEmpty()) {
+            gasWalkSnapshots.add(new io.quarkmind.sc2.playbook.GasWalkSnapshot(gameLoop, gasWorkers));
+        }
+    }
+
 
     private int[] extractWorkersPerBase(Observation obs) {
         var rawUnits = obs.getRaw().orElseThrow().getUnits();

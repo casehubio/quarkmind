@@ -2,7 +2,7 @@
   "playbook" : "cal-gas-baseline-3w",
   "race" : "PROTOSS",
   "sc2Build" : "Base96883",
-  "recordedAt" : "2026-11-26T08:31:20.594977Z",
+  "recordedAt" : "2026-11-27T21:28:40.278089Z",
   "tickCount" : 305,
   "snapshots" : [ {
     "tick" : 0,
@@ -174,7 +174,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 12,
-    "minerals" : 35,
+    "minerals" : 40,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 13,
@@ -202,7 +202,7 @@
     "workersPerBase" : [ 13 ]
   }, {
     "tick" : 14,
-    "minerals" : 20,
+    "minerals" : 15,
     "vespene" : 0,
     "supply" : 23,
     "supplyUsed" : 14,
@@ -247,7 +247,7 @@
     "workersPerBase" : [ 13 ]
   }, {
     "tick" : 17,
-    "minerals" : 40,
+    "minerals" : 45,
     "vespene" : 0,
     "supply" : 23,
     "supplyUsed" : 14,
@@ -262,7 +262,7 @@
     "workersPerBase" : [ 13 ]
   }, {
     "tick" : 18,
-    "minerals" : 55,
+    "minerals" : 50,
     "vespene" : 0,
     "supply" : 23,
     "supplyUsed" : 14,
@@ -322,7 +322,7 @@
     "workersPerBase" : [ 13 ]
   }, {
     "tick" : 22,
-    "minerals" : 50,
+    "minerals" : 40,
     "vespene" : 0,
     "supply" : 23,
     "supplyUsed" : 14,
@@ -337,7 +337,7 @@
     "workersPerBase" : [ 13 ]
   }, {
     "tick" : 23,
-    "minerals" : 15,
+    "minerals" : 60,
     "vespene" : 0,
     "supply" : 23,
     "supplyUsed" : 14,
@@ -398,7 +398,7 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 27,
-    "minerals" : 10,
+    "minerals" : 5,
     "vespene" : 0,
     "supply" : 23,
     "supplyUsed" : 15,
@@ -430,7 +430,7 @@
     "workersPerBase" : [ 11 ]
   }, {
     "tick" : 29,
-    "minerals" : 25,
+    "minerals" : 30,
     "vespene" : 0,
     "supply" : 23,
     "supplyUsed" : 15,
@@ -446,7 +446,7 @@
     "workersPerBase" : [ 11 ]
   }, {
     "tick" : 30,
-    "minerals" : 40,
+    "minerals" : 35,
     "vespene" : 0,
     "supply" : 23,
     "supplyUsed" : 15,
@@ -462,8 +462,8 @@
     "workersPerBase" : [ 11 ]
   }, {
     "tick" : 31,
-    "minerals" : 55,
-    "vespene" : 0,
+    "minerals" : 50,
+    "vespene" : 4,
     "supply" : 23,
     "supplyUsed" : 15,
     "units" : {
@@ -483,22 +483,6 @@
     "supply" : 23,
     "supplyUsed" : 15,
     "units" : {
-      "PROBE" : 13
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 11 ]
-  }, {
-    "tick" : 33,
-    "minerals" : 20,
-    "vespene" : 8,
-    "supply" : 23,
-    "supplyUsed" : 15,
-    "units" : {
       "PROBE" : 14
     },
     "buildings" : {
@@ -509,8 +493,24 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 11 ]
   }, {
+    "tick" : 33,
+    "minerals" : 15,
+    "vespene" : 8,
+    "supply" : 23,
+    "supplyUsed" : 15,
+    "units" : {
+      "PROBE" : 13
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 11 ]
+  }, {
     "tick" : 34,
-    "minerals" : 25,
+    "minerals" : 30,
     "vespene" : 8,
     "supply" : 23,
     "supplyUsed" : 15,
@@ -526,7 +526,7 @@
     "workersPerBase" : [ 11 ]
   }, {
     "tick" : 35,
-    "minerals" : 35,
+    "minerals" : 40,
     "vespene" : 12,
     "supply" : 23,
     "supplyUsed" : 15,
@@ -543,7 +543,7 @@
   }, {
     "tick" : 36,
     "minerals" : 55,
-    "vespene" : 12,
+    "vespene" : 16,
     "supply" : 23,
     "supplyUsed" : 15,
     "units" : {
@@ -574,12 +574,12 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 38,
-    "minerals" : 20,
+    "minerals" : 15,
     "vespene" : 16,
     "supply" : 23,
     "supplyUsed" : 16,
     "units" : {
-      "PROBE" : 15
+      "PROBE" : 14
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -606,12 +606,12 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 40,
-    "minerals" : 40,
-    "vespene" : 24,
+    "minerals" : 35,
+    "vespene" : 20,
     "supply" : 23,
     "supplyUsed" : 16,
     "units" : {
-      "PROBE" : 14
+      "PROBE" : 15
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -622,7 +622,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 41,
-    "minerals" : 50,
+    "minerals" : 45,
     "vespene" : 24,
     "supply" : 23,
     "supplyUsed" : 16,
@@ -670,8 +670,8 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 44,
-    "minerals" : 90,
-    "vespene" : 32,
+    "minerals" : 85,
+    "vespene" : 28,
     "supply" : 23,
     "supplyUsed" : 16,
     "units" : {
@@ -687,7 +687,7 @@
   }, {
     "tick" : 45,
     "minerals" : 95,
-    "vespene" : 36,
+    "vespene" : 32,
     "supply" : 23,
     "supplyUsed" : 16,
     "units" : {
@@ -702,7 +702,23 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 46,
-    "minerals" : 110,
+    "minerals" : 105,
+    "vespene" : 32,
+    "supply" : 23,
+    "supplyUsed" : 16,
+    "units" : {
+      "PROBE" : 15
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 12 ]
+  }, {
+    "tick" : 47,
+    "minerals" : 120,
     "vespene" : 36,
     "supply" : 23,
     "supplyUsed" : 16,
@@ -717,24 +733,8 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 12 ]
   }, {
-    "tick" : 47,
-    "minerals" : 125,
-    "vespene" : 40,
-    "supply" : 23,
-    "supplyUsed" : 16,
-    "units" : {
-      "PROBE" : 14
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 12 ]
-  }, {
     "tick" : 48,
-    "minerals" : 130,
+    "minerals" : 125,
     "vespene" : 40,
     "supply" : 23,
     "supplyUsed" : 16,
@@ -751,7 +751,7 @@
   }, {
     "tick" : 49,
     "minerals" : 140,
-    "vespene" : 44,
+    "vespene" : 40,
     "supply" : 23,
     "supplyUsed" : 16,
     "units" : {
@@ -766,8 +766,8 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 50,
-    "minerals" : 155,
-    "vespene" : 48,
+    "minerals" : 150,
+    "vespene" : 40,
     "supply" : 23,
     "supplyUsed" : 17,
     "units" : {
@@ -782,8 +782,8 @@
     "workersPerBase" : [ 13 ]
   }, {
     "tick" : 51,
-    "minerals" : 115,
-    "vespene" : 48,
+    "minerals" : 105,
+    "vespene" : 44,
     "supply" : 23,
     "supplyUsed" : 17,
     "units" : {
@@ -798,7 +798,23 @@
     "workersPerBase" : [ 13 ]
   }, {
     "tick" : 52,
-    "minerals" : 125,
+    "minerals" : 130,
+    "vespene" : 44,
+    "supply" : 23,
+    "supplyUsed" : 17,
+    "units" : {
+      "PROBE" : 16
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 13 ]
+  }, {
+    "tick" : 53,
+    "minerals" : 135,
     "vespene" : 48,
     "supply" : 23,
     "supplyUsed" : 17,
@@ -813,8 +829,8 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 13 ]
   }, {
-    "tick" : 53,
-    "minerals" : 135,
+    "tick" : 54,
+    "minerals" : 150,
     "vespene" : 52,
     "supply" : 23,
     "supplyUsed" : 17,
@@ -829,25 +845,9 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 13 ]
   }, {
-    "tick" : 54,
-    "minerals" : 145,
-    "vespene" : 56,
-    "supply" : 23,
-    "supplyUsed" : 17,
-    "units" : {
-      "PROBE" : 15
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 13 ]
-  }, {
     "tick" : 55,
-    "minerals" : 170,
-    "vespene" : 56,
+    "minerals" : 155,
+    "vespene" : 52,
     "supply" : 23,
     "supplyUsed" : 17,
     "units" : {
@@ -863,7 +863,7 @@
   }, {
     "tick" : 56,
     "minerals" : 170,
-    "vespene" : 60,
+    "vespene" : 52,
     "supply" : 23,
     "supplyUsed" : 17,
     "units" : {
@@ -878,8 +878,8 @@
     "workersPerBase" : [ 13 ]
   }, {
     "tick" : 57,
-    "minerals" : 185,
-    "vespene" : 60,
+    "minerals" : 180,
+    "vespene" : 56,
     "supply" : 23,
     "supplyUsed" : 17,
     "units" : {
@@ -895,23 +895,7 @@
   }, {
     "tick" : 58,
     "minerals" : 195,
-    "vespene" : 64,
-    "supply" : 23,
-    "supplyUsed" : 17,
-    "units" : {
-      "PROBE" : 15
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 13 ]
-  }, {
-    "tick" : 59,
-    "minerals" : 205,
-    "vespene" : 68,
+    "vespene" : 56,
     "supply" : 23,
     "supplyUsed" : 17,
     "units" : {
@@ -925,9 +909,25 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 13 ]
   }, {
+    "tick" : 59,
+    "minerals" : 210,
+    "vespene" : 60,
+    "supply" : 23,
+    "supplyUsed" : 17,
+    "units" : {
+      "PROBE" : 15
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 13 ]
+  }, {
     "tick" : 60,
-    "minerals" : 220,
-    "vespene" : 68,
+    "minerals" : 215,
+    "vespene" : 64,
     "supply" : 23,
     "supplyUsed" : 17,
     "units" : {
@@ -943,7 +943,7 @@
   }, {
     "tick" : 61,
     "minerals" : 235,
-    "vespene" : 72,
+    "vespene" : 64,
     "supply" : 23,
     "supplyUsed" : 17,
     "units" : {
@@ -958,8 +958,8 @@
     "workersPerBase" : [ 13 ]
   }, {
     "tick" : 62,
-    "minerals" : 250,
-    "vespene" : 72,
+    "minerals" : 240,
+    "vespene" : 64,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -974,8 +974,8 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 63,
-    "minerals" : 205,
-    "vespene" : 76,
+    "minerals" : 215,
+    "vespene" : 68,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -990,8 +990,8 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 64,
-    "minerals" : 215,
-    "vespene" : 80,
+    "minerals" : 220,
+    "vespene" : 68,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -1006,8 +1006,8 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 65,
-    "minerals" : 235,
-    "vespene" : 80,
+    "minerals" : 225,
+    "vespene" : 72,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -1022,8 +1022,8 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 66,
-    "minerals" : 245,
-    "vespene" : 84,
+    "minerals" : 250,
+    "vespene" : 76,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -1038,8 +1038,8 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 67,
-    "minerals" : 260,
-    "vespene" : 84,
+    "minerals" : 250,
+    "vespene" : 76,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -1054,8 +1054,8 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 68,
-    "minerals" : 270,
-    "vespene" : 88,
+    "minerals" : 265,
+    "vespene" : 76,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -1071,23 +1071,7 @@
   }, {
     "tick" : 69,
     "minerals" : 285,
-    "vespene" : 92,
-    "supply" : 23,
-    "supplyUsed" : 18,
-    "units" : {
-      "PROBE" : 17
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 14 ]
-  }, {
-    "tick" : 70,
-    "minerals" : 295,
-    "vespene" : 92,
+    "vespene" : 80,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -1101,9 +1085,25 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 14 ]
   }, {
+    "tick" : 70,
+    "minerals" : 290,
+    "vespene" : 80,
+    "supply" : 23,
+    "supplyUsed" : 18,
+    "units" : {
+      "PROBE" : 17
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 14 ]
+  }, {
     "tick" : 71,
-    "minerals" : 310,
-    "vespene" : 96,
+    "minerals" : 315,
+    "vespene" : 84,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -1118,8 +1118,8 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 72,
-    "minerals" : 325,
-    "vespene" : 96,
+    "minerals" : 315,
+    "vespene" : 88,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -1134,8 +1134,8 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 73,
-    "minerals" : 340,
-    "vespene" : 100,
+    "minerals" : 325,
+    "vespene" : 88,
     "supply" : 23,
     "supplyUsed" : 18,
     "units" : {
@@ -1150,12 +1150,12 @@
     "workersPerBase" : [ 14 ]
   }, {
     "tick" : 74,
-    "minerals" : 350,
-    "vespene" : 100,
+    "minerals" : 345,
+    "vespene" : 88,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
-      "PROBE" : 18
+      "PROBE" : 17
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1166,8 +1166,8 @@
     "workersPerBase" : [ 15 ]
   }, {
     "tick" : 75,
-    "minerals" : 315,
-    "vespene" : 104,
+    "minerals" : 305,
+    "vespene" : 92,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
@@ -1183,11 +1183,11 @@
   }, {
     "tick" : 76,
     "minerals" : 320,
-    "vespene" : 108,
+    "vespene" : 92,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
-      "PROBE" : 17
+      "PROBE" : 18
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1198,8 +1198,8 @@
     "workersPerBase" : [ 15 ]
   }, {
     "tick" : 77,
-    "minerals" : 345,
-    "vespene" : 108,
+    "minerals" : 335,
+    "vespene" : 96,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
@@ -1214,8 +1214,8 @@
     "workersPerBase" : [ 15 ]
   }, {
     "tick" : 78,
-    "minerals" : 345,
-    "vespene" : 112,
+    "minerals" : 340,
+    "vespene" : 100,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
@@ -1230,12 +1230,12 @@
     "workersPerBase" : [ 15 ]
   }, {
     "tick" : 79,
-    "minerals" : 370,
-    "vespene" : 112,
+    "minerals" : 360,
+    "vespene" : 100,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
-      "PROBE" : 18
+      "PROBE" : 17
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1246,8 +1246,8 @@
     "workersPerBase" : [ 15 ]
   }, {
     "tick" : 80,
-    "minerals" : 380,
-    "vespene" : 116,
+    "minerals" : 375,
+    "vespene" : 100,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
@@ -1262,24 +1262,8 @@
     "workersPerBase" : [ 15 ]
   }, {
     "tick" : 81,
-    "minerals" : 395,
-    "vespene" : 120,
-    "supply" : 23,
-    "supplyUsed" : 19,
-    "units" : {
-      "PROBE" : 18
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 15 ]
-  }, {
-    "tick" : 82,
-    "minerals" : 405,
-    "vespene" : 120,
+    "minerals" : 385,
+    "vespene" : 104,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
@@ -1293,9 +1277,25 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 15 ]
   }, {
+    "tick" : 82,
+    "minerals" : 400,
+    "vespene" : 104,
+    "supply" : 23,
+    "supplyUsed" : 19,
+    "units" : {
+      "PROBE" : 18
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 15 ]
+  }, {
     "tick" : 83,
-    "minerals" : 420,
-    "vespene" : 124,
+    "minerals" : 410,
+    "vespene" : 108,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
@@ -1310,8 +1310,8 @@
     "workersPerBase" : [ 15 ]
   }, {
     "tick" : 84,
-    "minerals" : 440,
-    "vespene" : 124,
+    "minerals" : 415,
+    "vespene" : 112,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
@@ -1327,7 +1327,7 @@
   }, {
     "tick" : 85,
     "minerals" : 445,
-    "vespene" : 128,
+    "vespene" : 112,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
@@ -1342,8 +1342,8 @@
     "workersPerBase" : [ 15 ]
   }, {
     "tick" : 86,
-    "minerals" : 465,
-    "vespene" : 132,
+    "minerals" : 455,
+    "vespene" : 112,
     "supply" : 23,
     "supplyUsed" : 19,
     "units" : {
@@ -1358,8 +1358,8 @@
     "workersPerBase" : [ 15 ]
   }, {
     "tick" : 87,
-    "minerals" : 470,
-    "vespene" : 132,
+    "minerals" : 465,
+    "vespene" : 116,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
@@ -1374,12 +1374,12 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 88,
-    "minerals" : 440,
-    "vespene" : 136,
+    "minerals" : 430,
+    "vespene" : 116,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
-      "PROBE" : 18
+      "PROBE" : 19
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1390,8 +1390,8 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 89,
-    "minerals" : 450,
-    "vespene" : 136,
+    "minerals" : 440,
+    "vespene" : 120,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
@@ -1406,8 +1406,8 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 90,
-    "minerals" : 470,
-    "vespene" : 140,
+    "minerals" : 460,
+    "vespene" : 124,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
@@ -1422,8 +1422,8 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 91,
-    "minerals" : 485,
-    "vespene" : 140,
+    "minerals" : 475,
+    "vespene" : 124,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
@@ -1438,8 +1438,8 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 92,
-    "minerals" : 490,
-    "vespene" : 144,
+    "minerals" : 485,
+    "vespene" : 124,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
@@ -1454,8 +1454,8 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 93,
-    "minerals" : 515,
-    "vespene" : 144,
+    "minerals" : 495,
+    "vespene" : 128,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
@@ -1470,12 +1470,12 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 94,
-    "minerals" : 525,
-    "vespene" : 148,
+    "minerals" : 520,
+    "vespene" : 128,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
-      "PROBE" : 18
+      "PROBE" : 19
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1486,8 +1486,8 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 95,
-    "minerals" : 535,
-    "vespene" : 152,
+    "minerals" : 520,
+    "vespene" : 132,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
@@ -1502,8 +1502,8 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 96,
-    "minerals" : 560,
-    "vespene" : 152,
+    "minerals" : 545,
+    "vespene" : 136,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
@@ -1518,8 +1518,8 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 97,
-    "minerals" : 565,
-    "vespene" : 156,
+    "minerals" : 555,
+    "vespene" : 136,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
@@ -1534,12 +1534,12 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 98,
-    "minerals" : 590,
-    "vespene" : 156,
+    "minerals" : 565,
+    "vespene" : 136,
     "supply" : 23,
     "supplyUsed" : 20,
     "units" : {
-      "PROBE" : 19
+      "PROBE" : 18
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1550,8 +1550,8 @@
     "workersPerBase" : [ 16 ]
   }, {
     "tick" : 99,
-    "minerals" : 600,
-    "vespene" : 160,
+    "minerals" : 585,
+    "vespene" : 140,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1566,8 +1566,8 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 100,
-    "minerals" : 565,
-    "vespene" : 164,
+    "minerals" : 545,
+    "vespene" : 140,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1582,8 +1582,8 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 101,
-    "minerals" : 580,
-    "vespene" : 164,
+    "minerals" : 560,
+    "vespene" : 148,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1598,8 +1598,8 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 102,
-    "minerals" : 600,
-    "vespene" : 168,
+    "minerals" : 575,
+    "vespene" : 148,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1614,8 +1614,8 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 103,
-    "minerals" : 610,
-    "vespene" : 168,
+    "minerals" : 585,
+    "vespene" : 148,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1630,8 +1630,8 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 104,
-    "minerals" : 620,
-    "vespene" : 172,
+    "minerals" : 605,
+    "vespene" : 148,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1646,24 +1646,8 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 105,
-    "minerals" : 640,
-    "vespene" : 176,
-    "supply" : 23,
-    "supplyUsed" : 21,
-    "units" : {
-      "PROBE" : 20
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 17 ]
-  }, {
-    "tick" : 106,
-    "minerals" : 650,
-    "vespene" : 176,
+    "minerals" : 615,
+    "vespene" : 152,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1677,9 +1661,25 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 17 ]
   }, {
+    "tick" : 106,
+    "minerals" : 635,
+    "vespene" : 152,
+    "supply" : 23,
+    "supplyUsed" : 21,
+    "units" : {
+      "PROBE" : 20
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 17 ]
+  }, {
     "tick" : 107,
-    "minerals" : 670,
-    "vespene" : 180,
+    "minerals" : 645,
+    "vespene" : 160,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1694,8 +1694,8 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 108,
-    "minerals" : 685,
-    "vespene" : 180,
+    "minerals" : 665,
+    "vespene" : 160,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1710,8 +1710,8 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 109,
-    "minerals" : 700,
-    "vespene" : 184,
+    "minerals" : 685,
+    "vespene" : 160,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
@@ -1726,12 +1726,12 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 110,
-    "minerals" : 715,
-    "vespene" : 184,
+    "minerals" : 695,
+    "vespene" : 160,
     "supply" : 23,
     "supplyUsed" : 21,
     "units" : {
-      "PROBE" : 20
+      "PROBE" : 19
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1742,8 +1742,8 @@
     "workersPerBase" : [ 17 ]
   }, {
     "tick" : 111,
-    "minerals" : 735,
-    "vespene" : 188,
+    "minerals" : 710,
+    "vespene" : 164,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1758,12 +1758,12 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 112,
-    "minerals" : 695,
-    "vespene" : 192,
+    "minerals" : 675,
+    "vespene" : 164,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
-      "PROBE" : 20
+      "PROBE" : 21
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1774,8 +1774,8 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 113,
-    "minerals" : 720,
-    "vespene" : 192,
+    "minerals" : 695,
+    "vespene" : 172,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1790,8 +1790,8 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 114,
-    "minerals" : 720,
-    "vespene" : 196,
+    "minerals" : 705,
+    "vespene" : 172,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1806,12 +1806,12 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 115,
-    "minerals" : 745,
-    "vespene" : 196,
+    "minerals" : 720,
+    "vespene" : 172,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
-      "PROBE" : 21
+      "PROBE" : 20
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1822,8 +1822,8 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 116,
-    "minerals" : 755,
-    "vespene" : 200,
+    "minerals" : 735,
+    "vespene" : 172,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1838,24 +1838,8 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 117,
-    "minerals" : 780,
-    "vespene" : 204,
-    "supply" : 23,
-    "supplyUsed" : 22,
-    "units" : {
-      "PROBE" : 21
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 18 ]
-  }, {
-    "tick" : 118,
-    "minerals" : 790,
-    "vespene" : 204,
+    "minerals" : 760,
+    "vespene" : 176,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1869,9 +1853,25 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 18 ]
   }, {
+    "tick" : 118,
+    "minerals" : 780,
+    "vespene" : 176,
+    "supply" : 23,
+    "supplyUsed" : 22,
+    "units" : {
+      "PROBE" : 21
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 18 ]
+  }, {
     "tick" : 119,
-    "minerals" : 805,
-    "vespene" : 208,
+    "minerals" : 785,
+    "vespene" : 184,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1886,8 +1886,8 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 120,
-    "minerals" : 825,
-    "vespene" : 208,
+    "minerals" : 805,
+    "vespene" : 184,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1902,8 +1902,8 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 121,
-    "minerals" : 840,
-    "vespene" : 212,
+    "minerals" : 825,
+    "vespene" : 184,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1918,8 +1918,8 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 122,
-    "minerals" : 860,
-    "vespene" : 216,
+    "minerals" : 835,
+    "vespene" : 184,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1934,8 +1934,8 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 123,
-    "minerals" : 880,
-    "vespene" : 216,
+    "minerals" : 865,
+    "vespene" : 188,
     "supply" : 23,
     "supplyUsed" : 22,
     "units" : {
@@ -1950,12 +1950,12 @@
     "workersPerBase" : [ 18 ]
   }, {
     "tick" : 124,
-    "minerals" : 885,
-    "vespene" : 220,
+    "minerals" : 870,
+    "vespene" : 188,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 21
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -1966,8 +1966,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 125,
-    "minerals" : 865,
-    "vespene" : 220,
+    "minerals" : 890,
+    "vespene" : 196,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -1982,8 +1982,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 126,
-    "minerals" : 875,
-    "vespene" : 224,
+    "minerals" : 910,
+    "vespene" : 196,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -1998,8 +1998,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 127,
-    "minerals" : 890,
-    "vespene" : 224,
+    "minerals" : 915,
+    "vespene" : 196,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2014,8 +2014,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 128,
-    "minerals" : 905,
-    "vespene" : 228,
+    "minerals" : 945,
+    "vespene" : 196,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2030,8 +2030,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 129,
-    "minerals" : 920,
-    "vespene" : 228,
+    "minerals" : 955,
+    "vespene" : 200,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2046,12 +2046,12 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 130,
-    "minerals" : 935,
-    "vespene" : 232,
+    "minerals" : 965,
+    "vespene" : 204,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 21
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2062,8 +2062,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 131,
-    "minerals" : 960,
-    "vespene" : 236,
+    "minerals" : 995,
+    "vespene" : 208,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2078,8 +2078,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 132,
-    "minerals" : 970,
-    "vespene" : 236,
+    "minerals" : 1000,
+    "vespene" : 208,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2094,8 +2094,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 133,
-    "minerals" : 990,
-    "vespene" : 240,
+    "minerals" : 1020,
+    "vespene" : 208,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2110,8 +2110,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 134,
-    "minerals" : 1010,
-    "vespene" : 240,
+    "minerals" : 1035,
+    "vespene" : 208,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2126,8 +2126,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 135,
-    "minerals" : 1015,
-    "vespene" : 244,
+    "minerals" : 1050,
+    "vespene" : 212,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2142,8 +2142,8 @@
     "workersPerBase" : [ 19 ]
   }, {
     "tick" : 136,
-    "minerals" : 1050,
-    "vespene" : 248,
+    "minerals" : 1070,
+    "vespene" : 216,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2158,8 +2158,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 137,
-    "minerals" : 1005,
-    "vespene" : 248,
+    "minerals" : 1090,
+    "vespene" : 220,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2174,8 +2174,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 138,
-    "minerals" : 1025,
-    "vespene" : 252,
+    "minerals" : 1100,
+    "vespene" : 220,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2190,8 +2190,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 139,
-    "minerals" : 1045,
-    "vespene" : 252,
+    "minerals" : 1125,
+    "vespene" : 220,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2206,8 +2206,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 140,
-    "minerals" : 1055,
-    "vespene" : 256,
+    "minerals" : 1135,
+    "vespene" : 220,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2222,24 +2222,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 141,
-    "minerals" : 1080,
-    "vespene" : 260,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 23
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
-    "tick" : 142,
-    "minerals" : 1095,
-    "vespene" : 260,
+    "minerals" : 1145,
+    "vespene" : 224,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2253,9 +2237,25 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
+    "tick" : 142,
+    "minerals" : 1175,
+    "vespene" : 228,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 23
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
     "tick" : 143,
-    "minerals" : 1105,
-    "vespene" : 264,
+    "minerals" : 1185,
+    "vespene" : 232,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2270,12 +2270,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 144,
-    "minerals" : 1135,
-    "vespene" : 264,
+    "minerals" : 1205,
+    "vespene" : 232,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2286,8 +2286,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 145,
-    "minerals" : 1135,
-    "vespene" : 268,
+    "minerals" : 1220,
+    "vespene" : 232,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2302,8 +2302,24 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 146,
-    "minerals" : 1165,
-    "vespene" : 268,
+    "minerals" : 1235,
+    "vespene" : 232,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 22
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
+    "tick" : 147,
+    "minerals" : 1250,
+    "vespene" : 236,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2317,29 +2333,13 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
-    "tick" : 147,
-    "minerals" : 1175,
-    "vespene" : 272,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 22
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
     "tick" : 148,
-    "minerals" : 1200,
-    "vespene" : 276,
+    "minerals" : 1270,
+    "vespene" : 240,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2350,8 +2350,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 149,
-    "minerals" : 1210,
-    "vespene" : 276,
+    "minerals" : 1285,
+    "vespene" : 244,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2366,24 +2366,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 150,
-    "minerals" : 1230,
-    "vespene" : 280,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 22
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
-    "tick" : 151,
-    "minerals" : 1240,
-    "vespene" : 280,
+    "minerals" : 1300,
+    "vespene" : 244,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2397,9 +2381,25 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
+    "tick" : 151,
+    "minerals" : 1315,
+    "vespene" : 244,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 22
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
     "tick" : 152,
-    "minerals" : 1265,
-    "vespene" : 284,
+    "minerals" : 1330,
+    "vespene" : 244,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2414,8 +2414,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 153,
-    "minerals" : 1280,
-    "vespene" : 288,
+    "minerals" : 1345,
+    "vespene" : 248,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2430,12 +2430,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 154,
-    "minerals" : 1290,
-    "vespene" : 288,
+    "minerals" : 1370,
+    "vespene" : 252,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2446,8 +2446,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 155,
-    "minerals" : 1310,
-    "vespene" : 292,
+    "minerals" : 1375,
+    "vespene" : 256,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2462,12 +2462,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 156,
-    "minerals" : 1325,
-    "vespene" : 292,
+    "minerals" : 1410,
+    "vespene" : 256,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2478,8 +2478,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 157,
-    "minerals" : 1340,
-    "vespene" : 296,
+    "minerals" : 1410,
+    "vespene" : 256,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2494,8 +2494,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 158,
-    "minerals" : 1360,
-    "vespene" : 300,
+    "minerals" : 1430,
+    "vespene" : 256,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2510,12 +2510,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 159,
-    "minerals" : 1380,
-    "vespene" : 300,
+    "minerals" : 1450,
+    "vespene" : 260,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2526,12 +2526,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 160,
-    "minerals" : 1400,
-    "vespene" : 304,
+    "minerals" : 1460,
+    "vespene" : 264,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2542,8 +2542,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 161,
-    "minerals" : 1420,
-    "vespene" : 304,
+    "minerals" : 1490,
+    "vespene" : 268,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2558,8 +2558,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 162,
-    "minerals" : 1430,
-    "vespene" : 308,
+    "minerals" : 1500,
+    "vespene" : 268,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2574,8 +2574,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 163,
-    "minerals" : 1450,
-    "vespene" : 312,
+    "minerals" : 1520,
+    "vespene" : 268,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2590,8 +2590,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 164,
-    "minerals" : 1470,
-    "vespene" : 312,
+    "minerals" : 1535,
+    "vespene" : 268,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2606,12 +2606,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 165,
-    "minerals" : 1490,
-    "vespene" : 316,
+    "minerals" : 1545,
+    "vespene" : 272,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2622,12 +2622,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 166,
-    "minerals" : 1505,
-    "vespene" : 316,
+    "minerals" : 1575,
+    "vespene" : 276,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2638,8 +2638,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 167,
-    "minerals" : 1525,
-    "vespene" : 320,
+    "minerals" : 1585,
+    "vespene" : 280,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2654,8 +2654,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 168,
-    "minerals" : 1530,
-    "vespene" : 320,
+    "minerals" : 1610,
+    "vespene" : 280,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2670,8 +2670,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 169,
-    "minerals" : 1560,
-    "vespene" : 324,
+    "minerals" : 1615,
+    "vespene" : 280,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2686,8 +2686,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 170,
-    "minerals" : 1565,
-    "vespene" : 324,
+    "minerals" : 1625,
+    "vespene" : 280,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2702,12 +2702,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 171,
-    "minerals" : 1600,
-    "vespene" : 328,
+    "minerals" : 1655,
+    "vespene" : 284,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2718,12 +2718,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 172,
-    "minerals" : 1605,
-    "vespene" : 332,
+    "minerals" : 1660,
+    "vespene" : 288,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2734,8 +2734,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 173,
-    "minerals" : 1620,
-    "vespene" : 332,
+    "minerals" : 1695,
+    "vespene" : 292,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2750,8 +2750,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 174,
-    "minerals" : 1645,
-    "vespene" : 336,
+    "minerals" : 1695,
+    "vespene" : 292,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2766,8 +2766,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 175,
-    "minerals" : 1660,
-    "vespene" : 336,
+    "minerals" : 1730,
+    "vespene" : 292,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2782,8 +2782,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 176,
-    "minerals" : 1680,
-    "vespene" : 340,
+    "minerals" : 1735,
+    "vespene" : 292,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2798,8 +2798,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 177,
-    "minerals" : 1695,
-    "vespene" : 344,
+    "minerals" : 1770,
+    "vespene" : 296,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2814,12 +2814,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 178,
-    "minerals" : 1710,
-    "vespene" : 344,
+    "minerals" : 1775,
+    "vespene" : 300,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2830,8 +2830,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 179,
-    "minerals" : 1735,
-    "vespene" : 348,
+    "minerals" : 1795,
+    "vespene" : 304,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2846,8 +2846,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 180,
-    "minerals" : 1745,
-    "vespene" : 348,
+    "minerals" : 1805,
+    "vespene" : 304,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2862,8 +2862,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 181,
-    "minerals" : 1765,
-    "vespene" : 352,
+    "minerals" : 1825,
+    "vespene" : 304,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2878,8 +2878,24 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 182,
-    "minerals" : 1785,
-    "vespene" : 356,
+    "minerals" : 1845,
+    "vespene" : 304,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 22
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
+    "tick" : 183,
+    "minerals" : 1865,
+    "vespene" : 308,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2893,29 +2909,13 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
-    "tick" : 183,
-    "minerals" : 1805,
-    "vespene" : 356,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 22
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
     "tick" : 184,
-    "minerals" : 1820,
-    "vespene" : 360,
+    "minerals" : 1875,
+    "vespene" : 312,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2926,8 +2926,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 185,
-    "minerals" : 1840,
-    "vespene" : 360,
+    "minerals" : 1895,
+    "vespene" : 316,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2942,8 +2942,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 186,
-    "minerals" : 1860,
-    "vespene" : 364,
+    "minerals" : 1910,
+    "vespene" : 316,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2958,12 +2958,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 187,
-    "minerals" : 1875,
-    "vespene" : 364,
+    "minerals" : 1935,
+    "vespene" : 316,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -2974,8 +2974,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 188,
-    "minerals" : 1895,
-    "vespene" : 368,
+    "minerals" : 1950,
+    "vespene" : 316,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -2990,12 +2990,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 189,
-    "minerals" : 1905,
-    "vespene" : 372,
+    "minerals" : 1960,
+    "vespene" : 320,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3006,12 +3006,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 190,
-    "minerals" : 1930,
-    "vespene" : 372,
+    "minerals" : 1985,
+    "vespene" : 324,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3022,8 +3022,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 191,
-    "minerals" : 1945,
-    "vespene" : 376,
+    "minerals" : 2000,
+    "vespene" : 328,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3038,12 +3038,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 192,
-    "minerals" : 1965,
-    "vespene" : 376,
+    "minerals" : 2020,
+    "vespene" : 328,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3054,8 +3054,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 193,
-    "minerals" : 1980,
-    "vespene" : 380,
+    "minerals" : 2035,
+    "vespene" : 328,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3070,8 +3070,24 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 194,
-    "minerals" : 2000,
-    "vespene" : 384,
+    "minerals" : 2050,
+    "vespene" : 328,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 22
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
+    "tick" : 195,
+    "minerals" : 2065,
+    "vespene" : 332,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3085,29 +3101,13 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
-    "tick" : 195,
-    "minerals" : 2005,
-    "vespene" : 384,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 22
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
     "tick" : 196,
-    "minerals" : 2035,
-    "vespene" : 388,
+    "minerals" : 2085,
+    "vespene" : 336,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3118,8 +3118,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 197,
-    "minerals" : 2040,
-    "vespene" : 388,
+    "minerals" : 2100,
+    "vespene" : 340,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3134,8 +3134,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 198,
-    "minerals" : 2075,
-    "vespene" : 392,
+    "minerals" : 2120,
+    "vespene" : 340,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3150,8 +3150,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 199,
-    "minerals" : 2080,
-    "vespene" : 396,
+    "minerals" : 2140,
+    "vespene" : 340,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3166,8 +3166,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 200,
-    "minerals" : 2095,
-    "vespene" : 396,
+    "minerals" : 2155,
+    "vespene" : 340,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3182,12 +3182,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 201,
-    "minerals" : 2120,
-    "vespene" : 400,
+    "minerals" : 2175,
+    "vespene" : 344,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3198,12 +3198,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 202,
-    "minerals" : 2130,
-    "vespene" : 400,
+    "minerals" : 2190,
+    "vespene" : 348,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3214,8 +3214,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 203,
-    "minerals" : 2160,
-    "vespene" : 404,
+    "minerals" : 2205,
+    "vespene" : 352,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3230,8 +3230,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 204,
-    "minerals" : 2170,
-    "vespene" : 404,
+    "minerals" : 2230,
+    "vespene" : 352,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3246,8 +3246,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 205,
-    "minerals" : 2185,
-    "vespene" : 408,
+    "minerals" : 2240,
+    "vespene" : 352,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3262,8 +3262,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 206,
-    "minerals" : 2205,
-    "vespene" : 408,
+    "minerals" : 2260,
+    "vespene" : 352,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3278,12 +3278,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 207,
-    "minerals" : 2220,
-    "vespene" : 412,
+    "minerals" : 2280,
+    "vespene" : 356,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3294,12 +3294,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 208,
-    "minerals" : 2245,
-    "vespene" : 416,
+    "minerals" : 2295,
+    "vespene" : 360,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3310,8 +3310,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 209,
-    "minerals" : 2260,
-    "vespene" : 416,
+    "minerals" : 2315,
+    "vespene" : 364,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3326,8 +3326,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 210,
-    "minerals" : 2280,
-    "vespene" : 420,
+    "minerals" : 2330,
+    "vespene" : 364,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3342,12 +3342,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 211,
-    "minerals" : 2295,
-    "vespene" : 420,
+    "minerals" : 2350,
+    "vespene" : 364,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3358,8 +3358,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 212,
-    "minerals" : 2310,
-    "vespene" : 424,
+    "minerals" : 2370,
+    "vespene" : 364,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3374,8 +3374,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 213,
-    "minerals" : 2335,
-    "vespene" : 428,
+    "minerals" : 2385,
+    "vespene" : 368,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3390,12 +3390,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 214,
-    "minerals" : 2345,
-    "vespene" : 428,
+    "minerals" : 2405,
+    "vespene" : 372,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3406,8 +3406,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 215,
-    "minerals" : 2370,
-    "vespene" : 432,
+    "minerals" : 2410,
+    "vespene" : 376,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3422,8 +3422,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 216,
-    "minerals" : 2375,
-    "vespene" : 432,
+    "minerals" : 2435,
+    "vespene" : 376,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3438,8 +3438,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 217,
-    "minerals" : 2405,
-    "vespene" : 436,
+    "minerals" : 2450,
+    "vespene" : 376,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3454,8 +3454,24 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 218,
-    "minerals" : 2415,
-    "vespene" : 440,
+    "minerals" : 2470,
+    "vespene" : 376,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 22
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
+    "tick" : 219,
+    "minerals" : 2490,
+    "vespene" : 380,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3469,29 +3485,13 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
-    "tick" : 219,
-    "minerals" : 2430,
-    "vespene" : 440,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 22
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
     "tick" : 220,
-    "minerals" : 2450,
-    "vespene" : 444,
+    "minerals" : 2500,
+    "vespene" : 384,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3502,8 +3502,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 221,
-    "minerals" : 2465,
-    "vespene" : 444,
+    "minerals" : 2525,
+    "vespene" : 388,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3518,8 +3518,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 222,
-    "minerals" : 2480,
-    "vespene" : 448,
+    "minerals" : 2535,
+    "vespene" : 388,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3534,12 +3534,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 223,
-    "minerals" : 2505,
-    "vespene" : 448,
+    "minerals" : 2560,
+    "vespene" : 388,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3550,8 +3550,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 224,
-    "minerals" : 2515,
-    "vespene" : 452,
+    "minerals" : 2575,
+    "vespene" : 388,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3566,12 +3566,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 225,
-    "minerals" : 2540,
-    "vespene" : 456,
+    "minerals" : 2595,
+    "vespene" : 392,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3582,12 +3582,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 226,
-    "minerals" : 2555,
-    "vespene" : 456,
+    "minerals" : 2605,
+    "vespene" : 396,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3598,8 +3598,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 227,
-    "minerals" : 2570,
-    "vespene" : 460,
+    "minerals" : 2625,
+    "vespene" : 400,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3614,12 +3614,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 228,
-    "minerals" : 2595,
-    "vespene" : 460,
+    "minerals" : 2645,
+    "vespene" : 400,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3630,8 +3630,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 229,
-    "minerals" : 2610,
-    "vespene" : 464,
+    "minerals" : 2665,
+    "vespene" : 400,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3646,8 +3646,24 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 230,
-    "minerals" : 2630,
-    "vespene" : 468,
+    "minerals" : 2680,
+    "vespene" : 400,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 22
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
+    "tick" : 231,
+    "minerals" : 2700,
+    "vespene" : 404,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3661,29 +3677,13 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
-    "tick" : 231,
-    "minerals" : 2645,
-    "vespene" : 468,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 22
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
     "tick" : 232,
-    "minerals" : 2660,
-    "vespene" : 472,
+    "minerals" : 2710,
+    "vespene" : 408,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3694,8 +3694,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 233,
-    "minerals" : 2680,
-    "vespene" : 472,
+    "minerals" : 2735,
+    "vespene" : 412,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3710,8 +3710,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 234,
-    "minerals" : 2705,
-    "vespene" : 476,
+    "minerals" : 2750,
+    "vespene" : 412,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3726,8 +3726,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 235,
-    "minerals" : 2710,
-    "vespene" : 480,
+    "minerals" : 2770,
+    "vespene" : 412,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3742,8 +3742,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 236,
-    "minerals" : 2740,
-    "vespene" : 480,
+    "minerals" : 2790,
+    "vespene" : 412,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3758,12 +3758,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 237,
-    "minerals" : 2745,
-    "vespene" : 484,
+    "minerals" : 2805,
+    "vespene" : 416,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3774,12 +3774,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 238,
-    "minerals" : 2770,
-    "vespene" : 484,
+    "minerals" : 2825,
+    "vespene" : 420,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3790,8 +3790,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 239,
-    "minerals" : 2785,
-    "vespene" : 488,
+    "minerals" : 2835,
+    "vespene" : 424,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3806,8 +3806,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 240,
-    "minerals" : 2805,
-    "vespene" : 488,
+    "minerals" : 2855,
+    "vespene" : 424,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3822,8 +3822,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 241,
-    "minerals" : 2820,
-    "vespene" : 492,
+    "minerals" : 2870,
+    "vespene" : 424,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3838,8 +3838,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 242,
-    "minerals" : 2840,
-    "vespene" : 492,
+    "minerals" : 2890,
+    "vespene" : 424,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3854,12 +3854,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 243,
-    "minerals" : 2850,
-    "vespene" : 496,
+    "minerals" : 2900,
+    "vespene" : 428,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3870,12 +3870,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 244,
-    "minerals" : 2880,
-    "vespene" : 500,
+    "minerals" : 2930,
+    "vespene" : 432,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3886,8 +3886,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 245,
-    "minerals" : 2885,
-    "vespene" : 500,
+    "minerals" : 2935,
+    "vespene" : 436,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3902,8 +3902,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 246,
-    "minerals" : 2905,
-    "vespene" : 504,
+    "minerals" : 2965,
+    "vespene" : 436,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3918,8 +3918,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 247,
-    "minerals" : 2925,
-    "vespene" : 504,
+    "minerals" : 2975,
+    "vespene" : 436,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3934,8 +3934,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 248,
-    "minerals" : 2945,
-    "vespene" : 508,
+    "minerals" : 2995,
+    "vespene" : 436,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3950,8 +3950,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 249,
-    "minerals" : 2960,
-    "vespene" : 512,
+    "minerals" : 3010,
+    "vespene" : 440,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3966,12 +3966,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 250,
-    "minerals" : 2975,
-    "vespene" : 512,
+    "minerals" : 3025,
+    "vespene" : 444,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -3982,8 +3982,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 251,
-    "minerals" : 2995,
-    "vespene" : 516,
+    "minerals" : 3045,
+    "vespene" : 448,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -3998,8 +3998,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 252,
-    "minerals" : 3015,
-    "vespene" : 516,
+    "minerals" : 3065,
+    "vespene" : 448,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4014,8 +4014,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 253,
-    "minerals" : 3035,
-    "vespene" : 520,
+    "minerals" : 3080,
+    "vespene" : 448,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4030,8 +4030,24 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 254,
-    "minerals" : 3050,
-    "vespene" : 524,
+    "minerals" : 3100,
+    "vespene" : 448,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 22
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
+    "tick" : 255,
+    "minerals" : 3115,
+    "vespene" : 452,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4045,29 +4061,13 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
-    "tick" : 255,
-    "minerals" : 3070,
-    "vespene" : 524,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 22
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
     "tick" : 256,
-    "minerals" : 3085,
-    "vespene" : 528,
+    "minerals" : 3135,
+    "vespene" : 456,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4078,8 +4078,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 257,
-    "minerals" : 3100,
-    "vespene" : 528,
+    "minerals" : 3155,
+    "vespene" : 460,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4094,8 +4094,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 258,
-    "minerals" : 3120,
-    "vespene" : 532,
+    "minerals" : 3170,
+    "vespene" : 460,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4110,12 +4110,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 259,
-    "minerals" : 3140,
-    "vespene" : 532,
+    "minerals" : 3190,
+    "vespene" : 460,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4126,8 +4126,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 260,
-    "minerals" : 3150,
-    "vespene" : 536,
+    "minerals" : 3200,
+    "vespene" : 464,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4142,12 +4142,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 261,
-    "minerals" : 3175,
-    "vespene" : 540,
+    "minerals" : 3230,
+    "vespene" : 464,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4158,12 +4158,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 262,
-    "minerals" : 3180,
-    "vespene" : 540,
+    "minerals" : 3235,
+    "vespene" : 468,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4174,8 +4174,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 263,
-    "minerals" : 3215,
-    "vespene" : 544,
+    "minerals" : 3260,
+    "vespene" : 472,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4190,12 +4190,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 264,
-    "minerals" : 3220,
-    "vespene" : 544,
+    "minerals" : 3275,
+    "vespene" : 472,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4206,8 +4206,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 265,
-    "minerals" : 3240,
-    "vespene" : 548,
+    "minerals" : 3285,
+    "vespene" : 472,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4222,12 +4222,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 266,
-    "minerals" : 3255,
-    "vespene" : 552,
+    "minerals" : 3310,
+    "vespene" : 476,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4238,40 +4238,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 267,
-    "minerals" : 3270,
-    "vespene" : 552,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 22
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
-    "tick" : 268,
-    "minerals" : 3290,
-    "vespene" : 556,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 22
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
-    "tick" : 269,
-    "minerals" : 3310,
-    "vespene" : 556,
+    "minerals" : 3325,
+    "vespene" : 476,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4285,9 +4253,41 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
+    "tick" : 268,
+    "minerals" : 3340,
+    "vespene" : 480,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 23
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
+    "tick" : 269,
+    "minerals" : 3365,
+    "vespene" : 484,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 22
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
     "tick" : 270,
-    "minerals" : 3330,
-    "vespene" : 560,
+    "minerals" : 3375,
+    "vespene" : 484,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4302,8 +4302,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 271,
-    "minerals" : 3345,
-    "vespene" : 564,
+    "minerals" : 3395,
+    "vespene" : 484,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4318,8 +4318,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 272,
-    "minerals" : 3365,
-    "vespene" : 564,
+    "minerals" : 3410,
+    "vespene" : 488,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4334,12 +4334,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 273,
-    "minerals" : 3380,
-    "vespene" : 568,
+    "minerals" : 3430,
+    "vespene" : 488,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4350,12 +4350,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 274,
-    "minerals" : 3400,
-    "vespene" : 568,
+    "minerals" : 3450,
+    "vespene" : 492,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4366,8 +4366,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 275,
-    "minerals" : 3420,
-    "vespene" : 572,
+    "minerals" : 3465,
+    "vespene" : 496,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4382,8 +4382,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 276,
-    "minerals" : 3430,
-    "vespene" : 576,
+    "minerals" : 3485,
+    "vespene" : 496,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4398,12 +4398,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 277,
-    "minerals" : 3455,
-    "vespene" : 576,
+    "minerals" : 3495,
+    "vespene" : 496,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4414,8 +4414,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 278,
-    "minerals" : 3470,
-    "vespene" : 580,
+    "minerals" : 3520,
+    "vespene" : 500,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4430,12 +4430,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 279,
-    "minerals" : 3490,
-    "vespene" : 580,
+    "minerals" : 3535,
+    "vespene" : 500,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4446,12 +4446,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 280,
-    "minerals" : 3510,
-    "vespene" : 584,
+    "minerals" : 3560,
+    "vespene" : 504,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4462,8 +4462,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 281,
-    "minerals" : 3515,
-    "vespene" : 584,
+    "minerals" : 3575,
+    "vespene" : 508,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4478,8 +4478,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 282,
-    "minerals" : 3545,
-    "vespene" : 588,
+    "minerals" : 3595,
+    "vespene" : 508,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4494,12 +4494,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 283,
-    "minerals" : 3555,
-    "vespene" : 588,
+    "minerals" : 3610,
+    "vespene" : 508,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4510,8 +4510,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 284,
-    "minerals" : 3580,
-    "vespene" : 592,
+    "minerals" : 3625,
+    "vespene" : 512,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4526,12 +4526,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 285,
-    "minerals" : 3590,
-    "vespene" : 596,
+    "minerals" : 3640,
+    "vespene" : 512,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4542,8 +4542,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 286,
-    "minerals" : 3610,
-    "vespene" : 596,
+    "minerals" : 3660,
+    "vespene" : 516,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4558,8 +4558,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 287,
-    "minerals" : 3625,
-    "vespene" : 600,
+    "minerals" : 3675,
+    "vespene" : 520,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4574,8 +4574,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 288,
-    "minerals" : 3645,
-    "vespene" : 600,
+    "minerals" : 3690,
+    "vespene" : 520,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4590,8 +4590,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 289,
-    "minerals" : 3660,
-    "vespene" : 604,
+    "minerals" : 3705,
+    "vespene" : 520,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4606,24 +4606,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 290,
-    "minerals" : 3685,
-    "vespene" : 608,
-    "supply" : 23,
-    "supplyUsed" : 23,
-    "units" : {
-      "PROBE" : 23
-    },
-    "buildings" : {
-      "ASSIMILATOR" : 1,
-      "NEXUS" : 1,
-      "PYLON" : 1
-    },
-    "upgrades" : [ ],
-    "workersPerBase" : [ 20 ]
-  }, {
-    "tick" : 291,
-    "minerals" : 3700,
-    "vespene" : 608,
+    "minerals" : 3730,
+    "vespene" : 524,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4637,9 +4621,25 @@
     "upgrades" : [ ],
     "workersPerBase" : [ 20 ]
   }, {
+    "tick" : 291,
+    "minerals" : 3745,
+    "vespene" : 524,
+    "supply" : 23,
+    "supplyUsed" : 23,
+    "units" : {
+      "PROBE" : 23
+    },
+    "buildings" : {
+      "ASSIMILATOR" : 1,
+      "NEXUS" : 1,
+      "PYLON" : 1
+    },
+    "upgrades" : [ ],
+    "workersPerBase" : [ 20 ]
+  }, {
     "tick" : 292,
-    "minerals" : 3715,
-    "vespene" : 612,
+    "minerals" : 3770,
+    "vespene" : 528,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4654,8 +4654,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 293,
-    "minerals" : 3735,
-    "vespene" : 612,
+    "minerals" : 3775,
+    "vespene" : 532,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4670,8 +4670,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 294,
-    "minerals" : 3750,
-    "vespene" : 616,
+    "minerals" : 3795,
+    "vespene" : 532,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4686,12 +4686,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 295,
-    "minerals" : 3765,
-    "vespene" : 620,
+    "minerals" : 3815,
+    "vespene" : 532,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4702,8 +4702,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 296,
-    "minerals" : 3790,
-    "vespene" : 620,
+    "minerals" : 3830,
+    "vespene" : 536,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4718,12 +4718,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 297,
-    "minerals" : 3805,
-    "vespene" : 624,
+    "minerals" : 3855,
+    "vespene" : 536,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4734,8 +4734,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 298,
-    "minerals" : 3825,
-    "vespene" : 624,
+    "minerals" : 3865,
+    "vespene" : 540,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4750,8 +4750,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 299,
-    "minerals" : 3840,
-    "vespene" : 628,
+    "minerals" : 3885,
+    "vespene" : 544,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4766,12 +4766,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 300,
-    "minerals" : 3855,
-    "vespene" : 628,
+    "minerals" : 3905,
+    "vespene" : 544,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 23
+      "PROBE" : 22
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4782,8 +4782,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 301,
-    "minerals" : 3880,
-    "vespene" : 632,
+    "minerals" : 3920,
+    "vespene" : 544,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4798,8 +4798,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 302,
-    "minerals" : 3895,
-    "vespene" : 636,
+    "minerals" : 3945,
+    "vespene" : 548,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4814,12 +4814,12 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 303,
-    "minerals" : 3915,
-    "vespene" : 636,
+    "minerals" : 3955,
+    "vespene" : 548,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
-      "PROBE" : 22
+      "PROBE" : 23
     },
     "buildings" : {
       "ASSIMILATOR" : 1,
@@ -4830,8 +4830,8 @@
     "workersPerBase" : [ 20 ]
   }, {
     "tick" : 304,
-    "minerals" : 3925,
-    "vespene" : 640,
+    "minerals" : 3975,
+    "vespene" : 552,
     "supply" : 23,
     "supplyUsed" : 23,
     "units" : {
@@ -4846,208 +4846,23 @@
     "workersPerBase" : [ 20 ]
   } ],
   "mineralPatches" : [ {
-    "x" : 30.0,
-    "y" : 40.5,
-    "amount" : 750,
+    "x" : 29.0,
+    "y" : 128.5,
+    "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 30.0,
-    "y" : 80.5,
-    "amount" : 750,
+    "x" : 25.0,
+    "y" : 162.5,
+    "amount" : 1500,
     "rich" : false
   }, {
     "x" : 131.0,
-    "y" : 159.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 102.0,
-    "y" : 161.5,
+    "y" : 135.5,
     "amount" : 750,
     "rich" : false
-  }, {
-    "x" : 33.0,
-    "y" : 126.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 132.0,
-    "y" : 160.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 107.0,
-    "y" : 72.5,
-    "amount" : 1500,
-    "rich" : true
   }, {
     "x" : 95.0,
-    "y" : 69.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 107.0,
-    "y" : 73.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 68.0,
-    "y" : 43.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 125.0,
-    "y" : 137.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 30.0,
-    "y" : 127.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 101.0,
-    "y" : 162.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 92.0,
-    "y" : 139.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 69.0,
-    "y" : 44.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 103.0,
-    "y" : 158.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 25.0,
-    "y" : 164.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 103.0,
-    "y" : 49.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 60.0,
-    "y" : 42.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 115.0,
-    "y" : 139.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 64.0,
-    "y" : 166.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 28.0,
-    "y" : 133.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 130.0,
-    "y" : 164.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 65.0,
-    "y" : 42.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 96.0,
-    "y" : 43.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 107.0,
-    "y" : 71.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 131.0,
-    "y" : 133.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 60.0,
-    "y" : 165.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 61.0,
-    "y" : 104.5,
-    "amount" : 750,
-    "rich" : true
-  }, {
-    "x" : 27.0,
-    "y" : 166.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 135.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 129.0,
-    "y" : 42.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 103.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 97.0,
-    "y" : 135.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 98.0,
-    "y" : 73.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 98.0,
-    "y" : 163.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 24.0,
-    "y" : 46.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 105.0,
-    "y" : 72.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 113.0,
     "y" : 138.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 25.0,
-    "y" : 162.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 126.0,
-    "y" : 166.5,
     "amount" : 750,
     "rich" : false
   }, {
@@ -5056,8 +4871,218 @@
     "amount" : 1500,
     "rich" : false
   }, {
+    "x" : 111.0,
+    "y" : 69.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 98.0,
+    "y" : 163.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 24.0,
+    "y" : 161.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 91.0,
+    "y" : 138.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 130.0,
+    "y" : 104.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 125.0,
+    "y" : 137.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 111.0,
+    "y" : 70.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 28.0,
+    "y" : 74.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 69.0,
+    "y" : 163.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 27.0,
+    "y" : 132.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 103.0,
+    "y" : 49.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 30.0,
+    "y" : 167.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 76.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 25.0,
+    "y" : 164.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 33.0,
+    "y" : 81.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 56.0,
+    "y" : 104.5,
+    "amount" : 750,
+    "rich" : true
+  }, {
+    "x" : 97.0,
+    "y" : 76.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 113.0,
+    "y" : 68.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 107.0,
+    "y" : 72.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 63.0,
+    "y" : 103.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 126.0,
+    "y" : 138.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 96.0,
+    "y" : 164.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 98.0,
+    "y" : 73.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 95.0,
+    "y" : 163.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
     "x" : 131.0,
     "y" : 131.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 126.0,
+    "y" : 41.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 113.0,
+    "y" : 69.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 34.0,
+    "y" : 80.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 130.0,
+    "y" : 136.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 130.0,
+    "y" : 164.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 97.0,
+    "y" : 131.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 25.0,
+    "y" : 43.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 92.0,
+    "y" : 68.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 161.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 44.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 132.0,
+    "y" : 132.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 102.0,
+    "y" : 161.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 64.0,
+    "y" : 166.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 60.0,
+    "y" : 42.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 111.0,
+    "y" : 71.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 128.0,
+    "y" : 103.5,
+    "amount" : 750,
+    "rich" : true
+  }, {
+    "x" : 113.0,
+    "y" : 139.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 65.0,
+    "y" : 42.5,
     "amount" : 1500,
     "rich" : false
   }, {
@@ -5066,59 +5091,79 @@
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 111.0,
-    "y" : 138.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 97.0,
-    "y" : 76.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 53.0,
-    "y" : 104.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 92.0,
-    "y" : 68.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 113.0,
-    "y" : 137.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 33.0,
-    "y" : 81.5,
+    "x" : 95.0,
+    "y" : 69.5,
     "amount" : 750,
     "rich" : false
   }, {
     "x" : 130.0,
-    "y" : 71.5,
+    "y" : 43.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 96.0,
-    "y" : 164.5,
+    "x" : 124.0,
+    "y" : 104.5,
+    "amount" : 750,
+    "rich" : true
+  }, {
+    "x" : 57.0,
+    "y" : 43.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 61.0,
-    "y" : 166.5,
+    "x" : 102.0,
+    "y" : 157.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 33.0,
+    "y" : 126.5,
     "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 101.0,
+    "y" : 162.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 111.0,
+    "y" : 136.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 92.0,
+    "y" : 139.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 48.5,
+    "amount" : 1500,
     "rich" : false
   }, {
     "x" : 28.0,
-    "y" : 78.5,
+    "y" : 133.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 102.0,
+    "y" : 48.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 24.0,
+    "y" : 46.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 126.0,
-    "y" : 138.5,
-    "amount" : 750,
+    "x" : 115.0,
+    "y" : 69.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 31.0,
+    "y" : 41.5,
+    "amount" : 1500,
     "rich" : false
   }, {
     "x" : 34.0,
@@ -5126,8 +5171,38 @@
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 98.0,
-    "y" : 134.5,
+    "x" : 109.0,
+    "y" : 135.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 113.0,
+    "y" : 70.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 27.0,
+    "y" : 75.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 105.0,
+    "y" : 135.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 131.0,
+    "y" : 159.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 109.0,
+    "y" : 136.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 68.0,
+    "y" : 43.5,
     "amount" : 750,
     "rich" : false
   }, {
@@ -5136,15 +5211,40 @@
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 25.0,
-    "y" : 43.5,
+    "x" : 115.0,
+    "y" : 68.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 107.0,
+    "y" : 73.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 131.0,
+    "y" : 163.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 107.0,
-    "y" : 136.5,
+    "x" : 98.0,
+    "y" : 44.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 115.0,
+    "y" : 139.5,
     "amount" : 1500,
     "rich" : true
+  }, {
+    "x" : 26.0,
+    "y" : 42.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 28.0,
+    "y" : 129.5,
+    "amount" : 750,
+    "rich" : false
   }, {
     "x" : 26.0,
     "y" : 165.5,
@@ -5156,224 +5256,14 @@
     "amount" : 750,
     "rich" : true
   }, {
-    "x" : 95.0,
+    "x" : 111.0,
     "y" : 138.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 132.0,
-    "y" : 47.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 28.0,
-    "y" : 76.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 27.0,
-    "y" : 75.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 129.0,
-    "y" : 165.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 126.0,
-    "y" : 41.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 111.0,
-    "y" : 70.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 111.0,
-    "y" : 71.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 125.0,
-    "y" : 165.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 111.0,
-    "y" : 136.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 27.0,
-    "y" : 41.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 115.0,
-    "y" : 68.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 129.0,
-    "y" : 137.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 24.0,
-    "y" : 161.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 29.0,
-    "y" : 128.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 105.0,
-    "y" : 135.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 65.0,
-    "y" : 165.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 97.0,
-    "y" : 131.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 130.0,
-    "y" : 43.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 96.0,
-    "y" : 137.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 98.0,
-    "y" : 44.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 121.0,
-    "y" : 104.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 109.0,
-    "y" : 70.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 131.0,
-    "y" : 76.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 96.0,
-    "y" : 70.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 107.0,
-    "y" : 134.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 131.0,
-    "y" : 161.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 72.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 57.0,
-    "y" : 164.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 91.0,
-    "y" : 69.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 126.0,
-    "y" : 69.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 109.0,
-    "y" : 135.5,
     "amount" : 1500,
     "rich" : true
   }, {
     "x" : 28.0,
-    "y" : 131.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 69.0,
-    "y" : 163.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 130.0,
-    "y" : 104.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 102.0,
-    "y" : 48.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 57.0,
-    "y" : 43.5,
+    "y" : 78.5,
     "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 25.0,
-    "y" : 47.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 54.0,
-    "y" : 103.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 128.0,
-    "y" : 103.5,
-    "amount" : 750,
-    "rich" : true
-  }, {
-    "x" : 68.0,
-    "y" : 164.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 129.0,
-    "y" : 70.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 132.0,
-    "y" : 75.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 97.0,
-    "y" : 72.5,
-    "amount" : 1500,
     "rich" : false
   }, {
     "x" : 125.0,
@@ -5381,8 +5271,88 @@
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 115.0,
+    "x" : 107.0,
+    "y" : 71.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 69.0,
+    "y" : 44.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 96.0,
+    "y" : 43.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 126.0,
     "y" : 69.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 102.0,
+    "y" : 50.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 60.0,
+    "y" : 103.5,
+    "amount" : 750,
+    "rich" : true
+  }, {
+    "x" : 132.0,
+    "y" : 75.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 72.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 129.0,
+    "y" : 42.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 103.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 129.0,
+    "y" : 165.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 28.0,
+    "y" : 76.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 105.0,
+    "y" : 72.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 57.0,
+    "y" : 164.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 107.0,
+    "y" : 134.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 95.0,
+    "y" : 44.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 107.0,
+    "y" : 136.5,
     "amount" : 1500,
     "rich" : true
   }, {
@@ -5391,59 +5361,54 @@
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 131.0,
-    "y" : 48.5,
+    "x" : 64.0,
+    "y" : 41.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 102.0,
+    "y" : 159.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 109.0,
-    "y" : 136.5,
+    "x" : 60.0,
+    "y" : 165.5,
     "amount" : 1500,
-    "rich" : true
+    "rich" : false
   }, {
-    "x" : 111.0,
+    "x" : 96.0,
+    "y" : 137.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 25.0,
+    "y" : 47.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 68.0,
+    "y" : 164.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 132.0,
+    "y" : 47.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 113.0,
     "y" : 137.5,
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 131.0,
-    "y" : 44.5,
-    "amount" : 750,
+    "x" : 125.0,
+    "y" : 165.5,
+    "amount" : 1500,
     "rich" : false
-  }, {
-    "x" : 111.0,
-    "y" : 69.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 107.0,
-    "y" : 135.5,
-    "amount" : 1500,
-    "rich" : true
   }, {
     "x" : 30.0,
-    "y" : 167.5,
+    "y" : 80.5,
     "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 29.0,
-    "y" : 79.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 56.0,
-    "y" : 44.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 28.0,
-    "y" : 74.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 95.0,
-    "y" : 44.5,
-    "amount" : 1500,
     "rich" : false
   }, {
     "x" : 109.0,
@@ -5451,23 +5416,58 @@
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 56.0,
-    "y" : 104.5,
-    "amount" : 750,
-    "rich" : true
-  }, {
-    "x" : 131.0,
-    "y" : 163.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 125.0,
-    "y" : 70.5,
+    "x" : 91.0,
+    "y" : 69.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 27.0,
+    "x" : 126.0,
+    "y" : 166.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 129.0,
+    "y" : 70.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 61.0,
+    "y" : 41.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 98.0,
     "y" : 132.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 54.0,
+    "y" : 103.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 121.0,
+    "y" : 104.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 109.0,
+    "y" : 71.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 98.0,
+    "y" : 134.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 132.0,
+    "y" : 160.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 61.0,
+    "y" : 166.5,
     "amount" : 750,
     "rich" : false
   }, {
@@ -5476,78 +5476,23 @@
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 113.0,
-    "y" : 68.5,
+    "x" : 107.0,
+    "y" : 135.5,
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 102.0,
-    "y" : 50.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 113.0,
-    "y" : 69.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 131.0,
-    "y" : 46.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 124.0,
-    "y" : 104.5,
-    "amount" : 750,
-    "rich" : true
-  }, {
-    "x" : 31.0,
-    "y" : 41.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 102.0,
-    "y" : 157.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 61.0,
-    "y" : 41.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 130.0,
-    "y" : 136.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 109.0,
-    "y" : 71.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 64.0,
-    "y" : 41.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 113.0,
-    "y" : 70.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 132.0,
-    "y" : 132.5,
+    "x" : 129.0,
+    "y" : 137.5,
     "amount" : 750,
     "rich" : false
   }, {
     "x" : 56.0,
-    "y" : 163.5,
+    "y" : 44.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 28.0,
-    "y" : 129.5,
+    "x" : 30.0,
+    "y" : 40.5,
     "amount" : 750,
     "rich" : false
   }, {
@@ -5556,13 +5501,18 @@
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 98.0,
-    "y" : 132.5,
-    "amount" : 750,
+    "x" : 29.0,
+    "y" : 79.5,
+    "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 34.0,
-    "y" : 80.5,
+    "x" : 131.0,
+    "y" : 46.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 96.0,
+    "y" : 70.5,
     "amount" : 1500,
     "rich" : false
   }, {
@@ -5571,62 +5521,176 @@
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 95.0,
+    "x" : 53.0,
+    "y" : 104.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 28.0,
+    "y" : 131.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 97.0,
+    "y" : 135.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 133.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 27.0,
+    "y" : 166.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 97.0,
+    "y" : 72.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 113.0,
+    "y" : 138.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 130.0,
+    "y" : 71.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 65.0,
+    "y" : 165.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 30.0,
+    "y" : 127.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 56.0,
     "y" : 163.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 63.0,
-    "y" : 103.5,
+    "x" : 111.0,
+    "y" : 137.5,
     "amount" : 1500,
     "rich" : true
+  }, {
+    "x" : 61.0,
+    "y" : 104.5,
+    "amount" : 750,
+    "rich" : true
+  }, {
+    "x" : 27.0,
+    "y" : 41.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 109.0,
+    "y" : 70.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 103.0,
+    "y" : 158.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 125.0,
+    "y" : 70.5,
+    "amount" : 1500,
+    "rich" : false
   }, {
     "x" : 102.0,
     "y" : 46.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 60.0,
-    "y" : 103.5,
-    "amount" : 750,
-    "rich" : true
-  }, {
-    "x" : 26.0,
-    "y" : 42.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 102.0,
-    "y" : 159.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
     "x" : 25.0,
     "y" : 160.5,
     "amount" : 1500,
     "rich" : false
-  }, {
-    "x" : 91.0,
-    "y" : 138.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 113.0,
-    "y" : 139.5,
-    "amount" : 1500,
-    "rich" : true
   } ],
   "geyserPositions" : [ {
-    "x" : 97.5,
+    "x" : 131.5,
+    "y" : 51.5,
+    "amount" : 2250
+  }, {
+    "x" : 24.5,
+    "y" : 157.5,
+    "amount" : 2250
+  }, {
+    "x" : 27.5,
+    "y" : 71.5,
+    "amount" : 2250
+  }, {
+    "x" : 88.5,
+    "y" : 160.5,
+    "amount" : 2250
+  }, {
+    "x" : 131.5,
     "y" : 79.5,
+    "amount" : 2250
+  }, {
+    "x" : 121.5,
+    "y" : 166.5,
+    "amount" : 2250
+  }, {
+    "x" : 121.5,
+    "y" : 41.5,
+    "amount" : 2250
+  }, {
+    "x" : 131.5,
+    "y" : 156.5,
+    "amount" : 2250
+  }, {
+    "x" : 34.5,
+    "y" : 167.5,
+    "amount" : 2250
+  }, {
+    "x" : 121.5,
+    "y" : 138.5,
+    "amount" : 2250
+  }, {
+    "x" : 121.5,
+    "y" : 69.5,
+    "amount" : 2250
+  }, {
+    "x" : 132.5,
+    "y" : 99.5,
+    "amount" : 2250
+  }, {
+    "x" : 97.5,
+    "y" : 128.5,
     "amount" : 2250
   }, {
     "x" : 50.5,
     "y" : 99.5,
     "amount" : 2250
   }, {
-    "x" : 132.5,
-    "y" : 99.5,
+    "x" : 27.5,
+    "y" : 136.5,
+    "amount" : 2250
+  }, {
+    "x" : 88.5,
+    "y" : 68.5,
+    "amount" : 2250
+  }, {
+    "x" : 88.5,
+    "y" : 47.5,
+    "amount" : 2250
+  }, {
+    "x" : 131.5,
+    "y" : 128.5,
+    "amount" : 2250
+  }, {
+    "x" : 50.5,
+    "y" : 108.5,
     "amount" : 2250
   }, {
     "x" : 31.5,
@@ -5637,113 +5701,49 @@
     "y" : 50.5,
     "amount" : 2250
   }, {
-    "x" : 34.5,
-    "y" : 167.5,
-    "amount" : 2250
-  }, {
-    "x" : 131.5,
-    "y" : 156.5,
-    "amount" : 2250
-  }, {
-    "x" : 97.5,
-    "y" : 128.5,
-    "amount" : 2250
-  }, {
-    "x" : 121.5,
-    "y" : 41.5,
-    "amount" : 2250
-  }, {
-    "x" : 88.5,
-    "y" : 160.5,
-    "amount" : 2250
-  }, {
-    "x" : 27.5,
-    "y" : 136.5,
+    "x" : 55.5,
+    "y" : 47.5,
     "amount" : 2250
   }, {
     "x" : 91.5,
     "y" : 164.5,
     "amount" : 2250
   }, {
+    "x" : 97.5,
+    "y" : 79.5,
+    "amount" : 2250
+  }, {
     "x" : 132.5,
     "y" : 108.5,
-    "amount" : 2250
-  }, {
-    "x" : 131.5,
-    "y" : 128.5,
-    "amount" : 2250
-  }, {
-    "x" : 131.5,
-    "y" : 51.5,
-    "amount" : 2250
-  }, {
-    "x" : 88.5,
-    "y" : 68.5,
-    "amount" : 2250
-  }, {
-    "x" : 55.5,
-    "y" : 160.5,
     "amount" : 2250
   }, {
     "x" : 34.5,
     "y" : 40.5,
     "amount" : 2250
   }, {
-    "x" : 88.5,
-    "y" : 139.5,
-    "amount" : 2250
-  }, {
-    "x" : 50.5,
-    "y" : 108.5,
-    "amount" : 2250
-  }, {
-    "x" : 131.5,
-    "y" : 79.5,
-    "amount" : 2250
-  }, {
-    "x" : 121.5,
-    "y" : 138.5,
-    "amount" : 2250
-  }, {
     "x" : 69.5,
-    "y" : 160.5,
-    "amount" : 2250
-  }, {
-    "x" : 88.5,
     "y" : 47.5,
-    "amount" : 2250
-  }, {
-    "x" : 55.5,
-    "y" : 47.5,
-    "amount" : 2250
-  }, {
-    "x" : 121.5,
-    "y" : 69.5,
-    "amount" : 2250
-  }, {
-    "x" : 31.5,
-    "y" : 140.5,
     "amount" : 2250
   }, {
     "x" : 91.5,
     "y" : 43.5,
     "amount" : 2250
   }, {
-    "x" : 24.5,
-    "y" : 157.5,
-    "amount" : 2250
-  }, {
-    "x" : 27.5,
-    "y" : 71.5,
-    "amount" : 2250
-  }, {
-    "x" : 121.5,
-    "y" : 166.5,
-    "amount" : 2250
-  }, {
     "x" : 69.5,
-    "y" : 47.5,
+    "y" : 160.5,
+    "amount" : 2250
+  }, {
+    "x" : 31.5,
+    "y" : 140.5,
+    "amount" : 2250
+  }, {
+    "x" : 55.5,
+    "y" : 160.5,
+    "amount" : 2250
+  }, {
+    "x" : 88.5,
+    "y" : 139.5,
     "amount" : 2250
   } ],
-  "basePosition" : [ 124.5, 48.5 ]
+  "basePosition" : [ 124.5, 159.5 ]
 }
