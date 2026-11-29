@@ -50,8 +50,8 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 | Constant | Value | Unit | Source | Confidence | Config property |
 |----------|-------|------|--------|------------|-----------------|
 | Worker max speed | 3.94 | u/s | Liquipedia | **Published** — already ×1.4 scaled | — |
-| Acceleration | 4.9 | u/s² | SC2 per-loop profiler (2.5 normal × 1.4² = 4.9; measured 4.84 σ=0.06, N=2239) | **Measured** — #768 per-loop profiler | `starcraft.worker.acceleration` |
-| Deceleration | 4.9 | u/s² | SC2 per-loop profiler (measured 4.96 σ=0.06, N=1851) | **Measured** — #768 per-loop profiler | `starcraft.worker.deceleration` |
+| Acceleration | 4.9 | u/s² | SC2 per-loop profiler (2.5 normal × 1.4² = 4.9; measured 4.84 σ=0.06, N=2239) | **Measured** — #768 per-loop profiler | `starcraft.physics.worker.acceleration` |
+| Deceleration | 4.9 | u/s² | SC2 per-loop profiler (measured 4.96 σ=0.06, N=1851) | **Measured** — #768 per-loop profiler | `starcraft.physics.worker.deceleration` |
 | Arrival threshold | 0.17 | units | SC2 per-loop profiler: workers arrive at ~1.3 u/s, v²/(2a) = 1.3²/(2×4.9) = 0.17u | **Measured** — #768 per-loop profiler | — |
 
 **Acceleration note (#768):** Corrected to 4.9 (SC2Mapster × 1.96, per-loop profiler validated). The ×1.4 scaling used since #578 was wrong for a per-second² quantity — the correct Faster-speed scaling is ×1.4² = ×1.96. SC2 per-loop velocity profiler (#768, 8w, TorchesAIE, 2239 acceleration + 1851 deceleration observations) directly measured: acceleration = 4.84 u/s² (σ=0.059), deceleration = 4.96 u/s² (σ=0.058). Both match the theoretical 2.5 × 1.96 = 4.9. The EM uses 4.9 for both. Historical: 3.5 from #578, temporarily 10.0 in #634.
@@ -66,19 +66,19 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 
 | Constant | Code value | Real SC2 | Source | Confidence | Config property |
 |----------|-----------|----------|--------|------------|-----------------|
-| Mining duration | 22 loops (1 tick) | 22 loops | SC2 per-worker observation: position stable 1 tick (#631). Per-loop profiler (#763): approach+mine = 42.1 loops (σ=11.1, N=77), consistent with approach(20)+mine(22)=42 | **Measured** — #631, validated #763 | `starcraft.worker.mining-duration-loops` |
-| Approach docking | 20.0 loops (uniform) | 20 loops | Per-loop profiler (#763): approach+mine = 42.1 loops at 8w. With mining=22, approach=20.1. Uniform for all patches — path deviation emerges from obstacle-aware A* pathfinding (#707) | **Measured** — #679 base, validated #763 | `starcraft.worker.approach-animation-loops` |
-| Reroute threshold | 30 loops | — | Must exceed docking overhead (22) to prevent rerouting at the moment a patch becomes available. At 22 loops, workers rerouted unnecessarily at 12w (#768) | **Calibrated** — #636, corrected #768 | `starcraft.worker.reroute-threshold-loops` |
+| Mining duration | 22 loops (1 tick) | 22 loops | SC2 per-worker observation: position stable 1 tick (#631). Per-loop profiler (#763): approach+mine = 42.1 loops (σ=11.1, N=77), consistent with approach(20)+mine(22)=42 | **Measured** — #631, validated #763 | `starcraft.physics.minerals.mining-duration-loops` |
+| Approach docking | 20.0 loops (uniform) | 20 loops | Per-loop profiler (#763): approach+mine = 42.1 loops at 8w. With mining=22, approach=20.1. Uniform for all patches — path deviation emerges from obstacle-aware A* pathfinding (#707) | **Measured** — #679 base, validated #763 | `starcraft.physics.steering.approach-animation-loops` |
+| Reroute threshold | 30 loops | — | Must exceed docking overhead (22) to prevent rerouting at the moment a patch becomes available. At 22 loops, workers rerouted unnecessarily at 12w (#768) | **Calibrated** — #636, corrected #768 | `starcraft.physics.steering.reroute-threshold-loops` |
 | Mineral cargo | 5 | 5 | Liquipedia | **Published** | — |
 | Rich mineral cargo | 7 | 7 | Liquipedia | **Published** | — |
 | Max miners per patch | 1 (active) | 1 | SC2 mechanics | **Published** | — |
 | Patches per base | 8 | 8 | SC2 map standard | **Published** | — |
 | Close patches per base | 4 | 4 | SC2 map standard | **Published** | — |
 | Mining start delay | 1 tick | — | Dual-run calibration #401 | **Historical** — superseded by initial walk delay (§14) | — |
-| Patch docking overhead | 22 loops (1 tick) | 22 loops | SC2 per-worker cadence: contested − uncontested = 22 loops | **Calibrated** — #631 | `starcraft.worker.patch-docking-overhead-loops` |
+| Patch docking overhead | 22 loops (1 tick) | 22 loops | SC2 per-worker cadence: contested − uncontested = 22 loops | **Calibrated** — #631 | `starcraft.physics.minerals.patch-docking-overhead-loops` |
 | Post-pickup departure | 7 loops | 7 loops (σ=0) | Per-loop SC2 profiler: worker stays at patch 7 loops after cargo flip before departing. Deterministic — zero variance across 76 observations (#763) | **Measured** — #763 per-loop profiler | `POST_PICKUP_LOOPS` (compile-time) |
-| Deposit duration | 0 loops | 0 loops (σ=0) | Per-loop SC2 profiler: worker deposits cargo in the same loop it arrives at TH. Zero dwell time — deceleration is in movement physics. Previous 12-loop value (#661) was compensating for missing post-pickup animation (#763) | **Measured** — #763 per-loop profiler | `starcraft.worker.deposit-duration-loops` |
-| Initial worker stagger | 6.1 loops | — | Dual-run sweep to match SC2 12w delivery spread | **Calibrated** — #609/#578 | `starcraft.worker.initial-worker-stagger` |
+| Deposit duration | 0 loops | 0 loops (σ=0) | Per-loop SC2 profiler: worker deposits cargo in the same loop it arrives at TH. Zero dwell time — deceleration is in movement physics. Previous 12-loop value (#661) was compensating for missing post-pickup animation (#763) | **Measured** — #763 per-loop profiler | `starcraft.physics.worker.deposit-duration-loops` |
+| Initial worker stagger | 6.1 loops | — | Dual-run sweep to match SC2 12w delivery spread | **Calibrated** — #609/#578 | `starcraft.physics.worker.initial-stagger-loops` |
 | Collision radius | 0.75 | units | PySC2 unit size ~0.75, #634. Used by hard-collision clamp in `applyApproachSteering()` | **Calibrated** — #634 | `COLLISION_RADIUS` (compile-time) |
 
 
@@ -135,8 +135,8 @@ Walk distance validation against SC2 profiler data requires per-loop EM instrume
 
 | Constant | Value | Source | Confidence | Config property |
 |----------|-------|--------|------------|-----------------|
-| Steering force constant (K_base) | 1.5 | Economy impact calibration against SC2 baselines | **Calibrated** — #769 | `starcraft.worker.steering-force-constant` |
-| Steering interaction radius (R) | 6.0 | Full approach walk coverage | **Calibrated** — #769 | `starcraft.worker.steering-interaction-radius` |
+| Steering force constant (K_base) | 1.5 | Economy impact calibration against SC2 baselines | **Calibrated** — #769 | `starcraft.physics.steering.force-constant` |
+| Steering interaction radius (R) | 6.0 | Full approach walk coverage | **Calibrated** — #769 | `starcraft.physics.steering.interaction-radius` |
 | Max displacement per loop | 0.5u | Prevents oscillation | **Calibrated** — #769 | (compile-time) |
 
 **Known gap:** Return-leg walk distance at 4.5 w/p is ~11% short (SC2 shows +0.37u from walker-vs-walker avoidance; the EM's approach-only steering doesn't model this).
@@ -157,7 +157,7 @@ Walk distance validation against SC2 profiler data requires per-loop EM instrume
 
 Mining radius increases with saturation (contention effect — workers compete for approach angles). Per-patch mining radius varies 0.9–1.6u at 8w and 0.9–2.8u at 16w with no distance correlation — determined by rectangular patch geometry and approach angle, not distance. Fixed effective radius constants do not work across saturations; the wait-time absorption mechanism handles this correctly without artificial constants. Root cause of the walk model gap was the EM's straight-line movement — resolved by obstacle-aware A* pathfinding (#707).
 
-**Wait-then-reroute (#636, #768):** Workers waiting at an occupied patch for longer than `rerouteThresholdLoops` (default 30.0, config: `starcraft.worker.reroute-threshold-loops`) scan for idle patches at the same base. Threshold must exceed `PATCH_DOCKING_OVERHEAD` (22 loops) — at 22, workers rerouted at exactly the moment the patch became available, causing unnecessary long walks at 12w (67 reroutes, max walk 329 loops). At 30, zero reroutes at 12w (#768). Reroutes only when estimated travel time < estimated remaining wait. Permanent reassignment — worker's `assignedPatch` is updated. 12w diagnostic shows 31 reroute events per 304 ticks (post-#655). At 2 workers/patch (16w optimal saturation), the lockout bypass (#655) means waiting workers start mining immediately when the active miner departs — wait time ≈ 22 loops, equal to but not exceeding the threshold, so no rerouting triggers. This is correct: SC2 workers at 2/patch alternate efficiently without rerouting (#662).
+**Wait-then-reroute (#636, #768):** Workers waiting at an occupied patch for longer than `rerouteThresholdLoops` (default 30.0, config: `starcraft.physics.steering.reroute-threshold-loops`) scan for idle patches at the same base. Threshold must exceed `PATCH_DOCKING_OVERHEAD` (22 loops) — at 22, workers rerouted at exactly the moment the patch became available, causing unnecessary long walks at 12w (67 reroutes, max walk 329 loops). At 30, zero reroutes at 12w (#768). Reroutes only when estimated travel time < estimated remaining wait. Permanent reassignment — worker's `assignedPatch` is updated. 12w diagnostic shows 31 reroute events per 304 ticks (post-#655). At 2 workers/patch (16w optimal saturation), the lockout bypass (#655) means waiting workers start mining immediately when the active miner departs — wait time ≈ 22 loops, equal to but not exceeding the threshold, so no rerouting triggers. This is correct: SC2 workers at 2/patch alternate efficiently without rerouting (#662).
 
 **Patch docking overhead:** After a miner departs a mineral patch, the patch is locked for 22 loops (1 tick) before the next worker can start. Measured from SC2 per-worker cadence data: contested cycles (deposit→pickup) take exactly 1 tick longer than uncontested cycles (88 vs 66 loops).
 
@@ -169,10 +169,10 @@ Mining radius increases with saturation (contention effect — workers compete f
 
 | Constant | Code value | Real SC2 | Source | Confidence | Config property |
 |----------|-----------|----------|--------|------------|-----------------|
-| Gas harvest duration | 31.7 loops (1.415s) | 32 loops (1.43s) inside geyser | Liquipedia 1.415s; SC2 profiler confirms 32 loops inside (#665) | **Published** — Liquipedia + #665 | `starcraft.worker.gas-harvest-duration-loops` |
-| Gas approach docking | 11.5 loops (0.51s) | (entry animation + path deviation) | Dual-run sweep against 3w/6w baselines (#689, was 12.5 in #677) | **Calibrated** — #689 | `starcraft.worker.gas-approach-docking-loops` |
-| Gas deposit congestion | 0.0 (removed) | — | SC2 dual-geyser shows no throughput penalty vs 2× single-geyser (#696). Previous 4.0 loops/worker penalized throughput that SC2 doesn't penalize | **Removed** — #696 | `starcraft.worker.gas-deposit-congestion-per-worker` |
-| Gas deposit lock | 8.0 loops | — | Deposit lock prevents immediate re-entry | **Default** | `starcraft.worker.gas-deposit-lock-loops` |
+| Gas harvest duration | 31.7 loops (1.415s) | 32 loops (1.43s) inside geyser | Liquipedia 1.415s; SC2 profiler confirms 32 loops inside (#665) | **Published** — Liquipedia + #665 | `starcraft.physics.gas.harvest-duration-loops` |
+| Gas approach docking | 11.5 loops (0.51s) | (entry animation + path deviation) | Dual-run sweep against 3w/6w baselines (#689, was 12.5 in #677) | **Calibrated** — #689 | `starcraft.physics.gas.approach-docking-loops` |
+| Gas deposit congestion | 0.0 (removed) | — | SC2 dual-geyser shows no throughput penalty vs 2× single-geyser (#696). Previous 4.0 loops/worker penalized throughput that SC2 doesn't penalize | **Removed** — #696 | `starcraft.physics.gas.deposit-congestion-per-worker` |
+| Gas deposit lock | 8.0 loops | — | Deposit lock prevents immediate re-entry | **Default** | `starcraft.physics.gas.deposit-lock-loops` |
 | Gas building radius | 1.5u | 1.69u (Assimilator API radius), 1.5u (3×3 tile half-footprint) | Rectangular footprint per CLAUDE.md rule (#775). SC2 API `Unit.getRadius()`=1.69 is the collision radius, not the pathing edge | **Calibrated** — #775 | `GAS_BUILDING_RADIUS` (compile-time) |
 | Gas cargo | 4 | 4 | Liquipedia | **Published** | — |
 | Max workers per geyser | 3 | 3 | SC2 mechanics | **Published** | — |
@@ -267,7 +267,7 @@ Mining radius increases with saturation (contention effect — workers compete f
 | Far patch distance | avg 7.6 units | Oracle replay mineral positions | **Calibrated** — #567 |
 | Default close patch distance | 6.7 units | SC2 API positions (TorchesAIE_v4 mean of 4 close patches) | **Calibrated** — #651 | `MineralPatch.CLOSE_PATCH_DISTANCE` |
 | Default far patch distance | 7.5 units | SC2 API positions (TorchesAIE_v4 mean of 4 far patches) | **Calibrated** — #651 | `MineralPatch.FAR_PATCH_DISTANCE` |
-| Patch distance (config) | 7.0 units | SC2 dual-run calibration sweep — used by explicit `setMineralPatchResources()` | **Calibrated** — #599 | `starcraft.worker.patch-distance` |
+| Patch distance (config) | 7.0 units | SC2 dual-run calibration sweep — used by explicit `setMineralPatchResources()` | **Calibrated** — #599 | `starcraft.physics.minerals.patch-distance` |
 | SC2 API distances (TorchesAIE_v4) | 3.0–5.9u (center-to-center) | SC2 observation API | **Calibrated** — #605 |
 | Close patch minerals | 1500 | SC2 standard | **Published** |
 | Far patch minerals | 750 | SC2 standard | **Published** |
@@ -621,7 +621,7 @@ Diagnostic (#590) measured the cadence contribution (pre-EMA, simple window) by 
 
 | Constant | Value | Source | Confidence | Config property |
 |----------|-------|--------|------------|-----------------|
-| Initial stagger | 6.1 loops | Dual-run calibration sweep | **Calibrated** — #578 | `starcraft.worker.initial-stagger-loops` |
+| Initial stagger | 6.1 loops | Dual-run calibration sweep | **Calibrated** — #578 | `starcraft.physics.worker.initial-stagger-loops` |
 | Initial walk delay | 40.0 loops | SC2 cadence baseline — spawn-to-walk gap | **Calibrated** — #619 | — |
 
 In real SC2, the 12 starting workers desynchronize naturally through spawn stagger, mineral-line pathing, and worker–worker collisions. Without stagger, the EM delivers all first cargo in a single burst at tick 6 (7 workers × 5 minerals = +35 delta vs SC2's +10). With stagger=6.1, each worker's first walk starts `worker_index × 6.1` loops after tick 0, spreading deliveries across ticks 5–8 to match SC2's distribution.
@@ -911,20 +911,20 @@ Worker physics and economy constants — override without recompiling:
 
 ```properties
 # application.properties or -D flags
-starcraft.worker.mining-duration-loops=22.0        # SC2 observed — restored in #634
-starcraft.worker.gas-harvest-duration-loops=31.7   # Liquipedia 1.415s; SC2 profiler confirms 32 loops (#665)
-starcraft.worker.gas-approach-docking-loops=11.5   # gas geyser entry overhead — calibrated #689
-starcraft.worker.deposit-duration-loops=0           # Per-loop profiler: instantaneous (#763)
-starcraft.worker.approach-animation-loops=20.0     # approach animation overhead (#679, #707)
-starcraft.worker.mineral-patch-obstacle-radius=0.5  # A* pathing grid obstacle radius for mineral patches; 0.3→0.5 in #766
-starcraft.worker.steering-force-constant=1.5       # per-loop steering repulsion magnitude (#769)
-starcraft.worker.steering-interaction-radius=6.0   # full approach walk coverage (#769)
-starcraft.worker.acceleration=4.9                  # SC2Mapster × 1.96 — per-loop profiler validated (#768)
-starcraft.worker.deceleration=4.9                  # SC2Mapster × 1.96 — per-loop profiler validated (#768)
-starcraft.worker.patch-docking-overhead-loops=22.0
-starcraft.worker.patch-distance=7.0
-starcraft.worker.initial-stagger-loops=6.1
-starcraft.worker.reroute-threshold-loops=30.0
+starcraft.physics.minerals.mining-duration-loops=22.0        # SC2 observed — restored in #634
+starcraft.physics.gas.harvest-duration-loops=31.7   # Liquipedia 1.415s; SC2 profiler confirms 32 loops (#665)
+starcraft.physics.gas.approach-docking-loops=11.5   # gas geyser entry overhead — calibrated #689
+starcraft.physics.worker.deposit-duration-loops=0           # Per-loop profiler: instantaneous (#763)
+starcraft.physics.steering.approach-animation-loops=20.0     # approach animation overhead (#679, #707)
+starcraft.physics.minerals.obstacle-radius=0.5  # A* pathing grid obstacle radius for mineral patches; 0.3→0.5 in #766
+starcraft.physics.steering.force-constant=1.5       # per-loop steering repulsion magnitude (#769)
+starcraft.physics.steering.interaction-radius=6.0   # full approach walk coverage (#769)
+starcraft.physics.worker.acceleration=4.9                  # SC2Mapster × 1.96 — per-loop profiler validated (#768)
+starcraft.physics.worker.deceleration=4.9                  # SC2Mapster × 1.96 — per-loop profiler validated (#768)
+starcraft.physics.minerals.patch-docking-overhead-loops=22.0
+starcraft.physics.minerals.patch-distance=7.0
+starcraft.physics.worker.initial-stagger-loops=6.1
+starcraft.physics.steering.reroute-threshold-loops=30.0
 starcraft.economy.rate-interval-loops=160
 ```
 
