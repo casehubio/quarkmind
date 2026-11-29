@@ -71,11 +71,11 @@ class WorkerPhysicsConfigProducer {
     double gasInteractionRadius;
 
     @ConfigProperty(name = "starcraft.worker.steering-force-constant",
-                    defaultValue = "0.15")
+                    defaultValue = "1.5")
     double steeringForceConstant;
 
     @ConfigProperty(name = "starcraft.worker.steering-interaction-radius",
-                    defaultValue = "2.0")
+                    defaultValue = "6.0")
     double steeringInteractionRadius;
 
 

@@ -37,8 +37,8 @@ public record WorkerPhysicsConfig(
     public static final double DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER = 0.0;
     public static final float  DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS     = 0.5f;
     public static final double DEFAULT_GAS_INTERACTION_RADIUS            = 5.0;
-    public static final double DEFAULT_STEERING_FORCE_CONSTANT           = 0.15;
-    public static final double DEFAULT_STEERING_INTERACTION_RADIUS       = 2.0;
+    public static final double DEFAULT_STEERING_FORCE_CONSTANT           = 1.5;
+    public static final double DEFAULT_STEERING_INTERACTION_RADIUS       = 6.0;
 
     public WorkerPhysicsConfig(double miningDurationLoops, double gasHarvestDurationLoops,
                                double depositDurationLoops, double acceleration,

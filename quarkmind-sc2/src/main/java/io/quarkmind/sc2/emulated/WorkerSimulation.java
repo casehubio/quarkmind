@@ -17,6 +17,8 @@ class WorkerSimulation {
     static final float MINERAL_PATCH_RADIUS = 1.0f;
     static final float GAS_BUILDING_RADIUS  = 1.5f;
     static       double WAIT_ABSORPTION_THRESHOLD = Double.MAX_VALUE;
+    static       boolean steeringDebug            = false;
+
     static       double MIN_APPROACH_AFTER_WAIT = 0;
     static       boolean TILE_CENTER_SNAP = true;
 
@@ -697,6 +699,7 @@ class WorkerSimulation {
             }
         }
         if (repulsionSources.isEmpty()) {return;}
+        if (steeringDebug) System.out.printf("[STEER] %d approaching, %d sources%n", approaching.size(), repulsionSources.size());
 
         // Snapshot positions for order-independent computation
         Point2d[] snapshots     = new Point2d[approaching.size()];
@@ -746,8 +749,8 @@ class WorkerSimulation {
             float perpY      = headX;
             float lateralMag = totalFx * perpX + totalFy * perpY;
 
-            float maxDisplacement = 0.05f;
-            float disp = Math.max(-maxDisplacement, Math.min(maxDisplacement, lateralMag * (float) SimulatedWorker.LOOP_DURATION));
+            float maxDisplacement = 0.5f;
+            float disp = Math.max(-maxDisplacement, Math.min(maxDisplacement, lateralMag));
             displacements[i][0] = perpX * disp;
             displacements[i][1] = perpY * disp;
         }

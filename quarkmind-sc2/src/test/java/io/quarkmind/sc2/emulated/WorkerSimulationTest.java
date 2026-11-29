@@ -1177,6 +1177,45 @@ class WorkerSimulationTest {
         assertTrue(snapshot.size() == 16, "All 16 workers should still exist");
     }
 
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void steeringWalkDistanceDiagnostic() {
+        int[] workerCounts = {8, 12, 16, 24, 36};
+
+        System.out.println("=== Steering Economy Impact Diagnostic ===");
+        System.out.printf("%-8s | %-6s | %-12s | %-12s | %-8s%n",
+                          "Workers", "w/p", "With Steer", "No Steer", "Delta%");
+        System.out.println("-".repeat(65));
+
+        for (int targetW : workerCounts) {
+            // With steering
+            sim = new WorkerSimulation();
+            sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+            sim.onInitialWorkers(IntStream.rangeClosed(1, targetW).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+            tickCount = 0;
+            double incomeWithSteering = 0;
+            for (int t = 0; t < 200; t++) {incomeWithSteering += tick().mineralIncome();}
+
+            // Without steering (K=0)
+            double savedK = SimulatedWorker.STEERING_FORCE_CONSTANT;
+            SimulatedWorker.STEERING_FORCE_CONSTANT = 0;
+            sim                                     = new WorkerSimulation();
+            sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+            sim.onInitialWorkers(IntStream.rangeClosed(1, targetW).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+            tickCount = 0;
+            double incomeWithout = 0;
+            for (int t = 0; t < 200; t++) {incomeWithout += tick().mineralIncome();}
+            SimulatedWorker.STEERING_FORCE_CONSTANT = savedK;
+
+            double delta  = (incomeWithSteering - incomeWithout) / incomeWithout * 100;
+            double wpatch = (double) targetW / 8;
+            System.out.printf("%-8d | %-6.1f | %12.0f | %12.0f | %+6.1f%%%n",
+                              targetW, wpatch, incomeWithSteering, incomeWithout, delta);
+        }
+        System.out.println("\nK_base=" + SimulatedWorker.STEERING_FORCE_CONSTANT
+                           + ", R=" + SimulatedWorker.STEERING_INTERACTION_RADIUS);
+    }
+
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
