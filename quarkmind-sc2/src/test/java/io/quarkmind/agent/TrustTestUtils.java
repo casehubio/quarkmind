@@ -49,7 +49,8 @@ public final class TrustTestUtils {
             0,
             alpha, beta,
             pos, neg,
-            Instant.now()
+            Instant.now(),
+            null, null, null
         );
     }
 }
