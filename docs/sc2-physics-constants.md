@@ -33,7 +33,7 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 | **Update order** | Per game loop | Full event reordering | Cosmetic — makes groups of units look less robotic |
 | **Weapon speed** | Per shot | −1 to +2 game steps | Cosmetic — desynchronizes firing in groups |
 
-**Update order** randomizes the processing order of all events within a single game loop. For mining: which worker reaches a patch first, which deposits first, and collision resolution priority all vary randomly per loop. Despite the randomization, SC2 mining cycles are remarkably uniform: σ=0.58 ticks (5 controlled games, tag-based measurement #634). The observation array reorders workers between ticks — index-based cycle tracking produces phantom transitions and inflated σ=2.54 (measurement bug, fixed in #634).
+**Update order** randomizes the processing order of all events within a single game loop. For mining: which worker reaches a patch first, which deposits first, and steering resolution priority all vary randomly per loop. Despite the randomization, SC2 mining cycles are remarkably uniform: σ=0.58 ticks (5 controlled games, tag-based measurement #634). The observation array reorders workers between ticks — index-based cycle tracking produces phantom transitions and inflated σ=2.54 (measurement bug, fixed in #634).
 
 **Weapon speed** adds −1 to +2 game steps to the cooldown between shots. A 1v1 mirror matchup (e.g. Marine vs Marine) produces a random outcome. Affects combat only, not economy.
 
@@ -41,7 +41,7 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 
 **Replays** work by saving the random seed alongside the action list. Same seed + same actions = identical game. This confirms the randomness is real but seeded.
 
-**EM implementation status:** Worker processing order is shuffled per loop via `Random(42)` in `WorkerSimulation` (#634). Three shuffle points: mineral worker step order, patch acquisition priority, and collision resolution walking-list order. Fixed seed ensures test determinism; `setSeed()` allows per-game variation. Controlled 12w cycle variance (#752 diagnostic): EM σ=0.85 vs SC2 σ=0.56 — EM is *more* variable than SC2 in controlled conditions. The EM's higher variance comes from walk-time jitter and collision avoidance; SC2's tighter distribution reflects its flow-field pathfinder. In oracle replays, EM cycle σ=7-10 ticks, dominated by expansion walk distances (σ=4-6). See `docs/benchmarks/cycle-variance-diagnostic.md`. Weapon speed randomness is not yet modeled.
+**EM implementation status:** Worker processing order is shuffled per loop via `Random(42)` in `WorkerSimulation` (#634). Three shuffle points: mineral worker step order, patch acquisition priority, and collision resolution walking-list order. Fixed seed ensures test determinism; `setSeed()` allows per-game variation. Controlled 12w cycle variance (#752 diagnostic): EM σ=0.85 vs SC2 σ=0.56 — EM is *more* variable than SC2 in controlled conditions. The EM's higher variance comes from walk-time jitter and steering deflection; SC2's tighter distribution reflects its navmesh A* + local steering behaviors (GDC 2011, James Anhalt). In oracle replays, EM cycle σ=7-10 ticks, dominated by expansion walk distances (σ=4-6). See `docs/benchmarks/cycle-variance-diagnostic.md`. Weapon speed randomness is not yet modeled.
 
 ---
 
@@ -56,7 +56,7 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 
 **Acceleration note (#768):** Corrected to 4.9 (SC2Mapster × 1.96, per-loop profiler validated). The ×1.4 scaling used since #578 was wrong for a per-second² quantity — the correct Faster-speed scaling is ×1.4² = ×1.96. SC2 per-loop velocity profiler (#768, 8w, TorchesAIE, 2239 acceleration + 1851 deceleration observations) directly measured: acceleration = 4.84 u/s² (σ=0.059), deceleration = 4.96 u/s² (σ=0.058). Both match the theoretical 2.5 × 1.96 = 4.9. The EM uses 4.9 for both. Historical: 3.5 from #578, temporarily 10.0 in #634.
 
-**Movement profile (#768):** Workers reach max speed (3.94 u/s) after 1.58 units of acceleration (at a=4.9, distance = v²/(2a) = 3.94²/9.8 = 1.58u). SC2 per-loop profiler shows trapezoidal velocity profile: 18 loops of acceleration (0→3.93 u/s), 2-3 loops at max speed, 12 loops of deceleration (3.93→1.3 u/s). Workers arrive at ~1.3 u/s (not zero), corresponding to ARRIVAL_THRESHOLD ≈ 0.17u. At intermediate A* waypoints, workers maintain speed — no deceleration or stop-and-restart. This models SC2's flow-field pathfinding where workers fly through turns. Walk distances are center-to-center minus TOWN_HALL_RADIUS (2.75) minus MINERAL_PATCH_RADIUS (1.0) = CC − 3.75.
+**Movement profile (#768):** Workers reach max speed (3.94 u/s) after 1.58 units of acceleration (at a=4.9, distance = v²/(2a) = 3.94²/9.8 = 1.58u). SC2 per-loop profiler shows trapezoidal velocity profile: 18 loops of acceleration (0→3.93 u/s), 2-3 loops at max speed, 12 loops of deceleration (3.93→1.3 u/s). Workers arrive at ~1.3 u/s (not zero), corresponding to ARRIVAL_THRESHOLD ≈ 0.17u. At intermediate A* waypoints, workers maintain speed — no deceleration or stop-and-restart. This models SC2's navmesh pathfinding where workers fly through turns. Walk distances are center-to-center minus TOWN_HALL_RADIUS (2.75) minus MINERAL_PATCH_RADIUS (1.0) = CC − 3.75.
 
 **Unit speeds (28 types mapped):** Source: Liquipedia (Faster speed). Unmapped types use default 3.0 u/s.
 
@@ -79,8 +79,7 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 | Post-pickup departure | 7 loops | 7 loops (σ=0) | Per-loop SC2 profiler: worker stays at patch 7 loops after cargo flip before departing. Deterministic — zero variance across 76 observations (#763) | **Measured** — #763 per-loop profiler | `POST_PICKUP_LOOPS` (compile-time) |
 | Deposit duration | 0 loops | 0 loops (σ=0) | Per-loop SC2 profiler: worker deposits cargo in the same loop it arrives at TH. Zero dwell time — deceleration is in movement physics. Previous 12-loop value (#661) was compensating for missing post-pickup animation (#763) | **Measured** — #763 per-loop profiler | `starcraft.worker.deposit-duration-loops` |
 | Initial worker stagger | 6.1 loops | — | Dual-run sweep to match SC2 12w delivery spread | **Calibrated** — #609/#578 | `starcraft.worker.initial-worker-stagger` |
-| Collision speed factor | 1.0 | — | Disabled — transition loop cost (#661) provides correct cycle timing; collision-based compensation no longer needed | **Calibrated** — #661 | `starcraft.worker.collision-speed-factor` |
-| Collision radius | 0.75 | units | PySC2 unit size ~0.75, #634 | **Calibrated** — #634 | `COLLISION_RADIUS` (compile-time) |
+| Collision radius | 0.75 | units | PySC2 unit size ~0.75, #634. Used by hard-collision clamp in `applyApproachSteering()` | **Calibrated** — #634 | `COLLISION_RADIUS` (compile-time) |
 
 
 **Mining cycle decomposition (#620→#631→#634→#661→#707→#763):** Per-loop SC2 profiler (#763, 8w, 77 cycles, 8 workers, TorchesAIE) measured the complete cycle at game-loop resolution:
@@ -118,15 +117,19 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 | 3.0 | **4.43u** | **+1.51** | 3.13u | +0.19 | 4.83 |
 | 4.5 | 3.39u | +0.47 | 3.31u | +0.37 | 4.83 |
 
-SC2's flow-field routes workers around occupied patches on APPROACH only — returning workers walk straight to the TH. The extension is nonlinear: minimal at 1.5 w/p (+0.06u), significant at 2.0 w/p (+0.56u), dramatic at 3.0 w/p (+1.51u), then drops at 4.5 w/p (fewer long walks, more waiting). Acceleration is identical at all saturations (4.82-4.84 u/s²). See #769 for the fix path.
+SC2's steering layer routes workers around occupied patches on APPROACH only — returning workers walk straight to the TH. The extension is nonlinear: minimal at 1.5 w/p (+0.06u), significant at 2.0 w/p (+0.56u), dramatic at 3.0 w/p (+1.51u), then drops at 4.5 w/p (fewer long walks, more waiting). Acceleration is identical at all saturations (4.82-4.84 u/s²). See #769 for the fix path.
 
-**EM steady-state per-worker rate (#768, a=4.9, dodge=0.10, 100-tick warmup, TorchesAIE):**
+**EM economy impact with steering (#769, K=1.5, R=6.0, 200-tick measurement, TorchesAIE):**
 
-| Workers | EM rate (collision) | EM rate (no collision) | SC2 reference |
-|---------|--------------------|-----------------------|---------------|
-| 12w | 0.862/w/tick | 0.958/w/tick | 0.95/w/tick |
-| 16w | 0.809/w/tick | 0.959/w/tick | 0.88/w/tick |
-| 36w | 0.389/w/tick | 0.496/w/tick | ~0.37/w/tick |
+| Workers | w/p | Income delta vs no-steering | SC2 profiler walk extension |
+|---------|-----|---------------------------|---------------------------|
+| 8w | 1.0 | 0% | baseline |
+| 12w | 1.5 | -0.6% | +0.06u |
+| 16w | 2.0 | -2.8% | +0.56u |
+| 24w | 3.0 | -8.6% | +1.51u (peak) |
+| 36w | 4.5 | -4.7% | +0.47u |
+
+Walk distance validation against SC2 profiler data requires per-loop EM instrumentation (not yet implemented — see #786).
 
 **Steering avoidance model (#769):** Replaced the lateral dodge collision model (#634→#768) with per-loop steering forces. SC2 uses navmesh A* + local steering behaviors (GDC 2011, James Anhalt), not flow fields. The EM's steering layer deflects approaching mineral workers around occupied patches via repulsive forces from active miners and waiters. Saturation-aware K via `empiricalShape()` preserves the nonlinear SC2 profiler curve (peak at 3.0 w/p, drop at 4.5 w/p). Economy impact: 0% at 1 w/p, -2.8% at 2 w/p, -8.6% at 3 w/p, -4.7% at 4.5 w/p. A* pre-routing via `markActiveMinersAsObstacles()` retained for global path planning.
 
@@ -314,7 +317,7 @@ Previously (pre-#655): 12w +0.6%, 16w −20.2%, 24w −13.4%. The compound colli
 | Walk to base | 31.2 (σ=8.2) | 31 | Symmetric with walk to patch |
 | **Total cycle** | **110** | **110** | **Exact match** |
 
-At 12w (1.5 w/p): walk(34)+wait(8)+mine(49)+walk_back(36)=127 loops. Walks are 4-5 loops longer from collision dodge displacement. SC2 profiler shows identical acceleration at all saturations — the difference is walk DISTANCE (+0.20u from flow-field routing), not speed.
+At 12w (1.5 w/p): walk(34)+wait(8)+mine(49)+walk_back(36)=127 loops. Walks are 4-5 loops longer from steering deflection (#769). SC2 profiler shows identical acceleration at all saturations — the difference is walk DISTANCE (from local steering behaviors routing around occupied patches), not speed.
 
 ### Saturation curve (SC2 dual-run, Protoss, TorchesAIE_v4)
 
@@ -326,7 +329,7 @@ At 12w (1.5 w/p): walk(34)+wait(8)+mine(49)+walk_back(36)=127 loops. Walks are 4
 | 24 | 3.0 | 46.8 | 82.1% |
 | 30 | 3.8 | 37.5 | 65.7% |
 
-**Saturation model calibrated** — SC2-measured acceleration (4.9 u/s², #768), intermediate waypoint fly-through (#768), arrival threshold (0.17u, #768), approach animation (20 loops), post-pickup departure (7 loops), deposit (0 loops), patch docking overhead (22 loops), reroute threshold (30 loops, #768), collision dodge (0.10 at ≤2 w/p, #768), lockout bypass for waiting workers (#655), and obstacle-aware A* pathfinding (#707).
+**Saturation model calibrated** — SC2-measured acceleration (4.9 u/s², #768), intermediate waypoint fly-through (#768), arrival threshold (0.17u, #768), approach animation (20 loops), post-pickup departure (7 loops), deposit (0 loops), patch docking overhead (22 loops), reroute threshold (30 loops, #768), per-loop steering avoidance (K=1.5, R=6.0, #769), lockout bypass for waiting workers (#655), and obstacle-aware A* pathfinding (#707).
 
 **Low-saturation boundary validation (#721→#727):** SC2 dual-run at 4w/6w/10w exposed a data error: the #721 finding had SC2/EM columns swapped. The EM actually *over*-produces at low saturation (EM walks straight lines, SC2 curves). The flat bonus was correct in direction (adding overhead) but wrong in shape (uniform across all densities ≤1 w/p). Fixed in #727 with inverse-density scaling. Post-#727 deltas: 4w +3.6% (was +10.7%), 6w +2.7% (was +5.3%), 8w −0.2%, 10w +1.8%, 12w −0.3%.
 
@@ -564,7 +567,7 @@ Sub-tick chaining (implemented in #578 for movement, #583 for mining, #584 for g
 
 ### Cumulative drift
 
-Small per-cycle rate errors compound through production feedback loops. The pinned single-base test (12→36 worker ramp) shows -29.9% at tick 304 (#768). The gap accumulates during the 20-28 worker range (2.5-3.5 w/p) where the EM's per-worker rate is 8-9% below SC2 due to the collision model approximation (#769). The root cause is that SC2's flow-field adds walk distance (+0.20u at 16w) while the EM's lateral displacement model over-penalises at moderate saturation. See §16 for the accuracy table and fix plan.
+Small per-cycle rate errors compound through production feedback loops. The pinned single-base test (12→36 worker ramp) shows -29.9% at tick 304 (#768). The gap accumulates during the 20-28 worker range (2.5-3.5 w/p) where the EM's per-worker rate diverges from SC2 due to steering-induced walk extensions (#769). SC2's local steering behaviors add walk distance (+1.51u at 3 w/p, peak) by routing workers around occupied patches. The EM's steering model (#769) produces the right qualitative curve (-8.6% at 3 w/p) but walk distance validation requires per-loop instrumentation (#786). See §16 for the accuracy table and fix plan.
 
 ### Per-race efficiency factors — removed
 
@@ -835,7 +838,7 @@ See §6 saturation curve for the accuracy table.
 | ~~**High-saturation pinned test gap**~~ | Fixed in #763 | Root cause was the deposit/post-pickup compensation. Approach+mine=42 matches SC2 | Same fix — measured constants, not swept | **Done** — from -6.2%/-8.5% to -1.1%/+1.1% |
 | ~~**Calibration regression from #766**~~ | Fixed in #768 | Acceleration ×1.4 → ×1.96, waypoint fly-through, threshold 0.17u, reroute 30, dodge 0.10 | Cycle timing matches SC2 exactly (110 loops). 8w: 0.0%-2.8%, 10w: +0.2% | **Done** — #768 |
 | ~~**A* first-walk + rally exit**~~ | Fixed in #763 | Workers now spawn at Nexus edge toward mineral centroid (2.75u from center). SC2 profiler confirmed spawn position | Marginal pinned improvement (−30.7%→−29.9%); dominant gap is per-worker rate at 2-3 w/p | **Done** — #763 |
-| **Flow-field walk distance** | 12w per-worker rate is -9.3% with collision on (+0.8% without). SC2 profiler: collision adds +0.20u walk distance, not speed reduction | SC2 flow-field routes workers around each other. EM lateral displacement is wrong mechanism. Terrain grid 1-tile resolution too coarse for 0.20u extensions | Implement flow-field or sub-tile pathfinding (#769). SC2 profiler data at 12w/24w needed (#772) | **High** — #769 |
+| ~~**Contention walk distance**~~ | Partially fixed in #769 | SC2 uses navmesh A* + local steering behaviors (not flow fields). Lateral dodge replaced by per-loop steering with saturation-aware K. Economy impact curve matches SC2 qualitatively (peak at 3 w/p, drop at 4.5) | Walk distance validation requires per-loop EM instrumentation (#786). Cumulative deflection A* recompute not yet implemented (#785). Return-leg gap ~11% at 4.5 w/p | **Partial** — mechanism correct, quantitative validation pending |
 | **Initial stagger recalibration** | Stagger 6.1 calibrated with a=3.5. With a=4.9, optimal value may differ | Workers accelerate faster, reaching patches sooner | Re-sweep against SC2 multi-run data (#770) | **Medium** — #770 |
 | **Gas docking re-sweep** | GAS_APPROACH_DOCKING_LOOPS=11.5 calibrated with a=3.5 | Faster walks may shift gas cycle timing | Re-sweep with a=4.9 (#771) | **Low** — #771 |
 | **Gas worker estimation in standalone mode** | Standalone test uses `GAS_PER_WORKER_PER_MIN=38.0` from GT rate | Estimation, not observation. GT proximity counting is unreliable (#758) | For pinned calibration: record gas worker count from SC2 and inject at exact ticks. For standalone: estimation is acceptable | **Low** — gas rate is accurate in dual-run |
@@ -910,7 +913,8 @@ starcraft.worker.gas-approach-docking-loops=11.5   # gas geyser entry overhead �
 starcraft.worker.deposit-duration-loops=0           # Per-loop profiler: instantaneous (#763)
 starcraft.worker.approach-animation-loops=20.0     # approach animation overhead (#679, #707)
 starcraft.worker.mineral-patch-obstacle-radius=0.5  # A* pathing grid obstacle radius for mineral patches; 0.3→0.5 in #766
-starcraft.worker.collision-speed-factor=1.0        # disabled — transition loop cost replaces (#661)
+starcraft.worker.steering-force-constant=1.5       # per-loop steering repulsion magnitude (#769)
+starcraft.worker.steering-interaction-radius=6.0   # full approach walk coverage (#769)
 starcraft.worker.acceleration=4.9                  # SC2Mapster × 1.96 — per-loop profiler validated (#768)
 starcraft.worker.deceleration=4.9                  # SC2Mapster × 1.96 — per-loop profiler validated (#768)
 starcraft.worker.patch-docking-overhead-loops=22.0
@@ -928,7 +932,7 @@ starcraft.economy.rate-interval-loops=160
 - ~~`MineralPatch.PATH_DEVIATION_BASE`~~ — **removed** in #707
 - `SimulatedWorker.ARRIVAL_THRESHOLD` (0.17) — SC2 per-loop profiler: workers arrive at ~1.3 u/s, v²/(2a) = 0.17u; measured #768
 - `SimulatedWorker.POST_PICKUP_LOOPS` (7.0) — post-cargo-flip departure animation; per-loop profiler σ=0 (#763)
-- `WorkerSimulation.LOW_SATURATION_DODGE_SCALE` (0.10f) — collision dodge reduction at ≤2 workers/patch; recalibrated #768 from #656's 0.25
+- ~~`WorkerSimulation.LOW_SATURATION_DODGE_SCALE`~~ — **removed** in #769 (per-loop steering replaced lateral dodge)
 - `GasSlot.MAX_INSIDE` (1) — max workers inside gas building simultaneously; Liquipedia: "Only one worker can be inside the building collecting at any one time" (#682)
 - `GasSlot.ENTRY_LOCK_DURATION` (default 0) — gas entrance queuing lock duration in loops
 - `WorkerSimulation.GAS_DEPOSIT_LOCK_LOOPS` (8.0) — per-base gas deposit serialisation lock in loops; prevents simultaneous gas deposits at the same town hall; calibrated #682 by sweep against 6w dual-geyser baseline (lock 6–9 optimal, cliff at 13+)
