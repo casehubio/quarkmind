@@ -128,11 +128,17 @@ SC2's flow-field routes workers around occupied patches on APPROACH only — ret
 | 16w | 0.809/w/tick | 0.959/w/tick | 0.88/w/tick |
 | 36w | 0.389/w/tick | 0.496/w/tick | ~0.37/w/tick |
 
-The EM underproduces at 12w (-9.3%) and 16w (-8.1%) with the collision model — collision displacement over-penalises moderate saturations. Without collision, 12w is +0.8% (near-exact). The collision dodge (0.10) is a documented approximation of SC2's flow-field path extension (#769). The pinned test gap (-29.9%) is from cumulative per-worker rate deficit at 2-3 w/p during the 12→36 worker ramp-up (see §16).
+**Steering avoidance model (#769):** Replaced the lateral dodge collision model (#634→#768) with per-loop steering forces. SC2 uses navmesh A* + local steering behaviors (GDC 2011, James Anhalt), not flow fields. The EM's steering layer deflects approaching mineral workers around occupied patches via repulsive forces from active miners and waiters. Saturation-aware K via `empiricalShape()` preserves the nonlinear SC2 profiler curve (peak at 3.0 w/p, drop at 4.5 w/p). Economy impact: 0% at 1 w/p, -2.8% at 2 w/p, -8.6% at 3 w/p, -4.7% at 4.5 w/p. A* pre-routing via `markActiveMinersAsObstacles()` retained for global path planning.
 
-**Collision model (#634→#661→#656→#768):** SC2 per-loop profiler (#768) revealed that collision avoidance does NOT change worker acceleration or speed — it only increases **walk distance**. Acceleration is 4.84 u/s² at all saturations (8w, 16w, 36w — identical within σ=0.06). Walk distance increases from 2.94u (8w) to 3.14u (16w) = +0.20u (+7%). SC2 uses flow-field routing around other workers, creating slightly longer paths. The EM approximates this with lateral displacement (dodge) at ≤2 workers/patch, scaled to 10% (recalibrated #768). Dynamic A* miner obstacles were attempted but the terrain grid's 1-tile resolution is too coarse for the 0.20u path extensions SC2 creates. Full displacement at 3+/patch preserved. This is a **documented approximation** — the mechanism is wrong (displacement vs routing) but the magnitude is acceptable at ≤2 w/p. Proper fix requires sub-tile or flow-field pathfinding.
+| Constant | Value | Source | Confidence | Config property |
+|----------|-------|--------|------------|-----------------|
+| Steering force constant (K_base) | 1.5 | Economy impact calibration against SC2 baselines | **Calibrated** — #769 | `starcraft.worker.steering-force-constant` |
+| Steering interaction radius (R) | 6.0 | Full approach walk coverage | **Calibrated** — #769 | `starcraft.worker.steering-interaction-radius` |
+| Max displacement per loop | 0.5u | Prevents oscillation | **Calibrated** — #769 | (compile-time) |
 
-**Collision radius (#634):** Increased from 0.375 to 0.75 (diameter 1.5). PySC2 docs confirm SC2 unit size is ~0.75 game units — validates the collision diameter. The larger interaction zone creates more collision events, producing contention at higher saturation.
+**Known gap:** Return-leg walk distance at 4.5 w/p is ~11% short (SC2 shows +0.37u from walker-vs-walker avoidance; the EM's approach-only steering doesn't model this).
+
+**Collision radius (#634):** 0.75 (diameter 1.5). PySC2 docs confirm SC2 unit size is ~0.75 game units. Used by the hard-collision clamp in `applyApproachSteering()` to prevent approaching-worker overlap.
 
 **Approach docking (#707→#763):** Approach docking is `APPROACH_ANIMATION_LOOPS` (20 loops) — fixed for all workers regardless of wait state. Per-loop SC2 profiler (#763, 16w, 183 cycles) confirmed: waited workers get the full 20-loop approach on top of their wait time (`pre_pickup = wait + 20 + 22`). No absorption occurs. Walk path deviation emerges from obstacle-aware A* pathfinding (#707). **Historical:** wait-time absorption was implemented (#690) but the formula was a no-op (`max(20, 20-waited)` = 20 always). When fixed to `max(0, 20-waited)`, SC2 measurement disproved the absorption model — approach is a fixed animation, not consumed by wait time. The approach compensation stack (#655→#661→#679→#690→#714→#727) was replaced by obstacle-aware A* (#707) and the per-loop profiler validated the result.
 
@@ -265,7 +271,7 @@ Mining radius increases with saturation (contention effect — workers compete f
 
 ## 6. Mining Efficiency Factors
 
-**Factor removed (#623).** Edge-to-edge walk distances, decomposed mining phases (mine=22, deposit=12, approach=per-patch ~22–27), transition loop cost (#661), and worker stagger (6.1 loops) produce correct mineral totals without compensation. Collision speed factor disabled (1.0) since #661. Collision lateral displacement scaled to 25% at ≤2 workers/patch (#656) via `LOW_SATURATION_DODGE_SCALE`. All races use factor 1.0.
+**Factor removed (#623).** Edge-to-edge walk distances, decomposed mining phases (mine=22, deposit=12, approach=per-patch ~22–27), transition loop cost (#661), and worker stagger (6.1 loops) produce correct mineral totals without compensation. Collision speed factor disabled (1.0) since #661. Lateral dodge collision model replaced by per-loop steering avoidance (#769). All races use factor 1.0.
 
 Previous per-race factors (Protoss=0.997, Terran/Zerg=0.984) were from oracle replay MAPE sweep, which conflated worker allocation differences with physics. The dual-run isolates physics and shows no race-specific difference.
 
