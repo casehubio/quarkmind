@@ -7,8 +7,8 @@ import hu.scelight.sc2.rep.s2prot.Event;
 import hu.scelightapi.sc2.rep.model.trackerevents.IBaseUnitEvent;
 import hu.scelightapi.sc2.rep.model.trackerevents.ITrackerEvents;
 import io.quarkmind.domain.BuildingType;
-import io.quarkmind.domain.Point2d;
 import io.quarkmind.domain.GameState;
+import io.quarkmind.domain.Point2d;
 import io.quarkmind.domain.Race;
 import io.quarkmind.domain.SC2Data;
 import io.quarkmind.sc2.emulated.EmulatedGame;
@@ -27,7 +27,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 @Tag("diagnostic")
 class GasBuildingExtractionDiagnosticTest {
@@ -355,4 +359,223 @@ class GasBuildingExtractionDiagnosticTest {
             closePairs.stream().limit(20).forEach(System.out::println);
         }
     }
+
+    private static final Path REPLAY_PACKS_DIR = Path.of(
+            "../quarkmind-classifier/data/replay_packs");
+
+    private static final Set<String> TH_NAMES = Set.of(
+            "Nexus", "CommandCenter", "Hatchery");
+
+    private static final double GEYSER_ASSOC_RADIUS = 12.0;
+
+    static boolean anyReplaysExist() {
+        if (!Files.isDirectory(REPLAY_PACKS_DIR)) {return false;}
+        try (var stream = Files.list(REPLAY_PACKS_DIR)) {
+            return stream.anyMatch(Files::isDirectory);
+        } catch (Exception e) {return false;}
+    }
+
+    private static List<Path> collectReplays(Path dir) throws IOException {
+        List<Path> result = new ArrayList<>();
+        try (var stream = Files.walk(dir)) {
+            stream.filter(p -> p.toString().endsWith(".SC2Replay"))
+                  .forEach(result::add);
+        }
+        return result;
+    }
+
+    private record BaseGeysers(String mapName, Point2d thPos, Point2d g1, Point2d g2,
+                               double distance, double angleDeg) {}
+
+    @Test
+    @EnabledIf("anyReplaysExist")
+    void surveyGeyserAnglesAcrossMaps() throws IOException {
+        Map<String, List<BaseGeysers>> byMap        = new TreeMap<>();
+        int                            totalBases   = 0;
+        int                            totalReplays = 0;
+
+        List<Path> dirs = new ArrayList<>();
+        if (Files.isDirectory(ORACLE_DIR)) {dirs.add(ORACLE_DIR);}
+        try (var stream = Files.list(REPLAY_PACKS_DIR)) {
+            stream.filter(Files::isDirectory)
+                  .filter(p -> !p.getFileName().toString().equals("blizzard_ladder"))
+                  .forEach(dirs::add);
+        }
+
+        for (Path dir : dirs) {
+            List<Path> replays = collectReplays(dir);
+            for (Path replayPath : replays) {
+                Replay replay;
+                try {
+                    replay = RepParserEngine.parseReplay(replayPath,
+                                                         EnumSet.of(RepContent.TRACKER_EVENTS, RepContent.DETAILS, RepContent.INIT_DATA));
+                } catch (Exception e) {continue;}
+                if (replay == null || replay.trackerEvents == null) {continue;}
+
+                String mapName = extractMapName(replay);
+                if (mapName == null || mapName.isEmpty()) {continue;}
+
+                totalReplays++;
+
+                List<Point2d>               naturalGeysers = new ArrayList<>();
+                Map<Integer, List<Point2d>> playerTHs      = new HashMap<>();
+
+                for (Event raw : replay.trackerEvents.getEvents()) {
+                    if (raw.getLoop() > 10) {break;}
+                    int id = raw.getId();
+                    if (id != ITrackerEvents.ID_UNIT_BORN) {continue;}
+                    if (!(raw instanceof IBaseUnitEvent ue)) {continue;}
+
+                    String  typeName = String.valueOf(ue.getUnitTypeName()).trim();
+                    Point2d pos      = new Point2d(ue.getXCoord(), ue.getYCoord());
+
+                    if (typeName.contains("VespeneGeyser") || typeName.equals("SpacePlatformGeyser")) {
+                        naturalGeysers.add(pos);
+                    }
+
+                    Integer pid = ue.getControlPlayerId();
+                    if (pid != null && pid >= 1 && pid <= 2 && TH_NAMES.contains(typeName)) {
+                        playerTHs.computeIfAbsent(pid, k -> new ArrayList<>()).add(pos);
+                    }
+                }
+
+                for (int playerId = 1; playerId <= 2; playerId++) {
+                    List<Point2d> ths = playerTHs.getOrDefault(playerId, List.of());
+                    for (Point2d th : ths) {
+                        List<Point2d> nearGeysers = naturalGeysers.stream()
+                                                                  .filter(g -> g.distanceTo(th) < GEYSER_ASSOC_RADIUS)
+                                                                  .toList();
+
+                        if (nearGeysers.size() >= 2) {
+                            for (int i = 0; i < nearGeysers.size(); i++) {
+                                for (int j = i + 1; j < nearGeysers.size(); j++) {
+                                    Point2d g1    = nearGeysers.get(i);
+                                    Point2d g2    = nearGeysers.get(j);
+                                    double  dist  = g1.distanceTo(g2);
+                                    double  angle = angleBetweenGeysers(th, g1, g2);
+                                    byMap.computeIfAbsent(mapName, k -> new ArrayList<>())
+                                         .add(new BaseGeysers(mapName, th, g1, g2, dist, angle));
+                                    totalBases++;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        System.out.println("\n=== Geyser Angular Separation Survey (#693) ===");
+        System.out.printf("Replays scanned: %d  |  Base geyser pairs: %d  |  Maps: %d%n%n",
+                          totalReplays, totalBases, byMap.size());
+
+        List<BaseGeysers> allPairs  = byMap.values().stream().flatMap(List::stream).toList();
+        List<Double>      allAngles = allPairs.stream().map(BaseGeysers::angleDeg).sorted().toList();
+
+        if (!allAngles.isEmpty()) {
+            System.out.println("--- Angle distribution (all maps) ---");
+            System.out.printf("Min: %.1f°  P5: %.1f°  P25: %.1f°  Median: %.1f°  P75: %.1f°  Max: %.1f°%n%n",
+                              allAngles.get(0),
+                              allAngles.get(allAngles.size() / 20),
+                              allAngles.get(allAngles.size() / 4),
+                              allAngles.get(allAngles.size() / 2),
+                              allAngles.get(allAngles.size() * 3 / 4),
+                              allAngles.get(allAngles.size() - 1));
+        }
+
+        System.out.printf("%-35s | %5s | %7s | %7s | %7s | %s%n",
+                          "Map", "Bases", "MinAng", "MedAng", "MinDist", "Close-angle (<40°)?");
+        System.out.println("-".repeat(100));
+
+        for (var entry : byMap.entrySet()) {
+            String            map    = entry.getKey();
+            List<BaseGeysers> bases  = entry.getValue();
+            List<Double>      angles = bases.stream().map(BaseGeysers::angleDeg).sorted().toList();
+            List<Double>      dists  = bases.stream().map(BaseGeysers::distance).sorted().toList();
+
+            double  minAngle   = angles.get(0);
+            double  medAngle   = angles.get(angles.size() / 2);
+            double  minDist    = dists.get(0);
+            boolean closeAngle = minAngle < 40.0;
+
+            String mapShort = map.length() > 35 ? map.substring(0, 32) + "..." : map;
+            System.out.printf("%-35s | %5d | %6.1f° | %6.1f° | %6.1fu | %s%n",
+                              mapShort, bases.size(), minAngle, medAngle, minDist,
+                              closeAngle ? "YES — walk collision candidate" : "");
+        }
+
+        long closeAngleMaps = byMap.entrySet().stream()
+                                   .filter(e -> e.getValue().stream().anyMatch(b -> b.angleDeg < 40.0))
+                                   .count();
+        long closeAngleBases = allPairs.stream().filter(b -> b.angleDeg < 40.0).count();
+
+        System.out.printf("%nClose-angle maps (<40°): %d / %d%n", closeAngleMaps, byMap.size());
+        System.out.printf("Close-angle bases (<40°): %d / %d (%.1f%%)%n",
+                          closeAngleBases, totalBases, closeAngleBases * 100.0 / totalBases);
+
+        if (closeAngleBases > 0) {
+            System.out.println("\n--- Close-angle base details ---");
+            allPairs.stream()
+                    .filter(b -> b.angleDeg < 40.0)
+                    .sorted((a, b) -> Double.compare(a.angleDeg, b.angleDeg))
+                    .limit(30)
+                    .forEach(b -> System.out.printf("  %s — TH(%.0f,%.0f) G1(%.0f,%.0f) G2(%.0f,%.0f) angle=%.1f° dist=%.1fu%n",
+                                                    b.mapName, b.thPos.x(), b.thPos.y(),
+                                                    b.g1.x(), b.g1.y(), b.g2.x(), b.g2.y(),
+                                                    b.angleDeg, b.distance));
+        }
+
+        System.out.println("\n--- Walk path separation estimate (close-angle bases) ---");
+        System.out.println("COLLISION_DIAMETER=1.5u — walk collision occurs when cross-geyser paths < 1.5u apart");
+        allPairs.stream()
+                .filter(b -> b.angleDeg < 50.0)
+                .sorted((a, b) -> Double.compare(a.angleDeg, b.angleDeg))
+                .limit(20)
+                .forEach(b -> {
+                    double thDist      = (b.thPos.distanceTo(b.g1) + b.thPos.distanceTo(b.g2)) / 2.0;
+                    double walkPathSep = estimateWalkPathSeparation(b.thPos, b.g1, b.g2, thDist);
+                    System.out.printf("  %s — angle=%.1f° thDist=%.1fu pathSep≈%.2fu %s%n",
+                                      b.mapName, b.angleDeg, thDist,
+                                      walkPathSep, walkPathSep < 1.5 ? "** COLLISION **" : "");
+                });
+    }
+
+    private static String extractMapName(Replay replay) {
+        if (replay.initData != null) {
+            var    gd       = replay.initData.getGameDescription();
+            String fileName = gd.getMapFileName();
+            if (fileName != null && !fileName.isEmpty()) {
+                if (fileName.endsWith(".SC2Map")) {fileName = fileName.substring(0, fileName.length() - 7);}
+                return fileName;
+            }
+        }
+        if (replay.details != null) {
+            String title = replay.details.getTitle();
+            if (title != null && !title.isEmpty()) {return title;}
+        }
+        return null;
+    }
+
+    private static double angleBetweenGeysers(Point2d th, Point2d g1, Point2d g2) {
+        double dx1  = g1.x() - th.x();
+        double dy1  = g1.y() - th.y();
+        double dx2  = g2.x() - th.x();
+        double dy2  = g2.y() - th.y();
+        double dot  = dx1 * dx2 + dy1 * dy2;
+        double mag1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
+        double mag2 = Math.sqrt(dx2 * dx2 + dy2 * dy2);
+        if (mag1 == 0 || mag2 == 0) {return 0;}
+        double cosAngle = Math.max(-1.0, Math.min(1.0, dot / (mag1 * mag2)));
+        return Math.toDegrees(Math.acos(cosAngle));
+    }
+
+    private static double estimateWalkPathSeparation(Point2d th, Point2d g1, Point2d g2, double avgThDist) {
+        double midFraction = 0.5;
+        double midX1       = th.x() + midFraction * (g1.x() - th.x());
+        double midY1       = th.y() + midFraction * (g1.y() - th.y());
+        double midX2       = th.x() + midFraction * (g2.x() - th.x());
+        double midY2       = th.y() + midFraction * (g2.y() - th.y());
+        return Math.sqrt((midX1 - midX2) * (midX1 - midX2) + (midY1 - midY2) * (midY1 - midY2));
+    }
+
+
 }
