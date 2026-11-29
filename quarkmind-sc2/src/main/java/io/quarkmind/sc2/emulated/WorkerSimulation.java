@@ -16,13 +16,10 @@ class WorkerSimulation {
     static final float TOWN_HALL_RADIUS     = 2.75f;
     static final float MINERAL_PATCH_RADIUS = 1.0f;
     static final float GAS_BUILDING_RADIUS  = 1.5f;
-    static       float LOW_SATURATION_DODGE_SCALE = WorkerPhysicsConfig.DEFAULT_LOW_SATURATION_DODGE_SCALE;
     static       double WAIT_ABSORPTION_THRESHOLD = Double.MAX_VALUE;
-    static       float  HIGH_SATURATION_DODGE_SCALE = 1.0f;
-    static       boolean COLLISION_ENABLED = true;
     static       double MIN_APPROACH_AFTER_WAIT = 0;
     static       boolean TILE_CENTER_SNAP = true;
-    static       boolean APPROACH_WALK_EXTENSION = false;
+
     static       boolean WAYPOINT_SPEED_RESET = true;
     static       double  WAYPOINT_SPEED_FACTOR = 1.0;
 
@@ -97,7 +94,7 @@ class WorkerSimulation {
 
 
     static void resetToDefaults() {
-        LOW_SATURATION_DODGE_SCALE        = WorkerPhysicsConfig.DEFAULT_LOW_SATURATION_DODGE_SCALE;
+
         GAS_DEPOSIT_LOCK_LOOPS            = WorkerPhysicsConfig.DEFAULT_GAS_DEPOSIT_LOCK_LOOPS;
         GAS_DEPOSIT_CONGESTION_PER_WORKER = WorkerPhysicsConfig.DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER;
     }
@@ -146,9 +143,6 @@ class WorkerSimulation {
             } else {
                 java.util.List<Point2d> smoothed = io.quarkmind.domain.AStarPathfinder.smoothPath(path, terrainGrid);
                 if (TILE_CENTER_SNAP) smoothed.set(smoothed.size() - 1, target);
-                if (approachWalk && APPROACH_WALK_EXTENSION) {
-                    insertApproachDetour(smoothed, w);
-                }
                 w.setWaypoints(new java.util.ArrayDeque<>(smoothed));
             }
         } finally {
@@ -186,28 +180,6 @@ class WorkerSimulation {
         return marked;
     }
 
-
-    private void insertApproachDetour(java.util.List<Point2d> smoothed, SimulatedWorker w) {
-        if (w.baseIndex < 0 || w.baseIndex >= bases.size()) return;
-        int mineralWorkers = countMineralWorkersAtBase(w.baseIndex);
-        int patches = bases.get(w.baseIndex).patches().size();
-        if (patches == 0) return;
-        double wpatch = (double) mineralWorkers / patches;
-        double extension = empiricalShape(wpatch);
-        if (extension < 0.05) return;
-        Point2d start = w.position;
-        Point2d end = smoothed.get(smoothed.size() - 1);
-        float dx = end.x() - start.x();
-        float dy = end.y() - start.y();
-        float dist = (float) Math.sqrt(dx * dx + dy * dy);
-        if (dist < 0.5f) return;
-        float perpX = -dy / dist;
-        float perpY = dx / dist;
-        int sign = (w.tag.hashCode() & 1) == 0 ? 1 : -1;
-        float detourX = (start.x() + end.x()) / 2 + perpX * (float) extension * sign;
-        float detourY = (start.y() + end.y()) / 2 + perpY * (float) extension * sign;
-        smoothed.add(smoothed.size() - 1, new Point2d(detourX, detourY));
-    }
 
     static double empiricalShape(double workersPerPatch) {
         if (workersPerPatch <= 1.0) return 0;
@@ -555,7 +527,6 @@ class WorkerSimulation {
                 gasIncome += stepOneGasLoop(w, currentLoop);
             }
 
-            resolveAllMineralCollisions();
             applyApproachSteering();
         }
 
@@ -698,7 +669,8 @@ class WorkerSimulation {
 
         for (SimulatedWorker w : workers.values()) {
             if (w.assignedGasSlot != null) {continue;}
-            if (w.task == WorkerTask.MINING_MINERALS && !w.isAtFinalTarget() && w.targetPosition != null) {
+            if (w.task == WorkerTask.MINING_MINERALS && !w.isAtFinalTarget() && w.targetPosition != null
+                    && w.position.distanceTo(w.targetPosition) > SimulatedWorker.ARRIVAL_THRESHOLD * 3) {
                 approaching.add(w);
             }
         }
@@ -774,8 +746,10 @@ class WorkerSimulation {
             float perpY      = headX;
             float lateralMag = totalFx * perpX + totalFy * perpY;
 
-            displacements[i][0] = perpX * lateralMag * (float) SimulatedWorker.LOOP_DURATION;
-            displacements[i][1] = perpY * lateralMag * (float) SimulatedWorker.LOOP_DURATION;
+            float maxDisplacement = 0.05f;
+            float disp = Math.max(-maxDisplacement, Math.min(maxDisplacement, lateralMag * (float) SimulatedWorker.LOOP_DURATION));
+            displacements[i][0] = perpX * disp;
+            displacements[i][1] = perpY * disp;
         }
 
         // Batch-write displacements
@@ -801,93 +775,7 @@ class WorkerSimulation {
         }
     }
 
-    private void resolveAllMineralCollisions() {
-        if (!COLLISION_ENABLED) return;
-        List<SimulatedWorker> walking    = new ArrayList<>();
-        List<SimulatedWorker> stationary = new ArrayList<>();
-        for (SimulatedWorker w : workers.values()) {
-            if (w.assignedGasSlot != null) {continue;}
-            if (w.task != WorkerTask.MINING_MINERALS && w.task != WorkerTask.RETURNING_MINERALS) {continue;}
-            if (w.isAtTarget()) {
-                stationary.add(w);
-            } else {
-                walking.add(w);
-            }
-        }
 
-        Collections.shuffle(walking, rng);
-
-        double[] preSpeed = new double[walking.size()];
-        for (int i = 0; i < walking.size(); i++) {preSpeed[i] = walking.get(i).currentSpeed;}
-
-        for (int i = 0; i < walking.size(); i++) {
-            SimulatedWorker a = walking.get(i);
-            for (int j = i + 1; j < walking.size(); j++) {
-                SimulatedWorker b = walking.get(j);
-                double          d = a.position.distanceTo(b.position);
-                if (d >= SimulatedWorker.COLLISION_DIAMETER || d < 0.001) {continue;}
-
-                float dx    = b.position.x() - a.position.x();
-                float dy    = b.position.y() - a.position.y();
-                float perpX = -dy / (float) d;
-                float perpY = dx / (float) d;
-                float dodge = (float) (SimulatedWorker.COLLISION_DIAMETER - d) * 0.5f;
-
-                int aContention = a.assignedPatch != null ? countAssignedWorkers(a.assignedPatch, a) + 1 : 1;
-                int bContention = b.assignedPatch != null ? countAssignedWorkers(b.assignedPatch, b) + 1 : 1;
-                if (aContention <= 2 && bContention <= 2) {
-                    dodge *= LOW_SATURATION_DODGE_SCALE;
-                } else if (HIGH_SATURATION_DODGE_SCALE < 1.0f) {
-                    dodge *= HIGH_SATURATION_DODGE_SCALE;
-                }
-
-                if (a.tag.hashCode() < b.tag.hashCode()) {
-                    a.position = new Point2d(a.position.x() + perpX * dodge, a.position.y() + perpY * dodge);
-                    b.position = new Point2d(b.position.x() - perpX * dodge, b.position.y() - perpY * dodge);
-                } else {
-                    a.position = new Point2d(a.position.x() - perpX * dodge, a.position.y() - perpY * dodge);
-                    b.position = new Point2d(b.position.x() + perpX * dodge, b.position.y() + perpY * dodge);
-                }
-
-                a.currentSpeed *= SimulatedWorker.COLLISION_SPEED_FACTOR;
-                b.currentSpeed *= SimulatedWorker.COLLISION_SPEED_FACTOR;
-            }
-        }
-
-        for (SimulatedWorker w : walking) {
-            for (SimulatedWorker s : stationary) {
-                double d = w.position.distanceTo(s.position);
-                if (d >= SimulatedWorker.COLLISION_DIAMETER || d < 0.001) {continue;}
-
-                float dx    = s.position.x() - w.position.x();
-                float dy    = s.position.y() - w.position.y();
-                float perpX = -dy / (float) d;
-                float perpY = dx / (float) d;
-                float dodge = (float) (SimulatedWorker.COLLISION_DIAMETER - d) * 0.5f;
-
-                int wContention = w.assignedPatch != null ? countAssignedWorkers(w.assignedPatch, w) + 1 : 1;
-                int sContention = s.assignedPatch != null ? countAssignedWorkers(s.assignedPatch, s) + 1 : 1;
-                if (wContention <= 2 && sContention <= 2) {
-                    dodge *= LOW_SATURATION_DODGE_SCALE;
-                } else if (HIGH_SATURATION_DODGE_SCALE < 1.0f) {
-                    dodge *= HIGH_SATURATION_DODGE_SCALE;
-                }
-
-                if (w.tag.hashCode() < s.tag.hashCode()) {
-                    w.position = new Point2d(w.position.x() + perpX * dodge, w.position.y() + perpY * dodge);
-                } else {
-                    w.position = new Point2d(w.position.x() - perpX * dodge, w.position.y() - perpY * dodge);
-                }
-                w.currentSpeed *= SimulatedWorker.COLLISION_SPEED_FACTOR;
-            }
-        }
-
-        for (int i = 0; i < walking.size(); i++) {
-            SimulatedWorker w        = walking.get(i);
-            double          minSpeed = preSpeed[i] * SimulatedWorker.COLLISION_SPEED_FACTOR * SimulatedWorker.COLLISION_SPEED_FACTOR;
-            if (w.currentSpeed < minSpeed) {w.currentSpeed = minSpeed;}
-        }
-    }
 
 
     private void tryStartMining(SimulatedWorker w, double currentLoop) {

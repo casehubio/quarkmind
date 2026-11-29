@@ -37,7 +37,8 @@ class CollisionDodgeSweepTest {
         System.out.println("-".repeat(85));
 
         for (float factor : factors) {
-            WorkerSimulation.LOW_SATURATION_DODGE_SCALE = factor;
+            // Steering model replaced collision dodge — sweep is now a no-op
+            SimulatedWorker.STEERING_FORCE_CONSTANT = factor;
             EmulatedGame game = setupGame(cal);
 
             Map<Integer, List<Integer>> cycleLengths = new HashMap<>();

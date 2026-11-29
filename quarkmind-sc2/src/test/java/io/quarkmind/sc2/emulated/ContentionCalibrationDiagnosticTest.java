@@ -148,10 +148,10 @@ class ContentionCalibrationDiagnosticTest {
         System.out.println("-".repeat(55));
 
         com.fasterxml.jackson.databind.ObjectMapper mapper      = new com.fasterxml.jackson.databind.ObjectMapper();
-        float                                       savedLowSat = WorkerSimulation.LOW_SATURATION_DODGE_SCALE;
+        double                                      savedLowSat = SimulatedWorker.STEERING_FORCE_CONSTANT;
 
         for (float scale : dodgeScales) {
-            WorkerSimulation.HIGH_SATURATION_DODGE_SCALE = scale;
+            SimulatedWorker.STEERING_INTERACTION_RADIUS = scale;
             try {
                 int[]  result = runPinnedCalibration(mapper);
                 double pct304 = pctDelta(new int[]{result[0], result[1]});
@@ -159,8 +159,8 @@ class ContentionCalibrationDiagnosticTest {
                 System.out.printf("%-12.2f | %+6.1f%% (EM=%4d) | %+6.1f%% (EM=%4d)%n",
                                   scale, pct150, result[2], pct304, result[0]);
             } finally {
-                WorkerSimulation.HIGH_SATURATION_DODGE_SCALE = 1.0f;
-                WorkerSimulation.LOW_SATURATION_DODGE_SCALE  = savedLowSat;
+                SimulatedWorker.STEERING_INTERACTION_RADIUS = WorkerPhysicsConfig.DEFAULT_STEERING_INTERACTION_RADIUS;
+                SimulatedWorker.STEERING_FORCE_CONSTANT  = savedLowSat;
             }
         }
     }
@@ -327,7 +327,7 @@ class ContentionCalibrationDiagnosticTest {
         for (double threshold : thresholds) {
             for (float scale : dodgeScales) {
                 WorkerSimulation.WAIT_ABSORPTION_THRESHOLD = threshold;
-                WorkerSimulation.HIGH_SATURATION_DODGE_SCALE = scale;
+                SimulatedWorker.STEERING_INTERACTION_RADIUS = scale;
                 try {
                     int[] result = runPinnedCalibration(mapper);
                     double pct304 = pctDelta(new int[]{result[0], result[1]});
@@ -336,7 +336,7 @@ class ContentionCalibrationDiagnosticTest {
                         threshold, scale, pct150, result[2], pct304, result[0]);
                 } finally {
                     WorkerSimulation.WAIT_ABSORPTION_THRESHOLD = Double.MAX_VALUE;
-                    WorkerSimulation.HIGH_SATURATION_DODGE_SCALE = 1.0f;
+                    SimulatedWorker.STEERING_INTERACTION_RADIUS = WorkerPhysicsConfig.DEFAULT_STEERING_INTERACTION_RADIUS;
                 }
             }
             System.out.println("-".repeat(65));
@@ -447,7 +447,7 @@ class ContentionCalibrationDiagnosticTest {
         }
         System.out.println();
         System.out.println("--- Collision DISABLED ---");
-        WorkerSimulation.COLLISION_ENABLED = false;
+        SimulatedWorker.STEERING_FORCE_CONSTANT = 0;
         baseline8wRate = 0;
         for (int targetW : workerCounts) {
             try (java.io.InputStream is = getClass().getClassLoader()
@@ -487,7 +487,7 @@ class ContentionCalibrationDiagnosticTest {
                     targetW, targetW / 8.0, ratePerTick, perWorker, vsBaseline);
             }
         }
-        WorkerSimulation.COLLISION_ENABLED = true;
+        SimulatedWorker.STEERING_FORCE_CONSTANT = WorkerPhysicsConfig.DEFAULT_STEERING_FORCE_CONSTANT;
         System.out.println();
         System.out.println("SC2 reference (dual-run baselines, TorchesAIE):");
         System.out.println("  8w:  0.96/worker/tick (100%)");
@@ -1159,9 +1159,9 @@ class ContentionCalibrationDiagnosticTest {
             "Dodge", "8w EM", "8w Δ%", "12w EM", "12w Δ%", "Combined");
         System.out.println("-".repeat(70));
 
-        float saved = WorkerSimulation.LOW_SATURATION_DODGE_SCALE;
+        double saved = SimulatedWorker.STEERING_FORCE_CONSTANT;
         for (float scale : scales) {
-            WorkerSimulation.LOW_SATURATION_DODGE_SCALE = scale;
+            SimulatedWorker.STEERING_FORCE_CONSTANT = scale;
             try {
                 int em8w = run8wBaseline(mapper);
                 int em12w = run12wBaseline(mapper);
@@ -1171,7 +1171,7 @@ class ContentionCalibrationDiagnosticTest {
                 System.out.printf("%-10.2f | %-8d %+6.1f%% | %-8d %+6.1f%% | %-10.1f%n",
                     scale, em8w, pct8w, em12w, pct12w, combined);
             } finally {
-                WorkerSimulation.LOW_SATURATION_DODGE_SCALE = saved;
+                SimulatedWorker.STEERING_FORCE_CONSTANT = saved;
             }
         }
     }

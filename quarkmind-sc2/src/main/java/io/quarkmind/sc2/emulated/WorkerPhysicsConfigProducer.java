@@ -51,10 +51,6 @@ class WorkerPhysicsConfigProducer {
                     defaultValue = "30.0")
     double rerouteThresholdLoops;
 
-    @ConfigProperty(name = "starcraft.worker.low-saturation-dodge-scale",
-                    defaultValue = "0.10")
-    double lowSaturationDodgeScale;
-
     @ConfigProperty(name = "starcraft.worker.approach-animation-loops",
                     defaultValue = "20.0")
     double approachAnimationLoops;
@@ -91,7 +87,7 @@ class WorkerPhysicsConfigProducer {
                 depositDurationLoops,
                 acceleration, deceleration, patchDockingOverheadLoops, (float) patchDistance,
                 initialWorkerStaggerLoops, collisionSpeedFactor,
-                rerouteThresholdLoops, (float) lowSaturationDodgeScale,
+                rerouteThresholdLoops,
                 approachAnimationLoops,
                 gasDepositLockLoops, gasDepositCongestionPerWorker,
                 (float) mineralPatchObstacleRadius,

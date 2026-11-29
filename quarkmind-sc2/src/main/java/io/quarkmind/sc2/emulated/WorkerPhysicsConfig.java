@@ -12,7 +12,6 @@ public record WorkerPhysicsConfig(
         double initialWorkerStaggerLoops,
         double collisionSpeedFactor,
         double rerouteThresholdLoops,
-        float lowSaturationDodgeScale,
         double approachAnimationLoops,
         double gasDepositLockLoops,
         double gasDepositCongestionPerWorker,
@@ -33,7 +32,6 @@ public record WorkerPhysicsConfig(
     public static final double DEFAULT_INITIAL_WORKER_STAGGER            = 6.1;
     public static final double DEFAULT_COLLISION_SPEED_FACTOR            = 1.0;
     public static final double DEFAULT_REROUTE_THRESHOLD_LOOPS           = 30.0;
-    public static final float  DEFAULT_LOW_SATURATION_DODGE_SCALE        = 0.10f;
     public static final double DEFAULT_APPROACH_ANIMATION_LOOPS          = 20.0;
     public static final double DEFAULT_GAS_DEPOSIT_LOCK_LOOPS            = 8.0;
     public static final double DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER = 0.0;
@@ -50,7 +48,6 @@ public record WorkerPhysicsConfig(
              acceleration, deceleration, patchDockingOverheadLoops, DEFAULT_PATCH_DISTANCE,
              DEFAULT_INITIAL_WORKER_STAGGER, DEFAULT_COLLISION_SPEED_FACTOR,
              DEFAULT_REROUTE_THRESHOLD_LOOPS,
-             DEFAULT_LOW_SATURATION_DODGE_SCALE,
              DEFAULT_APPROACH_ANIMATION_LOOPS,
              DEFAULT_GAS_DEPOSIT_LOCK_LOOPS,
              DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER,
@@ -69,7 +66,6 @@ public record WorkerPhysicsConfig(
              acceleration, deceleration, patchDockingOverheadLoops, patchDistance,
              DEFAULT_INITIAL_WORKER_STAGGER, DEFAULT_COLLISION_SPEED_FACTOR,
              DEFAULT_REROUTE_THRESHOLD_LOOPS,
-             DEFAULT_LOW_SATURATION_DODGE_SCALE,
              DEFAULT_APPROACH_ANIMATION_LOOPS,
              DEFAULT_GAS_DEPOSIT_LOCK_LOOPS,
              DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER,
@@ -92,7 +88,6 @@ public record WorkerPhysicsConfig(
                 DEFAULT_INITIAL_WORKER_STAGGER,
                 DEFAULT_COLLISION_SPEED_FACTOR,
                 DEFAULT_REROUTE_THRESHOLD_LOOPS,
-                DEFAULT_LOW_SATURATION_DODGE_SCALE,
                 DEFAULT_APPROACH_ANIMATION_LOOPS,
                 DEFAULT_GAS_DEPOSIT_LOCK_LOOPS,
                 DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER,

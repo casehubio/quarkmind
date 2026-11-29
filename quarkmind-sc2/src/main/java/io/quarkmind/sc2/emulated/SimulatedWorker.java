@@ -76,7 +76,7 @@ class SimulatedWorker {
         REROUTE_THRESHOLD_LOOPS                            = config.rerouteThresholdLoops();
         MINERAL_PATCH_OBSTACLE_RADIUS                      = config.mineralPatchObstacleRadius();
         MineralPatch.PATCH_DISTANCE                        = config.patchDistance();
-        WorkerSimulation.LOW_SATURATION_DODGE_SCALE        = config.lowSaturationDodgeScale();
+
         WorkerSimulation.GAS_DEPOSIT_LOCK_LOOPS            = config.gasDepositLockLoops();
         WorkerSimulation.GAS_DEPOSIT_CONGESTION_PER_WORKER = config.gasDepositCongestionPerWorker();
         GAS_INTERACTION_RADIUS                                 = config.gasInteractionRadius();
