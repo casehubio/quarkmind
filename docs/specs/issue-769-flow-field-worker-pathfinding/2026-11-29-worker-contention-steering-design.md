@@ -28,7 +28,9 @@ SC2 uses **navmesh A* + local steering behaviors** (GDC 2011, James Anhalt, "AI 
 
 ### Core mechanism
 
-Each game loop, mineral workers in `WALKING_TO_PATCH` state receive a **steering deflection** from nearby stationary workers (active miners and waiters at patches). The deflection is perpendicular to the walker's heading, curving its path around the occupied patch area without changing its speed or acceleration.
+Each game loop, mineral workers that are approaching a patch (`w.task == WorkerTask.MINING_MINERALS && !w.isAtFinalTarget()`) receive a **steering deflection** from nearby stationary workers (active miners and waiters at patches). The deflection is perpendicular to the walker's heading, curving its path around the occupied patch area without changing its speed or acceleration.
+
+Workers in approach animation (at target, in `miners` list), post-pickup departure (carrying cargo), or waiting at a patch are NOT steered — only walking workers get deflection. Workers approaching after reroute (`findBetterPatch`) ARE steered normally.
 
 ### Repulsion sources
 
@@ -38,22 +40,35 @@ Only workers that are **at a patch** generate repulsive force:
 
 Walking workers do not repel each other. This matches the SC2 profiler data: return-leg distance stays flat despite walkers being present, while approach-leg distance extends because of occupied patches.
 
+**Per-patch capping:** Multiple workers at the same patch (1 miner + N waiters) occupy approximately the same position. To prevent unbounded force stacking, sources within 0.5u of each other are treated as a single source at the nearest position. This caps effective repulsion per patch at the geometric footprint of the obstruction, not the count of workers stacked at it.
+
 ### Force computation
+
+The SC2 profiler data shows a **non-monotonic** walk extension curve: it peaks at 3.0 w/p (+1.51u) then drops 69% at 4.5 w/p (+0.47u). This drop comes from scheduling dynamics — at high saturation, most workers spend their cycle waiting at the patch face, so their approach walk is short. A constant-K model would monotonically increase with saturation.
+
+To reproduce the nonlinear shape, the force constant is **saturation-aware**: `K_effective = K_base × empiricalShape(w/p)`, where `empiricalShape()` preserves the piecewise-linear curve from the SC2 profiler data. `K_base` is the single tuning parameter; the shape function encodes the nonlinear profile.
 
 For each approaching worker `w`:
 
-1. Scan all repulsion sources within **interaction radius** `R` (~2.0u, tunable)
-2. For each source `s` within R:
+1. Compute `w/p` = mineral workers at base / patches at base
+2. Compute `K_effective = K_base × empiricalShape(w/p)`
+3. Snapshot all worker positions (read all, then write all — order-independent)
+4. Scan all repulsion sources within **interaction radius** `R` (~2.0u, tunable)
+5. For each de-duplicated source `s` within R:
    - `d = distance(w, s)`
-   - `repulsion_magnitude = K × (R - d) / R` — linear decay from `K` at zero distance to 0 at R
+   - `repulsion_magnitude = K_effective × (R - d) / R` — linear decay
    - `direction = normalize(w.position - s.position)` — away from the source
-3. Sum all repulsion vectors → `total_repulsion`
-4. Project `total_repulsion` onto the **perpendicular** of the walker's heading → `lateral_force`
-   - This prevents the repulsion from slowing/speeding the worker along its heading
-   - Only the lateral component deflects the path
-5. Apply: `w.position += lateral_force × LOOP_DURATION`
+6. Sum all repulsion vectors → `total_repulsion`
+7. Project `total_repulsion` onto the **perpendicular** of the walker's heading → `lateral_force`
+   - Only the lateral component deflects the path — no speed change along heading
+8. Apply: `w.position += lateral_force × LOOP_DURATION`
+9. If cumulative deflection from planned A* path exceeds 0.5u, recompute A* path from current position — keeps path planner and steering in sync
 
-`K` (repulsive force constant) is the primary tuning parameter. Calibrate by running the EM at each saturation level and measuring walk-to-patch distance until it matches the SC2 profiler data within ±10%.
+**Application order:** Steering runs after all workers have moved in `stepOneMineralLoop()` within each sub-loop, matching the existing collision model's call site. Positions are snapshotted before computing deflections, then batch-written — this makes the result order-independent and deterministic for a given configuration.
+
+**Interaction radius geometry:** R=2.0u spans adjacent mineral patches on typical maps (inter-patch spacing ~1.8u at close distance). This is intentional — SC2's routing considers the entire mineral line, producing compound deflection from multiple patch faces. Multi-patch repulsion is part of the steering model, not an artifact.
+
+`K_base` is the primary tuning parameter. `empiricalShape()` preserves the existing `approachWalkExtension()` piecewise data as a shape template.
 
 ### Hard-collision clamp
 
@@ -65,13 +80,15 @@ After steering, enforce minimum separation: if any two mineral workers are close
 |---------|------|-------|
 | `resolveAllMineralCollisions()` | WorkerSimulation.java | 685-771 |
 | `insertApproachDetour()` | WorkerSimulation.java | 190-210 |
-| `approachWalkExtension()` | WorkerSimulation.java | 212-218 |
 | `LOW_SATURATION_DODGE_SCALE` | WorkerSimulation.java | 19 |
 | `HIGH_SATURATION_DODGE_SCALE` | WorkerSimulation.java | 21 |
 | `COLLISION_ENABLED` flag | WorkerSimulation.java | 22 |
-| `MINER_OBSTACLE_RADIUS` / `markActiveMinersAsObstacles()` | WorkerSimulation.java | 161-187 |
 
-The active-miner obstacles on the terrain grid are also removed — steering replaces them. The A* pathfinder still handles static obstacles (buildings, mineral patches on the terrain grid).
+**Retained:** `approachWalkExtension()` is currently dead code (`APPROACH_WALK_EXTENSION=false`), but its piecewise data encodes the SC2 profiler curve shape. Preserved as `empiricalShape()` — the shape template for saturation-aware K.
+
+**Retained:** `markActiveMinersAsObstacles()` and `MINER_OBSTACLE_RADIUS` — A* pre-routing around occupied patches produces an initial path that avoids miners from the start. Steering then refines this pre-routed path with position-dependent deflection. This matches SC2's two-layer architecture: global routing (navmesh A*) plans around obstacles, local steering adjusts in real time. Without pre-routing, workers would charge directly at miners before swerving — visually wrong.
+
+The A* pathfinder continues to handle static obstacles (buildings, mineral patches on the terrain grid) and dynamic miner obstacles (pre-routing).
 
 ### New code
 
@@ -122,7 +139,7 @@ The calibration loop:
 
 | Risk | Likelihood | Mitigation |
 |------|-----------|-----------|
-| K doesn't converge — no single constant matches all saturations | Medium | The SC2 profiler data shows nonlinear extension (peaks at 3.0 w/p, drops at 4.5 w/p). If linear repulsion can't reproduce the shape, try inverse-square decay or saturation-dependent K. Fall back to the empirical piecewise function driving the steering magnitude if no physics-based model fits. |
+| K_base calibration — single base constant must produce correct magnitudes when multiplied by empiricalShape() | Low | The nonlinear curve shape is handled by `empiricalShape()` (from profiler data). K_base only controls overall magnitude. If the shape still doesn't match (e.g., multi-patch compound effects), adjust R or the per-patch cap. |
 | Steering oscillation — workers jitter laterally near crowded patches | Low | Perpendicular-only projection prevents back-and-forth along heading. Clamp maximum lateral displacement per loop to prevent oscillation. If still present, add velocity damping (reduce lateral force when worker is already moving laterally). |
 | Economy regression at 8w/12w | Medium | 8w has no repulsion sources (1 w/p), so steering is a no-op — zero risk. 12w (1.5 w/p) has minimal repulsion. Run DualRunCalibrationTest before and after. If 12w regresses, R or K is too aggressive at low saturation. |
 | Hard-collision clamp not sufficient for overlap prevention | Low | If workers still visually stack, increase collision radius or add a second separation pass. The clamp is a position constraint, not a force — it's deterministic. |
@@ -131,16 +148,19 @@ The calibration loop:
 
 1. Add `applyApproachSteering()` alongside existing collision model (both active)
 2. Verify steering produces reasonable walk distances with both running
-3. Remove `resolveAllMineralCollisions()`, `insertApproachDetour()`, `approachWalkExtension()`
-4. Remove `LOW_SATURATION_DODGE_SCALE`, `HIGH_SATURATION_DODGE_SCALE`, `COLLISION_ENABLED`, `MINER_OBSTACLE_RADIUS`
-5. Keep `COLLISION_RADIUS` and `COLLISION_SPEED_FACTOR` (the latter already 1.0) for the hard-collision clamp
-6. Update `WorkerPhysicsConfig` and `WorkerPhysicsConfigProducer` atomically
+3. Remove `resolveAllMineralCollisions()`, `insertApproachDetour()`
+4. Rename `approachWalkExtension()` to `empiricalShape()` (shape template for K)
+5. Remove `LOW_SATURATION_DODGE_SCALE`, `HIGH_SATURATION_DODGE_SCALE`, `COLLISION_ENABLED`
+6. Keep `COLLISION_RADIUS` and `COLLISION_SPEED_FACTOR` (the latter already 1.0) for the hard-collision clamp
+7. Keep `markActiveMinersAsObstacles()` and `MINER_OBSTACLE_RADIUS` for A* pre-routing
+8. Update `WorkerPhysicsConfig` and `WorkerPhysicsConfigProducer` atomically
+9. Update `sc2-physics-constants.md` — document K, R, steering mechanism, update open gaps table
 
 ### Out of scope
 
 - Gas worker contention — separate walk model (#777)
 - Army unit avoidance near mineral lines — no profiler data
-- Walker-vs-walker steering — SC2 profiler shows <0.19u effect on return leg
+- Walker-vs-walker steering — SC2 profiler shows +0.19u at moderate saturation, +0.37u at 4.5 w/p. Return-leg walk distance will be systematically ~11% short at high saturation. Accepted as a known gap.
 - Sub-tile A* resolution upgrade — not needed if steering handles the contention extensions
 - Full navmesh CDT — SC2's global pathfinding; our tile A* is sufficient for the EM's purposes
 
