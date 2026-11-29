@@ -45,6 +45,7 @@
 **Rationale:** Mechanistic target — get the walk distances right and the rates follow. The profiler data gives us per-saturation walk-to-patch distances: 2.92u (1.0 w/p), 2.99u (1.5), 3.48u (2.0), 4.43u (3.0), 3.39u (4.5). Walk-to-base should stay flat (~2.94–3.31u). These are the calibration targets.
 **Trade-offs:** ±10% is generous — the profiler data has σ=5.2 on walk distance, so ±10% of mean is well within natural variance. Tighter targets risk overfitting.
 **Sources:** SC2 profiler data (#772), docs/sc2-physics-constants.md §3 "SC2 contention walk extension."
+**Depends on:** D6 (walk distances depend on which workers generate repulsion)
 **Exploration:** quick
 **Status:** captured
 
@@ -56,6 +57,7 @@
 - Replace dodge only, keep collision skeleton — partial cleanup
 **Rationale:** One mechanism instead of three overlapping ones (lateral dodge + speed factor + empirical detour). The speed factor is already 1.0 (disabled). The dodge mechanism is documented as wrong (displacement vs routing). Clean architecture — steering produces the right walk distances via path deflection.
 **Trade-offs:** If steering alone doesn't prevent worker overlap, we might need to re-add minimal collision. The existing model is a safety net. Can add back if needed.
+**Refinement (decision review):** Retain a minimal hard-collision clamp that prevents position overlap (enforce minimum separation at collision radius) *without* applying lateral displacement or speed reduction. This is a position clamp, not the full dodge model. It prevents visual stacking at ≥2 w/p while letting steering own path extension.
 **Sources:** WorkerSimulation.java lines 685-771 (resolveAllMineralCollisions), lines 190-218 (insertApproachDetour).
 **Exploration:** quick
 **Status:** captured
