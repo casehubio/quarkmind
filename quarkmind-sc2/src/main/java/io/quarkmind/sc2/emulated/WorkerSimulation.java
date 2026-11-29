@@ -664,8 +664,7 @@ class WorkerSimulation {
         double R = SimulatedWorker.STEERING_INTERACTION_RADIUS;
         if (R <= 0) {return;}
 
-        List<SimulatedWorker> approaching      = new ArrayList<>();
-        List<Point2d>         repulsionSources = new ArrayList<>();
+        List<SimulatedWorker> approaching = new ArrayList<>();
 
         for (SimulatedWorker w : workers.values()) {
             if (w.assignedGasSlot != null) {continue;}
@@ -676,7 +675,8 @@ class WorkerSimulation {
         }
         if (approaching.isEmpty()) {return;}
 
-        // Collect repulsion sources: active miners and waiters, de-duplicated per patch
+        // Collect repulsion sources per base: active miners and waiters, de-duplicated per patch
+        java.util.Map<Integer, List<Point2d>> sourcesByBase = new java.util.HashMap<>();
         for (SimulatedWorker w : workers.values()) {
             if (w.assignedGasSlot != null) {continue;}
             if (w.assignedPatch == null) {continue;}
@@ -684,19 +684,19 @@ class WorkerSimulation {
             boolean isWaiting = w.waitingSinceLoop > 0;
             if (!isMining && !isWaiting) {continue;}
 
-            // De-duplicate: skip if another source is within 0.5u
+            List<Point2d> baseSources = sourcesByBase.computeIfAbsent(w.baseIndex, k -> new ArrayList<>());
             boolean tooClose = false;
-            for (Point2d existing : repulsionSources) {
+            for (Point2d existing : baseSources) {
                 if (w.position.distanceTo(existing) < 0.5) {
                     tooClose = true;
                     break;
                 }
             }
             if (!tooClose) {
-                repulsionSources.add(w.position);
+                baseSources.add(w.position);
             }
         }
-        if (repulsionSources.isEmpty()) {return;}
+        if (sourcesByBase.isEmpty()) {return;}
         // Snapshot positions for order-independent computation
         Point2d[] snapshots     = new Point2d[approaching.size()];
         float[][] displacements = new float[approaching.size()][2];
@@ -718,9 +718,11 @@ class WorkerSimulation {
             double kEff   = SimulatedWorker.STEERING_FORCE_CONSTANT * empiricalShape(wpatch);
             if (kEff < 1e-6) {continue;}
 
-            // Sum repulsion from nearby sources
+            // Sum repulsion from same-base sources
+            List<Point2d> baseSources = sourcesByBase.get(baseIdx);
+            if (baseSources == null || baseSources.isEmpty()) {continue;}
             float totalFx = 0, totalFy = 0;
-            for (Point2d src : repulsionSources) {
+            for (Point2d src : baseSources) {
                 double d = pos.distanceTo(src);
                 if (d >= R || d < 0.001) {continue;}
                 double mag  = kEff * (R - d) / R;
