@@ -217,6 +217,11 @@ class WorkerSimulation {
         return 1.51;
     }
 
+    List<Point2d> workerPositions() {
+        return workers.values().stream().map(w -> w.position).toList();
+    }
+
+
     private static final int OPTIMAL_WORKERS_PER_BASE = MineralPatch.PATCHES_PER_BASE * MineralPatch.MAX_MINERS;
 
     void onTownHallCompleted(String tag, Point2d position) {
@@ -551,6 +556,7 @@ class WorkerSimulation {
             }
 
             resolveAllMineralCollisions();
+            applyApproachSteering();
         }
 
         this.currentTickStartLoop = tickStartLoop;
@@ -680,6 +686,119 @@ class WorkerSimulation {
             return income;
         }
         return income;
+    }
+
+
+    private void applyApproachSteering() {
+        double R = SimulatedWorker.STEERING_INTERACTION_RADIUS;
+        if (R <= 0) {return;}
+
+        List<SimulatedWorker> approaching      = new ArrayList<>();
+        List<Point2d>         repulsionSources = new ArrayList<>();
+
+        for (SimulatedWorker w : workers.values()) {
+            if (w.assignedGasSlot != null) {continue;}
+            if (w.task == WorkerTask.MINING_MINERALS && !w.isAtFinalTarget() && w.targetPosition != null) {
+                approaching.add(w);
+            }
+        }
+        if (approaching.isEmpty()) {return;}
+
+        // Collect repulsion sources: active miners and waiters, de-duplicated per patch
+        for (SimulatedWorker w : workers.values()) {
+            if (w.assignedGasSlot != null) {continue;}
+            if (w.assignedPatch == null) {continue;}
+            boolean isMining  = w.assignedPatch.miners.contains(w);
+            boolean isWaiting = w.waitingSinceLoop > 0;
+            if (!isMining && !isWaiting) {continue;}
+
+            // De-duplicate: skip if another source is within 0.5u
+            boolean tooClose = false;
+            for (Point2d existing : repulsionSources) {
+                if (w.position.distanceTo(existing) < 0.5) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (!tooClose) {
+                repulsionSources.add(w.position);
+            }
+        }
+        if (repulsionSources.isEmpty()) {return;}
+
+        // Snapshot positions for order-independent computation
+        Point2d[] snapshots     = new Point2d[approaching.size()];
+        float[][] displacements = new float[approaching.size()][2];
+        for (int i = 0; i < approaching.size(); i++) {
+            snapshots[i] = approaching.get(i).position;
+        }
+
+        for (int i = 0; i < approaching.size(); i++) {
+            SimulatedWorker w   = approaching.get(i);
+            Point2d         pos = snapshots[i];
+
+            // Compute w/p for this worker's base
+            int baseIdx = w.baseIndex;
+            if (baseIdx < 0 || baseIdx >= bases.size()) {continue;}
+            int mineralWorkers = countMineralWorkersAtBase(baseIdx);
+            int patches        = bases.get(baseIdx).patches().size();
+            if (patches == 0) {continue;}
+            double wpatch = (double) mineralWorkers / patches;
+            double kEff   = SimulatedWorker.STEERING_FORCE_CONSTANT * empiricalShape(wpatch);
+            if (kEff < 1e-6) {continue;}
+
+            // Sum repulsion from nearby sources
+            float totalFx = 0, totalFy = 0;
+            for (Point2d src : repulsionSources) {
+                double d = pos.distanceTo(src);
+                if (d >= R || d < 0.001) {continue;}
+                double mag  = kEff * (R - d) / R;
+                float  dx   = pos.x() - src.x();
+                float  dy   = pos.y() - src.y();
+                float  invD = (float) (1.0 / d);
+                totalFx += dx * invD * (float) mag;
+                totalFy += dy * invD * (float) mag;
+            }
+            if (totalFx == 0 && totalFy == 0) {continue;}
+
+            // Project onto perpendicular of heading (toward target)
+            float headX   = w.targetPosition.x() - pos.x();
+            float headY   = w.targetPosition.y() - pos.y();
+            float headLen = (float) Math.sqrt(headX * headX + headY * headY);
+            if (headLen < 0.001f) {continue;}
+            headX /= headLen;
+            headY /= headLen;
+
+            // Perpendicular: (-headY, headX)
+            float perpX      = -headY;
+            float perpY      = headX;
+            float lateralMag = totalFx * perpX + totalFy * perpY;
+
+            displacements[i][0] = perpX * lateralMag * (float) SimulatedWorker.LOOP_DURATION;
+            displacements[i][1] = perpY * lateralMag * (float) SimulatedWorker.LOOP_DURATION;
+        }
+
+        // Batch-write displacements
+        for (int i = 0; i < approaching.size(); i++) {
+            if (displacements[i][0] == 0 && displacements[i][1] == 0) {continue;}
+            SimulatedWorker w = approaching.get(i);
+            w.position = new Point2d(w.position.x() + displacements[i][0], w.position.y() + displacements[i][1]);
+        }
+
+        // Hard-collision clamp: enforce minimum separation
+        for (int i = 0; i < approaching.size(); i++) {
+            SimulatedWorker a = approaching.get(i);
+            for (int j = i + 1; j < approaching.size(); j++) {
+                SimulatedWorker b = approaching.get(j);
+                double          d = a.position.distanceTo(b.position);
+                if (d >= SimulatedWorker.COLLISION_DIAMETER || d < 0.001) {continue;}
+                float dx   = b.position.x() - a.position.x();
+                float dy   = b.position.y() - a.position.y();
+                float push = (float) ((SimulatedWorker.COLLISION_DIAMETER - d) * 0.5 / d);
+                a.position = new Point2d(a.position.x() - dx * push, a.position.y() - dy * push);
+                b.position = new Point2d(b.position.x() + dx * push, b.position.y() + dy * push);
+            }
+        }
     }
 
     private void resolveAllMineralCollisions() {

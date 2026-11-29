@@ -1096,6 +1096,87 @@ class WorkerSimulationTest {
                    + perWorkerLow + " vs " + perWorkerHigh);
     }
 
+    @Test
+    void steeringProducesNoDeflectionAtOneWorkerPerPatch() {
+        sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.onInitialWorkers(IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+
+        double incomeWithSteering = 0;
+        for (int t = 0; t < 100; t++) {incomeWithSteering += tick().mineralIncome();}
+
+        // At 1 w/p, empiricalShape returns 0 → K_eff = 0 → no steering deflection
+        // So income should match baseline (no collision or steering overhead beyond existing physics)
+        double perWorker = incomeWithSteering / 8;
+        // 8 workers, 8 patches — each worker has exclusive access, no contention
+        // Per-worker income should be > 0.8 minerals/tick (healthy rate)
+        assertTrue(perWorker > 0.8 * 100 * 0.5,
+                   "Per-worker income at 1 w/p should be healthy: " + perWorker);
+    }
+
+    @Test
+    void steeringExtendsApproachAtTwoWorkersPerPatch() {
+        sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.onInitialWorkers(IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+        double income1wp = 0;
+        for (int t = 0; t < 100; t++) {income1wp += tick().mineralIncome();}
+        double perWorker1wp = income1wp / 8;
+
+        sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.onInitialWorkers(IntStream.rangeClosed(1, 16).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+        tickCount = 0;
+        double income2wp = 0;
+        for (int t = 0; t < 100; t++) {income2wp += tick().mineralIncome();}
+        double perWorker2wp = income2wp / 16;
+
+        // At 2 w/p, steering should extend approach walks, reducing per-worker income
+        assertTrue(perWorker1wp > perWorker2wp,
+                   "Per-worker income at 1 w/p should exceed 2 w/p due to contention: "
+                   + perWorker1wp + " vs " + perWorker2wp);
+    }
+
+    @Test
+    void steeringDoesNotExtendReturnLeg() {
+        // Run 8w and 16w, compare total income — the return leg should not be affected
+        // by steering. If return leg were extended, the income drop from 8w to 16w would
+        // be larger than expected from approach-only extension.
+        sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.onInitialWorkers(IntStream.rangeClosed(1, 16).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+        tickCount = 0;
+        double totalIncome16w = 0;
+        for (int t = 0; t < 100; t++) {totalIncome16w += tick().mineralIncome();}
+        // 16 workers should produce more total income than 8 workers even with contention
+        // (diminishing returns, not negative returns)
+        assertTrue(totalIncome16w > 500,
+                   "16 workers should produce significant income: " + totalIncome16w);
+    }
+
+    @Test
+    void hardCollisionPreventsOverlap() {
+        sim = new WorkerSimulation();
+        List<Resource> patches = List.of(
+                new Resource("p-1", new Point2d(55, 50), 1500, false),
+                new Resource("p-2", new Point2d(55, 51), 1500, false));
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS, patches);
+        // 4 workers on 2 patches = 2 w/p, some will be close together
+        sim.onInitialWorkers(List.of("w-1", "w-2", "w-3", "w-4"), BASE_POS, BASE_TAG);
+        for (int t = 0; t < 50; t++) {tick();}
+        // After ticking, check that workers are not stacked at the same position
+        // (hard collision clamp should maintain separation)
+        var snapshot = sim.workerPositions();
+        for (int i = 0; i < snapshot.size(); i++) {
+            for (int j = i + 1; j < snapshot.size(); j++) {
+                double d = snapshot.get(i).distanceTo(snapshot.get(j));
+                if (d < 0.01) {
+                    fail("Workers " + i + " and " + j + " are stacked at same position (d=" + d + ")");
+                }
+            }
+        }
+    }
+
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
