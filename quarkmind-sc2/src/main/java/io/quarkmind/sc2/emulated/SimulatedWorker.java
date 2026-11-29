@@ -24,6 +24,8 @@ class SimulatedWorker {
     static double GAS_HARVEST_DURATION_LOOPS = WorkerPhysicsConfig.DEFAULT_GAS_HARVEST_DURATION_LOOPS;
     static double GAS_APPROACH_DOCKING_LOOPS = WorkerPhysicsConfig.DEFAULT_GAS_APPROACH_DOCKING_LOOPS;
     static double GAS_INTERACTION_RADIUS     = WorkerPhysicsConfig.DEFAULT_GAS_INTERACTION_RADIUS;
+    static double STEERING_FORCE_CONSTANT    = WorkerPhysicsConfig.DEFAULT_STEERING_FORCE_CONSTANT;
+    static double STEERING_INTERACTION_RADIUS = WorkerPhysicsConfig.DEFAULT_STEERING_INTERACTION_RADIUS;
 
 
     static void setGasHarvestDurationLoops(double loops) {
@@ -78,6 +80,8 @@ class SimulatedWorker {
         WorkerSimulation.GAS_DEPOSIT_LOCK_LOOPS            = config.gasDepositLockLoops();
         WorkerSimulation.GAS_DEPOSIT_CONGESTION_PER_WORKER = config.gasDepositCongestionPerWorker();
         GAS_INTERACTION_RADIUS                                 = config.gasInteractionRadius();
+        STEERING_FORCE_CONSTANT                                = config.steeringForceConstant();
+        STEERING_INTERACTION_RADIUS                            = config.steeringInteractionRadius();
     }
 
     static void resetToDefaults() {

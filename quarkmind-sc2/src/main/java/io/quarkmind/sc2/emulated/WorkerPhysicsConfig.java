@@ -17,7 +17,9 @@ public record WorkerPhysicsConfig(
         double gasDepositLockLoops,
         double gasDepositCongestionPerWorker,
         float mineralPatchObstacleRadius,
-        double gasInteractionRadius
+        double gasInteractionRadius,
+        double steeringForceConstant,
+        double steeringInteractionRadius
 ) {
 
     public static final double DEFAULT_MINING_DURATION_LOOPS             = 22.0;
@@ -37,6 +39,8 @@ public record WorkerPhysicsConfig(
     public static final double DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER = 0.0;
     public static final float  DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS     = 0.5f;
     public static final double DEFAULT_GAS_INTERACTION_RADIUS            = 5.0;
+    public static final double DEFAULT_STEERING_FORCE_CONSTANT           = 0.15;
+    public static final double DEFAULT_STEERING_INTERACTION_RADIUS       = 2.0;
 
     public WorkerPhysicsConfig(double miningDurationLoops, double gasHarvestDurationLoops,
                                double depositDurationLoops, double acceleration,
@@ -51,7 +55,9 @@ public record WorkerPhysicsConfig(
              DEFAULT_GAS_DEPOSIT_LOCK_LOOPS,
              DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER,
              DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS,
-             DEFAULT_GAS_INTERACTION_RADIUS);
+             DEFAULT_GAS_INTERACTION_RADIUS,
+             DEFAULT_STEERING_FORCE_CONSTANT,
+             DEFAULT_STEERING_INTERACTION_RADIUS);
     }
 
     public WorkerPhysicsConfig(double miningDurationLoops, double gasHarvestDurationLoops,
@@ -68,7 +74,9 @@ public record WorkerPhysicsConfig(
              DEFAULT_GAS_DEPOSIT_LOCK_LOOPS,
              DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER,
              DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS,
-             DEFAULT_GAS_INTERACTION_RADIUS);
+             DEFAULT_GAS_INTERACTION_RADIUS,
+             DEFAULT_STEERING_FORCE_CONSTANT,
+             DEFAULT_STEERING_INTERACTION_RADIUS);
     }
 
     public static WorkerPhysicsConfig defaults() {
@@ -89,7 +97,9 @@ public record WorkerPhysicsConfig(
                 DEFAULT_GAS_DEPOSIT_LOCK_LOOPS,
                 DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER,
                 DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS,
-                DEFAULT_GAS_INTERACTION_RADIUS
+                DEFAULT_GAS_INTERACTION_RADIUS,
+                DEFAULT_STEERING_FORCE_CONSTANT,
+                DEFAULT_STEERING_INTERACTION_RADIUS
         );
     }
 }

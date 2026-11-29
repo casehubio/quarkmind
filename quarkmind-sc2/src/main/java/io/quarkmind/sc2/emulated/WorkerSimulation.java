@@ -193,7 +193,7 @@ class WorkerSimulation {
         int patches = bases.get(w.baseIndex).patches().size();
         if (patches == 0) return;
         double wpatch = (double) mineralWorkers / patches;
-        double extension = approachWalkExtension(wpatch);
+        double extension = empiricalShape(wpatch);
         if (extension < 0.05) return;
         Point2d start = w.position;
         Point2d end = smoothed.get(smoothed.size() - 1);
@@ -209,7 +209,7 @@ class WorkerSimulation {
         smoothed.add(smoothed.size() - 1, new Point2d(detourX, detourY));
     }
 
-    static double approachWalkExtension(double workersPerPatch) {
+    static double empiricalShape(double workersPerPatch) {
         if (workersPerPatch <= 1.0) return 0;
         if (workersPerPatch <= 1.5) return 0.06 * (workersPerPatch - 1.0) / 0.5;
         if (workersPerPatch <= 2.0) return 0.06 + (0.56 - 0.06) * (workersPerPatch - 1.5) / 0.5;

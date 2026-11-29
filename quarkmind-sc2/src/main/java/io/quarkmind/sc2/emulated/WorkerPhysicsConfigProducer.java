@@ -74,6 +74,14 @@ class WorkerPhysicsConfigProducer {
                     defaultValue = "5.0")
     double gasInteractionRadius;
 
+    @ConfigProperty(name = "starcraft.worker.steering-force-constant",
+                    defaultValue = "0.15")
+    double steeringForceConstant;
+
+    @ConfigProperty(name = "starcraft.worker.steering-interaction-radius",
+                    defaultValue = "2.0")
+    double steeringInteractionRadius;
+
 
     @Produces
     @jakarta.inject.Singleton
@@ -87,7 +95,9 @@ class WorkerPhysicsConfigProducer {
                 approachAnimationLoops,
                 gasDepositLockLoops, gasDepositCongestionPerWorker,
                 (float) mineralPatchObstacleRadius,
-                gasInteractionRadius);
+                gasInteractionRadius,
+                steeringForceConstant,
+                steeringInteractionRadius);
         SimulatedWorker.configure(config);
         return config;
     }
