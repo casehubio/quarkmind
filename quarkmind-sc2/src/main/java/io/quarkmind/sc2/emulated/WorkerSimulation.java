@@ -94,9 +94,9 @@ class WorkerSimulation {
 
 
     static void resetToDefaults() {
-
-        GAS_DEPOSIT_LOCK_LOOPS            = WorkerPhysicsConfig.DEFAULT_GAS_DEPOSIT_LOCK_LOOPS;
-        GAS_DEPOSIT_CONGESTION_PER_WORKER = WorkerPhysicsConfig.DEFAULT_GAS_DEPOSIT_CONGESTION_PER_WORKER;
+        PhysicsConfig config = PhysicsConfigLoader.load();
+        GAS_DEPOSIT_LOCK_LOOPS            = config.gas().depositLockLoops();
+        GAS_DEPOSIT_CONGESTION_PER_WORKER = config.gas().depositCongestionPerWorker();
     }
 
 

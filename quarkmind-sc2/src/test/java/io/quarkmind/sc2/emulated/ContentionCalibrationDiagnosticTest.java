@@ -159,7 +159,7 @@ class ContentionCalibrationDiagnosticTest {
                 System.out.printf("%-12.2f | %+6.1f%% (EM=%4d) | %+6.1f%% (EM=%4d)%n",
                                   scale, pct150, result[2], pct304, result[0]);
             } finally {
-                SimulatedWorker.STEERING_INTERACTION_RADIUS = WorkerPhysicsConfig.DEFAULT_STEERING_INTERACTION_RADIUS;
+                SimulatedWorker.STEERING_INTERACTION_RADIUS = PhysicsConfigLoader.load().steering().interactionRadius();
                 SimulatedWorker.STEERING_FORCE_CONSTANT  = savedLowSat;
             }
         }
@@ -336,7 +336,7 @@ class ContentionCalibrationDiagnosticTest {
                         threshold, scale, pct150, result[2], pct304, result[0]);
                 } finally {
                     WorkerSimulation.WAIT_ABSORPTION_THRESHOLD = Double.MAX_VALUE;
-                    SimulatedWorker.STEERING_INTERACTION_RADIUS = WorkerPhysicsConfig.DEFAULT_STEERING_INTERACTION_RADIUS;
+                    SimulatedWorker.STEERING_INTERACTION_RADIUS = PhysicsConfigLoader.load().steering().interactionRadius();
                 }
             }
             System.out.println("-".repeat(65));
@@ -487,7 +487,7 @@ class ContentionCalibrationDiagnosticTest {
                     targetW, targetW / 8.0, ratePerTick, perWorker, vsBaseline);
             }
         }
-        SimulatedWorker.STEERING_FORCE_CONSTANT = WorkerPhysicsConfig.DEFAULT_STEERING_FORCE_CONSTANT;
+        SimulatedWorker.STEERING_FORCE_CONSTANT = PhysicsConfigLoader.load().steering().forceConstant();
         System.out.println();
         System.out.println("SC2 reference (dual-run baselines, TorchesAIE):");
         System.out.println("  8w:  0.96/worker/tick (100%)");

@@ -3,29 +3,28 @@ package io.quarkmind.sc2.emulated;
 import io.quarkmind.domain.Point2d;
 
 class SimulatedWorker {
-    static final double COLLISION_RADIUS   = 0.75;
-    static final double COLLISION_DIAMETER = COLLISION_RADIUS * 2;
+    static double COLLISION_RADIUS;
+    static double COLLISION_DIAMETER;
 
-    static final double MINERAL_CARGO = 5.0;
-    static final double RICH_MINERAL_CARGO = 7.0;
+    static double MINERAL_CARGO;
+    static double RICH_MINERAL_CARGO;
 
-    static double MINING_DURATION_LOOPS = WorkerPhysicsConfig.DEFAULT_MINING_DURATION_LOOPS;
+    static double MINING_DURATION_LOOPS;
 
     static void setMiningDurationLoops(double loops) {
         MINING_DURATION_LOOPS = loops;
     }
 
     static void resetMiningDuration() {
-        MINING_DURATION_LOOPS = WorkerPhysicsConfig.DEFAULT_MINING_DURATION_LOOPS;
+        MINING_DURATION_LOOPS = PhysicsConfigLoader.load().minerals().miningDurationLoops();
     }
 
-    static final double GAS_CARGO_DEFAULT = 4.0;
-    static double GAS_CARGO = GAS_CARGO_DEFAULT;
-    static double GAS_HARVEST_DURATION_LOOPS = WorkerPhysicsConfig.DEFAULT_GAS_HARVEST_DURATION_LOOPS;
-    static double GAS_APPROACH_DOCKING_LOOPS = WorkerPhysicsConfig.DEFAULT_GAS_APPROACH_DOCKING_LOOPS;
-    static double GAS_INTERACTION_RADIUS     = WorkerPhysicsConfig.DEFAULT_GAS_INTERACTION_RADIUS;
-    static double STEERING_FORCE_CONSTANT    = WorkerPhysicsConfig.DEFAULT_STEERING_FORCE_CONSTANT;
-    static double STEERING_INTERACTION_RADIUS = WorkerPhysicsConfig.DEFAULT_STEERING_INTERACTION_RADIUS;
+    static double GAS_CARGO;
+    static double GAS_HARVEST_DURATION_LOOPS;
+    static double GAS_APPROACH_DOCKING_LOOPS;
+    static double GAS_INTERACTION_RADIUS    ;
+    static double STEERING_FORCE_CONSTANT   ;
+    static double STEERING_INTERACTION_RADIUS;
 
 
     static void setGasHarvestDurationLoops(double loops) {
@@ -33,7 +32,7 @@ class SimulatedWorker {
     }
 
     static void resetGasHarvestDuration() {
-        GAS_HARVEST_DURATION_LOOPS = WorkerPhysicsConfig.DEFAULT_GAS_HARVEST_DURATION_LOOPS;
+        GAS_HARVEST_DURATION_LOOPS = PhysicsConfigLoader.load().gas().harvestDurationLoops();
     }
 
     static void setGasApproachDockingLoops(double loops) {
@@ -41,51 +40,62 @@ class SimulatedWorker {
     }
 
     static void resetGasApproachDocking() {
-        GAS_APPROACH_DOCKING_LOOPS = WorkerPhysicsConfig.DEFAULT_GAS_APPROACH_DOCKING_LOOPS;
+        GAS_APPROACH_DOCKING_LOOPS = PhysicsConfigLoader.load().gas().approachDockingLoops();
     }
 
-    static double ARRIVAL_THRESHOLD = 0.17;
+    static double ARRIVAL_THRESHOLD;
     static final double MAX_SPEED         = io.quarkmind.domain.SC2Data.unitSpeed(io.quarkmind.domain.UnitType.PROBE);
-    static double ACCELERATION            = WorkerPhysicsConfig.DEFAULT_ACCELERATION;
-    static double DECELERATION            = WorkerPhysicsConfig.DEFAULT_DECELERATION;
-    static double PATCH_DOCKING_OVERHEAD_LOOPS = WorkerPhysicsConfig.DEFAULT_PATCH_DOCKING_OVERHEAD;
-    static double INITIAL_WORKER_STAGGER_LOOPS = WorkerPhysicsConfig.DEFAULT_INITIAL_WORKER_STAGGER;
-    static double COLLISION_SPEED_FACTOR       = WorkerPhysicsConfig.DEFAULT_COLLISION_SPEED_FACTOR;
-    static double APPROACH_ANIMATION_LOOPS      = WorkerPhysicsConfig.DEFAULT_APPROACH_ANIMATION_LOOPS;
-    static double POST_PICKUP_LOOPS             = 7.0;
+    static double ACCELERATION           ;
+    static double DECELERATION           ;
+    static double PATCH_DOCKING_OVERHEAD_LOOPS;
+    static double INITIAL_WORKER_STAGGER_LOOPS;
+    static double COLLISION_SPEED_FACTOR      ;
+    static double APPROACH_ANIMATION_LOOPS     ;
+    static double POST_PICKUP_LOOPS;
 
 
-    static double REROUTE_THRESHOLD_LOOPS       = WorkerPhysicsConfig.DEFAULT_REROUTE_THRESHOLD_LOOPS;
-    static float  MINERAL_PATCH_OBSTACLE_RADIUS = WorkerPhysicsConfig.DEFAULT_MINERAL_PATCH_OBSTACLE_RADIUS;
+    static double REROUTE_THRESHOLD_LOOPS      ;
+    static float  MINERAL_PATCH_OBSTACLE_RADIUS;
+
+    static {
+        configure(PhysicsConfigLoader.load());
+    }
 
 
     static final double LOOP_DURATION     = 1.0 / io.quarkmind.domain.SC2Data.GAME_LOOPS_PER_SECOND;
     static final int    LOOPS_PER_TICK    = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
 
-    static void configure(WorkerPhysicsConfig config) {
-        MINING_DURATION_LOOPS                              = config.miningDurationLoops();
-        GAS_HARVEST_DURATION_LOOPS                         = config.gasHarvestDurationLoops();
-        GAS_APPROACH_DOCKING_LOOPS                         = config.gasApproachDockingLoops();
-        DEPOSIT_DURATION_LOOPS                             = config.depositDurationLoops();
-        ACCELERATION                                       = config.acceleration();
-        DECELERATION                                       = config.deceleration();
-        PATCH_DOCKING_OVERHEAD_LOOPS                       = config.patchDockingOverheadLoops();
-        INITIAL_WORKER_STAGGER_LOOPS                       = config.initialWorkerStaggerLoops();
-        COLLISION_SPEED_FACTOR                             = config.collisionSpeedFactor();
-        APPROACH_ANIMATION_LOOPS                           = config.approachAnimationLoops();
-        REROUTE_THRESHOLD_LOOPS                            = config.rerouteThresholdLoops();
-        MINERAL_PATCH_OBSTACLE_RADIUS                      = config.mineralPatchObstacleRadius();
-        MineralPatch.PATCH_DISTANCE                        = config.patchDistance();
+    static void configure(PhysicsConfig config) {
+        COLLISION_RADIUS              = config.worker().collisionRadius();
+        COLLISION_DIAMETER            = COLLISION_RADIUS * 2;
+        MINERAL_CARGO                 = config.minerals().cargo();
+        RICH_MINERAL_CARGO            = config.minerals().richCargo();
+        MINING_DURATION_LOOPS         = config.minerals().miningDurationLoops();
+        GAS_CARGO                     = config.gas().cargo();
+        GAS_HARVEST_DURATION_LOOPS    = config.gas().harvestDurationLoops();
+        GAS_APPROACH_DOCKING_LOOPS    = config.gas().approachDockingLoops();
+        GAS_INTERACTION_RADIUS        = config.gas().interactionRadius();
+        STEERING_FORCE_CONSTANT       = config.steering().forceConstant();
+        STEERING_INTERACTION_RADIUS   = config.steering().interactionRadius();
+        ARRIVAL_THRESHOLD             = config.worker().arrivalThreshold();
+        ACCELERATION                  = config.worker().acceleration();
+        DECELERATION                  = config.worker().deceleration();
+        DEPOSIT_DURATION_LOOPS        = config.worker().depositDurationLoops();
+        PATCH_DOCKING_OVERHEAD_LOOPS  = config.minerals().patchDockingOverheadLoops();
+        INITIAL_WORKER_STAGGER_LOOPS  = config.worker().initialStaggerLoops();
+        COLLISION_SPEED_FACTOR        = config.steering().collisionSpeedFactor();
+        APPROACH_ANIMATION_LOOPS      = config.steering().approachAnimationLoops();
+        POST_PICKUP_LOOPS             = config.worker().postPickupLoops();
+        REROUTE_THRESHOLD_LOOPS       = config.steering().rerouteThresholdLoops();
+        MINERAL_PATCH_OBSTACLE_RADIUS = config.minerals().obstacleRadius();
+        MineralPatch.PATCH_DISTANCE   = config.minerals().patchDistance();
 
-        WorkerSimulation.GAS_DEPOSIT_LOCK_LOOPS            = config.gasDepositLockLoops();
-        WorkerSimulation.GAS_DEPOSIT_CONGESTION_PER_WORKER = config.gasDepositCongestionPerWorker();
-        GAS_INTERACTION_RADIUS                                 = config.gasInteractionRadius();
-        STEERING_FORCE_CONSTANT                                = config.steeringForceConstant();
-        STEERING_INTERACTION_RADIUS                            = config.steeringInteractionRadius();
+        WorkerSimulation.GAS_DEPOSIT_LOCK_LOOPS            = config.gas().depositLockLoops();
+        WorkerSimulation.GAS_DEPOSIT_CONGESTION_PER_WORKER = config.gas().depositCongestionPerWorker();
     }
 
     static void resetToDefaults() {
-        configure(WorkerPhysicsConfig.defaults());
+        configure(PhysicsConfigLoader.load());
         WorkerSimulation.resetToDefaults();
     }
 
@@ -223,13 +233,13 @@ class SimulatedWorker {
     }
 
 
-    static double DEPOSIT_DURATION_LOOPS = WorkerPhysicsConfig.DEFAULT_DEPOSIT_DURATION_LOOPS;
+    static double DEPOSIT_DURATION_LOOPS;
 
     static void setDepositDurationLoops(double loops) {
         DEPOSIT_DURATION_LOOPS = loops;
     }
 
     static void resetDepositDuration() {
-        DEPOSIT_DURATION_LOOPS = WorkerPhysicsConfig.DEFAULT_DEPOSIT_DURATION_LOOPS;
+        DEPOSIT_DURATION_LOOPS = PhysicsConfigLoader.load().worker().depositDurationLoops();
     }
 }

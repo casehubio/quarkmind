@@ -452,7 +452,7 @@ class DualRunCalibrationTest {
         }
 
         io.quarkmind.sc2.emulated.EmulatedGame.setGasApproachDockingLoops(
-                io.quarkmind.sc2.emulated.WorkerPhysicsConfig.DEFAULT_GAS_APPROACH_DOCKING_LOOPS);
+                io.quarkmind.sc2.emulated.PhysicsConfigLoader.load().gas().approachDockingLoops());
     }
 
     @org.junit.jupiter.api.Tag("diagnostic")
@@ -499,7 +499,7 @@ class DualRunCalibrationTest {
         }
 
         io.quarkmind.sc2.emulated.EmulatedGame.setGasApproachDockingLoops(
-                io.quarkmind.sc2.emulated.WorkerPhysicsConfig.DEFAULT_GAS_APPROACH_DOCKING_LOOPS);
+                io.quarkmind.sc2.emulated.PhysicsConfigLoader.load().gas().approachDockingLoops());
         io.quarkmind.sc2.emulated.EmulatedGame.setGasDepositCongestionPerWorker(4.0);
     }
 

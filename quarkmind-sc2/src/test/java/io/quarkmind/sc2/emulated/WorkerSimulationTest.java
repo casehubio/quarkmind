@@ -917,7 +917,7 @@ class WorkerSimulationTest {
                     bestFactor = factor;
                 }
             } finally {
-                SimulatedWorker.COLLISION_SPEED_FACTOR = WorkerPhysicsConfig.DEFAULT_COLLISION_SPEED_FACTOR;
+                SimulatedWorker.COLLISION_SPEED_FACTOR = PhysicsConfigLoader.load().steering().collisionSpeedFactor();
             }
         }
         System.out.printf("%nBest factor: %.2f (%.1f%% error)%n", bestFactor, bestError);
