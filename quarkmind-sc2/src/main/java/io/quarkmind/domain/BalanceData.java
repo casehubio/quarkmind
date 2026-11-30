@@ -1,0 +1,304 @@
+package io.quarkmind.domain;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class BalanceData {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final Map<String, BalanceData> CACHE = new ConcurrentHashMap<>();
+
+    private final String version;
+    private final EnumMap<UnitType, Integer> trainTimes;
+    private final EnumMap<BuildingType, Integer> buildTimes;
+    private final EnumMap<UnitType, Integer> mineralCosts;
+    private final EnumMap<UnitType, Integer> gasCosts;
+    private final EnumMap<UnitType, Integer> supplyCosts;
+    private final EnumMap<UnitType, Integer> maxHealth;
+    private final EnumMap<UnitType, Integer> maxShields;
+    private final EnumMap<BuildingType, Integer> maxBuildingHealth;
+    private final EnumMap<BuildingType, Integer> mineralCostsBuilding;
+    private final EnumMap<UnitType, Double> unitSpeeds;
+
+    private BalanceData(String version,
+                        EnumMap<UnitType, Integer> trainTimes,
+                        EnumMap<BuildingType, Integer> buildTimes,
+                        EnumMap<UnitType, Integer> mineralCosts,
+                        EnumMap<UnitType, Integer> gasCosts,
+                        EnumMap<UnitType, Integer> supplyCosts,
+                        EnumMap<UnitType, Integer> maxHealth,
+                        EnumMap<UnitType, Integer> maxShields,
+                        EnumMap<BuildingType, Integer> maxBuildingHealth,
+                        EnumMap<BuildingType, Integer> mineralCostsBuilding,
+                        EnumMap<UnitType, Double> unitSpeeds) {
+        this.version = version;
+        this.trainTimes = trainTimes;
+        this.buildTimes = buildTimes;
+        this.mineralCosts = mineralCosts;
+        this.gasCosts = gasCosts;
+        this.supplyCosts = supplyCosts;
+        this.maxHealth = maxHealth;
+        this.maxShields = maxShields;
+        this.maxBuildingHealth = maxBuildingHealth;
+        this.mineralCostsBuilding = mineralCostsBuilding;
+        this.unitSpeeds = unitSpeeds;
+    }
+
+    public String version() { return version; }
+
+    public int trainTimeInLoops(UnitType type) {
+        return trainTimes.getOrDefault(type, SC2Data.trainTimeInLoops(type));
+    }
+
+    public int trainTimeInTicks(UnitType type) {
+        return trainTimeInLoops(type) / SC2Data.LOOPS_PER_TICK;
+    }
+
+    public int buildTimeInLoops(BuildingType type) {
+        return buildTimes.getOrDefault(type, SC2Data.buildTimeInLoops(type));
+    }
+
+    public int mineralCost(UnitType type) {
+        return mineralCosts.getOrDefault(type, SC2Data.mineralCost(type));
+    }
+
+    public int gasCost(UnitType type) {
+        return gasCosts.getOrDefault(type, SC2Data.gasCost(type));
+    }
+
+    public int supplyCost(UnitType type) {
+        return supplyCosts.getOrDefault(type, (int) SC2Data.supplyCost(type));
+    }
+
+    public int maxHealth(UnitType type) {
+        return maxHealth.getOrDefault(type, SC2Data.maxHealth(type));
+    }
+
+    public int maxShields(UnitType type) {
+        return maxShields.getOrDefault(type, SC2Data.maxShields(type));
+    }
+
+    public int maxBuildingHealth(BuildingType type) {
+        return maxBuildingHealth.getOrDefault(type, SC2Data.maxBuildingHealth(type));
+    }
+
+    public int mineralCost(BuildingType type) {
+        return mineralCostsBuilding.getOrDefault(type, SC2Data.mineralCost(type));
+    }
+
+    public double unitSpeed(UnitType type) {
+        return unitSpeeds.getOrDefault(type, SC2Data.unitSpeed(type));
+    }
+
+    public BalanceData withOverlay(BalanceData delta) {
+        return new BalanceData(
+                delta.version,
+                merge(this.trainTimes, delta.trainTimes),
+                mergeBldg(this.buildTimes, delta.buildTimes),
+                merge(this.mineralCosts, delta.mineralCosts),
+                merge(this.gasCosts, delta.gasCosts),
+                merge(this.supplyCosts, delta.supplyCosts),
+                merge(this.maxHealth, delta.maxHealth),
+                merge(this.maxShields, delta.maxShields),
+                mergeBldg(this.maxBuildingHealth, delta.maxBuildingHealth),
+                mergeBldg(this.mineralCostsBuilding, delta.mineralCostsBuilding),
+                mergeDouble(this.unitSpeeds, delta.unitSpeeds));
+    }
+
+    public static BalanceData baseline() {
+        return CACHE.computeIfAbsent("v5_0_16", k -> loadFromClasspath("balance/baselines/v5_0_16.json"));
+    }
+
+    public static BalanceData resolve(int baseBuild) {
+        String version = resolveVersion(baseBuild);
+        return CACHE.computeIfAbsent(version, k -> buildForVersion(version));
+    }
+
+    public static BalanceData empty(String version) {
+        return new BalanceData(version,
+                new EnumMap<>(UnitType.class), new EnumMap<>(BuildingType.class),
+                new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
+                new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
+                new EnumMap<>(UnitType.class), new EnumMap<>(BuildingType.class),
+                new EnumMap<>(BuildingType.class), new EnumMap<>(UnitType.class));
+    }
+
+    static BalanceData withSingleOverride(String category, UnitType type, int value) {
+        BalanceData bd = empty("override");
+        switch (category) {
+            case "trainTimes" -> bd.trainTimes.put(type, value);
+            case "mineralCosts" -> bd.mineralCosts.put(type, value);
+            case "gasCosts" -> bd.gasCosts.put(type, value);
+            case "supplyCosts" -> bd.supplyCosts.put(type, value);
+            case "maxHealth" -> bd.maxHealth.put(type, value);
+            case "maxShields" -> bd.maxShields.put(type, value);
+            default -> throw new IllegalArgumentException("Unknown category: " + category);
+        }
+        return bd;
+    }
+
+    public static void clearCache() { CACHE.clear(); }
+
+    public static BalanceData loadFromClasspath(String resourcePath) {
+        try (InputStream is = BalanceData.class.getClassLoader().getResourceAsStream(resourcePath)) {
+            if (is == null) return empty("fallback");
+            return loadFromJson(MAPPER.readTree(is));
+        } catch (IOException e) {
+            return empty("fallback");
+        }
+    }
+
+    public static BalanceData loadFromFile(Path path) throws IOException {
+        return loadFromJson(MAPPER.readTree(path.toFile()));
+    }
+
+    static BalanceData loadFromJson(JsonNode root) {
+        String version = root.has("version") ? root.get("version").asText() : "unknown";
+        var tt = readUnitIntMap(root, "trainTimes");
+        var bt = readBuildingIntMap(root, "buildTimes");
+        var mc = readUnitIntMap(root, "mineralCosts");
+        var gc = readUnitIntMap(root, "gasCosts");
+        var sc = readUnitIntMap(root, "supplyCosts");
+        var hp = readUnitIntMap(root, "maxHealth");
+        var sh = readUnitIntMap(root, "maxShields");
+        var bh = readBuildingIntMap(root, "maxBuildingHealth");
+        var bm = readBuildingIntMap(root, "mineralCostsBuilding");
+        var sp = readUnitDoubleMap(root, "unitSpeeds");
+
+        if (root.has("changes")) {
+            JsonNode changes = root.get("changes");
+            overrideUnitInt(tt, changes, "trainTimes");
+            overrideBuildingInt(bt, changes, "buildTimes");
+            overrideUnitInt(mc, changes, "mineralCosts");
+            overrideUnitInt(gc, changes, "gasCosts");
+            overrideUnitInt(sc, changes, "supplyCosts");
+            overrideUnitInt(hp, changes, "maxHealth");
+            overrideUnitInt(sh, changes, "maxShields");
+            overrideBuildingInt(bh, changes, "maxBuildingHealth");
+            overrideBuildingInt(bm, changes, "mineralCostsBuilding");
+            overrideUnitDouble(sp, changes, "unitSpeeds");
+        }
+
+        return new BalanceData(version, tt, bt, mc, gc, sc, hp, sh, bh, bm, sp);
+    }
+
+    private static final int[][] VERSION_MAP = {
+            {75689, 0},
+            {88500, 11},
+            {90500, 12},
+            {93000, 13},
+            {94000, 14},
+            {95000, 15},
+            {96000, 16},
+            {Integer.MAX_VALUE, 17},
+    };
+
+    private static final String[] PATCH_CHAIN = {
+            "v5_0_11", "v5_0_12", "v5_0_13", "v5_0_14", "v5_0_15", "v5_0_16", "v5_0_17"
+    };
+
+    static String resolveVersion(int baseBuild) {
+        int patchNum = 0;
+        for (int[] entry : VERSION_MAP) {
+            if (baseBuild <= entry[0]) { patchNum = entry[1]; break; }
+        }
+        return patchNum == 0 ? "v4_9_3" : "v5_0_" + patchNum;
+    }
+
+    private static BalanceData buildForVersion(String version) {
+        BalanceData result = baseline();
+        if ("v5_0_16".equals(version)) return result;
+        for (String patch : PATCH_CHAIN) {
+            BalanceData delta = tryLoadClasspath("balance/patches/" + patch + ".json");
+            if (delta != null) result = result.withOverlay(delta);
+            if (patch.equals(version)) break;
+        }
+        return result;
+    }
+
+    private static BalanceData tryLoadClasspath(String path) {
+        try (InputStream is = BalanceData.class.getClassLoader().getResourceAsStream(path)) {
+            if (is == null) return null;
+            return loadFromJson(MAPPER.readTree(is));
+        } catch (IOException e) { return null; }
+    }
+
+    private static EnumMap<UnitType, Integer> readUnitIntMap(JsonNode root, String field) {
+        var map = new EnumMap<UnitType, Integer>(UnitType.class);
+        JsonNode node = root.get(field);
+        if (node == null) return map;
+        node.fields().forEachRemaining(e -> {
+            try { map.put(UnitType.valueOf(e.getKey()), e.getValue().asInt()); }
+            catch (IllegalArgumentException ignored) {}
+        });
+        return map;
+    }
+
+    private static EnumMap<BuildingType, Integer> readBuildingIntMap(JsonNode root, String field) {
+        var map = new EnumMap<BuildingType, Integer>(BuildingType.class);
+        JsonNode node = root.get(field);
+        if (node == null) return map;
+        node.fields().forEachRemaining(e -> {
+            try { map.put(BuildingType.valueOf(e.getKey()), e.getValue().asInt()); }
+            catch (IllegalArgumentException ignored) {}
+        });
+        return map;
+    }
+
+    private static EnumMap<UnitType, Double> readUnitDoubleMap(JsonNode root, String field) {
+        var map = new EnumMap<UnitType, Double>(UnitType.class);
+        JsonNode node = root.get(field);
+        if (node == null) return map;
+        node.fields().forEachRemaining(e -> {
+            try { map.put(UnitType.valueOf(e.getKey()), e.getValue().asDouble()); }
+            catch (IllegalArgumentException ignored) {}
+        });
+        return map;
+    }
+
+    private static void overrideUnitInt(EnumMap<UnitType, Integer> target, JsonNode changes, String field) {
+        JsonNode node = changes.get(field);
+        if (node == null) return;
+        node.fields().forEachRemaining(e -> {
+            try { target.put(UnitType.valueOf(e.getKey()), e.getValue().asInt()); }
+            catch (IllegalArgumentException ignored) {}
+        });
+    }
+
+    private static void overrideBuildingInt(EnumMap<BuildingType, Integer> target, JsonNode changes, String field) {
+        JsonNode node = changes.get(field);
+        if (node == null) return;
+        node.fields().forEachRemaining(e -> {
+            try { target.put(BuildingType.valueOf(e.getKey()), e.getValue().asInt()); }
+            catch (IllegalArgumentException ignored) {}
+        });
+    }
+
+    private static void overrideUnitDouble(EnumMap<UnitType, Double> target, JsonNode changes, String field) {
+        JsonNode node = changes.get(field);
+        if (node == null) return;
+        node.fields().forEachRemaining(e -> {
+            try { target.put(UnitType.valueOf(e.getKey()), e.getValue().asDouble()); }
+            catch (IllegalArgumentException ignored) {}
+        });
+    }
+
+    private static EnumMap<UnitType, Integer> merge(EnumMap<UnitType, Integer> base, EnumMap<UnitType, Integer> over) {
+        var r = new EnumMap<>(base); r.putAll(over); return r;
+    }
+
+    private static EnumMap<BuildingType, Integer> mergeBldg(EnumMap<BuildingType, Integer> base, EnumMap<BuildingType, Integer> over) {
+        var r = new EnumMap<>(base); r.putAll(over); return r;
+    }
+
+    private static EnumMap<UnitType, Double> mergeDouble(EnumMap<UnitType, Double> base, EnumMap<UnitType, Double> over) {
+        var r = new EnumMap<>(base); r.putAll(over); return r;
+    }
+}
