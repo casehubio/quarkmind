@@ -42,8 +42,12 @@ public final class ArmyPositionHarness {
         em.enablePhysicsEngine();
 
         List<TimedIntent> allIntents = mergeIntents(trackerIntents, commands.movementOrders());
+        List<UnitOrder> followOrders = commands.movementOrders().stream()
+            .filter(UnitOrder::isFollow)
+            .sorted(Comparator.comparingLong(UnitOrder::loop))
+            .toList();
 
-        return runInternal(gt, allIntents, tickLimit, em, race);
+        return runInternal(gt, allIntents, followOrders, tickLimit, em, race);
     }
 
     static List<TimedIntent> mergeIntents(List<TimedIntent> production, List<UnitOrder> orders) {
@@ -60,6 +64,7 @@ public final class ArmyPositionHarness {
     private static PositionDivergenceReport runInternal(
             ReplaySimulatedGame groundTruth,
             List<TimedIntent> intents,
+            List<UnitOrder> followOrders,
             int tickLimit,
             EmulatedGame emulated,
             Race race) {
@@ -69,9 +74,11 @@ public final class ArmyPositionHarness {
         emulated.reset();
 
         int cursor = 0;
+        int followCursor = 0;
         int moveIntentCount = 0;
         int moveIntentHits = 0;
         List<PositionDivergenceReport.PositionSnapshot> snapshots = new ArrayList<>(Math.min(tickLimit, 10000));
+        Map<String, Point2d> unitPositionIndex = new TreeMap<>();
 
         for (int tick = 0; tick < tickLimit && !groundTruth.isComplete(); tick++) {
             long windowEnd = (long) (tick + 1) * SC2Data.LOOPS_PER_TICK;
@@ -103,6 +110,18 @@ public final class ArmyPositionHarness {
                 }
                 emulated.applyIntent(ti);
                 cursor++;
+            }
+
+            unitPositionIndex.clear();
+            for (Unit u : gt.myUnits()) unitPositionIndex.put(u.tag(), u.position());
+            for (Unit u : gt.enemyUnits()) unitPositionIndex.put(u.tag(), u.position());
+            while (followCursor < followOrders.size() && followOrders.get(followCursor).loop() < windowEnd) {
+                UnitOrder fo = followOrders.get(followCursor);
+                Point2d targetPos = unitPositionIndex.get(fo.targetUnitTag());
+                if (targetPos != null) {
+                    emulated.applyIntent(new TimedIntent(fo.loop(), new MoveIntent(fo.unitTag(), targetPos)));
+                }
+                followCursor++;
             }
 
             emulated.setMineralsForHarness(gt.minerals());
