@@ -33,6 +33,7 @@ public interface PhysicsBody {
     double acceleration();
     double deceleration();
     boolean isStatic();
+    double arrivalThreshold();
 
     // Kinematic state
     double currentSpeed();
@@ -45,7 +46,7 @@ public interface PhysicsBody {
 ```
 
 **Ownership boundaries (D12):**
-- **Engine-owned:** `position` — engine writes after movement+collision; callbacks read for arrival detection, never write
+- **Engine-owned:** `position` — engine writes during movement and collision resolution. Callbacks may apply bounded displacement (≤ 0.5 tiles) between movement and collision for consumer-specific physics (e.g. approach steering). Displacement is applied via `setPosition()` and must not exceed the bound — the engine does not enforce this programmatically, it is a contract on callback implementors
 - **Consumer-owned:** `target`, `waypoints` — callbacks write to redirect movement; engine reads next loop for direction
 - **Shared:** `currentSpeed` — engine writes during kinematic movement; callbacks can reset to 0 on waypoint transitions
 
@@ -63,17 +64,17 @@ Three implementations:
 public class PhysicsEngine {
     private final CollisionGrid collisionGrid;
     private final TerrainGrid terrainGrid;
-    private final double arrivalThreshold;
     private final int collisionIterations; // 2-3
 
     public void stepAllLoops(
             List<PhysicsBody> bodies,
             int loopsPerTick,
+            double tickStartLoop,
             LoopCallback callback) {
-        collisionGrid.rebuild(bodies);
         for (int loop = 0; loop < loopsPerTick; loop++) {
+            collisionGrid.rebuild(bodies);
             moveAll(bodies);
-            callback.afterMove(loop);
+            callback.afterMove(tickStartLoop + loop);
             resolveCollisions(bodies, collisionIterations);
             enforceTerrainBounds(bodies);
         }
@@ -82,7 +83,7 @@ public class PhysicsEngine {
 ```
 
 **Per-loop step:**
-1. **Move** — for each non-static body with a target: apply kinematic movement — accelerate toward `maxSpeed()`, advance position along direction to target, decelerate when within stopping distance. Consume waypoints on arrival (distance < `arrivalThreshold`). This is the same model as `SimulatedWorker.moveOneLoop()`.
+1. **Move** — for each non-static body with a target: apply kinematic movement — accelerate toward `maxSpeed()`, advance position along direction to target, decelerate when within stopping distance. Consume waypoints on arrival (distance < `body.arrivalThreshold()`). This is the same model as `SimulatedWorker.moveOneLoop()`.
 2. **Callback (pre-collision)** — fire `LoopCallback.afterMove()` — consumers check arrivals, update targets, and apply worker approach steering (lateral displacement). Steering runs here because it must precede collision resolution, matching the current code order where `applyApproachSteering()` runs before the hard collision clamp.
 3. **Resolve collisions** — via `CollisionGrid` (see below). Proportional pushback for all overlapping pairs.
 4. **Enforce terrain bounds** — reject positions inside WALL tiles or building footprints (replaces `enforceWall()`).
@@ -91,22 +92,31 @@ public class PhysicsEngine {
 
 ```java
 public interface LoopCallback {
-    void afterMove(int loopIndex);
+    void afterMove(double currentLoop);
 }
 ```
 
-WorkerSimulation implements the callback to run its state machine — the same logic currently in `stepOneMineralLoop()` but without inline `moveOneLoop()` calls. The micro-state pump pattern (while loop consuming non-movement transitions within a single loop) is preserved:
+The `currentLoop` parameter is an absolute loop number (e.g. `tickStartLoop + loop`), matching the existing `stepOneMineralLoop(SimulatedWorker w, double currentLoop)` signature. Worker phase timing (`phaseEndLoop`, `waitingSinceLoop`, `walkStartLoop`, `geyserWaitStartLoop`) all operate on absolute loop numbers.
+
+WorkerSimulation implements the callback to run its state machine — the same logic currently in `stepOneMineralLoop()`, `stepOneGasLoop()`, and `stepOneMuleLoop()` but without inline `moveOneLoop()` calls. The micro-state pump pattern (while loop consuming non-movement transitions within a single loop) is preserved:
 
 ```
 // Pseudo-code for worker callback:
-afterLoop(loopIndex):
-    for each worker:
+afterMove(currentLoop):
+    for each mineral worker:
         while (!loopConsumed):
             check arrival → start mining/depositing (no movement, loop not consumed)
             check mining complete → set return target (no movement, loop not consumed)
             check deposit → add cargo, set next target (no movement, loop not consumed)
             if none of above → loopConsumed = true (movement already happened in engine)
+    for each mule:
+        stepOneMuleLoop(mule, currentLoop) — same pattern, without inline moveOneLoop()
+    for each gas worker:
+        stepOneGasLoop(gasWorker, currentLoop) — same pattern, without inline moveOneLoop()
+    applyApproachSteering() — lateral displacement for approaching mineral workers
 ```
+
+All `SimulatedWorker` instances participate in the physics body list regardless of task (mineral, gas, MULE). Gas workers in `HARVESTING_GAS` and `RETURNING_GAS` states use the same kinematic movement as mineral workers. MULEs (stored in the separate `mules` map) are `SimulatedWorker` instances with the same physics model. When `SimulatedWorker implements PhysicsBody`, all workers are automatically included in `allBodies`.
 
 Army movement controller implements a simpler callback — primarily waypoint management and arrival detection for attack/patrol orders.
 
@@ -124,7 +134,11 @@ class CollisionGrid {
 }
 ```
 
-Cell key is `(int)(x / cellSize) << 32 | (int)(y / cellSize)`. Each body is inserted into all cells its bounding circle touches (at most 4 cells). Overlapping pairs are found by checking within each cell — no cross-cell comparisons needed because cell size >= largest collision diameter.
+Cell key is `((long)(int)(x / cellSize)) << 32 | ((long)(int)(y / cellSize) & 0xFFFFFFFFL)` — the explicit `long` cast prevents the Java `int << 32` no-op (shift amount is masked by 0x1F), and the `& 0xFFFFFFFFL` mask prevents sign extension for negative y coordinates. Each body is inserted into all cells its bounding circle touches (at most 4 cells). Overlapping pairs are found by checking within each cell — no cross-cell comparisons needed because cell size >= largest collision diameter.
+
+**Pair deduplication:** Bodies present in multiple cells can produce the same pair `(A, B)` from multiple cells. Pairs are deduplicated via a `LongOpenHashSet` keyed on `((long) min(idA, idB)) << 32 | max(idA, idB)`, where `idA`/`idB` are creation-order indices assigned when a body is added to the engine. Only the first occurrence of each pair is emitted.
+
+**Deterministic ordering:** Pairs are processed in creation-time order: sorted by `(min(id), max(id))`. This ensures deterministic collision resolution across JVM runs — `HashMap` iteration order is not stable. The `cells` map uses a flat array indexed by cell key (mod table size) rather than `HashMap` for both performance and determinism.
 
 ### Collision resolution (D8)
 
@@ -133,6 +147,13 @@ The collision model preserves the existing two-step worker physics:
 **Step 1 — Approach steering (in callback, before collision resolution):** Lateral displacement perpendicular to heading for workers approaching mineral patches. This runs inside the `WorkerSimulation` callback during `afterMove()`, not inside `PhysicsEngine`, because it requires worker-specific state (`task == MINING_MINERALS`, `assignedPatch`). The engine is type-agnostic — it doesn't know which bodies are workers. The callback applies steering displacement via `setPosition()`. Capped at 0.5 tiles.
 
 **Step 2 — Proportional pushback (in engine, all entities):** After the callback, `PhysicsEngine.resolveCollisions()` runs for all overlapping pairs from `CollisionGrid.findOverlappingPairs()`. Each pair is pushed apart by half the overlap distance along the collision axis. Iterated 2-3 times per loop. Pairs processed in deterministic creation-time order (matching SC2). Static bodies (buildings) don't move — the full overlap pushback applies to the mobile entity.
+
+**Dual-layer building collision model:** Buildings participate in collision through two complementary layers:
+
+1. **Soft outer layer — `StaticBody` proportional pushback (step 3):** The `StaticBody` collision radius is set to the building footprint's circumradius (e.g. for a 5×5 Nexus at half-extent 2.5: circumradius = √(2.5² + 2.5²) ≈ 3.54). This provides smooth proportional pushback as units approach. Pushback always pushes away from the building center — the direction vector is `mobile.position - building.position`.
+2. **Hard inner backstop — `enforceTerrainBounds()` (step 4):** Buildings are registered as rectangular obstacles on `TerrainGrid` via `registerBuildingObstacle()` (existing #731 infrastructure). `enforceTerrainBounds()` rejects positions inside obstacle cells. This is an inviolable guarantee that units never enter building footprints.
+
+The soft layer should keep units outside the footprint entirely during normal movement — the hard layer fires only as a safety net for edge cases (e.g. a unit spawning inside a footprint, or accumulated floating-point drift). The `StaticBody` circumradius is intentionally larger than the inscribed rectangle, so proportional pushback activates before a unit can reach the footprint cells.
 
 ### Per-unit speed and collision data (D4)
 
@@ -146,16 +167,87 @@ static double unitDeceleration(UnitType type);      // new
 // unitSpeed(UnitType) already exists (28 entries)
 ```
 
-Initial values from SC2 game data files and Liquipedia (empirical calibration via D13 replaces these). Workers continue to use `PhysicsConfig.worker()` values — `SC2Data` provides army unit data.
+Initial values from SC2 game data editor defaults. Workers continue to use `PhysicsConfig.worker()` values — `SC2Data` provides army unit data. D13 calibration may adjust these, but implementations need starting values.
+
+**Initial acceleration/deceleration values** — SC2 data editor defaults at Faster speed (normal × 1.96):
+
+| Unit Type | Acceleration (u/s²) | Deceleration (u/s²) | Source |
+|-----------|--------------------|--------------------|--------|
+| Probe/SCV/Drone | 4.9 | 4.9 | Measured — #768 per-loop profiler |
+| Zealot | 4.9 | 4.9 | SC2 data editor 2.5 × 1.96 |
+| Stalker | 4.9 | 4.9 | SC2 data editor 2.5 × 1.96 |
+| Marine | 4.9 | 4.9 | SC2 data editor 2.5 × 1.96 |
+| Marauder | 4.9 | 4.9 | SC2 data editor 2.5 × 1.96 |
+| Zergling | 4.9 | 4.9 | SC2 data editor 2.5 × 1.96 |
+| Roach | 4.9 | 4.9 | SC2 data editor 2.5 × 1.96 |
+| Colossus | 4.9 | 4.9 | SC2 data editor 2.5 × 1.96 |
+| Default | 4.9 | 4.9 | Most ground units share 2.5 normal |
+
+Most SC2 ground units use the same 2.5 u/s² acceleration at normal speed. The × 1.96 Faster-speed scaling (see `sc2-physics-constants.md` §2) gives 4.9 u/s² for all. Per-unit-type methods are still needed because some units (Colossus, possibly air units) may differ once calibrated against replays.
+
+**Initial collision radius values** — SC2 data editor:
+
+| Unit Type | Collision Radius | Source |
+|-----------|-----------------|--------|
+| Probe/SCV/Drone | 0.375 | SC2 data editor |
+| Marine | 0.375 | SC2 data editor |
+| Marauder | 0.5625 | SC2 data editor |
+| Zealot | 0.5 | SC2 data editor |
+| Stalker | 0.625 | SC2 data editor |
+| Immortal | 0.75 | SC2 data editor |
+| Colossus | 0.875 | SC2 data editor |
+| Zergling | 0.375 | SC2 data editor |
+| Roach | 0.625 | SC2 data editor |
+| Hydralisk | 0.375 | SC2 data editor |
+| Ultralisk | 1.0 | SC2 data editor |
+
+Note: `SimulatedWorker.COLLISION_RADIUS` is currently 0.75 (calibrated #634 from PySC2 unit size ~0.75). This is the worker-worker collision radius used by `applyApproachSteering()`, which is different from the SC2 data editor per-unit radius (0.375). The calibrated value accounts for the fact that the EM's collision model is simpler than SC2's — the larger radius compensates for missing collision behaviors. Army units should start with the SC2 data editor values and calibrate from there.
 
 ### MovementStrategy evolution (D11)
 
 `MovementStrategy` narrows from movement execution to pathfinding only:
 
-**Current:** `Point2d advance(String tag, Point2d current, Point2d target, double speed)` — computes new position
-**New:** pathfinding-only role — `PathfindingMovement` provides waypoints to `PhysicsUnit.setWaypoints()`. The `advance()` method is no longer called for movement — `PhysicsEngine` handles movement execution.
+**Current:** `Point2d advance(String tag, Point2d current, Point2d target, double speed)` — computes new position and manages waypoint queues internally.
+**New:** `PathfindingMovement` becomes a pure pathfinding service:
 
-`EmulatedGame.unitSpeed` scalar field and `setUnitSpeed()` are removed. `moveFriendlyUnits()` and `moveEnemyUnits()` are replaced by `physicsEngine.stepAllLoops()` in the tick sequence.
+```java
+public class PathfindingMovement {
+    private final TerrainGrid grid;
+    private final AStarPathfinder pathfinder;
+    private final Map<String, Point2d> lastTargets;
+
+    public PathfindingMovement(TerrainGrid grid) { ... }
+
+    /** Compute waypoints for a unit. Returns null if path unchanged. */
+    public Deque<Point2d> computeWaypoints(String unitTag, Point2d from, Point2d to) {
+        if (to.equals(lastTargets.get(unitTag))) return null;
+        List<Point2d> path = pathfinder.findPath(grid, from, to);
+        List<Point2d> smoothed = AStarPathfinder.smoothPath(path, grid);
+        lastTargets.put(unitTag, to);
+        return new ArrayDeque<>(smoothed);
+    }
+
+    public void invalidatePath(String unitTag) { lastTargets.remove(unitTag); }
+    public void invalidateAllPaths() { lastTargets.clear(); }
+}
+```
+
+**Waypoint injection call site:** The army callback computes waypoints when a unit's target changes. This matches the current `PathfindingMovement.advance()` pattern where the target-change check triggers A* re-planning:
+
+```
+// In army callback afterMove(currentLoop):
+for each PhysicsUnit unit:
+    Point2d target = unitTargets.get(unit.tag());
+    Deque<Point2d> waypoints = pathfinder.computeWaypoints(unit.tag(), unit.position(), target);
+    if (waypoints != null) unit.setWaypoints(waypoints);
+    if (unit arrived at final target) unitTargets.remove(unit.tag());
+```
+
+**`TerrainGrid` reference:** `PathfindingMovement` receives `TerrainGrid` via constructor injection, identical to the current design. It is owned by `EmulatedGame` and shared with `PhysicsEngine` (which also needs `TerrainGrid` for `enforceTerrainBounds()`).
+
+**`DirectMovement` removal:** `DirectMovement` (straight-line interpolation) is removed — it was a compatibility shim for pre-pathfinding tests. In the new design, tests that don't need pathfinding set waypoints directly on `PhysicsUnit` or use a no-op callback. The `MovementStrategy` interface is removed.
+
+`EmulatedGame.unitSpeed` scalar field and `setUnitSpeed()` are removed — each `PhysicsUnit` has its own `maxSpeed()` from `SC2Data.unitSpeed(UnitType)`. `moveFriendlyUnits()` and `moveEnemyUnits()` are replaced by `physicsEngine.stepAllLoops()` in the tick sequence.
 
 ### Integration with EmulatedGame.tick()
 
@@ -177,8 +269,9 @@ To:
 ```
 1. workerSimulation.tickBuilderReturns()
 2. physicsEngine.stepAllLoops(        ← ALL movement here (22 loops)
-       allBodies,                     ← workers + army + buildings
+       allBodies,                     ← workers + friendly army + enemy army + buildings
        LOOPS_PER_TICK,
+       tickStartLoop,
        compositeCallback)            ← worker state machine + army waypoints
 3. writeback army positions           ← PhysicsUnit → Unit record reconstruction
 4. apply income                       ← from worker state machine (ran in callback)
@@ -187,7 +280,16 @@ To:
 ...
 ```
 
-The `compositeCallback` chains WorkerSimulation's callback (mineral/gas state machine) and the army movement callback (waypoint management). Both fire in sequence after each loop.
+**All mobile units — friendly AND enemy — participate in a single `stepAllLoops()` call.** This is essential for correct physics: friendly and enemy units must collide with each other (matching SC2). The `allBodies` list contains:
+- All `SimulatedWorker` instances (mineral workers, gas workers, MULEs) — from `WorkerSimulation`
+- All friendly `PhysicsUnit` instances — one per friendly `Unit` from `PlayerState`
+- All enemy `PhysicsUnit` instances — one per enemy `Unit` from `PlayerState`
+- All `StaticBody` instances — one per friendly and enemy `Building`
+
+The `compositeCallback` chains three sub-callbacks, all firing in sequence after each loop:
+1. **WorkerSimulation callback** — mineral/gas state machine, MULE logic, approach steering
+2. **Friendly army callback** — waypoint management via `PathfindingMovement`, arrival detection
+3. **Enemy army callback** — waypoint management (target defaults to `EnemyBehavior.NEXUS_POS` or `enemyPhysics.unitTargets`), retreat logic
 
 ## Migration strategy (D9)
 
@@ -244,7 +346,7 @@ Per-tick position comparison against SC2 replay ground truth:
 
 ## Performance considerations
 
-- 22 loops/tick × 200 units × 2-3 collision iterations = ~13,000-20,000 collision checks/tick with spatial partitioning (O(N) per loop)
+- 22 loops/tick × 200 units × 2-3 collision iterations = ~13,000-20,000 collision checks/tick with spatial partitioning (O(N) per loop). Grid rebuild is O(N) per loop — 22 rebuilds × 200 bodies = 4,400 insertions per tick, well within budget
 - Current EmulatedGameBenchmarkTest target: > 1000 ticks/second with realistic combat load
 - If spatial partitioning isn't sufficient at 400+ units, options: reduce collision iterations (2 → 1), increase cell size (fewer cross-cell checks), or cull distant entities from collision
 
@@ -262,9 +364,23 @@ Per-tick position comparison against SC2 replay ground truth:
 | `WorkerSimulation.java` | **Modified** — delegates movement to PhysicsEngine (Phase 3), implements LoopCallback |
 | `EmulatedGame.java` | **Modified** — replaces moveFriendlyUnits()/moveEnemyUnits() with PhysicsEngine (Phase 1), integrates workers (Phase 3) |
 | `SC2Data.java` | **Modified** — add unitCollisionRadius(), unitAcceleration(), unitDeceleration() |
-| `MovementStrategy.java` | **Modified** — narrows to pathfinding-only role |
-| `PathfindingMovement.java` | **Modified** — provides waypoints to PhysicsUnit instead of executing movement |
-| `PhysicsConfig.java` | **Modified** — add collision iteration count, cell size config |
+| `MovementStrategy.java` | **Removed** — interface eliminated; `PathfindingMovement` becomes a concrete service |
+| `DirectMovement.java` | **Removed** — straight-line shim no longer needed |
+| `PathfindingMovement.java` | **Modified** — becomes a pathfinding service (`computeWaypoints()`) instead of `MovementStrategy` impl |
+| `PhysicsConfig.java` | **Modified** — add `Engine` sub-interface (see below) |
+
+### PhysicsConfig.Engine sub-interface
+
+New sub-interface for engine-global physics parameters:
+
+```java
+interface Engine {
+    @WithDefault("2") int collisionIterations();
+    @WithDefault("1.5") double cellSize();
+}
+```
+
+Accessed via `PhysicsConfig.engine()`. Note: `arrivalThreshold` remains in `PhysicsConfig.Worker` for worker-specific use. Each `PhysicsBody` implementation provides its own `arrivalThreshold()` — `SimulatedWorker` delegates to `PhysicsConfig.worker().arrivalThreshold()`, `PhysicsUnit` uses a per-unit-type value from `SC2Data` (initially the same 0.17u, adjustable via D13 calibration).
 
 ## References
 
@@ -288,3 +404,17 @@ Per-tick position comparison against SC2 replay ground truth:
 - [PP-20260606-506f33] — unit-record-tag-only-comparison protocol
 - [PP-20260601-5fa812] — emulated-plugin-seam-visibility protocol
 - [PP-20260913-4d73d1] — enum-switch-exhaustive-required protocol
+
+## Appendix: Design Decisions
+
+D-labels referenced throughout this spec trace to design decisions made during the brainstorming session for issue #629. Each decision is summarised here for self-contained readability:
+
+| Label | Decision | Section |
+|-------|----------|---------|
+| D3 | Uniform-grid spatial hashing for collision detection (over quadtree or sweep-and-prune) | §CollisionGrid |
+| D4 | Per-unit-type speed, acceleration, deceleration, and collision radius via `SC2Data` lookups | §Per-unit speed and collision data |
+| D8 | Two-step collision model: approach steering (callback) then proportional pushback (engine) | §Collision resolution |
+| D9 | Three-phase migration with calibration gates (army → cross-entity → worker extraction) | §Migration strategy |
+| D11 | `MovementStrategy` narrowed to pathfinding-only; `PhysicsEngine` owns movement execution | §MovementStrategy evolution |
+| D12 | Position owned by engine; target/waypoints owned by consumer; currentSpeed shared | §PhysicsBody interface |
+| D13 | Per-unit-type calibration against SC2 replay ground truth for army movement accuracy | §Army movement calibration |
