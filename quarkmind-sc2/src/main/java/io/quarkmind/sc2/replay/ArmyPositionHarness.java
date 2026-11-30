@@ -75,8 +75,6 @@ public final class ArmyPositionHarness {
 
         int cursor = 0;
         int followCursor = 0;
-        int moveIntentCount = 0;
-        int moveIntentHits = 0;
         List<PositionDivergenceReport.PositionSnapshot> snapshots = new ArrayList<>(Math.min(tickLimit, 10000));
         Map<String, Point2d> unitPositionIndex = new TreeMap<>();
 
@@ -101,14 +99,7 @@ public final class ArmyPositionHarness {
             emulated.processDeferredResearchIntents();
 
             while (cursor < intents.size() && intents.get(cursor).loop() < windowEnd) {
-                TimedIntent ti = intents.get(cursor);
-                if (ti.intent() instanceof MoveIntent mi) {
-                    moveIntentCount++;
-                    boolean exists = emulated.snapshot().myUnits().stream()
-                        .anyMatch(u -> u.tag().equals(mi.unitTag()));
-                    if (exists) moveIntentHits++;
-                }
-                emulated.applyIntent(ti);
+                emulated.applyIntent(intents.get(cursor));
                 cursor++;
             }
 
@@ -152,9 +143,6 @@ public final class ArmyPositionHarness {
             snapshots.add(new PositionDivergenceReport.PositionSnapshot(tick, gtPositions, emPositions));
         }
 
-        System.out.printf("[ArmyPositionHarness] MoveIntents: %d total, %d matched a unit (%.0f%%)%n",
-            moveIntentCount, moveIntentHits,
-            moveIntentCount > 0 ? 100.0 * moveIntentHits / moveIntentCount : 0);
         return PositionDivergenceReport.from(snapshots);
     }
 

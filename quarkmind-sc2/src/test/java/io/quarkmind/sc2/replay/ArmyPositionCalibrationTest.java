@@ -30,16 +30,6 @@ class ArmyPositionCalibrationTest {
         assertTrue(Files.exists(replay), "Oracle replay not found: " + replay);
 
         PositionDivergenceReport report = ArmyPositionHarness.run(replay, 1, TICK_LIMIT);
-
-        System.out.println("=== Tick-by-tick unit counts ===");
-        int printed = 0;
-        for (var snap : report.ticks()) {
-            if (printed < 10 || snap.tick() % 50 == 0) {
-                System.out.printf("Tick %3d: GT army=%d  EM army=%d  matched=%d%n",
-                    snap.tick(), snap.groundTruth().size(), snap.emulated().size(), snap.matchedUnitCount());
-                printed++;
-            }
-        }
         System.out.println(report.renderReport());
 
         assertTrue(report.summary().totalSamples() > 0,
@@ -96,33 +86,6 @@ class ArmyPositionCalibrationTest {
     void singleReplayDetailedPositionTrace() {
         Path replay = ORACLE_DIR.resolve("Nothing_4720938.SC2Replay");
         assertTrue(Files.exists(replay), "Oracle replay not found: " + replay);
-
-        ReplayCommandStream commands = ReplayCommandExtractor.extract(replay, 1);
-        System.out.println("=== First 10 MoveOrders for army units ===");
-        int shown = 0;
-        for (UnitOrder order : commands.movementOrders()) {
-            if (order.isMove() && shown < 10) {
-                System.out.printf("  loop=%5d tag=%-12s target=(%.1f,%.1f)%n",
-                    order.loop(), order.unitTag(), order.targetPos().x(), order.targetPos().y());
-                shown++;
-            }
-        }
-        long armyMoves = commands.movementOrders().stream()
-            .filter(UnitOrder::isMove).count();
-        long followOrders = commands.movementOrders().stream()
-            .filter(UnitOrder::isFollow).count();
-        System.out.printf("Total move orders: %d (move=%d, follow=%d)%n", commands.movementOrders().size(), armyMoves, followOrders);
-
-        long stalkerOrders = commands.movementOrders().stream()
-            .filter(o -> o.unitTag().equals("r-264-1")).count();
-        System.out.printf("Orders for r-264-1 (stalker): %d%n", stalkerOrders);
-        commands.movementOrders().stream()
-            .filter(o -> o.unitTag().equals("r-264-1"))
-            .limit(5)
-            .forEach(o -> System.out.printf("  loop=%d %s target=%s%n", o.loop(),
-                o.isMove() ? "move" : "follow",
-                o.isMove() ? String.format("(%.1f,%.1f)", o.targetPos().x(), o.targetPos().y()) : o.targetUnitTag()));
-        System.out.println();
 
         PositionDivergenceReport report = ArmyPositionHarness.run(replay, 1, TICK_LIMIT);
         System.out.println(report.renderReport());
