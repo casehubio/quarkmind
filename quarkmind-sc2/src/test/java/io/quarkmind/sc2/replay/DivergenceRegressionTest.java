@@ -307,6 +307,18 @@ class DivergenceRegressionTest {
             new DatasetBaseline(1.0, 1.0, 0.96, 1.0));
         CROSS_PATCH_BASELINES.put("ASUS ROG 2020",
             new DatasetBaseline(1.0, 1.0, 1.0, 1.0));
+        CROSS_PATCH_BASELINES.put("HSC XXVII 2025",
+            new DatasetBaseline(1.0, 1.0, 1.0, 1.0));
+        CROSS_PATCH_BASELINES.put("HSC XXVIII 2026",
+            new DatasetBaseline(1.0, 1.0, 1.0, 1.0));
+        CROSS_PATCH_BASELINES.put("HSC XXIX 2026",
+            new DatasetBaseline(1.0, 1.0, 1.0, 1.0));
+        CROSS_PATCH_BASELINES.put("DreamHack Dallas 2025",
+            new DatasetBaseline(1.0, 1.0, 1.0, 1.0));
+        CROSS_PATCH_BASELINES.put("EWC 2025",
+            new DatasetBaseline(0.95, 1.0, 1.0, 1.0));
+        CROSS_PATCH_BASELINES.put("FEL Cracow 2025",
+            new DatasetBaseline(1.0, 1.0, 1.0, 1.0));
     }
 
     record DatasetSource(String name, Path dir) {}
@@ -321,6 +333,8 @@ class DivergenceRegressionTest {
         datasets.add(new DatasetSource("DreamHack Dallas 2025", replayPacks.resolve("2025_DreamHack_Dallas")));
         datasets.add(new DatasetSource("EWC 2025", replayPacks.resolve("2025_Esports_World_Cup")));
         datasets.add(new DatasetSource("FEL Cracow 2025", replayPacks.resolve("2025_FEL_Cracow")));
+        datasets.add(new DatasetSource("HSC XXVIII 2026", replayPacks.resolve("2026_HomeStory_Cup_XXVIII")));
+        datasets.add(new DatasetSource("HSC XXIX 2026", replayPacks.resolve("2026_HomeStory_Cup_XXIX")));
         return datasets;
     }
 
@@ -342,7 +356,7 @@ class DivergenceRegressionTest {
             if (!Files.isDirectory(ds.dir())) continue;
 
             List<Path> replays;
-            try (var stream = Files.list(ds.dir())) {
+            try (var stream = Files.walk(ds.dir())) {
                 replays = stream.filter(p -> p.toString().endsWith(".SC2Replay"))
                                 .sorted().limit(SAMPLE_CAP).toList();
             }
