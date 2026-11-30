@@ -13,3 +13,4 @@
 | [2026-11-27-mdp02-where-does-the-gas-worker-go.md](2026-11-27-mdp02-where-does-the-gas-worker-go.md) | 2026-11-27 | Gas walk model investigation: rectangular footprint fix, outside-approach architecture, and the shape mismatch that remains |
 | [2026-11-29-mdp02-the-collision-that-cant-happen.md](2026-11-29-mdp02-the-collision-that-cant-happen.md) | 2026-11-29 | Surveyed 51 maps for gas worker walk collision feasibility — geometry makes it impossible on every ladder map |
 | [2026-11-30-mdp01-splitting-the-monolith.md](2026-11-30-mdp01-splitting-the-monolith.md) | 2026-11-30 | Split SC2Data monolith into PhysicsConfig (calibrated simulation) and BalanceData (Blizzard values with per-patch JSON overlays) |
+| [2026-11-30-MP01-the-gap-is-not-where-we-thought.md](2026-11-30-MP01-the-gap-is-not-where-we-thought.md) | 2026-11-30 | Tournament accuracy baseline: physics is sound (~100% tracker-driven), gap is CmdEvent input coverage (~50-70% at 5-min) |
