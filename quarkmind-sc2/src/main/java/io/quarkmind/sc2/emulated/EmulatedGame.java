@@ -274,28 +274,17 @@ public class EmulatedGame {
 
     public void tick() {
         gameFrame++;
-
         workerSimulation.tickBuilderReturns(gameFrame);
-        TickIncome workerIncome = workerSimulation.tick((gameFrame - 1) * (double) SC2Data.LOOPS_PER_TICK);
-        double tickMineralIncome = workerIncome.mineralIncome() * playerRaceModel.miningEfficiencyFactor();
-        double gasFactor = gasEfficiencyOverride > 0 ? gasEfficiencyOverride : playerRaceModel.gasEfficiencyFactor();
-        double tickGasIncome = workerIncome.vespeneIncome() * gasFactor;
-        friendly.addMinerals(tickMineralIncome);
-        friendly.addVespene(tickGasIncome);
-        cumulativeGasIncome += tickGasIncome;
-        double passiveMineralIncome = playerRaceModel.tickPassive(friendly, gameFrame * (long) SC2Data.LOOPS_PER_TICK);
-        for (String expiredMule : playerRaceModel.drainExpiredMuleTags()) {
-            workerSimulation.removeMule(expiredMule);
-        }
-        economyTracker.recordIncome(tickMineralIncome + passiveMineralIncome, tickGasIncome);
+
         if (physicsEngine != null) {
-            moveArmyWithPhysics();
+            unifiedPhysicsTick();
         } else {
+            TickIncome workerIncome = workerSimulation.tick((gameFrame - 1) * (double) SC2Data.LOOPS_PER_TICK);
+            applyWorkerIncome(workerIncome);
             moveFriendlyUnits();
             moveEnemyUnits();
         }
-        // Recompute after movement, before combat: a unit that dies this tick still
-        // provided vision for this frame — correct SC2 behaviour.
+
         visibility.recompute(friendly.units(), friendly.buildings(), terrainGrid);
         resolveCombat();
         tickEnemyRetreatTransfer();
@@ -304,7 +293,6 @@ public class EmulatedGame {
         drainBuildingQueues(friendly, friendlyPhysics);
         drainBuildingQueues(enemy, enemyPhysics);
         spawnEnemyWaves();
-        // Enemy behavior tick
         if (enemyBehavior != null) {
             GameState enemyPov = snapshotForEnemy();
             enemyBehavior.tick(enemyPov, enemyIntentQueue);
@@ -312,9 +300,134 @@ public class EmulatedGame {
         }
 
         int workerCount = (int) friendly.units().stream()
-            .filter(u -> SC2Data.isWorker(u.type())).count();
+                                        .filter(u -> SC2Data.isWorker(u.type())).count();
         economyTracker.tickUpdate(friendly.minerals(), friendly.vespene(),
-            friendly.supply(), friendly.supplyUsed(), workerCount);
+                                  friendly.supply(), friendly.supplyUsed(), workerCount);
+    }
+
+    private void applyWorkerIncome(TickIncome workerIncome) {
+        double tickMineralIncome = workerIncome.mineralIncome() * playerRaceModel.miningEfficiencyFactor();
+        double gasFactor         = gasEfficiencyOverride > 0 ? gasEfficiencyOverride : playerRaceModel.gasEfficiencyFactor();
+        double tickGasIncome     = workerIncome.vespeneIncome() * gasFactor;
+        friendly.addMinerals(tickMineralIncome);
+        friendly.addVespene(tickGasIncome);
+        cumulativeGasIncome += tickGasIncome;
+        double passiveMineralIncome = playerRaceModel.tickPassive(friendly, gameFrame * (long) SC2Data.LOOPS_PER_TICK);
+        for (String expiredMule : playerRaceModel.drainExpiredMuleTags()) {
+            workerSimulation.removeMule(expiredMule);
+        }
+        economyTracker.recordIncome(tickMineralIncome + passiveMineralIncome, tickGasIncome);
+    }
+
+    private void unifiedPhysicsTick() {
+        double tickStartLoop = (gameFrame - 1) * (double) SC2Data.LOOPS_PER_TICK;
+
+        workerSimulation.preparePhysicsTick(tickStartLoop);
+
+        List<PhysicsBody> bodies = new ArrayList<>();
+
+        // Workers — SimulatedWorker implements PhysicsBody directly
+        for (SimulatedWorker w : workerSimulation.allWorkers()) {
+            bodies.add(w);
+        }
+        for (SimulatedWorker w : workerSimulation.allMules()) {
+            bodies.add(w);
+        }
+
+        // Army units
+        for (Unit u : friendly.units()) {
+            if (SC2Data.isWorker(u.type())) {continue;}
+            PhysicsUnit pu = friendlyPhysicsUnits.computeIfAbsent(u.tag(),
+                                                                  t -> new PhysicsUnit(t, u.position(), u.type()));
+            pu.setPosition(u.position());
+            Point2d target = friendlyPhysics.unitTargets.get(u.tag());
+            if (target != null && !target.equals(pu.destination())) {
+                pu.setDestination(target);
+                if (movementStrategy instanceof PathfindingMovement pm) {
+                    Deque<Point2d> wp = pm.computeWaypoints(u.tag(), u.position(), target);
+                    if (wp != null) {pu.setWaypoints(wp);}
+                } else {
+                    pu.setTarget(target);
+                }
+            }
+            bodies.add(pu);
+        }
+
+        for (Unit u : enemy.units()) {
+            PhysicsUnit pu = enemyPhysicsUnits.computeIfAbsent(u.tag(),
+                                                               t -> new PhysicsUnit(t, u.position(), u.type()));
+            pu.setPosition(u.position());
+            Point2d target = enemyPhysics.unitTargets.getOrDefault(u.tag(), EnemyBehavior.NEXUS_POS);
+            if (!target.equals(pu.destination())) {
+                pu.setDestination(target);
+                if (movementStrategy instanceof PathfindingMovement pm) {
+                    Deque<Point2d> wp = pm.computeWaypoints(u.tag(), u.position(), target);
+                    if (wp != null) {pu.setWaypoints(wp);}
+                } else {
+                    pu.setTarget(target);
+                }
+            }
+            bodies.add(pu);
+        }
+
+        // Buildings as static collision targets
+        for (Building b : friendly.buildings()) {
+            SC2Data.Footprint fp           = SC2Data.buildingFootprint(b.type());
+            double            circumradius = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight());
+            bodies.add(new StaticBody("bldg-" + b.tag(), b.position(), circumradius));
+        }
+        for (Building b : enemy.buildings()) {
+            SC2Data.Footprint fp           = SC2Data.buildingFootprint(b.type());
+            double            circumradius = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight());
+            bodies.add(new StaticBody("bldg-" + b.tag(), b.position(), circumradius));
+        }
+
+        LoopCallback compositeCallback = currentLoop -> {
+            // Worker state machine (approach steering included)
+            workerSimulation.stepOneLoop(currentLoop);
+
+            // Army waypoint management
+            for (PhysicsBody body : bodies) {
+                if (body.isStatic() || body instanceof SimulatedWorker) {continue;}
+                PhysicsUnit pu   = (PhysicsUnit) body;
+                Point2d     dest = pu.destination();
+                if (dest == null) {continue;}
+                if (pu.target() == null && distance(pu.position(), dest) < 0.2) {
+                    friendlyPhysics.unitTargets.remove(pu.tag());
+                    enemyPhysics.unitTargets.remove(pu.tag());
+                    pu.setDestination(null);
+                }
+            }
+        };
+
+        physicsEngine.stepAllLoops(bodies, SC2Data.LOOPS_PER_TICK, tickStartLoop, compositeCallback);
+
+        TickIncome workerIncome = workerSimulation.finishPhysicsTick();
+        applyWorkerIncome(workerIncome);
+
+        // Writeback army positions
+        friendly.replaceAllUnits(u -> {
+            if (SC2Data.isWorker(u.type())) {return u;}
+            PhysicsUnit pu = friendlyPhysicsUnits.get(u.tag());
+            if (pu == null) {return u;}
+            Point2d newPos = enforceWall(pu.tag(), pu.position(), u.position());
+            return new Unit(u.tag(), u.type(), newPos, u.health(), u.maxHealth(),
+                            u.shields(), u.maxShields(), 0, 0);
+        });
+
+        enemy.replaceAllUnits(u -> {
+            PhysicsUnit pu = enemyPhysicsUnits.get(u.tag());
+            if (pu == null) {return u;}
+            Point2d newPos = enforceWall(pu.tag(), pu.position(), u.position());
+            return new Unit(u.tag(), u.type(), newPos, u.health(), u.maxHealth(),
+                            u.shields(), u.maxShields(), 0, 0);
+        });
+
+        friendlyPhysicsUnits.keySet().retainAll(
+                friendly.units().stream().filter(u -> !SC2Data.isWorker(u.type()))
+                        .map(Unit::tag).collect(java.util.stream.Collectors.toSet()));
+        enemyPhysicsUnits.keySet().retainAll(
+                enemy.units().stream().map(Unit::tag).collect(java.util.stream.Collectors.toSet()));
     }
 
 

@@ -75,6 +75,16 @@ class WorkerSimulation {
     private final java.util.Map<Integer, Double> gasDepositLockEndLoop = new java.util.HashMap<>();
     static double GAS_DEPOSIT_LOCK_LOOPS = 8.0;
     static double GAS_DEPOSIT_CONGESTION_PER_WORKER = 0.0;
+    // Physics callback state — built by preparePhysicsTick, used by stepOneLoop
+    private List<SimulatedWorker> physMineralWorkers;
+    private List<SimulatedWorker> physGasWorkers;
+    private List<SimulatedWorker> physMuleList;
+    private double physMineralIncome;
+    private double physGasIncome;
+    private double physTickEndLoop;
+    private boolean physicsHandlesMovement;
+
+
     private WorkerPhaseListener phaseListener;
     private io.quarkmind.domain.TerrainGrid terrainGrid;
     private io.quarkmind.domain.AStarPathfinder pathfinder;
@@ -550,6 +560,81 @@ class WorkerSimulation {
         return new TickIncome(mineralIncome, gasIncome);
     }
 
+
+    void preparePhysicsTick(double tickStartLoop) {
+        this.currentTickStartLoop = tickStartLoop;
+        this.physTickEndLoop      = tickStartLoop + SC2Data.LOOPS_PER_TICK;
+
+        for (SimulatedWorker w : new ArrayList<>(workers.values())) {
+            if (w.task == WorkerTask.SCOUTING && physTickEndLoop >= w.scoutReturnLoop) {
+                onWorkerReturnFromScout(w.tag);
+            }
+        }
+
+        for (SimulatedWorker w : workers.values()) {
+            if (w.task == WorkerTask.TRANSFERRING) {
+                tickTransferringWorker(w);
+            }
+        }
+
+        physMineralWorkers = new ArrayList<>();
+        physGasWorkers     = new ArrayList<>();
+        for (SimulatedWorker w : workers.values()) {
+            if (w.assignedGasSlot != null) {
+                physGasWorkers.add(w);
+            } else {
+                physMineralWorkers.add(w);
+            }
+        }
+        physMuleList              = new ArrayList<>(mules.values());
+        physMineralIncome         = 0;
+        physGasIncome             = 0;
+        physicsHandlesMovement    = true;
+    }
+
+    void stepOneLoop(double currentLoop) {
+        this.currentTickStartLoop = currentLoop;
+
+        Collections.shuffle(physMineralWorkers, rng);
+        for (SimulatedWorker w : physMineralWorkers) {
+            physMineralIncome += stepOneMineralLoop(w, currentLoop);
+        }
+
+        for (SimulatedWorker w : physMuleList) {
+            physMineralIncome += stepOneMuleLoop(w, currentLoop);
+        }
+
+        Collections.shuffle(physGasWorkers, rng);
+        for (SimulatedWorker w : physGasWorkers) {
+            physGasIncome += stepOneGasLoop(w, currentLoop);
+        }
+
+        applyApproachSteering();
+    }
+
+    TickIncome finishPhysicsTick() {
+        physicsHandlesMovement = false;
+        this.currentTickStartLoop = physTickEndLoop - SC2Data.LOOPS_PER_TICK;
+
+        Collections.shuffle(physMineralWorkers, rng);
+        for (SimulatedWorker w : physMineralWorkers) {
+            if (w.task == WorkerTask.MINING_MINERALS && w.isAtTarget()
+                && w.assignedPatch != null && !w.assignedPatch.miners.contains(w)
+                && w.assignedPatch.miners.size() < MineralPatch.MAX_MINERS) {
+                boolean wasWaiting = w.waitingSinceLoop > 0;
+                if (!wasWaiting && physTickEndLoop < w.assignedPatch.lockEndLoop) {continue;}
+                WorkerPhase from = wasWaiting ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
+                w.assignedPatch.miners.add(w);
+                w.phaseEndLoop     = physTickEndLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
+                w.waitingSinceLoop = 0;
+                notifyPhase(w.tag, from, WorkerPhase.MINING, physTickEndLoop);
+            }
+        }
+
+        return new TickIncome(physMineralIncome, physGasIncome);
+    }
+
+
     private double stepOneMineralLoop(SimulatedWorker w, double currentLoop) {
         if (w.task == WorkerTask.BUILDING || w.task == WorkerTask.IDLE
             || w.task == WorkerTask.SCOUTING || w.task == WorkerTask.TRANSFERRING) {return 0;}
@@ -570,7 +655,7 @@ class WorkerSimulation {
                     w.walkStartLoop = 0;
                 }
                 if (!w.isAtTarget()) {
-                    w.moveOneLoop();
+                    if (!physicsHandlesMovement) { w.moveOneLoop(); }
                     loopConsumed = true;
                     if (w.isAtTarget()) {
                         if (!w.isAtFinalTarget()) {
@@ -621,7 +706,7 @@ class WorkerSimulation {
             }
 
             if (w.task == WorkerTask.RETURNING_MINERALS) {
-                boolean arrived = w.moveOneLoop();
+                boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
                 loopConsumed = true;
                 if (arrived) {
                     if (!w.isAtFinalTarget()) {
@@ -760,18 +845,20 @@ class WorkerSimulation {
             w.position = new Point2d(w.position.x() + displacements[i][0], w.position.y() + displacements[i][1]);
         }
 
-        // Hard-collision clamp: enforce minimum separation
-        for (int i = 0; i < approaching.size(); i++) {
-            SimulatedWorker a = approaching.get(i);
-            for (int j = i + 1; j < approaching.size(); j++) {
-                SimulatedWorker b = approaching.get(j);
-                double          d = a.position.distanceTo(b.position);
-                if (d >= SimulatedWorker.COLLISION_DIAMETER || d < 0.001) {continue;}
-                float dx   = b.position.x() - a.position.x();
-                float dy   = b.position.y() - a.position.y();
-                float push = (float) ((SimulatedWorker.COLLISION_DIAMETER - d) * 0.5 / d);
-                a.position = new Point2d(a.position.x() - dx * push, a.position.y() - dy * push);
-                b.position = new Point2d(b.position.x() + dx * push, b.position.y() + dy * push);
+        // Hard-collision clamp: enforce minimum separation (skipped when PhysicsEngine handles collision)
+        if (!physicsHandlesMovement) {
+            for (int i = 0; i < approaching.size(); i++) {
+                SimulatedWorker a = approaching.get(i);
+                for (int j = i + 1; j < approaching.size(); j++) {
+                    SimulatedWorker b = approaching.get(j);
+                    double          d = a.position.distanceTo(b.position);
+                    if (d >= SimulatedWorker.COLLISION_DIAMETER || d < 0.001) {continue;}
+                    float dx   = b.position.x() - a.position.x();
+                    float dy   = b.position.y() - a.position.y();
+                    float push = (float) ((SimulatedWorker.COLLISION_DIAMETER - d) * 0.5 / d);
+                    a.position = new Point2d(a.position.x() - dx * push, a.position.y() - dy * push);
+                    b.position = new Point2d(b.position.x() + dx * push, b.position.y() + dy * push);
+                }
             }
         }
     }
@@ -835,7 +922,7 @@ class WorkerSimulation {
                 }
                 return 0;
             }
-            boolean arrived = w.moveOneLoop();
+            boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
             boolean walkedEnough = w.walkStartLoop > 0
                                    && currentLoop - w.walkStartLoop >= 2.0 * SimulatedWorker.LOOPS_PER_TICK;
             if (walkedEnough
@@ -865,7 +952,7 @@ class WorkerSimulation {
         }
 
         if (w.task == WorkerTask.RETURNING_GAS) {
-            boolean arrived = w.moveOneLoop();
+            boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
             if (arrived) {
                 if (!w.isAtFinalTarget()) {
                     w.advanceWaypoint();
@@ -1301,7 +1388,7 @@ class WorkerSimulation {
                 return 0;
             }
             if (!w.isAtTarget()) {
-                w.moveOneLoop();
+                if (!physicsHandlesMovement) {w.moveOneLoop();}
                 if (w.isAtTarget()) {
                     if (!w.isAtFinalTarget()) {
                         w.advanceWaypoint();
@@ -1324,7 +1411,7 @@ class WorkerSimulation {
         }
 
         if (w.task == WorkerTask.RETURNING_MINERALS) {
-            boolean arrived = w.moveOneLoop();
+            boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
             if (arrived) {
                 if (!w.isAtFinalTarget()) {
                     w.advanceWaypoint();
@@ -1383,6 +1470,11 @@ class WorkerSimulation {
     java.util.Collection<SimulatedWorker> allWorkers() {
         return workers.values();
     }
+
+    java.util.Collection<SimulatedWorker> allMules() {
+        return mules.values();
+    }
+
 
     void reset() {
         bases.clear();

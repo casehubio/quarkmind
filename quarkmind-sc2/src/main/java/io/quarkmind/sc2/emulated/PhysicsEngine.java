@@ -1,6 +1,7 @@
 package io.quarkmind.sc2.emulated;
 
 import io.quarkmind.domain.Point2d;
+import io.quarkmind.domain.SC2Data;
 import io.quarkmind.domain.TerrainGrid;
 
 import java.util.Deque;
@@ -10,7 +11,7 @@ class PhysicsEngine {
     private final CollisionGrid collisionGrid;
     private final TerrainGrid terrainGrid;
     private final int collisionIterations;
-    private static final double LOOP_DURATION = 1.0 / 22.4;
+    private static final double LOOP_DURATION = 1.0 / SC2Data.GAME_LOOPS_PER_SECOND;
 
     PhysicsEngine(CollisionGrid collisionGrid, TerrainGrid terrainGrid, int collisionIterations) {
         this.collisionGrid = collisionGrid;

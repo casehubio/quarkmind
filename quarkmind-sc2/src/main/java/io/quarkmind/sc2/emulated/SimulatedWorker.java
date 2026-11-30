@@ -2,7 +2,7 @@ package io.quarkmind.sc2.emulated;
 
 import io.quarkmind.domain.Point2d;
 
-class SimulatedWorker {
+class SimulatedWorker implements PhysicsBody {
     static double COLLISION_RADIUS;
     static double COLLISION_DIAMETER;
 
@@ -132,7 +132,8 @@ class SimulatedWorker {
                 && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD;
     }
 
-    void setWaypoints(java.util.Deque<io.quarkmind.domain.Point2d> waypoints) {
+    @Override
+    public void setWaypoints(java.util.Deque<io.quarkmind.domain.Point2d> waypoints) {
         this.waypoints = waypoints;
         if (waypoints != null && !waypoints.isEmpty()) {
             this.targetPosition = waypoints.poll();
@@ -154,6 +155,54 @@ class SimulatedWorker {
         this.waypoints = null;
     }
 
+
+    @Override
+    public String tag()                         {return tag;}
+
+    @Override
+    public Point2d position()                   {return position;}
+
+    @Override
+    public void setPosition(Point2d p)          {this.position = p;}
+
+    @Override
+    public double collisionRadius()             {return COLLISION_RADIUS;}
+
+    @Override
+    public double maxSpeed()                    {return MAX_SPEED;}
+
+    @Override
+    public double acceleration()                {return ACCELERATION;}
+
+    @Override
+    public double deceleration()                {return DECELERATION;}
+
+    @Override
+    public boolean isStatic()                   {return false;}
+
+    @Override
+    public double arrivalThreshold()            {return ARRIVAL_THRESHOLD;}
+
+    @Override
+    public double currentSpeed()                {return currentSpeed;}
+
+    @Override
+    public void setCurrentSpeed(double s)       {this.currentSpeed = s;}
+
+    @Override
+    public Point2d target()                     {return targetPosition;}
+
+    @Override
+    public void setTarget(Point2d t)            {this.targetPosition = t;}
+
+    @Override
+    public java.util.Deque<Point2d> waypoints() {return waypoints;}
+
+    @Override
+    public Point2d destination()                {return null;}
+
+    @Override
+    public void setDestination(Point2d d)       { /* workers don't use destination */ }
 
     void moveToward() {moveLoops(LOOPS_PER_TICK);}
 
