@@ -57,6 +57,15 @@ public class PathfindingMovement implements MovementStrategy {
         return newPos;
     }
 
+    public Deque<Point2d> computeWaypoints(String unitTag, Point2d from, Point2d to) {
+        if (to.equals(lastTargets.get(unitTag))) {return null;}
+        List<Point2d> path     = pathfinder.findPath(grid, from, to);
+        List<Point2d> smoothed = AStarPathfinder.smoothPath(path, grid);
+        lastTargets.put(unitTag, to);
+        return new ArrayDeque<>(smoothed);
+    }
+
+
     @Override
     public void clearUnit(String unitTag) {
         waypoints.remove(unitTag);

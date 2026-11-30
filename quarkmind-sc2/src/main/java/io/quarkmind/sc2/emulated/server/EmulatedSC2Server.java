@@ -167,6 +167,7 @@ public class EmulatedSC2Server {
         terrainGrid = TerrainGrid.emulatedMap();
         game.setMovementStrategy(new PathfindingMovement(terrainGrid));
         game.setTerrainGrid(terrainGrid);
+        game.enablePhysicsEngine();
         game.setFogEnabled(true);
 
         playerRace = config != null ? config.getPlayerRace() : Race.PROTOSS;

@@ -187,6 +187,10 @@ public class EmulatedGame {
     private Random random = new Random(42L);
     // E9: fog of war — persists across ticks, reset on game restart
     private final VisibilityGrid visibility = new VisibilityGrid();
+    private final Map<String, PhysicsUnit> friendlyPhysicsUnits = new HashMap<>();
+    private final Map<String, PhysicsUnit> enemyPhysicsUnits = new HashMap<>();
+    private       PhysicsEngine physicsEngine;
+
     private       List<Resource> mineralPatchResources = List.of();
     private       Point2d initialBasePosition;
 
@@ -259,6 +263,8 @@ public class EmulatedGame {
         trackerTrainDiagnostics.clear();
         trackerDrivenBuildings.clear();
         cumulativeGasIncome = 0;
+        friendlyPhysicsUnits.clear();
+        enemyPhysicsUnits.clear();
         // pendingWaves intentionally NOT cleared — configured before reset() via configureWave()
         // terrainGrid, fogEnabled, and random intentionally NOT cleared — defaulted in constructor, overridden by EmulatedEngine
         if (terrainGrid != null) {
@@ -282,11 +288,15 @@ public class EmulatedGame {
             workerSimulation.removeMule(expiredMule);
         }
         economyTracker.recordIncome(tickMineralIncome + passiveMineralIncome, tickGasIncome);
-        moveFriendlyUnits();
+        if (physicsEngine != null) {
+            moveArmyWithPhysics();
+        } else {
+            moveFriendlyUnits();
+            moveEnemyUnits();
+        }
         // Recompute after movement, before combat: a unit that dies this tick still
         // provided vision for this frame — correct SC2 behaviour.
         visibility.recompute(friendly.units(), friendly.buildings(), terrainGrid);
-        moveEnemyUnits();
         resolveCombat();
         tickEnemyRetreatTransfer();
         friendlyPhysics.fireCompletions(gameFrame * SC2Data.LOOPS_PER_TICK);
@@ -389,6 +399,89 @@ public class EmulatedGame {
                             u.shields(), u.maxShields(), 0, 0);
         });
     }
+
+    private void moveArmyWithPhysics() {
+        List<PhysicsBody> bodies = new ArrayList<>();
+
+        for (Unit u : friendly.units()) {
+            if (SC2Data.isWorker(u.type())) {continue;}
+            PhysicsUnit pu = friendlyPhysicsUnits.computeIfAbsent(u.tag(),
+                                                                  t -> new PhysicsUnit(t, u.position(), u.type()));
+            pu.setPosition(u.position());
+            Point2d target = friendlyPhysics.unitTargets.get(u.tag());
+            if (target != null && !target.equals(pu.destination())) {
+                pu.setDestination(target);
+                if (movementStrategy instanceof PathfindingMovement pm) {
+                    Deque<Point2d> wp = pm.computeWaypoints(u.tag(), u.position(), target);
+                    if (wp != null) {pu.setWaypoints(wp);}
+                } else {
+                    pu.setTarget(target);
+                }
+            }
+            bodies.add(pu);
+        }
+
+        for (Unit u : enemy.units()) {
+            PhysicsUnit pu = enemyPhysicsUnits.computeIfAbsent(u.tag(),
+                                                               t -> new PhysicsUnit(t, u.position(), u.type()));
+            pu.setPosition(u.position());
+            Point2d target = enemyPhysics.unitTargets.getOrDefault(u.tag(), EnemyBehavior.NEXUS_POS);
+            if (!target.equals(pu.destination())) {
+                pu.setDestination(target);
+                if (movementStrategy instanceof PathfindingMovement pm) {
+                    Deque<Point2d> wp = pm.computeWaypoints(u.tag(), u.position(), target);
+                    if (wp != null) {pu.setWaypoints(wp);}
+                } else {
+                    pu.setTarget(target);
+                }
+            }
+            bodies.add(pu);
+        }
+
+        if (bodies.isEmpty()) {return;}
+
+        double tickStartLoop = (gameFrame - 1) * (double) SC2Data.LOOPS_PER_TICK;
+
+        LoopCallback armyCallback = currentLoop -> {
+            for (PhysicsBody body : bodies) {
+                if (body.isStatic()) {continue;}
+                PhysicsUnit pu   = (PhysicsUnit) body;
+                Point2d     dest = pu.destination();
+                if (dest == null) {continue;}
+                if (pu.target() == null && distance(pu.position(), dest) < 0.2) {
+                    friendlyPhysics.unitTargets.remove(pu.tag());
+                    enemyPhysics.unitTargets.remove(pu.tag());
+                    pu.setDestination(null);
+                }
+            }
+        };
+
+        physicsEngine.stepAllLoops(bodies, SC2Data.LOOPS_PER_TICK, tickStartLoop, armyCallback);
+
+        friendly.replaceAllUnits(u -> {
+            if (SC2Data.isWorker(u.type())) {return u;}
+            PhysicsUnit pu = friendlyPhysicsUnits.get(u.tag());
+            if (pu == null) {return u;}
+            Point2d newPos = enforceWall(pu.tag(), pu.position(), u.position());
+            return new Unit(u.tag(), u.type(), newPos, u.health(), u.maxHealth(),
+                            u.shields(), u.maxShields(), 0, 0);
+        });
+
+        enemy.replaceAllUnits(u -> {
+            PhysicsUnit pu = enemyPhysicsUnits.get(u.tag());
+            if (pu == null) {return u;}
+            Point2d newPos = enforceWall(pu.tag(), pu.position(), u.position());
+            return new Unit(u.tag(), u.type(), newPos, u.health(), u.maxHealth(),
+                            u.shields(), u.maxShields(), 0, 0);
+        });
+
+        friendlyPhysicsUnits.keySet().retainAll(
+                friendly.units().stream().filter(u -> !SC2Data.isWorker(u.type()))
+                        .map(Unit::tag).collect(java.util.stream.Collectors.toSet()));
+        enemyPhysicsUnits.keySet().retainAll(
+                enemy.units().stream().map(Unit::tag).collect(java.util.stream.Collectors.toSet()));
+    }
+
 
     /**
      * Transfers retreating enemy units that have arrived at staging back to enemy.stagingArea.
@@ -1043,6 +1136,11 @@ public class EmulatedGame {
             int restored = Math.min(u.shields() + SC2Data.blinkShieldRestore(u.type()), u.maxShields());
             physics.unitTargets.put(tag, dest);
             physics.blinkCooldowns.put(tag, SC2Data.blinkCooldownInTicks(u.type()));
+            PhysicsUnit pu = friendlyPhysicsUnits.get(tag);
+            if (pu != null) {
+                pu.setPosition(dest);
+                pu.setDestination(dest);
+            }
             return new Unit(u.tag(), u.type(), dest,
                             u.health(), u.maxHealth(), restored, u.maxShields(), 0, 0);
         });
@@ -1093,6 +1191,8 @@ public class EmulatedGame {
         physics.unitCooldowns.remove(d.unitTag());
         physics.blinkCooldowns.remove(d.unitTag());
         movementStrategy.clearUnit(d.unitTag());
+        friendlyPhysicsUnits.remove(d.unitTag());
+        enemyPhysicsUnits.remove(d.unitTag());
     }
 
     private void handleAbilityInternal(final AbilityIntent a, final PlayerState state,
@@ -1737,6 +1837,11 @@ public class EmulatedGame {
 
     /** Swap movement strategy — used by pathfinding tests. Default is DirectMovement. */
     public void setMovementStrategy(MovementStrategy s) { this.movementStrategy = s; }
+
+    public void enablePhysicsEngine() {
+        this.physicsEngine = new PhysicsEngine(new CollisionGrid(2.0), terrainGrid, 2);
+    }
+
 
     public void setTerrainGrid(TerrainGrid g) {
         this.terrainGrid = g;
