@@ -104,4 +104,22 @@ class BalanceDataTest {
             assertEquals(SC2Data.maxBuildingHealth(t), bd.maxBuildingHealth(t), "building maxHealth mismatch: " + t);
         }
     }
+
+    @Test
+    void baselineUpgradeTimesMatchSC2Data() {
+        BalanceData bd = BalanceData.baseline();
+        for (UpgradeType t : UpgradeType.values()) {
+            assertEquals(SC2Data.upgradeTimeInLoops(t), bd.upgradeTimeInLoops(t), "upgradeTime mismatch: " + t);
+        }
+    }
+
+    @Test
+    void baselineUpgradeCostsMatchSC2Data() {
+        BalanceData bd = BalanceData.baseline();
+        for (UpgradeType t : UpgradeType.values()) {
+            assertEquals(SC2Data.upgradeMineralCost(t), bd.upgradeMineralCost(t), "upgradeMineralCost mismatch: " + t);
+            assertEquals(SC2Data.upgradeVespeneCost(t), bd.upgradeGasCost(t), "upgradeGasCost mismatch: " + t);
+        }
+    }
+
 }

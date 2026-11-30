@@ -26,6 +26,10 @@ public final class BalanceData {
     private final EnumMap<BuildingType, Integer> maxBuildingHealth;
     private final EnumMap<BuildingType, Integer> mineralCostsBuilding;
     private final EnumMap<UnitType, Double> unitSpeeds;
+    private final EnumMap<UpgradeType, Integer> upgradeTimes;
+    private final EnumMap<UpgradeType, Integer> upgradeMineralCosts;
+    private final EnumMap<UpgradeType, Integer> upgradeGasCosts;
+
 
     private BalanceData(String version,
                         EnumMap<UnitType, Integer> trainTimes,
@@ -37,18 +41,24 @@ public final class BalanceData {
                         EnumMap<UnitType, Integer> maxShields,
                         EnumMap<BuildingType, Integer> maxBuildingHealth,
                         EnumMap<BuildingType, Integer> mineralCostsBuilding,
-                        EnumMap<UnitType, Double> unitSpeeds) {
-        this.version = version;
-        this.trainTimes = trainTimes;
-        this.buildTimes = buildTimes;
-        this.mineralCosts = mineralCosts;
-        this.gasCosts = gasCosts;
-        this.supplyCosts = supplyCosts;
-        this.maxHealth = maxHealth;
-        this.maxShields = maxShields;
-        this.maxBuildingHealth = maxBuildingHealth;
+                        EnumMap<UnitType, Double> unitSpeeds,
+                        EnumMap<UpgradeType, Integer> upgradeTimes,
+                        EnumMap<UpgradeType, Integer> upgradeMineralCosts,
+                        EnumMap<UpgradeType, Integer> upgradeGasCosts) {
+        this.version              = version;
+        this.trainTimes           = trainTimes;
+        this.buildTimes           = buildTimes;
+        this.mineralCosts         = mineralCosts;
+        this.gasCosts             = gasCosts;
+        this.supplyCosts          = supplyCosts;
+        this.maxHealth            = maxHealth;
+        this.maxShields           = maxShields;
+        this.maxBuildingHealth    = maxBuildingHealth;
         this.mineralCostsBuilding = mineralCostsBuilding;
-        this.unitSpeeds = unitSpeeds;
+        this.unitSpeeds           = unitSpeeds;
+        this.upgradeTimes         = upgradeTimes;
+        this.upgradeMineralCosts  = upgradeMineralCosts;
+        this.upgradeGasCosts      = upgradeGasCosts;
     }
 
     public String version() { return version; }
@@ -97,6 +107,19 @@ public final class BalanceData {
         return unitSpeeds.getOrDefault(type, SC2Data.unitSpeed(type));
     }
 
+    public int upgradeTimeInLoops(UpgradeType type) {
+        return upgradeTimes.getOrDefault(type, SC2Data.upgradeTimeInLoops(type));
+    }
+
+    public int upgradeMineralCost(UpgradeType type) {
+        return upgradeMineralCosts.getOrDefault(type, SC2Data.upgradeMineralCost(type));
+    }
+
+    public int upgradeGasCost(UpgradeType type) {
+        return upgradeGasCosts.getOrDefault(type, SC2Data.upgradeVespeneCost(type));
+    }
+
+
     public BalanceData withOverlay(BalanceData delta) {
         return new BalanceData(
                 delta.version,
@@ -109,7 +132,10 @@ public final class BalanceData {
                 merge(this.maxShields, delta.maxShields),
                 mergeBldg(this.maxBuildingHealth, delta.maxBuildingHealth),
                 mergeBldg(this.mineralCostsBuilding, delta.mineralCostsBuilding),
-                mergeDouble(this.unitSpeeds, delta.unitSpeeds));
+                mergeDouble(this.unitSpeeds, delta.unitSpeeds),
+                mergeUpgrade(this.upgradeTimes, delta.upgradeTimes),
+                mergeUpgrade(this.upgradeMineralCosts, delta.upgradeMineralCosts),
+                mergeUpgrade(this.upgradeGasCosts, delta.upgradeGasCosts));
     }
 
     public static BalanceData baseline() {
@@ -123,11 +149,13 @@ public final class BalanceData {
 
     public static BalanceData empty(String version) {
         return new BalanceData(version,
-                new EnumMap<>(UnitType.class), new EnumMap<>(BuildingType.class),
-                new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
-                new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
-                new EnumMap<>(UnitType.class), new EnumMap<>(BuildingType.class),
-                new EnumMap<>(BuildingType.class), new EnumMap<>(UnitType.class));
+                               new EnumMap<>(UnitType.class), new EnumMap<>(BuildingType.class),
+                               new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
+                               new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
+                               new EnumMap<>(UnitType.class), new EnumMap<>(BuildingType.class),
+                               new EnumMap<>(BuildingType.class), new EnumMap<>(UnitType.class),
+                               new EnumMap<>(UpgradeType.class), new EnumMap<>(UpgradeType.class),
+                               new EnumMap<>(UpgradeType.class));
     }
 
     static BalanceData withSingleOverride(String category, UnitType type, int value) {
@@ -161,16 +189,19 @@ public final class BalanceData {
 
     static BalanceData loadFromJson(JsonNode root) {
         String version = root.has("version") ? root.get("version").asText() : "unknown";
-        var tt = readUnitIntMap(root, "trainTimes");
-        var bt = readBuildingIntMap(root, "buildTimes");
-        var mc = readUnitIntMap(root, "mineralCosts");
-        var gc = readUnitIntMap(root, "gasCosts");
-        var sc = readUnitIntMap(root, "supplyCosts");
-        var hp = readUnitIntMap(root, "maxHealth");
-        var sh = readUnitIntMap(root, "maxShields");
-        var bh = readBuildingIntMap(root, "maxBuildingHealth");
-        var bm = readBuildingIntMap(root, "mineralCostsBuilding");
-        var sp = readUnitDoubleMap(root, "unitSpeeds");
+        var    tt      = readUnitIntMap(root, "trainTimes");
+        var    bt      = readBuildingIntMap(root, "buildTimes");
+        var    mc      = readUnitIntMap(root, "mineralCosts");
+        var    gc      = readUnitIntMap(root, "gasCosts");
+        var    sc      = readUnitIntMap(root, "supplyCosts");
+        var    hp      = readUnitIntMap(root, "maxHealth");
+        var    sh      = readUnitIntMap(root, "maxShields");
+        var    bh      = readBuildingIntMap(root, "maxBuildingHealth");
+        var    bm      = readBuildingIntMap(root, "mineralCostsBuilding");
+        var    sp      = readUnitDoubleMap(root, "unitSpeeds");
+        var    ut      = readUpgradeIntMap(root, "upgradeTimes");
+        var    umc     = readUpgradeIntMap(root, "upgradeMineralCosts");
+        var    ugc     = readUpgradeIntMap(root, "upgradeGasCosts");
 
         if (root.has("changes")) {
             JsonNode changes = root.get("changes");
@@ -184,9 +215,12 @@ public final class BalanceData {
             overrideBuildingInt(bh, changes, "maxBuildingHealth");
             overrideBuildingInt(bm, changes, "mineralCostsBuilding");
             overrideUnitDouble(sp, changes, "unitSpeeds");
+            overrideUpgradeInt(ut, changes, "upgradeTimes");
+            overrideUpgradeInt(umc, changes, "upgradeMineralCosts");
+            overrideUpgradeInt(ugc, changes, "upgradeGasCosts");
         }
 
-        return new BalanceData(version, tt, bt, mc, gc, sc, hp, sh, bh, bm, sp);
+        return new BalanceData(version, tt, bt, mc, gc, sc, hp, sh, bh, bm, sp, ut, umc, ugc);
     }
 
     private static final int[][] VERSION_MAP = {
@@ -300,5 +334,33 @@ public final class BalanceData {
 
     private static EnumMap<UnitType, Double> mergeDouble(EnumMap<UnitType, Double> base, EnumMap<UnitType, Double> over) {
         var r = new EnumMap<>(base); r.putAll(over); return r;
+    }
+
+    private static EnumMap<UpgradeType, Integer> readUpgradeIntMap(JsonNode root, String field) {
+        var      map  = new EnumMap<UpgradeType, Integer>(UpgradeType.class);
+        JsonNode node = root.get(field);
+        if (node == null) {return map;}
+        node.fields().forEachRemaining(e -> {
+            try {
+                map.put(UpgradeType.valueOf(e.getKey()), e.getValue().asInt());
+            } catch (IllegalArgumentException ignored) {}
+        });
+        return map;
+    }
+
+    private static void overrideUpgradeInt(EnumMap<UpgradeType, Integer> target, JsonNode changes, String field) {
+        JsonNode node = changes.get(field);
+        if (node == null) {return;}
+        node.fields().forEachRemaining(e -> {
+            try {
+                target.put(UpgradeType.valueOf(e.getKey()), e.getValue().asInt());
+            } catch (IllegalArgumentException ignored) {}
+        });
+    }
+
+    private static EnumMap<UpgradeType, Integer> mergeUpgrade(EnumMap<UpgradeType, Integer> base, EnumMap<UpgradeType, Integer> over) {
+        var r = new EnumMap<>(base);
+        r.putAll(over);
+        return r;
     }
 }

@@ -32,6 +32,12 @@ class BalanceDataGeneratorTest {
             assertEquals(SC2Data.mineralCost(t), bd.mineralCost(t), "building mineralCost mismatch: " + t);
             assertEquals(SC2Data.maxBuildingHealth(t), bd.maxBuildingHealth(t), "building maxHealth mismatch: " + t);
         }
+
+        for (UpgradeType t : UpgradeType.values()) {
+            assertEquals(SC2Data.upgradeTimeInLoops(t), bd.upgradeTimeInLoops(t), "upgradeTime mismatch: " + t);
+            assertEquals(SC2Data.upgradeMineralCost(t), bd.upgradeMineralCost(t), "upgradeMineralCost mismatch: " + t);
+            assertEquals(SC2Data.upgradeVespeneCost(t), bd.upgradeGasCost(t), "upgradeGasCost mismatch: " + t);
+        }
     }
 
     @Test
@@ -87,6 +93,15 @@ class BalanceDataGeneratorTest {
         ObjectNode unitSpeeds = root.putObject("unitSpeeds");
         for (UnitType t : UnitType.values()) {
             unitSpeeds.put(t.name(), SC2Data.unitSpeed(t));
+        }
+
+        ObjectNode upgradeTimes = root.putObject("upgradeTimes");
+        ObjectNode upgradeMineralCosts = root.putObject("upgradeMineralCosts");
+        ObjectNode upgradeGasCosts = root.putObject("upgradeGasCosts");
+        for (UpgradeType t : UpgradeType.values()) {
+            upgradeTimes.put(t.name(), SC2Data.upgradeTimeInLoops(t));
+            upgradeMineralCosts.put(t.name(), SC2Data.upgradeMineralCost(t));
+            upgradeGasCosts.put(t.name(), SC2Data.upgradeVespeneCost(t));
         }
 
         return root;
