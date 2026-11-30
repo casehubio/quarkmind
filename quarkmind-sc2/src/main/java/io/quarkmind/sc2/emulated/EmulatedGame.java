@@ -513,105 +513,6 @@ public class EmulatedGame {
         });
     }
 
-    private void moveArmyWithPhysics() {
-        List<PhysicsBody> bodies = new ArrayList<>();
-
-        for (Unit u : friendly.units()) {
-            if (SC2Data.isWorker(u.type())) {continue;}
-            PhysicsUnit pu = friendlyPhysicsUnits.computeIfAbsent(u.tag(),
-                                                                  t -> new PhysicsUnit(t, u.position(), u.type()));
-            pu.setPosition(u.position());
-            Point2d target = friendlyPhysics.unitTargets.get(u.tag());
-            if (target != null && !target.equals(pu.destination())) {
-                pu.setDestination(target);
-                if (movementStrategy instanceof PathfindingMovement pm) {
-                    Deque<Point2d> wp = pm.computeWaypoints(u.tag(), u.position(), target);
-                    if (wp != null) {pu.setWaypoints(wp);}
-                } else {
-                    pu.setTarget(target);
-                }
-            }
-            bodies.add(pu);
-        }
-
-        for (Unit u : enemy.units()) {
-            PhysicsUnit pu = enemyPhysicsUnits.computeIfAbsent(u.tag(),
-                                                               t -> new PhysicsUnit(t, u.position(), u.type()));
-            pu.setPosition(u.position());
-            Point2d target = enemyPhysics.unitTargets.getOrDefault(u.tag(), EnemyBehavior.NEXUS_POS);
-            if (!target.equals(pu.destination())) {
-                pu.setDestination(target);
-                if (movementStrategy instanceof PathfindingMovement pm) {
-                    Deque<Point2d> wp = pm.computeWaypoints(u.tag(), u.position(), target);
-                    if (wp != null) {pu.setWaypoints(wp);}
-                } else {
-                    pu.setTarget(target);
-                }
-            }
-            bodies.add(pu);
-        }
-
-        // Phase 2: buildings as static collision targets (circumradius)
-        for (Building b : friendly.buildings()) {
-            SC2Data.Footprint fp           = SC2Data.buildingFootprint(b.type());
-            double            circumradius = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight());
-            bodies.add(new StaticBody("bldg-" + b.tag(), b.position(), circumradius));
-        }
-        for (Building b : enemy.buildings()) {
-            SC2Data.Footprint fp           = SC2Data.buildingFootprint(b.type());
-            double            circumradius = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight());
-            bodies.add(new StaticBody("bldg-" + b.tag(), b.position(), circumradius));
-        }
-
-        // Phase 2: workers as static collision targets (army can't walk through mineral lines)
-        for (Point2d wp : workerSimulation.workerPositions()) {
-            bodies.add(new StaticBody("worker-ph2", wp, SC2Data.unitCollisionRadius(UnitType.PROBE)));
-        }
-
-        if (bodies.isEmpty()) {return;}
-
-        double tickStartLoop = (gameFrame - 1) * (double) SC2Data.LOOPS_PER_TICK;
-
-        LoopCallback armyCallback = currentLoop -> {
-            for (PhysicsBody body : bodies) {
-                if (body.isStatic()) {continue;}
-                PhysicsUnit pu   = (PhysicsUnit) body;
-                Point2d     dest = pu.destination();
-                if (dest == null) {continue;}
-                if (pu.target() == null && distance(pu.position(), dest) < 0.2) {
-                    friendlyPhysics.unitTargets.remove(pu.tag());
-                    enemyPhysics.unitTargets.remove(pu.tag());
-                    pu.setDestination(null);
-                }
-            }
-        };
-
-        physicsEngine.stepAllLoops(bodies, SC2Data.LOOPS_PER_TICK, tickStartLoop, armyCallback);
-
-        friendly.replaceAllUnits(u -> {
-            if (SC2Data.isWorker(u.type())) {return u;}
-            PhysicsUnit pu = friendlyPhysicsUnits.get(u.tag());
-            if (pu == null) {return u;}
-            Point2d newPos = enforceWall(pu.tag(), pu.position(), u.position());
-            return new Unit(u.tag(), u.type(), newPos, u.health(), u.maxHealth(),
-                            u.shields(), u.maxShields(), 0, 0);
-        });
-
-        enemy.replaceAllUnits(u -> {
-            PhysicsUnit pu = enemyPhysicsUnits.get(u.tag());
-            if (pu == null) {return u;}
-            Point2d newPos = enforceWall(pu.tag(), pu.position(), u.position());
-            return new Unit(u.tag(), u.type(), newPos, u.health(), u.maxHealth(),
-                            u.shields(), u.maxShields(), 0, 0);
-        });
-
-        friendlyPhysicsUnits.keySet().retainAll(
-                friendly.units().stream().filter(u -> !SC2Data.isWorker(u.type()))
-                        .map(Unit::tag).collect(java.util.stream.Collectors.toSet()));
-        enemyPhysicsUnits.keySet().retainAll(
-                enemy.units().stream().map(Unit::tag).collect(java.util.stream.Collectors.toSet()));
-    }
-
 
     /**
      * Transfers retreating enemy units that have arrived at staging back to enemy.stagingArea.
@@ -1259,14 +1160,15 @@ public class EmulatedGame {
     }
 
     private void executeBlink(String tag, PlayerState state, PhysicsState physics) {
-        PlayerState opponents = (state == friendly) ? enemy : friendly;
+        PlayerState              opponents    = (state == friendly) ? enemy : friendly;
+        Map<String, PhysicsUnit> physicsUnits = (state == friendly) ? friendlyPhysicsUnits : enemyPhysicsUnits;
         state.replaceAllUnits(u -> {
-            if (!u.tag().equals(tag)) return u;
-            Point2d dest = blinkRetreatTarget(u, opponents);
-            int restored = Math.min(u.shields() + SC2Data.blinkShieldRestore(u.type()), u.maxShields());
+            if (!u.tag().equals(tag)) {return u;}
+            Point2d dest     = blinkRetreatTarget(u, opponents);
+            int     restored = Math.min(u.shields() + SC2Data.blinkShieldRestore(u.type()), u.maxShields());
             physics.unitTargets.put(tag, dest);
             physics.blinkCooldowns.put(tag, SC2Data.blinkCooldownInTicks(u.type()));
-            PhysicsUnit pu = friendlyPhysicsUnits.get(tag);
+            PhysicsUnit pu = physicsUnits.get(tag);
             if (pu != null) {
                 pu.setPosition(dest);
                 pu.setDestination(dest);
