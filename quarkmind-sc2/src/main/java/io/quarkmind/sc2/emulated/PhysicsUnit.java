@@ -45,6 +45,7 @@ class PhysicsUnit implements PhysicsBody {
     @Override public double acceleration() { return DEFAULT_ACCELERATION; }
     @Override public double deceleration() { return DEFAULT_DECELERATION; }
     @Override public boolean isStatic() { return false; }
+    @Override public boolean isHeavy() { return true; }
     @Override public double arrivalThreshold() { return ARRIVAL_THRESHOLD; }
     @Override public double currentSpeed() { return currentSpeed; }
     @Override public void setCurrentSpeed(double speed) { this.currentSpeed = speed; }
@@ -55,7 +56,6 @@ class PhysicsUnit implements PhysicsBody {
     @Override
     public void setWaypoints(Deque<Point2d> waypoints) {
         this.waypoints = waypoints;
-        this.currentSpeed = 0;
         this.target = waypoints.isEmpty() ? null : waypoints.poll();
     }
 

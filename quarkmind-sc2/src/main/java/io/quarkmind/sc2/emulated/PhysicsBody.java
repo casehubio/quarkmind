@@ -12,6 +12,7 @@ public interface PhysicsBody {
     double acceleration();
     double deceleration();
     boolean isStatic();
+    default boolean isHeavy() { return false; }
     double arrivalThreshold();
 
     double currentSpeed();

@@ -902,11 +902,24 @@ public class EmulatedGame {
             if (!isEnemy && completesAtLoop > 0) {
                 economyTracker.recordTrainSpending(unitType, SC2Data.mineralCost(unitType) * spawnCount, SC2Data.gasCost(unitType) * spawnCount);
             }
+            Building unitSpawnBldg = state.buildings().stream()
+                .filter(bl -> bl.tag().equals(buildingTag)).findFirst().orElse(null);
+            Point2d unitSpawnPos;
+            if (unitSpawnBldg != null) {
+                SC2Data.Footprint fp = SC2Data.buildingFootprint(unitSpawnBldg.type());
+                double clearance = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight())
+                                   + SC2Data.unitCollisionRadius(unitType) + 0.5;
+                unitSpawnPos = new Point2d(
+                    (float) (unitSpawnBldg.position().x() + clearance),
+                    unitSpawnBldg.position().y());
+            } else {
+                unitSpawnPos = new Point2d(9, 9);
+            }
             for (int i = 0; i < spawnCount; i++) {
                 final String tag = (replayUnitTag != null && i == 0) ? replayUnitTag : nextTagString();
                 final int    hp  = SC2Data.maxHealth(unitType);
                 state.addUnit(new Unit(tag, unitType,
-                                       new Point2d(9 + i * 0.5f, 9), hp, hp,
+                                       new Point2d(unitSpawnPos.x() + i * 0.5f, unitSpawnPos.y()), hp, hp,
                                        SC2Data.maxShields(unitType), SC2Data.maxShields(unitType), 0, 0));
                 log.debugf("[EMULATED] Trained %s (tag=%s)", unitType, tag);
                 state.addSupply(SC2Data.unitSupplyProvided(unitType));

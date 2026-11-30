@@ -134,13 +134,23 @@ class PhysicsEngine {
                 (float) (a.position().x() - nx * overlap),
                 (float) (a.position().y() - ny * overlap)));
         } else if (!a.isStatic() && !b.isStatic()) {
-            double half = overlap * 0.5;
-            a.setPosition(new Point2d(
-                (float) (a.position().x() - nx * half),
-                (float) (a.position().y() - ny * half)));
-            b.setPosition(new Point2d(
-                (float) (b.position().x() + nx * half),
-                (float) (b.position().y() + ny * half)));
+            if (a.isHeavy() && !b.isHeavy()) {
+                b.setPosition(new Point2d(
+                    (float) (b.position().x() + nx * overlap),
+                    (float) (b.position().y() + ny * overlap)));
+            } else if (b.isHeavy() && !a.isHeavy()) {
+                a.setPosition(new Point2d(
+                    (float) (a.position().x() - nx * overlap),
+                    (float) (a.position().y() - ny * overlap)));
+            } else {
+                double half = overlap * 0.5;
+                a.setPosition(new Point2d(
+                    (float) (a.position().x() - nx * half),
+                    (float) (a.position().y() - ny * half)));
+                b.setPosition(new Point2d(
+                    (float) (b.position().x() + nx * half),
+                    (float) (b.position().y() + ny * half)));
+            }
         }
     }
 }

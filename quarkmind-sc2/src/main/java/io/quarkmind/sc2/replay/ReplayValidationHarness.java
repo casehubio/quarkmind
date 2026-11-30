@@ -166,7 +166,7 @@ public final class ReplayValidationHarness {
         return runInternal(game, intents, tickLimit, emulated, race);
     }
 
-    private static Race resolvePlayerRace(Path replayPath, int playerId) {
+    static Race resolvePlayerRace(Path replayPath, int playerId) {
         try {
             Replay replay = RepParserEngine.parseReplay(replayPath, EnumSet.of(RepContent.DETAILS));
             if (replay != null && replay.details != null) {
