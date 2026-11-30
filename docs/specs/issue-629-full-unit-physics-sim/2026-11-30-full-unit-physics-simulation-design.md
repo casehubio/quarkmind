@@ -73,26 +73,25 @@ public class PhysicsEngine {
         collisionGrid.rebuild(bodies);
         for (int loop = 0; loop < loopsPerTick; loop++) {
             moveAll(bodies);
+            callback.afterMove(loop);
             resolveCollisions(bodies, collisionIterations);
             enforceTerrainBounds(bodies);
-            callback.afterLoop(loop);
         }
     }
 }
 ```
 
-**Per-loop step (inside `moveAll`):**
-1. For each non-static body with a target: apply kinematic movement — accelerate toward `maxSpeed()`, advance position along direction to target, decelerate when within stopping distance. Consume waypoints on arrival (distance < `arrivalThreshold`). This is the same model as `SimulatedWorker.moveOneLoop()`.
-2. Resolve collisions via `CollisionGrid` (see below).
-3. Enforce terrain bounds — reject positions inside WALL tiles or building footprints (replaces `enforceWall()`).
-4. Fire `LoopCallback.afterLoop()` — consumers check arrivals and update targets.
+**Per-loop step:**
+1. **Move** — for each non-static body with a target: apply kinematic movement — accelerate toward `maxSpeed()`, advance position along direction to target, decelerate when within stopping distance. Consume waypoints on arrival (distance < `arrivalThreshold`). This is the same model as `SimulatedWorker.moveOneLoop()`.
+2. **Callback (pre-collision)** — fire `LoopCallback.afterMove()` — consumers check arrivals, update targets, and apply worker approach steering (lateral displacement). Steering runs here because it must precede collision resolution, matching the current code order where `applyApproachSteering()` runs before the hard collision clamp.
+3. **Resolve collisions** — via `CollisionGrid` (see below). Proportional pushback for all overlapping pairs.
+4. **Enforce terrain bounds** — reject positions inside WALL tiles or building footprints (replaces `enforceWall()`).
 
 ### LoopCallback
 
 ```java
-@FunctionalInterface
 public interface LoopCallback {
-    void afterLoop(int loopIndex);
+    void afterMove(int loopIndex);
 }
 ```
 
@@ -129,11 +128,11 @@ Cell key is `(int)(x / cellSize) << 32 | (int)(y / cellSize)`. Each body is inse
 
 ### Collision resolution (D8)
 
-Two-pass resolution per loop, preserving the existing worker collision model:
+The collision model preserves the existing two-step worker physics:
 
-**Pass 1 — Approach steering (workers only):** Lateral displacement perpendicular to heading for workers approaching mineral patches. This is the existing `applyApproachSteering()` logic — workers flowing around each other near patches. Applied only to workers with `task == MINING_MINERALS` heading toward their assigned patch. Capped at 0.5 tiles.
+**Step 1 — Approach steering (in callback, before collision resolution):** Lateral displacement perpendicular to heading for workers approaching mineral patches. This runs inside the `WorkerSimulation` callback during `afterMove()`, not inside `PhysicsEngine`, because it requires worker-specific state (`task == MINING_MINERALS`, `assignedPatch`). The engine is type-agnostic — it doesn't know which bodies are workers. The callback applies steering displacement via `setPosition()`. Capped at 0.5 tiles.
 
-**Pass 2 — Proportional pushback (all entities):** For each overlapping pair from `CollisionGrid.findOverlappingPairs()`, push apart by half the overlap distance along the collision axis. Iterated 2-3 times per loop. Pairs processed in deterministic creation-time order (matching SC2). Static bodies (buildings) don't move — the full overlap pushback applies to the mobile entity.
+**Step 2 — Proportional pushback (in engine, all entities):** After the callback, `PhysicsEngine.resolveCollisions()` runs for all overlapping pairs from `CollisionGrid.findOverlappingPairs()`. Each pair is pushed apart by half the overlap distance along the collision axis. Iterated 2-3 times per loop. Pairs processed in deterministic creation-time order (matching SC2). Static bodies (buildings) don't move — the full overlap pushback applies to the mobile entity.
 
 ### Per-unit speed and collision data (D4)
 
