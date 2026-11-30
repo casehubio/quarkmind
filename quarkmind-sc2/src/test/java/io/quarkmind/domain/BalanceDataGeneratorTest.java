@@ -40,7 +40,7 @@ class BalanceDataGeneratorTest {
         ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
         ObjectNode root = buildBaseline();
 
-        Path out = Path.of("quarkmind-sc2/src/main/resources/balance/baselines/v5_0_16.json");
+        Path out = Path.of("src/main/resources/balance/baselines/v5_0_16.json");
         java.nio.file.Files.createDirectories(out.getParent());
         mapper.writeValue(out.toFile(), root);
         assertTrue(java.nio.file.Files.exists(out));
