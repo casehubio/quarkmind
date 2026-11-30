@@ -34,6 +34,7 @@ public final class BalanceData {
     private final EnumMap<UnitType, java.util.Set<UnitAttribute>> unitAttributesMap;
     private final EnumMap<UnitType, Integer> sightRanges;
     private final EnumMap<BuildingType, Integer> gasCostsBuilding;
+    private final java.util.Map<String, Double>  economyLifecycle;
 
 
     private BalanceData(String version,
@@ -54,7 +55,8 @@ public final class BalanceData {
                         EnumMap<UnitType, UnitDefenses> unitDefensesMap,
                         EnumMap<UnitType, java.util.Set<UnitAttribute>> unitAttributesMap,
                         EnumMap<UnitType, Integer> sightRanges,
-                        EnumMap<BuildingType, Integer> gasCostsBuilding) {
+                        EnumMap<BuildingType, Integer> gasCostsBuilding,
+                        java.util.Map<String, Double> economyLifecycle) {
         this.version              = version;
         this.trainTimes           = trainTimes;
         this.buildTimes           = buildTimes;
@@ -74,6 +76,7 @@ public final class BalanceData {
         this.unitAttributesMap    = unitAttributesMap;
         this.sightRanges          = sightRanges;
         this.gasCostsBuilding     = gasCostsBuilding;
+        this.economyLifecycle     = economyLifecycle;
     }
 
     public String version() { return version; }
@@ -154,8 +157,62 @@ public final class BalanceData {
         return gasCostsBuilding.getOrDefault(type, SC2Data.gasCost(type));
     }
 
+    public int muleLifetimeLoops() {
+        return economyLifecycle.getOrDefault("muleLifetimeLoops", (double) SC2Data.MULE_LIFETIME_LOOPS).intValue();
+    }
+
+    public double muleCargo() {
+        return economyLifecycle.getOrDefault("muleCargo", SC2Data.MULE_MINERAL_CARGO);
+    }
+
+    public double muleMiningOverheadLoops() {
+        return economyLifecycle.getOrDefault("muleMiningOverheadLoops", SC2Data.MULE_MINING_OVERHEAD_LOOPS);
+    }
+
+    public double chronoEnergyCost() {
+        return economyLifecycle.getOrDefault("chronoEnergyCost", SC2Data.CHRONO_BOOST_ENERGY_COST);
+    }
+
+    public int chronoDurationLoops() {
+        return economyLifecycle.getOrDefault("chronoDurationLoops", (double) SC2Data.CHRONO_BOOST_DURATION_LOOPS).intValue();
+    }
+
+    public double chronoMultiplier() {
+        return economyLifecycle.getOrDefault("chronoMultiplier", SC2Data.CHRONO_BOOST_MULTIPLIER);
+    }
+
+    public double nexusStartingEnergy() {
+        return economyLifecycle.getOrDefault("nexusStartingEnergy", SC2Data.NEXUS_STARTING_ENERGY);
+    }
+
+    public double maxCasterEnergy() {
+        return economyLifecycle.getOrDefault("maxCasterEnergy", SC2Data.MAX_CASTER_ENERGY);
+    }
+
+    public double energyRegenPerLoop() {
+        return economyLifecycle.getOrDefault("energyRegenPerLoop", SC2Data.CASTER_ENERGY_REGEN_PER_LOOP);
+    }
+
+    public double ocStartingEnergy() {
+        return economyLifecycle.getOrDefault("ocStartingEnergy", SC2Data.OC_STARTING_ENERGY);
+    }
+
+    public double muleCalldownEnergyCost() {
+        return economyLifecycle.getOrDefault("muleCalldownEnergyCost", SC2Data.MULE_CALLDOWN_ENERGY_COST);
+    }
+
+    public int larvaSpawnInterval() {
+        return economyLifecycle.getOrDefault("larvaSpawnInterval", (double) SC2Data.LARVA_SPAWN_INTERVAL).intValue();
+    }
+
+    public int interceptorBuildTime() {
+        return economyLifecycle.getOrDefault("interceptorBuildTime", (double) SC2Data.INTERCEPTOR_BUILD_TIME).intValue();
+    }
+
 
     public BalanceData withOverlay(BalanceData delta) {
+        var mergedEcon = new java.util.HashMap<>(this.economyLifecycle);
+        mergedEcon.putAll(delta.economyLifecycle);
         return new BalanceData(
                 delta.version,
                 merge(this.trainTimes, delta.trainTimes),
@@ -175,7 +232,8 @@ public final class BalanceData {
                 mergeDefenses(this.unitDefensesMap, delta.unitDefensesMap),
                 mergeAttributes(this.unitAttributesMap, delta.unitAttributesMap),
                 merge(this.sightRanges, delta.sightRanges),
-                mergeBldg(this.gasCostsBuilding, delta.gasCostsBuilding));
+                mergeBldg(this.gasCostsBuilding, delta.gasCostsBuilding),
+                mergedEcon);
     }
 
     public static BalanceData baseline() {
@@ -198,7 +256,8 @@ public final class BalanceData {
                                new EnumMap<>(UpgradeType.class),
                                new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
                                new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
-                               new EnumMap<>(BuildingType.class));
+                               new EnumMap<>(BuildingType.class),
+                               java.util.Map.of());
     }
 
     static BalanceData withSingleOverride(String category, UnitType type, int value) {
@@ -250,6 +309,7 @@ public final class BalanceData {
         var    ua      = readAttributes(root);
         var    sr      = readUnitIntMap(root, "sightRanges");
         var    bgc     = readBuildingIntMap(root, "gasCostsBuilding");
+        var    econ    = readEconomyLifecycle(root);
 
         if (root.has("changes")) {
             JsonNode changes = root.get("changes");
@@ -268,9 +328,10 @@ public final class BalanceData {
             overrideUpgradeInt(ugc, changes, "upgradeGasCosts");
             overrideUnitInt(sr, changes, "sightRanges");
             overrideBuildingInt(bgc, changes, "gasCostsBuilding");
+            overrideEconomyLifecycle(econ, changes);
         }
 
-        return new BalanceData(version, tt, bt, mc, gc, sc, hp, sh, bh, bm, sp, ut, umc, ugc, cs, ud, ua, sr, bgc);
+        return new BalanceData(version, tt, bt, mc, gc, sc, hp, sh, bh, bm, sp, ut, umc, ugc, cs, ud, ua, sr, bgc, econ);
     }
 
     private static final int[][] VERSION_MAP = {
@@ -486,5 +547,19 @@ public final class BalanceData {
         var r = new EnumMap<>(base);
         r.putAll(over);
         return r;
+    }
+
+    private static java.util.Map<String, Double> readEconomyLifecycle(JsonNode root) {
+        var      map  = new java.util.HashMap<String, Double>();
+        JsonNode node = root.get("economyLifecycle");
+        if (node == null) {return map;}
+        node.fields().forEachRemaining(e -> map.put(e.getKey(), e.getValue().asDouble()));
+        return map;
+    }
+
+    private static void overrideEconomyLifecycle(java.util.Map<String, Double> target, JsonNode changes) {
+        JsonNode node = changes.get("economyLifecycle");
+        if (node == null) {return;}
+        node.fields().forEachRemaining(e -> target.put(e.getKey(), e.getValue().asDouble()));
     }
 }

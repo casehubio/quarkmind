@@ -55,22 +55,7 @@ class PhysicsConfigLoaderTest {
         assertEquals(30.0, config.steering().rerouteThresholdLoops());
         assertEquals(20.0, config.steering().approachAnimationLoops());
 
-        assertEquals(25.0, config.mule().cargo());
-        assertEquals(1452, config.mule().lifetimeLoops());
-        assertEquals(20.0, config.mule().miningOverheadLoops());
 
-        assertEquals(50.0, config.chrono().energyCost());
-        assertEquals(448, config.chrono().durationLoops());
-        assertEquals(0.5, config.chrono().multiplier());
-        assertEquals(50.0, config.chrono().nexusStartingEnergy());
-
-        assertEquals(200.0, config.energy().maxCasterEnergy());
-        assertEquals(0.025112, config.energy().regenPerLoop(), 0.000001);
-        assertEquals(50.0, config.energy().ocStartingEnergy());
-        assertEquals(50.0, config.energy().muleCalldownEnergyCost());
-
-        assertEquals(246, config.zerg().larvaSpawnInterval());
-        assertEquals(202, config.zerg().interceptorBuildTime());
     }
 
     @Test

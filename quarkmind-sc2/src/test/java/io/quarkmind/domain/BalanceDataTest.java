@@ -182,4 +182,22 @@ class BalanceDataTest {
             assertEquals(SC2Data.gasCost(t), bd.gasCost(t), "building gasCost mismatch: " + t);
         }
     }
+
+    @Test
+    void baselineEconomyLifecycleMatchesSC2Data() {
+        BalanceData bd = BalanceData.baseline();
+        assertEquals(SC2Data.MULE_LIFETIME_LOOPS, bd.muleLifetimeLoops());
+        assertEquals(SC2Data.MULE_MINERAL_CARGO, bd.muleCargo());
+        assertEquals(SC2Data.MULE_MINING_OVERHEAD_LOOPS, bd.muleMiningOverheadLoops());
+        assertEquals(SC2Data.CHRONO_BOOST_ENERGY_COST, bd.chronoEnergyCost());
+        assertEquals(SC2Data.CHRONO_BOOST_DURATION_LOOPS, bd.chronoDurationLoops());
+        assertEquals(SC2Data.CHRONO_BOOST_MULTIPLIER, bd.chronoMultiplier());
+        assertEquals(SC2Data.NEXUS_STARTING_ENERGY, bd.nexusStartingEnergy());
+        assertEquals(SC2Data.MAX_CASTER_ENERGY, bd.maxCasterEnergy());
+        assertEquals(SC2Data.CASTER_ENERGY_REGEN_PER_LOOP, bd.energyRegenPerLoop(), 0.000001);
+        assertEquals(SC2Data.OC_STARTING_ENERGY, bd.ocStartingEnergy());
+        assertEquals(SC2Data.MULE_CALLDOWN_ENERGY_COST, bd.muleCalldownEnergyCost());
+        assertEquals(SC2Data.LARVA_SPAWN_INTERVAL, bd.larvaSpawnInterval());
+        assertEquals(SC2Data.INTERCEPTOR_BUILD_TIME, bd.interceptorBuildTime());
+    }
 }

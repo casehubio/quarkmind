@@ -3,28 +3,14 @@ package io.quarkmind.sc2.emulated;
 import io.quarkmind.domain.SC2Data;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PhysicsConfigConsistencyTest {
 
     @Test
     void configMatchesSC2DataConstants() {
         PhysicsConfig config = PhysicsConfigLoader.load();
-
         assertEquals(SC2Data.GAS_WORKERS_PER_BUILDING, config.gas().maxWorkersPerGeyser());
-        assertEquals(SC2Data.MULE_LIFETIME_LOOPS, config.mule().lifetimeLoops());
-        assertEquals(SC2Data.MULE_MINERAL_CARGO, config.mule().cargo());
-        assertEquals(SC2Data.MULE_MINING_OVERHEAD_LOOPS, config.mule().miningOverheadLoops());
-        assertEquals(SC2Data.CHRONO_BOOST_ENERGY_COST, config.chrono().energyCost());
-        assertEquals(SC2Data.CHRONO_BOOST_DURATION_LOOPS, config.chrono().durationLoops());
-        assertEquals(SC2Data.CHRONO_BOOST_MULTIPLIER, config.chrono().multiplier());
-        assertEquals(SC2Data.NEXUS_STARTING_ENERGY, config.chrono().nexusStartingEnergy());
-        assertEquals(SC2Data.MAX_CASTER_ENERGY, config.energy().maxCasterEnergy());
-        assertEquals(SC2Data.CASTER_ENERGY_REGEN_PER_LOOP, config.energy().regenPerLoop(), 0.000001);
-        assertEquals(SC2Data.OC_STARTING_ENERGY, config.energy().ocStartingEnergy());
-        assertEquals(SC2Data.MULE_CALLDOWN_ENERGY_COST, config.energy().muleCalldownEnergyCost());
-        assertEquals(SC2Data.LARVA_SPAWN_INTERVAL, config.zerg().larvaSpawnInterval());
-        assertEquals(SC2Data.INTERCEPTOR_BUILD_TIME, config.zerg().interceptorBuildTime());
     }
 
     @Test

@@ -154,6 +154,21 @@ class BalanceDataGeneratorTest {
             gasCostsBuilding.put(t.name(), SC2Data.gasCost(t));
         }
 
+        ObjectNode economyLifecycle = root.putObject("economyLifecycle");
+        economyLifecycle.put("muleLifetimeLoops", SC2Data.MULE_LIFETIME_LOOPS);
+        economyLifecycle.put("muleCargo", SC2Data.MULE_MINERAL_CARGO);
+        economyLifecycle.put("muleMiningOverheadLoops", SC2Data.MULE_MINING_OVERHEAD_LOOPS);
+        economyLifecycle.put("chronoEnergyCost", SC2Data.CHRONO_BOOST_ENERGY_COST);
+        economyLifecycle.put("chronoDurationLoops", SC2Data.CHRONO_BOOST_DURATION_LOOPS);
+        economyLifecycle.put("chronoMultiplier", SC2Data.CHRONO_BOOST_MULTIPLIER);
+        economyLifecycle.put("nexusStartingEnergy", SC2Data.NEXUS_STARTING_ENERGY);
+        economyLifecycle.put("maxCasterEnergy", SC2Data.MAX_CASTER_ENERGY);
+        economyLifecycle.put("energyRegenPerLoop", SC2Data.CASTER_ENERGY_REGEN_PER_LOOP);
+        economyLifecycle.put("ocStartingEnergy", SC2Data.OC_STARTING_ENERGY);
+        economyLifecycle.put("muleCalldownEnergyCost", SC2Data.MULE_CALLDOWN_ENERGY_COST);
+        economyLifecycle.put("larvaSpawnInterval", SC2Data.LARVA_SPAWN_INTERVAL);
+        economyLifecycle.put("interceptorBuildTime", SC2Data.INTERCEPTOR_BUILD_TIME);
+
         return root;
     }
 }
