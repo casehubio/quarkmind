@@ -55,8 +55,17 @@ Three implementations:
 | Type | Implementation | Mutation model |
 |------|---------------|----------------|
 | Workers | `SimulatedWorker implements PhysicsBody` | Native — already mutable. Existing fields (`position`, `currentSpeed`, `targetPosition`, `waypoints`) map directly. |
-| Army | `PhysicsUnit implements PhysicsBody` | Adapter — wraps mutable physics state. At tick end, caller reconstructs `Unit` record from adapter's position. |
+| Army | `PhysicsUnit implements PhysicsBody` | Adapter — wraps mutable physics state, persists across ticks. At tick end, caller reconstructs `Unit` record from adapter's position. |
 | Buildings | `StaticBody implements PhysicsBody` | Static — `isStatic()` returns true, `setPosition()` is a no-op, speed/acceleration return 0. Collision target only. |
+
+**PhysicsUnit lifecycle:** `PhysicsUnit` instances **persist across ticks** to maintain `currentSpeed` and other kinematic state. Without persistence, units would re-accelerate from rest every tick — a Marine (maxSpeed 3.15, acceleration 4.9) needs ~14 loops to reach max speed, losing ~1.0 tile per tick vs maintaining speed. Over many ticks, army units would move at ~65% of their correct speed.
+
+- **Storage:** `Map<String, PhysicsUnit>` in `EmulatedGame`, keyed by unit tag
+- **Created:** when a unit enters the game — `handleTrain()` completion, `spawnUnit()`, `handleBuildingBorn()` for unit-producing buildings, enemy wave spawning
+- **Destroyed:** when a unit dies — `handleUnitDied()`, `handleBuildingDied()`
+- **State scope:** `PhysicsUnit` holds ONLY physics state: `position`, `currentSpeed`, `target`, `waypoints`, `collisionRadius`, `maxSpeed`, `acceleration`, `deceleration`, `arrivalThreshold`. Health, shields, weapon cooldowns remain on the `Unit` record.
+- **Writeback:** At tick end (step 3), `Unit` records are reconstructed from `PhysicsUnit` position + existing `Unit` health/shields: `new Unit(tag, type, physicsUnit.position(), existingUnit.health(), ...)`.
+- **Target updates:** `setTarget()` on `EmulatedGame` (line 474-479) writes to `PhysicsUnit.setTarget()` instead of `PhysicsState.unitTargets`. The pathfinding callback reads the target from the `PhysicsUnit`.
 
 ### PhysicsEngine
 
@@ -103,6 +112,7 @@ WorkerSimulation implements the callback to run its state machine — the same l
 ```
 // Pseudo-code for worker callback:
 afterMove(currentLoop):
+    shuffle(mineralWorkers, rng)      ← preserves current per-loop shuffle (WorkerSimulation.java:516)
     for each mineral worker:
         while (!loopConsumed):
             check arrival → start mining/depositing (no movement, loop not consumed)
@@ -111,10 +121,13 @@ afterMove(currentLoop):
             if none of above → loopConsumed = true (movement already happened in engine)
     for each mule:
         stepOneMuleLoop(mule, currentLoop) — same pattern, without inline moveOneLoop()
+    shuffle(gasWorkers, rng)           ← preserves current per-loop shuffle (WorkerSimulation.java:525)
     for each gas worker:
         stepOneGasLoop(gasWorker, currentLoop) — same pattern, without inline moveOneLoop()
-    applyApproachSteering() — lateral displacement for approaching mineral workers
+    applyApproachSteering()            ← lateral displacement ONLY (hard-collision clamp removed in Phase 3)
 ```
+
+The per-loop shuffle determines worker processing order, which affects arrival priority at mineral patches and thereby mining assignment. The same `Random` instance and seed (`Random(42)`, settable via `setSeed()`) ensures deterministic replay. Without this shuffle, workers would process in a fixed order, breaking calibration baselines.
 
 All `SimulatedWorker` instances participate in the physics body list regardless of task (mineral, gas, MULE). Gas workers in `HARVESTING_GAS` and `RETURNING_GAS` states use the same kinematic movement as mineral workers. MULEs (stored in the separate `mules` map) are `SimulatedWorker` instances with the same physics model. When `SimulatedWorker implements PhysicsBody`, all workers are automatically included in `allBodies`.
 
@@ -126,7 +139,7 @@ Uniform-grid spatial hashing for O(N) amortized collision detection:
 
 ```java
 class CollisionGrid {
-    private final double cellSize; // = largest collision diameter across all entity types
+    private final double cellSize; // CONSTRAINT: must be >= largest collision diameter across all entity types
     private final Map<Long, List<PhysicsBody>> cells;
 
     void rebuild(List<PhysicsBody> bodies);
@@ -134,7 +147,7 @@ class CollisionGrid {
 }
 ```
 
-Cell key is `((long)(int)(x / cellSize)) << 32 | ((long)(int)(y / cellSize) & 0xFFFFFFFFL)` — the explicit `long` cast prevents the Java `int << 32` no-op (shift amount is masked by 0x1F), and the `& 0xFFFFFFFFL` mask prevents sign extension for negative y coordinates. Each body is inserted into all cells its bounding circle touches (at most 4 cells). Overlapping pairs are found by checking within each cell — no cross-cell comparisons needed because cell size >= largest collision diameter.
+Cell key is `((long)(int)(x / cellSize)) << 32 | ((long)(int)(y / cellSize) & 0xFFFFFFFFL)` — the explicit `long` cast prevents the Java `int << 32` no-op (shift amount is masked by 0x1F), and the `& 0xFFFFFFFFL` mask prevents sign extension for negative y coordinates. Each body is inserted into all cells its bounding circle touches (at most 4 cells, guaranteed when `cellSize >= largest collision diameter` — currently 2.0 for Ultralisk). Overlapping pairs are found by checking within each cell — no cross-cell comparisons needed because cell size >= largest collision diameter. **If a future unit type has collision diameter > cellSize, cellSize must increase** — the `CollisionGrid` constructor should assert `cellSize >= 2 * maxCollisionRadius`.
 
 **Pair deduplication:** Bodies present in multiple cells can produce the same pair `(A, B)` from multiple cells. Pairs are deduplicated via a `LongOpenHashSet` keyed on `((long) min(idA, idB)) << 32 | max(idA, idB)`, where `idA`/`idB` are creation-order indices assigned when a body is added to the engine. Only the first occurrence of each pair is emitted.
 
@@ -144,7 +157,7 @@ Cell key is `((long)(int)(x / cellSize)) << 32 | ((long)(int)(y / cellSize) & 0x
 
 The collision model preserves the existing two-step worker physics:
 
-**Step 1 — Approach steering (in callback, before collision resolution):** Lateral displacement perpendicular to heading for workers approaching mineral patches. This runs inside the `WorkerSimulation` callback during `afterMove()`, not inside `PhysicsEngine`, because it requires worker-specific state (`task == MINING_MINERALS`, `assignedPatch`). The engine is type-agnostic — it doesn't know which bodies are workers. The callback applies steering displacement via `setPosition()`. Capped at 0.5 tiles.
+**Step 1 — Approach steering (in callback, before collision resolution):** Lateral displacement perpendicular to heading for workers approaching mineral patches. This runs inside the `WorkerSimulation` callback during `afterMove()`, not inside `PhysicsEngine`, because it requires worker-specific state (`task == MINING_MINERALS`, `assignedPatch`). The engine is type-agnostic — it doesn't know which bodies are workers. The callback applies steering displacement via `setPosition()`. Capped at 0.5 tiles. **Only the lateral displacement component is preserved** — the hard-collision clamp currently at the end of `applyApproachSteering()` (lines 762-775) is removed in Phase 3 because it is superseded by the engine's proportional pushback (Step 2) which handles ALL body pairs including worker-worker.
 
 **Step 2 — Proportional pushback (in engine, all entities):** After the callback, `PhysicsEngine.resolveCollisions()` runs for all overlapping pairs from `CollisionGrid.findOverlappingPairs()`. Each pair is pushed apart by half the overlap distance along the collision axis. Iterated 2-3 times per loop. Pairs processed in deterministic creation-time order (matching SC2). Static bodies (buildings) don't move — the full overlap pushback applies to the mobile entity.
 
@@ -317,8 +330,9 @@ Three phases with calibration gates:
 - `SimulatedWorker` implements `PhysicsBody`
 - WorkerSimulation delegates movement to `PhysicsEngine` via `LoopCallback`
 - WorkerSimulation becomes a pure state machine — no `moveOneLoop()` calls
-- Remove worker-specific collision code from `WorkerSimulation` (now handled by `PhysicsEngine`)
-- Preserve approach steering as Pass 1 in collision resolution
+- Remove worker-specific collision code from `WorkerSimulation` (now handled by `PhysicsEngine`):
+  - **PRESERVE** lateral displacement steering (lines 663-759 of current `applyApproachSteering()`) — repulsive forces from stationary miners, perpendicular to heading. This requires worker-specific state (`task`, `baseIndex`, `assignedPatch`) and must stay in the callback.
+  - **REMOVE** hard-collision clamp (lines 762-775 of current `applyApproachSteering()`) — minimum separation enforcement between approaching workers. This is now handled by the engine's proportional pushback for ALL body pairs including worker-worker. Keeping both would cause double-pushback and systematic over-separation.
 - **Gate:** All calibration baselines pass with the unified engine. If new baselines are needed, the previous phase's baselines serve as the regression target.
 
 ### Army movement calibration (D13)
@@ -376,7 +390,7 @@ New sub-interface for engine-global physics parameters:
 ```java
 interface Engine {
     @WithDefault("2") int collisionIterations();
-    @WithDefault("1.5") double cellSize();
+    @WithDefault("2.0") double cellSize();
 }
 ```
 
