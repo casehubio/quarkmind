@@ -63,9 +63,20 @@ Three implementations:
 - **Storage:** `Map<String, PhysicsUnit>` in `EmulatedGame`, keyed by unit tag
 - **Created:** when a unit enters the game — `handleTrain()` completion, `spawnUnit()`, `handleBuildingBorn()` for unit-producing buildings, enemy wave spawning
 - **Destroyed:** when a unit dies — `handleUnitDied()`, `handleBuildingDied()`
-- **State scope:** `PhysicsUnit` holds ONLY physics state: `position`, `currentSpeed`, `target`, `waypoints`, `collisionRadius`, `maxSpeed`, `acceleration`, `deceleration`, `arrivalThreshold`. Health, shields, weapon cooldowns remain on the `Unit` record.
+- **State scope:** `PhysicsUnit` holds ONLY physics state: `position`, `currentSpeed`, `target` (current waypoint), `destination` (final movement target), `waypoints`, `collisionRadius`, `maxSpeed`, `acceleration`, `deceleration`, `arrivalThreshold`. Health, shields, weapon cooldowns remain on the `Unit` record.
 - **Writeback:** At tick end (step 3), `Unit` records are reconstructed from `PhysicsUnit` position + existing `Unit` health/shields: `new Unit(tag, type, physicsUnit.position(), existingUnit.health(), ...)`.
-- **Target updates:** `setTarget()` on `EmulatedGame` (line 474-479) writes to `PhysicsUnit.setTarget()` instead of `PhysicsState.unitTargets`. The pathfinding callback reads the target from the `PhysicsUnit`.
+- **Destination vs target:** `PhysicsBody.target()` is the **current movement target** — the immediate point the engine moves toward. After `setWaypoints()`, `target()` is the first waypoint (via `waypoints.poll()`, matching `SimulatedWorker.setWaypoints()` at line 136-140). `PhysicsUnit.destination()` is the **final destination** — where the game logic ordered the unit to go. These differ whenever the unit has A* waypoints. The engine reads `target()` for movement direction; the army callback reads `destination()` for A* re-planning (to compare against `lastTargets` and determine if path recomputation is needed).
+- **Target updates:** `EmulatedGame.setTarget()` (line 474-479) writes to `physicsUnit.setDestination()`. This replaces `PhysicsState.unitTargets` for army units. The army callback reads `physicsUnit.destination()` for waypoint computation, NOT `PhysicsBody.target()` (which is the current waypoint).
+
+**Non-physics mutation sync rules:** Any code that modifies a `Unit` record outside the physics step must keep the corresponding `PhysicsUnit` consistent. The spec enumerates the mutation sites:
+
+1. **Blink** (`executeBlink()`, line 1038-1050): Teleports the unit to `dest`. Must also call `physicsUnit.setPosition(dest)` and `physicsUnit.setDestination(dest)`. Without the position sync, next-tick writeback silently reverts the blink. Without the destination sync, the pathfinding callback re-routes the unit back to its pre-blink position.
+
+2. **Morph with tag change** (`handleMorph()`, non-tracker-driven, line 1437-1438): Removes the old unit (`source.tag()`) and adds a new unit with a fresh tag. Must also: remove the old `PhysicsUnit` (keyed by `source.tag()`), create a new `PhysicsUnit` (keyed by the new tag) inheriting `position` and `currentSpeed` from the old entry. Without this, the old PhysicsUnit leaks as a stale entry and the new unit has no physics state.
+
+3. **Type change / mode switch** (`handleMorph()` mode switch, line 1392; tracker-driven morph, line 1443-1448): Changes the unit's type while preserving the tag. Must also update `PhysicsUnit` speed/acceleration/collisionRadius to match the new type's values from `SC2Data`. Without this, a Siege Tank (speed 2.25) switching to Siege Mode (speed 0) continues moving because PhysicsUnit returns stale speed values. Update via: `physicsUnit.updateType(newType)` which refreshes `maxSpeed`, `acceleration`, `deceleration`, `collisionRadius` from `SC2Data`.
+
+4. **General rule:** Any `new Unit(tag, type, position, ...)` construction where `position` differs from the existing Unit's position must sync to `PhysicsUnit.setPosition()`. The exhaustive list of non-physics position mutations is: `executeBlink()`. All other `new Unit(...)` constructions preserve the existing position or occur at creation time (handled by PhysicsUnit creation).
 
 ### PhysicsEngine
 
@@ -250,10 +261,11 @@ public class PathfindingMovement {
 ```
 // In army callback afterMove(currentLoop):
 for each PhysicsUnit unit:
-    Point2d target = unitTargets.get(unit.tag());
-    Deque<Point2d> waypoints = pathfinder.computeWaypoints(unit.tag(), unit.position(), target);
+    Point2d dest = unit.destination();
+    if (dest == null) continue;
+    Deque<Point2d> waypoints = pathfinder.computeWaypoints(unit.tag(), unit.position(), dest);
     if (waypoints != null) unit.setWaypoints(waypoints);
-    if (unit arrived at final target) unitTargets.remove(unit.tag());
+    if (unit arrived at final destination) unit.setDestination(null);
 ```
 
 **`TerrainGrid` reference:** `PathfindingMovement` receives `TerrainGrid` via constructor injection, identical to the current design. It is owned by `EmulatedGame` and shared with `PhysicsEngine` (which also needs `TerrainGrid` for `enforceTerrainBounds()`).
@@ -302,7 +314,7 @@ To:
 The `compositeCallback` chains three sub-callbacks, all firing in sequence after each loop:
 1. **WorkerSimulation callback** — mineral/gas state machine, MULE logic, approach steering
 2. **Friendly army callback** — waypoint management via `PathfindingMovement`, arrival detection
-3. **Enemy army callback** — waypoint management (target defaults to `EnemyBehavior.NEXUS_POS` or `enemyPhysics.unitTargets`), retreat logic
+3. **Enemy army callback** — waypoint management (destination defaults to `EnemyBehavior.NEXUS_POS`), retreat logic
 
 ## Migration strategy (D9)
 
