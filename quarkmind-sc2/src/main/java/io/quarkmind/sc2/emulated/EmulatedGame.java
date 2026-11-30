@@ -438,6 +438,23 @@ public class EmulatedGame {
             bodies.add(pu);
         }
 
+        // Phase 2: buildings as static collision targets (circumradius)
+        for (Building b : friendly.buildings()) {
+            SC2Data.Footprint fp           = SC2Data.buildingFootprint(b.type());
+            double            circumradius = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight());
+            bodies.add(new StaticBody("bldg-" + b.tag(), b.position(), circumradius));
+        }
+        for (Building b : enemy.buildings()) {
+            SC2Data.Footprint fp           = SC2Data.buildingFootprint(b.type());
+            double            circumradius = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight());
+            bodies.add(new StaticBody("bldg-" + b.tag(), b.position(), circumradius));
+        }
+
+        // Phase 2: workers as static collision targets (army can't walk through mineral lines)
+        for (Point2d wp : workerSimulation.workerPositions()) {
+            bodies.add(new StaticBody("worker-ph2", wp, SC2Data.unitCollisionRadius(UnitType.PROBE)));
+        }
+
         if (bodies.isEmpty()) {return;}
 
         double tickStartLoop = (gameFrame - 1) * (double) SC2Data.LOOPS_PER_TICK;

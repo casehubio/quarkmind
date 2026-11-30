@@ -1606,6 +1606,33 @@ class EmulatedGameTest {
     }
 
     @Test
+    void physicsEngineDeflectsArmyAroundBuildings() {
+        game.enablePhysicsEngine();
+        // Place building at (20, 14), stalker starts at (20, 12) — inside circumradius but
+        // outside rectangular footprint. Without Phase 2, the stalker is not pushed because
+        // buildings aren't in the physics body list. With Phase 2, circumradius collision
+        // pushes the stalker away.
+        game.spawnBuildingForTesting(BuildingType.GATEWAY, new Point2d(20f, 14f));
+        String tag = game.spawnFriendlyForTesting(UnitType.STALKER, new Point2d(20f, 12f));
+        // No move intent — stationary stalker, testing collision pushback only
+        for (int i = 0; i < 3; i++) {game.tick();}
+
+        Unit unit = game.snapshot().myUnits().stream()
+                        .filter(u -> u.tag().equals(tag)).findFirst().orElseThrow();
+        SC2Data.Footprint fp           = SC2Data.buildingFootprint(BuildingType.GATEWAY);
+        double            circumradius = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight());
+        double            unitRadius   = SC2Data.unitCollisionRadius(UnitType.STALKER);
+        double dist = Math.sqrt(Math.pow(unit.position().x() - 20f, 2)
+                                + Math.pow(unit.position().y() - 14f, 2));
+        // With physics buildings, the stalker at distance 2.0 from center should be pushed out
+        // to circumradius + unitRadius ≈ 2.12 + 0.625 = 2.745
+        assertThat(dist)
+                .as("Stalker should be pushed to circumradius + unitRadius (%.2f + %.2f)", circumradius, unitRadius)
+                .isGreaterThanOrEqualTo(circumradius + unitRadius - 0.3);
+    }
+
+
+    @Test
     void enemyBehavior_trainsUnitsWhenMineralsAccumulate() {
         game.setEnemyStrategy(new FixedBuildOrderStrategy("TEST", Race.PROTOSS,
             List.of(UnitType.ZEALOT), 10, new EnemyAttackConfig(3, 200, 0, 0)));

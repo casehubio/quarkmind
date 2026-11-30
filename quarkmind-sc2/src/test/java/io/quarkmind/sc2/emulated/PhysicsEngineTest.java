@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayDeque;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PhysicsEngineTest {
 
@@ -104,6 +105,42 @@ class PhysicsEngineTest {
         double dist = distance(unit.position(), building.position());
         assertTrue(dist > 1.0, "Unit should be pushed away from building, dist=" + dist);
         assertEquals(10.2f, building.position().y(), 0.01, "Building should not move");
+    }
+
+
+    @Test
+    void armyUnitDeflectedByBuildingCircumradius() {
+        // Nexus footprint 5x5 → half-extent 2.5 → circumradius = √(2.5² + 2.5²) ≈ 3.54
+        double circumradius = Math.sqrt(2.5 * 2.5 + 2.5 * 2.5);
+        var    building     = new StaticBody("nexus", new Point2d(20, 10), circumradius);
+        var    unit         = new PhysicsUnit("m1", new Point2d(15, 10), UnitType.MARINE);
+        unit.setTarget(new Point2d(20, 10));
+        unit.setDestination(new Point2d(20, 10));
+        var engine = new PhysicsEngine(new CollisionGrid(4.0), null, 2);
+
+        engine.stepAllLoops(List.of(unit, building), 22, 0, loop -> {});
+
+        double dist          = distance(unit.position(), building.position());
+        double minSeparation = circumradius + unit.collisionRadius();
+        assertTrue(dist >= minSeparation - 0.1,
+                   "Army unit should be pushed out of building circumradius, dist=" + dist
+                   + " minSep=" + minSeparation);
+    }
+
+
+    @Test
+    void workerAsStaticBodyDeflectsArmy() {
+        var worker = new StaticBody("w1", new Point2d(10, 10), 0.375);
+        var unit   = new PhysicsUnit("m1", new Point2d(10.2f, 10), UnitType.MARINE);
+        var engine = new PhysicsEngine(new CollisionGrid(2.0), null, 2);
+
+        engine.stepAllLoops(List.of(unit, worker), 1, 0, loop -> {});
+
+        double dist   = distance(unit.position(), worker.position());
+        double minSep = 0.375 + unit.collisionRadius();
+        assertTrue(dist >= minSep - 0.05,
+                   "Army unit should be pushed away from worker, dist=" + dist);
+        assertEquals(10f, worker.position().x(), 0.01, "Worker should not move");
     }
 
     @Test
