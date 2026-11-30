@@ -4,6 +4,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class BalanceDataTest {
@@ -122,4 +124,62 @@ class BalanceDataTest {
         }
     }
 
+
+    @Test
+    void baselineCombatStatsMatchSC2Data() {
+        BalanceData bd = BalanceData.baseline();
+        for (UnitType t : UnitType.values()) {
+            UnitCombatStats expected = SC2Data.unitCombatStats(t);
+            UnitCombatStats actual   = bd.unitCombatStats(t);
+            if (expected == null) {
+                assertNull(actual, "unexpected combatStats for: " + t);
+            } else {
+                assertNotNull(actual, "missing combatStats for: " + t);
+                assertEquals(expected.damagePerAttack(), actual.damagePerAttack(), "damage mismatch: " + t);
+                assertEquals(expected.attackCooldownInTicks(), actual.attackCooldownInTicks(), "cooldown mismatch: " + t);
+                assertEquals(expected.attackRange(), actual.attackRange(), "range mismatch: " + t);
+            }
+        }
+    }
+
+    @Test
+    void baselineDefensesMatchSC2Data() {
+        BalanceData bd = BalanceData.baseline();
+        for (UnitType t : UnitType.values()) {
+            UnitDefenses expected = SC2Data.unitDefenses(t);
+            UnitDefenses actual   = bd.unitDefenses(t);
+            if (expected == null) {
+                assertNull(actual, "unexpected defenses for: " + t);
+            } else {
+                assertNotNull(actual, "missing defenses for: " + t);
+                assertEquals(expected.maxHealth(), actual.maxHealth(), "HP mismatch: " + t);
+                assertEquals(expected.maxShields(), actual.maxShields(), "shields mismatch: " + t);
+                assertEquals(expected.armour(), actual.armour(), "armour mismatch: " + t);
+            }
+        }
+    }
+
+    @Test
+    void baselineAttributesMatchSC2Data() {
+        BalanceData bd = BalanceData.baseline();
+        for (UnitType t : UnitType.values()) {
+            assertEquals(SC2Data.unitAttributes(t), bd.unitAttributes(t), "attributes mismatch: " + t);
+        }
+    }
+
+    @Test
+    void baselineSightRangesMatchSC2Data() {
+        BalanceData bd = BalanceData.baseline();
+        for (UnitType t : UnitType.values()) {
+            assertEquals(SC2Data.sightRange(t), bd.sightRange(t), "sightRange mismatch: " + t);
+        }
+    }
+
+    @Test
+    void baselineBuildingGasCostsMatchSC2Data() {
+        BalanceData bd = BalanceData.baseline();
+        for (BuildingType t : BuildingType.values()) {
+            assertEquals(SC2Data.gasCost(t), bd.gasCost(t), "building gasCost mismatch: " + t);
+        }
+    }
 }

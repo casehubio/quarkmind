@@ -906,5 +906,892 @@
     "PROTOSS_SHIELDS_1" : 150,
     "PROTOSS_SHIELDS_2" : 225,
     "PROTOSS_SHIELDS_3" : 300
+  },
+  "combatStats" : {
+    "PROBE" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "ZEALOT" : {
+      "damage" : 8,
+      "cooldown" : 2,
+      "range" : 0.5
+    },
+    "STALKER" : {
+      "damage" : 13,
+      "cooldown" : 1,
+      "range" : 5.0,
+      "bonusDamageVs" : {
+        "ARMORED" : 4
+      }
+    },
+    "IMMORTAL" : {
+      "damage" : 20,
+      "cooldown" : 2,
+      "range" : 5.5,
+      "bonusDamageVs" : {
+        "ARMORED" : 3
+      }
+    },
+    "COLOSSUS" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "CARRIER" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "DARK_TEMPLAR" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "HIGH_TEMPLAR" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "ARCHON" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "OBSERVER" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "VOID_RAY" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "ADEPT" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "DISRUPTOR" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "SENTRY" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "PHOENIX" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "ORACLE" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "TEMPEST" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "MOTHERSHIP" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "WARP_PRISM" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "WARP_PRISM_PHASING" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "INTERCEPTOR" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "ADEPT_PHASE_SHIFT" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "ZERGLING" : {
+      "damage" : 5,
+      "cooldown" : 1,
+      "range" : 0.5
+    },
+    "ROACH" : {
+      "damage" : 9,
+      "cooldown" : 2,
+      "range" : 4.0
+    },
+    "HYDRALISK" : {
+      "damage" : 12,
+      "cooldown" : 1,
+      "range" : 5.0
+    },
+    "MUTALISK" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "ULTRALISK" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "BROOD_LORD" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "CORRUPTOR" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "INFESTOR" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "SWARM_HOST" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "VIPER" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "QUEEN" : {
+      "damage" : 20,
+      "cooldown" : 2,
+      "range" : 5.0
+    },
+    "RAVAGER" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "LURKER" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "DRONE" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "OVERLORD" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "OVERSEER" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "BANELING" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "LARVA" : {
+      "damage" : 0,
+      "cooldown" : 2147483647,
+      "range" : 0.0
+    },
+    "LOCUST" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "BROODLING" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "INFESTED_TERRAN" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "CHANGELING" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "EGG" : {
+      "damage" : 0,
+      "cooldown" : 2147483647,
+      "range" : 0.0
+    },
+    "MARINE" : {
+      "damage" : 6,
+      "cooldown" : 1,
+      "range" : 5.0
+    },
+    "MARAUDER" : {
+      "damage" : 10,
+      "cooldown" : 2,
+      "range" : 5.0,
+      "bonusDamageVs" : {
+        "ARMORED" : 10
+      }
+    },
+    "MEDIVAC" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "SIEGE_TANK" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "SIEGE_TANK_SIEGED" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "THOR" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "VIKING" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "GHOST" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "RAVEN" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "BANSHEE" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "BATTLECRUISER" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "CYCLONE" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "LIBERATOR" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "WIDOW_MINE" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "SCV" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 0.5
+    },
+    "REAPER" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "HELLION" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "HELLBAT" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "MULE" : {
+      "damage" : 0,
+      "cooldown" : 2147483647,
+      "range" : 0.0
+    },
+    "VIKING_ASSAULT" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "LIBERATOR_AG" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "AUTO_TURRET" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    },
+    "UNKNOWN" : {
+      "damage" : 5,
+      "cooldown" : 2,
+      "range" : 3.0
+    }
+  },
+  "unitDefenses" : {
+    "PROBE" : {
+      "maxHealth" : 45,
+      "maxShields" : 20,
+      "armour" : 0
+    },
+    "ZEALOT" : {
+      "maxHealth" : 100,
+      "maxShields" : 50,
+      "armour" : 1
+    },
+    "STALKER" : {
+      "maxHealth" : 80,
+      "maxShields" : 80,
+      "armour" : 1
+    },
+    "IMMORTAL" : {
+      "maxHealth" : 200,
+      "maxShields" : 100,
+      "armour" : 1
+    },
+    "COLOSSUS" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "CARRIER" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "DARK_TEMPLAR" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "HIGH_TEMPLAR" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "ARCHON" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "OBSERVER" : {
+      "maxHealth" : 100,
+      "maxShields" : 20,
+      "armour" : 0
+    },
+    "VOID_RAY" : {
+      "maxHealth" : 100,
+      "maxShields" : 100,
+      "armour" : 0
+    },
+    "ADEPT" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "DISRUPTOR" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "SENTRY" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "PHOENIX" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "ORACLE" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "TEMPEST" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "MOTHERSHIP" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "WARP_PRISM" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "WARP_PRISM_PHASING" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "INTERCEPTOR" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "ADEPT_PHASE_SHIFT" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "ZERGLING" : {
+      "maxHealth" : 35,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "ROACH" : {
+      "maxHealth" : 145,
+      "maxShields" : 0,
+      "armour" : 1
+    },
+    "HYDRALISK" : {
+      "maxHealth" : 90,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "MUTALISK" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "ULTRALISK" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "BROOD_LORD" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "CORRUPTOR" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "INFESTOR" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "SWARM_HOST" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "VIPER" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "QUEEN" : {
+      "maxHealth" : 175,
+      "maxShields" : 0,
+      "armour" : 1
+    },
+    "RAVAGER" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "LURKER" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "DRONE" : {
+      "maxHealth" : 40,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "OVERLORD" : {
+      "maxHealth" : 200,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "OVERSEER" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "BANELING" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "LARVA" : {
+      "maxHealth" : 25,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "LOCUST" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "BROODLING" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "INFESTED_TERRAN" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "CHANGELING" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "EGG" : {
+      "maxHealth" : 200,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "MARINE" : {
+      "maxHealth" : 45,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "MARAUDER" : {
+      "maxHealth" : 125,
+      "maxShields" : 0,
+      "armour" : 1
+    },
+    "MEDIVAC" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "SIEGE_TANK" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "SIEGE_TANK_SIEGED" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "THOR" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "VIKING" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "GHOST" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "RAVEN" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "BANSHEE" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "BATTLECRUISER" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "CYCLONE" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "LIBERATOR" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "WIDOW_MINE" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "SCV" : {
+      "maxHealth" : 45,
+      "maxShields" : 0,
+      "armour" : 1
+    },
+    "REAPER" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "HELLION" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "HELLBAT" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "MULE" : {
+      "maxHealth" : 60,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "VIKING_ASSAULT" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "LIBERATOR_AG" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "AUTO_TURRET" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    },
+    "UNKNOWN" : {
+      "maxHealth" : 100,
+      "maxShields" : 0,
+      "armour" : 0
+    }
+  },
+  "unitAttributes" : {
+    "PROBE" : [ "MECHANICAL", "LIGHT" ],
+    "ZEALOT" : [ "BIOLOGICAL", "LIGHT" ],
+    "STALKER" : [ "MECHANICAL", "ARMORED" ],
+    "IMMORTAL" : [ "MECHANICAL", "ARMORED" ],
+    "COLOSSUS" : [ "MECHANICAL", "ARMORED", "MASSIVE" ],
+    "CARRIER" : [ "MECHANICAL", "ARMORED", "MASSIVE" ],
+    "DARK_TEMPLAR" : [ "BIOLOGICAL", "PSIONIC", "LIGHT" ],
+    "HIGH_TEMPLAR" : [ "BIOLOGICAL", "PSIONIC", "LIGHT" ],
+    "ARCHON" : [ "MASSIVE", "PSIONIC" ],
+    "OBSERVER" : [ "MECHANICAL", "LIGHT" ],
+    "VOID_RAY" : [ "MECHANICAL", "ARMORED" ],
+    "ADEPT" : [ "BIOLOGICAL", "LIGHT" ],
+    "DISRUPTOR" : [ "MECHANICAL", "ARMORED" ],
+    "SENTRY" : [ "PSIONIC", "MECHANICAL" ],
+    "PHOENIX" : [ "MECHANICAL", "LIGHT" ],
+    "ORACLE" : [ "PSIONIC", "MECHANICAL", "ARMORED" ],
+    "TEMPEST" : [ "MECHANICAL", "ARMORED", "MASSIVE" ],
+    "MOTHERSHIP" : [ "ARMORED", "MASSIVE", "MECHANICAL", "PSIONIC" ],
+    "WARP_PRISM" : [ "PSIONIC", "MECHANICAL", "ARMORED" ],
+    "WARP_PRISM_PHASING" : [ "PSIONIC", "MECHANICAL", "ARMORED" ],
+    "INTERCEPTOR" : [ "MECHANICAL", "LIGHT" ],
+    "ADEPT_PHASE_SHIFT" : [ "LIGHT" ],
+    "ZERGLING" : [ "BIOLOGICAL", "LIGHT" ],
+    "ROACH" : [ "BIOLOGICAL", "ARMORED" ],
+    "HYDRALISK" : [ "BIOLOGICAL", "LIGHT" ],
+    "MUTALISK" : [ "BIOLOGICAL", "LIGHT" ],
+    "ULTRALISK" : [ "BIOLOGICAL", "ARMORED", "MASSIVE" ],
+    "BROOD_LORD" : [ "BIOLOGICAL", "ARMORED", "MASSIVE" ],
+    "CORRUPTOR" : [ "BIOLOGICAL", "ARMORED" ],
+    "INFESTOR" : [ "BIOLOGICAL", "PSIONIC", "ARMORED" ],
+    "SWARM_HOST" : [ "BIOLOGICAL", "ARMORED" ],
+    "VIPER" : [ "BIOLOGICAL", "PSIONIC", "ARMORED" ],
+    "QUEEN" : [ "PSIONIC", "BIOLOGICAL" ],
+    "RAVAGER" : [ "BIOLOGICAL" ],
+    "LURKER" : [ "BIOLOGICAL", "ARMORED" ],
+    "DRONE" : [ "BIOLOGICAL", "LIGHT" ],
+    "OVERLORD" : [ "BIOLOGICAL", "ARMORED" ],
+    "OVERSEER" : [ "BIOLOGICAL", "ARMORED" ],
+    "BANELING" : [ "BIOLOGICAL" ],
+    "LARVA" : [ "BIOLOGICAL", "LIGHT" ],
+    "LOCUST" : [ "BIOLOGICAL", "LIGHT" ],
+    "BROODLING" : [ "BIOLOGICAL", "LIGHT" ],
+    "INFESTED_TERRAN" : [ "BIOLOGICAL", "LIGHT" ],
+    "CHANGELING" : [ "BIOLOGICAL", "LIGHT" ],
+    "EGG" : [ "BIOLOGICAL" ],
+    "MARINE" : [ "BIOLOGICAL", "LIGHT" ],
+    "MARAUDER" : [ "BIOLOGICAL", "ARMORED" ],
+    "MEDIVAC" : [ "MECHANICAL", "ARMORED" ],
+    "SIEGE_TANK" : [ "MECHANICAL", "ARMORED" ],
+    "SIEGE_TANK_SIEGED" : [ "MECHANICAL", "ARMORED" ],
+    "THOR" : [ "MECHANICAL", "ARMORED", "MASSIVE" ],
+    "VIKING" : [ "MECHANICAL", "ARMORED" ],
+    "GHOST" : [ "BIOLOGICAL", "PSIONIC", "LIGHT" ],
+    "RAVEN" : [ "MECHANICAL", "LIGHT" ],
+    "BANSHEE" : [ "MECHANICAL", "LIGHT" ],
+    "BATTLECRUISER" : [ "MECHANICAL", "ARMORED", "MASSIVE" ],
+    "CYCLONE" : [ "MECHANICAL", "ARMORED" ],
+    "LIBERATOR" : [ "MECHANICAL", "ARMORED" ],
+    "WIDOW_MINE" : [ "MECHANICAL", "LIGHT" ],
+    "SCV" : [ "BIOLOGICAL", "MECHANICAL", "LIGHT" ],
+    "REAPER" : [ "BIOLOGICAL", "LIGHT" ],
+    "HELLION" : [ "MECHANICAL", "LIGHT" ],
+    "HELLBAT" : [ "BIOLOGICAL", "MECHANICAL", "LIGHT" ],
+    "MULE" : [ "MECHANICAL", "LIGHT" ],
+    "VIKING_ASSAULT" : [ "MECHANICAL", "ARMORED" ],
+    "LIBERATOR_AG" : [ "MECHANICAL", "ARMORED" ],
+    "AUTO_TURRET" : [ "STRUCTURE", "MECHANICAL", "ARMORED" ]
+  },
+  "sightRanges" : {
+    "PROBE" : 8,
+    "ZEALOT" : 9,
+    "STALKER" : 10,
+    "IMMORTAL" : 9,
+    "COLOSSUS" : 9,
+    "CARRIER" : 9,
+    "DARK_TEMPLAR" : 9,
+    "HIGH_TEMPLAR" : 9,
+    "ARCHON" : 9,
+    "OBSERVER" : 9,
+    "VOID_RAY" : 9,
+    "ADEPT" : 9,
+    "DISRUPTOR" : 9,
+    "SENTRY" : 9,
+    "PHOENIX" : 9,
+    "ORACLE" : 9,
+    "TEMPEST" : 9,
+    "MOTHERSHIP" : 9,
+    "WARP_PRISM" : 9,
+    "WARP_PRISM_PHASING" : 9,
+    "INTERCEPTOR" : 9,
+    "ADEPT_PHASE_SHIFT" : 9,
+    "ZERGLING" : 9,
+    "ROACH" : 9,
+    "HYDRALISK" : 9,
+    "MUTALISK" : 9,
+    "ULTRALISK" : 9,
+    "BROOD_LORD" : 9,
+    "CORRUPTOR" : 9,
+    "INFESTOR" : 9,
+    "SWARM_HOST" : 9,
+    "VIPER" : 9,
+    "QUEEN" : 9,
+    "RAVAGER" : 9,
+    "LURKER" : 9,
+    "DRONE" : 9,
+    "OVERLORD" : 9,
+    "OVERSEER" : 9,
+    "BANELING" : 9,
+    "LARVA" : 9,
+    "LOCUST" : 9,
+    "BROODLING" : 9,
+    "INFESTED_TERRAN" : 9,
+    "CHANGELING" : 9,
+    "EGG" : 9,
+    "MARINE" : 9,
+    "MARAUDER" : 9,
+    "MEDIVAC" : 9,
+    "SIEGE_TANK" : 9,
+    "SIEGE_TANK_SIEGED" : 9,
+    "THOR" : 9,
+    "VIKING" : 9,
+    "GHOST" : 9,
+    "RAVEN" : 9,
+    "BANSHEE" : 9,
+    "BATTLECRUISER" : 9,
+    "CYCLONE" : 9,
+    "LIBERATOR" : 9,
+    "WIDOW_MINE" : 9,
+    "SCV" : 9,
+    "REAPER" : 9,
+    "HELLION" : 9,
+    "HELLBAT" : 9,
+    "MULE" : 9,
+    "VIKING_ASSAULT" : 9,
+    "LIBERATOR_AG" : 9,
+    "AUTO_TURRET" : 9,
+    "UNKNOWN" : 9
+  },
+  "gasCostsBuilding" : {
+    "NEXUS" : 0,
+    "PYLON" : 0,
+    "GATEWAY" : 0,
+    "CYBERNETICS_CORE" : 0,
+    "ASSIMILATOR" : 0,
+    "ROBOTICS_FACILITY" : 100,
+    "STARGATE" : 150,
+    "FORGE" : 0,
+    "TWILIGHT_COUNCIL" : 100,
+    "PHOTON_CANNON" : 0,
+    "SHIELD_BATTERY" : 0,
+    "DARK_SHRINE" : 150,
+    "TEMPLAR_ARCHIVES" : 200,
+    "FLEET_BEACON" : 200,
+    "ROBOTICS_BAY" : 150,
+    "COMMAND_CENTER" : 0,
+    "ORBITAL_COMMAND" : 0,
+    "PLANETARY_FORTRESS" : 150,
+    "SUPPLY_DEPOT" : 0,
+    "BARRACKS" : 0,
+    "ENGINEERING_BAY" : 0,
+    "ARMORY" : 100,
+    "MISSILE_TURRET" : 0,
+    "BUNKER" : 0,
+    "SENSOR_TOWER" : 0,
+    "GHOST_ACADEMY" : 50,
+    "FACTORY" : 100,
+    "STARPORT" : 100,
+    "FUSION_CORE" : 150,
+    "REFINERY" : 0,
+    "HATCHERY" : 0,
+    "LAIR" : 100,
+    "HIVE" : 150,
+    "SPAWNING_POOL" : 0,
+    "EVOLUTION_CHAMBER" : 0,
+    "ROACH_WARREN" : 0,
+    "BANELING_NEST" : 50,
+    "SPINE_CRAWLER" : 0,
+    "SPORE_CRAWLER" : 0,
+    "HYDRALISK_DEN" : 100,
+    "LURKER_DEN" : 150,
+    "INFESTATION_PIT" : 100,
+    "SPIRE" : 200,
+    "GREATER_SPIRE" : 150,
+    "NYDUS_NETWORK" : 200,
+    "NYDUS_CANAL" : 75,
+    "ULTRALISK_CAVERN" : 200,
+    "EXTRACTOR" : 0,
+    "CREEP_TUMOR" : 0,
+    "CREEP_TUMOR_QUEEN" : 0,
+    "ORACLE_STASIS_TRAP" : 0,
+    "ASSIMILATOR_RICH" : 0,
+    "UNKNOWN" : 0
   }
 }

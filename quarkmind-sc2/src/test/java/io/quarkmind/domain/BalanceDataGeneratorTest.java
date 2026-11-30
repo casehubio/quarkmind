@@ -38,6 +38,11 @@ class BalanceDataGeneratorTest {
             assertEquals(SC2Data.upgradeMineralCost(t), bd.upgradeMineralCost(t), "upgradeMineralCost mismatch: " + t);
             assertEquals(SC2Data.upgradeVespeneCost(t), bd.upgradeGasCost(t), "upgradeGasCost mismatch: " + t);
         }
+
+        for (UnitType t : UnitType.values()) {
+            assertEquals(SC2Data.sightRange(t), bd.sightRange(t), "sightRange mismatch: " + t);
+            assertEquals(SC2Data.unitAttributes(t), bd.unitAttributes(t), "attributes mismatch: " + t);
+        }
     }
 
     @Test
@@ -102,6 +107,51 @@ class BalanceDataGeneratorTest {
             upgradeTimes.put(t.name(), SC2Data.upgradeTimeInLoops(t));
             upgradeMineralCosts.put(t.name(), SC2Data.upgradeMineralCost(t));
             upgradeGasCosts.put(t.name(), SC2Data.upgradeVespeneCost(t));
+        }
+
+        ObjectNode combatStats = root.putObject("combatStats");
+        for (UnitType t : UnitType.values()) {
+            UnitCombatStats cs = SC2Data.unitCombatStats(t);
+            if (cs != null) {
+                ObjectNode entry = combatStats.putObject(t.name());
+                entry.put("damage", cs.damagePerAttack());
+                entry.put("cooldown", cs.attackCooldownInTicks());
+                entry.put("range", cs.attackRange());
+                if (!cs.bonusDamageVs().isEmpty()) {
+                    ObjectNode bonus = entry.putObject("bonusDamageVs");
+                    cs.bonusDamageVs().forEach((attr, dmg) -> bonus.put(attr.name(), dmg));
+                }
+            }
+        }
+
+        ObjectNode unitDefenses = root.putObject("unitDefenses");
+        for (UnitType t : UnitType.values()) {
+            UnitDefenses ud = SC2Data.unitDefenses(t);
+            if (ud != null) {
+                ObjectNode entry = unitDefenses.putObject(t.name());
+                entry.put("maxHealth", ud.maxHealth());
+                entry.put("maxShields", ud.maxShields());
+                entry.put("armour", ud.armour());
+            }
+        }
+
+        ObjectNode unitAttributes = root.putObject("unitAttributes");
+        for (UnitType t : UnitType.values()) {
+            java.util.Set<UnitAttribute> attrs = SC2Data.unitAttributes(t);
+            if (attrs != null && !attrs.isEmpty()) {
+                var arr = unitAttributes.putArray(t.name());
+                attrs.forEach(a -> arr.add(a.name()));
+            }
+        }
+
+        ObjectNode sightRanges = root.putObject("sightRanges");
+        for (UnitType t : UnitType.values()) {
+            sightRanges.put(t.name(), SC2Data.sightRange(t));
+        }
+
+        ObjectNode gasCostsBuilding = root.putObject("gasCostsBuilding");
+        for (BuildingType t : BuildingType.values()) {
+            gasCostsBuilding.put(t.name(), SC2Data.gasCost(t));
         }
 
         return root;

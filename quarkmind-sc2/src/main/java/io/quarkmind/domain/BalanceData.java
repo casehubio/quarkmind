@@ -29,6 +29,11 @@ public final class BalanceData {
     private final EnumMap<UpgradeType, Integer> upgradeTimes;
     private final EnumMap<UpgradeType, Integer> upgradeMineralCosts;
     private final EnumMap<UpgradeType, Integer> upgradeGasCosts;
+    private final EnumMap<UnitType, UnitCombatStats> combatStats;
+    private final EnumMap<UnitType, UnitDefenses> unitDefensesMap;
+    private final EnumMap<UnitType, java.util.Set<UnitAttribute>> unitAttributesMap;
+    private final EnumMap<UnitType, Integer> sightRanges;
+    private final EnumMap<BuildingType, Integer> gasCostsBuilding;
 
 
     private BalanceData(String version,
@@ -44,7 +49,12 @@ public final class BalanceData {
                         EnumMap<UnitType, Double> unitSpeeds,
                         EnumMap<UpgradeType, Integer> upgradeTimes,
                         EnumMap<UpgradeType, Integer> upgradeMineralCosts,
-                        EnumMap<UpgradeType, Integer> upgradeGasCosts) {
+                        EnumMap<UpgradeType, Integer> upgradeGasCosts,
+                        EnumMap<UnitType, UnitCombatStats> combatStats,
+                        EnumMap<UnitType, UnitDefenses> unitDefensesMap,
+                        EnumMap<UnitType, java.util.Set<UnitAttribute>> unitAttributesMap,
+                        EnumMap<UnitType, Integer> sightRanges,
+                        EnumMap<BuildingType, Integer> gasCostsBuilding) {
         this.version              = version;
         this.trainTimes           = trainTimes;
         this.buildTimes           = buildTimes;
@@ -59,6 +69,11 @@ public final class BalanceData {
         this.upgradeTimes         = upgradeTimes;
         this.upgradeMineralCosts  = upgradeMineralCosts;
         this.upgradeGasCosts      = upgradeGasCosts;
+        this.combatStats          = combatStats;
+        this.unitDefensesMap      = unitDefensesMap;
+        this.unitAttributesMap    = unitAttributesMap;
+        this.sightRanges          = sightRanges;
+        this.gasCostsBuilding     = gasCostsBuilding;
     }
 
     public String version() { return version; }
@@ -119,6 +134,26 @@ public final class BalanceData {
         return upgradeGasCosts.getOrDefault(type, SC2Data.upgradeVespeneCost(type));
     }
 
+    public UnitCombatStats unitCombatStats(UnitType type) {
+        return combatStats.getOrDefault(type, SC2Data.unitCombatStats(type));
+    }
+
+    public UnitDefenses unitDefenses(UnitType type) {
+        return unitDefensesMap.getOrDefault(type, SC2Data.unitDefenses(type));
+    }
+
+    public java.util.Set<UnitAttribute> unitAttributes(UnitType type) {
+        return unitAttributesMap.getOrDefault(type, SC2Data.unitAttributes(type));
+    }
+
+    public int sightRange(UnitType type) {
+        return sightRanges.getOrDefault(type, SC2Data.sightRange(type));
+    }
+
+    public int gasCost(BuildingType type) {
+        return gasCostsBuilding.getOrDefault(type, SC2Data.gasCost(type));
+    }
+
 
     public BalanceData withOverlay(BalanceData delta) {
         return new BalanceData(
@@ -135,7 +170,12 @@ public final class BalanceData {
                 mergeDouble(this.unitSpeeds, delta.unitSpeeds),
                 mergeUpgrade(this.upgradeTimes, delta.upgradeTimes),
                 mergeUpgrade(this.upgradeMineralCosts, delta.upgradeMineralCosts),
-                mergeUpgrade(this.upgradeGasCosts, delta.upgradeGasCosts));
+                mergeUpgrade(this.upgradeGasCosts, delta.upgradeGasCosts),
+                mergeCombat(this.combatStats, delta.combatStats),
+                mergeDefenses(this.unitDefensesMap, delta.unitDefensesMap),
+                mergeAttributes(this.unitAttributesMap, delta.unitAttributesMap),
+                merge(this.sightRanges, delta.sightRanges),
+                mergeBldg(this.gasCostsBuilding, delta.gasCostsBuilding));
     }
 
     public static BalanceData baseline() {
@@ -155,7 +195,10 @@ public final class BalanceData {
                                new EnumMap<>(UnitType.class), new EnumMap<>(BuildingType.class),
                                new EnumMap<>(BuildingType.class), new EnumMap<>(UnitType.class),
                                new EnumMap<>(UpgradeType.class), new EnumMap<>(UpgradeType.class),
-                               new EnumMap<>(UpgradeType.class));
+                               new EnumMap<>(UpgradeType.class),
+                               new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
+                               new EnumMap<>(UnitType.class), new EnumMap<>(UnitType.class),
+                               new EnumMap<>(BuildingType.class));
     }
 
     static BalanceData withSingleOverride(String category, UnitType type, int value) {
@@ -202,6 +245,11 @@ public final class BalanceData {
         var    ut      = readUpgradeIntMap(root, "upgradeTimes");
         var    umc     = readUpgradeIntMap(root, "upgradeMineralCosts");
         var    ugc     = readUpgradeIntMap(root, "upgradeGasCosts");
+        var    cs      = readCombatStats(root);
+        var    ud      = readDefenses(root);
+        var    ua      = readAttributes(root);
+        var    sr      = readUnitIntMap(root, "sightRanges");
+        var    bgc     = readBuildingIntMap(root, "gasCostsBuilding");
 
         if (root.has("changes")) {
             JsonNode changes = root.get("changes");
@@ -218,9 +266,11 @@ public final class BalanceData {
             overrideUpgradeInt(ut, changes, "upgradeTimes");
             overrideUpgradeInt(umc, changes, "upgradeMineralCosts");
             overrideUpgradeInt(ugc, changes, "upgradeGasCosts");
+            overrideUnitInt(sr, changes, "sightRanges");
+            overrideBuildingInt(bgc, changes, "gasCostsBuilding");
         }
 
-        return new BalanceData(version, tt, bt, mc, gc, sc, hp, sh, bh, bm, sp, ut, umc, ugc);
+        return new BalanceData(version, tt, bt, mc, gc, sc, hp, sh, bh, bm, sp, ut, umc, ugc, cs, ud, ua, sr, bgc);
     }
 
     private static final int[][] VERSION_MAP = {
@@ -359,6 +409,80 @@ public final class BalanceData {
     }
 
     private static EnumMap<UpgradeType, Integer> mergeUpgrade(EnumMap<UpgradeType, Integer> base, EnumMap<UpgradeType, Integer> over) {
+        var r = new EnumMap<>(base);
+        r.putAll(over);
+        return r;
+    }
+
+    private static EnumMap<UnitType, UnitCombatStats> readCombatStats(JsonNode root) {
+        var      map  = new EnumMap<UnitType, UnitCombatStats>(UnitType.class);
+        JsonNode node = root.get("combatStats");
+        if (node == null) {return map;}
+        node.fields().forEachRemaining(e -> {
+            try {
+                UnitType                              type  = UnitType.valueOf(e.getKey());
+                JsonNode                              v     = e.getValue();
+                java.util.Map<UnitAttribute, Integer> bonus = new EnumMap<>(UnitAttribute.class);
+                if (v.has("bonusDamageVs")) {
+                    v.get("bonusDamageVs").fields().forEachRemaining(b -> {
+                        try {
+                            bonus.put(UnitAttribute.valueOf(b.getKey()), b.getValue().asInt());
+                        } catch (IllegalArgumentException ignored) {}
+                    });
+                }
+                map.put(type, new UnitCombatStats(
+                        v.get("damage").asInt(), v.get("cooldown").asInt(),
+                        (float) v.get("range").asDouble(), bonus));
+            } catch (IllegalArgumentException ignored) {}
+        });
+        return map;
+    }
+
+    private static EnumMap<UnitType, UnitDefenses> readDefenses(JsonNode root) {
+        var      map  = new EnumMap<UnitType, UnitDefenses>(UnitType.class);
+        JsonNode node = root.get("unitDefenses");
+        if (node == null) {return map;}
+        node.fields().forEachRemaining(e -> {
+            try {
+                UnitType type = UnitType.valueOf(e.getKey());
+                JsonNode v    = e.getValue();
+                map.put(type, new UnitDefenses(
+                        v.get("maxHealth").asInt(), v.get("maxShields").asInt(), v.get("armour").asInt()));
+            } catch (IllegalArgumentException ignored) {}
+        });
+        return map;
+    }
+
+    private static EnumMap<UnitType, java.util.Set<UnitAttribute>> readAttributes(JsonNode root) {
+        var      map  = new EnumMap<UnitType, java.util.Set<UnitAttribute>>(UnitType.class);
+        JsonNode node = root.get("unitAttributes");
+        if (node == null) {return map;}
+        node.fields().forEachRemaining(e -> {
+            try {
+                UnitType type  = UnitType.valueOf(e.getKey());
+                var      attrs = java.util.EnumSet.noneOf(UnitAttribute.class);
+                e.getValue().forEach(a -> {
+                    try {attrs.add(UnitAttribute.valueOf(a.asText()));} catch (IllegalArgumentException ignored) {}
+                });
+                map.put(type, attrs);
+            } catch (IllegalArgumentException ignored) {}
+        });
+        return map;
+    }
+
+    private static EnumMap<UnitType, UnitCombatStats> mergeCombat(EnumMap<UnitType, UnitCombatStats> base, EnumMap<UnitType, UnitCombatStats> over) {
+        var r = new EnumMap<>(base);
+        r.putAll(over);
+        return r;
+    }
+
+    private static EnumMap<UnitType, UnitDefenses> mergeDefenses(EnumMap<UnitType, UnitDefenses> base, EnumMap<UnitType, UnitDefenses> over) {
+        var r = new EnumMap<>(base);
+        r.putAll(over);
+        return r;
+    }
+
+    private static EnumMap<UnitType, java.util.Set<UnitAttribute>> mergeAttributes(EnumMap<UnitType, java.util.Set<UnitAttribute>> base, EnumMap<UnitType, java.util.Set<UnitAttribute>> over) {
         var r = new EnumMap<>(base);
         r.putAll(over);
         return r;
