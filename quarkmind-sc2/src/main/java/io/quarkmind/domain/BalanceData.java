@@ -329,6 +329,9 @@ public final class BalanceData {
             overrideUnitInt(sr, changes, "sightRanges");
             overrideBuildingInt(bgc, changes, "gasCostsBuilding");
             overrideEconomyLifecycle(econ, changes);
+            overrideCombatStats(cs, changes);
+            overrideDefenses(ud, changes);
+            overrideAttributes(ua, changes);
         }
 
         return new BalanceData(version, tt, bt, mc, gc, sc, hp, sh, bh, bm, sp, ut, umc, ugc, cs, ud, ua, sr, bgc, econ);
@@ -359,11 +362,11 @@ public final class BalanceData {
 
     private static BalanceData buildForVersion(String version) {
         BalanceData result = baseline();
-        if ("v5_0_16".equals(version)) return result;
+        if ("v5_0_16".equals(version) || "v4_9_3".equals(version)) {return result;}
         for (String patch : PATCH_CHAIN) {
             BalanceData delta = tryLoadClasspath("balance/patches/" + patch + ".json");
-            if (delta != null) result = result.withOverlay(delta);
-            if (patch.equals(version)) break;
+            if (delta != null) {result = result.withOverlay(delta);}
+            if (patch.equals(version)) {break;}
         }
         return result;
     }
@@ -561,5 +564,55 @@ public final class BalanceData {
         JsonNode node = changes.get("economyLifecycle");
         if (node == null) {return;}
         node.fields().forEachRemaining(e -> target.put(e.getKey(), e.getValue().asDouble()));
+    }
+
+    private static void overrideCombatStats(EnumMap<UnitType, UnitCombatStats> target, JsonNode changes) {
+        JsonNode node = changes.get("combatStats");
+        if (node == null) {return;}
+        node.fields().forEachRemaining(e -> {
+            try {
+                UnitType                              type  = UnitType.valueOf(e.getKey());
+                JsonNode                              v     = e.getValue();
+                java.util.Map<UnitAttribute, Integer> bonus = new EnumMap<>(UnitAttribute.class);
+                if (v.has("bonusDamageVs")) {
+                    v.get("bonusDamageVs").fields().forEachRemaining(b -> {
+                        try {
+                            bonus.put(UnitAttribute.valueOf(b.getKey()), b.getValue().asInt());
+                        } catch (IllegalArgumentException ignored) {}
+                    });
+                }
+                target.put(type, new UnitCombatStats(
+                        v.get("damage").asInt(), v.get("cooldown").asInt(),
+                        (float) v.get("range").asDouble(), bonus));
+            } catch (IllegalArgumentException ignored) {}
+        });
+    }
+
+    private static void overrideDefenses(EnumMap<UnitType, UnitDefenses> target, JsonNode changes) {
+        JsonNode node = changes.get("unitDefenses");
+        if (node == null) {return;}
+        node.fields().forEachRemaining(e -> {
+            try {
+                UnitType type = UnitType.valueOf(e.getKey());
+                JsonNode v    = e.getValue();
+                target.put(type, new UnitDefenses(
+                        v.get("maxHealth").asInt(), v.get("maxShields").asInt(), v.get("armour").asInt()));
+            } catch (IllegalArgumentException ignored) {}
+        });
+    }
+
+    private static void overrideAttributes(EnumMap<UnitType, java.util.Set<UnitAttribute>> target, JsonNode changes) {
+        JsonNode node = changes.get("unitAttributes");
+        if (node == null) {return;}
+        node.fields().forEachRemaining(e -> {
+            try {
+                UnitType type  = UnitType.valueOf(e.getKey());
+                var      attrs = java.util.EnumSet.noneOf(UnitAttribute.class);
+                e.getValue().forEach(a -> {
+                    try {attrs.add(UnitAttribute.valueOf(a.asText()));} catch (IllegalArgumentException ignored) {}
+                });
+                target.put(type, attrs);
+            } catch (IllegalArgumentException ignored) {}
+        });
     }
 }
