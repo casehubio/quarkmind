@@ -225,6 +225,8 @@ class EmulatedGameAccuracyBaselineTest {
                     replay = RepParserEngine.parseReplay(replayPath, EnumSet.of(RepContent.DETAILS));
                 } catch (Exception e) { continue; }
                 if (replay == null || replay.details == null) continue;
+                Player[] players = replay.details.getPlayerList();
+                if (players.length < 2) continue;
 
                 for (int playerId = 1; playerId <= 2; playerId++) {
                     try {
