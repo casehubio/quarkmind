@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 480">
   <style>
     text { font-family: 'Segoe UI', system-ui, sans-serif; fill: #333; }
     .title { font-size: 14px; font-weight: 600; }
@@ -15,7 +15,7 @@
 
   <!-- BEFORE -->
   <text x="195" y="24" class="title" text-anchor="middle">Before</text>
-  <rect x="20" y="35" width="350" height="370" rx="10" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <rect x="20" y="35" width="350" height="420" rx="10" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
 
   <!-- EmulatedGame.tick() -->
   <rect x="40" y="50" width="310" height="30" class="box" fill="#e3f2fd" stroke="#90caf9"/>
@@ -46,60 +46,68 @@
   <text x="275" y="250" class="small" text-anchor="middle">same as friendly</text>
 
   <!-- Combat -->
-  <rect x="120" y="280" width="150" height="30" class="box" fill="#fff3e0" stroke="#ffcc80"/>
-  <text x="195" y="300" class="label" text-anchor="middle">resolveCombat()</text>
+  <rect x="120" y="290" width="150" height="30" class="box" fill="#fff3e0" stroke="#ffcc80"/>
+  <text x="195" y="310" class="label" text-anchor="middle">resolveCombat()</text>
 
-  <path d="M115,195 L115,280" class="arrow" stroke="#666"/>
-  <path d="M275,250 L275,280" class="arrow" stroke="#666"/>
+  <path d="M115,195 L115,290" class="arrow" stroke="#666"/>
+  <path d="M275,250 L275,290" class="arrow" stroke="#666"/>
 
   <!-- Gap callout -->
-  <rect x="50" y="330" width="290" height="55" rx="4" fill="#fff8e1" stroke="#ffe082"/>
-  <text x="195" y="350" class="small" text-anchor="middle" fill="#f57f17">⚠ Two separate movement systems</text>
-  <text x="195" y="365" class="small" text-anchor="middle" fill="#f57f17">Workers: 22 loops × acceleration × collision</text>
-  <text x="195" y="380" class="small" text-anchor="middle" fill="#f57f17">Army: 1 step × constant speed × no collision</text>
+  <rect x="50" y="345" width="290" height="95" rx="4" fill="#fff8e1" stroke="#ffe082"/>
+  <text x="195" y="365" class="small" text-anchor="middle" fill="#f57f17">⚠ Two separate movement systems</text>
+  <text x="195" y="380" class="small" text-anchor="middle" fill="#f57f17">Workers: 22 loops × acceleration × collision</text>
+  <text x="195" y="395" class="small" text-anchor="middle" fill="#f57f17">Army: 1 step × constant speed × no collision</text>
+  <text x="195" y="415" class="small" text-anchor="middle" fill="#f57f17">Workers and army don't collide</text>
+  <text x="195" y="430" class="small" text-anchor="middle" fill="#f57f17">Buildings ignored by army movement</text>
 
   <!-- AFTER -->
-  <text x="595" y="24" class="title" text-anchor="middle">After (Phase 1)</text>
-  <rect x="430" y="35" width="350" height="370" rx="10" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
+  <text x="615" y="24" class="title" text-anchor="middle">After — unified</text>
+  <rect x="440" y="35" width="360" height="420" rx="10" fill="#fafafa" stroke="#ddd" stroke-width="1"/>
 
   <!-- EmulatedGame.tick() -->
-  <rect x="450" y="50" width="310" height="30" class="box" fill="#e3f2fd" stroke="#90caf9"/>
-  <text x="605" y="70" class="label" text-anchor="middle">EmulatedGame.tick()</text>
-
-  <!-- Worker path (unchanged) -->
-  <rect x="460" y="100" width="130" height="30" class="box" fill="#c8e6c9" stroke="#81c784"/>
-  <text x="525" y="120" class="label" text-anchor="middle">WorkerSim.tick()</text>
-  <text x="525" y="140" class="small" text-anchor="middle">unchanged</text>
+  <rect x="460" y="50" width="320" height="30" class="box" fill="#e3f2fd" stroke="#90caf9"/>
+  <text x="620" y="70" class="label" text-anchor="middle">EmulatedGame.unifiedPhysicsTick()</text>
 
   <!-- PhysicsEngine -->
-  <rect x="460" y="165" width="300" height="30" class="box" fill="#e8eaf6" stroke="#9fa8da"/>
-  <text x="610" y="185" class="label" text-anchor="middle">PhysicsEngine.stepAllLoops()</text>
+  <rect x="470" y="100" width="310" height="30" class="box" fill="#e8eaf6" stroke="#7986cb"/>
+  <text x="625" y="120" class="label" text-anchor="middle">PhysicsEngine.stepAllLoops()</text>
+  <text x="625" y="140" class="small" text-anchor="middle">22 loops/tick — ALL entities in one call</text>
 
-  <text x="610" y="210" class="small" text-anchor="middle">22 loops/tick — all army units</text>
-  <text x="610" y="225" class="small" text-anchor="middle">kinematic acceleration per unit type</text>
-  <text x="610" y="240" class="small" text-anchor="middle">spatial-grid collision (O(N) amortized)</text>
-  <text x="610" y="255" class="small" text-anchor="middle">LoopCallback for waypoint management</text>
+  <!-- Bodies list -->
+  <rect x="480" y="155" width="100" height="24" class="box" fill="#c8e6c9" stroke="#81c784"/>
+  <text x="530" y="171" class="small" text-anchor="middle">SimulatedWorker</text>
 
-  <!-- Components inside -->
-  <rect x="470" y="270" width="90" height="24" class="box" fill="#f3e5f5" stroke="#ce93d8"/>
-  <text x="515" y="286" class="small" text-anchor="middle">PhysicsUnit</text>
+  <rect x="590" y="155" width="80" height="24" class="box" fill="#bbdefb" stroke="#64b5f6"/>
+  <text x="630" y="171" class="small" text-anchor="middle">PhysicsUnit</text>
 
-  <rect x="570" y="270" width="90" height="24" class="box" fill="#f3e5f5" stroke="#ce93d8"/>
-  <text x="615" y="286" class="small" text-anchor="middle">CollisionGrid</text>
+  <rect x="680" y="155" width="80" height="24" class="box" fill="#f3e5f5" stroke="#ce93d8"/>
+  <text x="720" y="171" class="small" text-anchor="middle">StaticBody</text>
 
-  <rect x="670" y="270" width="80" height="24" class="box" fill="#f3e5f5" stroke="#ce93d8"/>
-  <text x="710" y="286" class="small" text-anchor="middle">StaticBody</text>
+  <text x="530" y="192" class="small" text-anchor="middle">workers + MULEs</text>
+  <text x="630" y="192" class="small" text-anchor="middle">army units</text>
+  <text x="720" y="192" class="small" text-anchor="middle">buildings</text>
+
+  <!-- Per-loop pipeline -->
+  <rect x="480" y="210" width="285" height="120" rx="4" fill="#f5f5f5" stroke="#bdbdbd"/>
+  <text x="622" y="228" class="label" text-anchor="middle">Per-loop pipeline (×22)</text>
+  <text x="622" y="248" class="small" text-anchor="middle">1. moveAll() — kinematic acceleration</text>
+  <text x="622" y="263" class="small" text-anchor="middle">2. compositeCallback()</text>
+  <text x="560" y="278" class="small" text-anchor="middle">↳ worker state machine</text>
+  <text x="560" y="293" class="small" text-anchor="middle">↳ approach steering</text>
+  <text x="560" y="308" class="small" text-anchor="middle">↳ army waypoints</text>
+  <text x="720" y="278" class="small" text-anchor="middle">3. collisionGrid</text>
+  <text x="720" y="293" class="small" text-anchor="middle">4. pushback</text>
 
   <!-- Combat -->
-  <rect x="520" y="310" width="150" height="30" class="box" fill="#fff3e0" stroke="#ffcc80"/>
-  <text x="595" y="330" class="label" text-anchor="middle">resolveCombat()</text>
+  <rect x="540" y="350" width="150" height="30" class="box" fill="#fff3e0" stroke="#ffcc80"/>
+  <text x="615" y="370" class="label" text-anchor="middle">resolveCombat()</text>
 
-  <path d="M605,80 L525,100" class="arrow" stroke="#666"/>
-  <path d="M605,80 L610,165" class="arrow" stroke="#666"/>
-  <path d="M610,260 L595,310" class="arrow" stroke="#666"/>
+  <path d="M620,80 L625,100" class="arrow" stroke="#666"/>
+  <path d="M622,330 L615,350" class="arrow" stroke="#666"/>
 
   <!-- Success callout -->
-  <rect x="460" y="355" width="290" height="40" rx="4" fill="#e8f5e9" stroke="#a5d6a7"/>
-  <text x="605" y="372" class="small" text-anchor="middle" fill="#2e7d32">✓ One physics pipeline for army movement</text>
-  <text x="605" y="387" class="small" text-anchor="middle" fill="#2e7d32">✓ Workers unchanged — zero calibration regression</text>
+  <rect x="470" y="395" width="310" height="50" rx="4" fill="#e8f5e9" stroke="#a5d6a7"/>
+  <text x="625" y="412" class="small" text-anchor="middle" fill="#2e7d32">✓ One physics pipeline for ALL entities</text>
+  <text x="625" y="427" class="small" text-anchor="middle" fill="#2e7d32">✓ Workers + army + buildings collide together</text>
+  <text x="625" y="442" class="small" text-anchor="middle" fill="#2e7d32">✓ Zero calibration regression across 52 baselines</text>
 </svg>

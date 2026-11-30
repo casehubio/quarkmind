@@ -13,7 +13,7 @@ series: issue-629-full-unit-physics-sim
 
 SC2 runs one physics simulation for every unit on the map. Workers, Marines, Ultralisks — they all step through the same per-loop pipeline: accelerate, move, collide, repeat. Twenty-two times per game tick, every unit participates in the same collision space.
 
-The EmulatedGame had two separate systems. Workers got the full treatment — per-loop kinematic movement with acceleration, flow-field steering, pairwise collision. Two hundred issues of calibration work went into making worker mineral delivery match SC2 tick-for-tick. Army units got something else entirely: one step per tick, constant speed 0.5, no acceleration, no unit-unit collision. A Marine walking through a mineral line passed through workers like a ghost.
+The EmulatedGame had two separate systems. Workers got the full treatment — per-loop kinematic movement with acceleration, flow-field steering, pairwise collision. Two hundred issues of calibration work went into making worker mineral delivery match SC2 tick-for-tick. Army units got something else entirely: one step per tick, constant speed, no acceleration, no unit-unit collision. A Marine walking through a mineral line passed through workers like a ghost.
 
 ![Before and after — two movement systems become one](images/physics-before-after.svg)
 
@@ -28,10 +28,8 @@ I decided on full delegation — the PhysicsEngine would own movement, accelerat
 But full delegation in one shot would be reckless. Three phases, each gated by calibration:
 
 1. **Army kinematic movement** — army units gain acceleration, per-unit-type speeds, and collision. Workers unchanged. All existing baselines must pass.
-2. **Cross-entity collision** — workers and army collide with each other and with buildings.
+2. **Cross-entity collision** — buildings and workers enter the collision space. Army units can't walk through mineral lines or overlap buildings.
 3. **Worker movement extraction** — WorkerSimulation delegates movement to PhysicsEngine, keeping only the state machine.
-
-This entry covers Phase 1.
 
 ## PhysicsBody — one interface for everything
 
@@ -59,37 +57,41 @@ Army units previously shared a single hardcoded `unitSpeed = 0.5`. SC2Data alrea
 
 Collision radii were new — 17 entries from the SC2 data editor, ranging from 0.375 (Marine, Zergling) to 1.0 (Ultralisk). These feed the CollisionGrid for spatial partitioning.
 
-## The opt-in pattern
+## Buildings and workers in the collision space
 
-Here's where the design decision matters most. The PhysicsEngine changes army movement from instant-velocity to kinematic acceleration. Every existing test that expects a unit to move a fixed distance per tick would break — 20 of 128 EmulatedGameTest cases failed on the first attempt.
+Phase 2 put buildings and workers into the same body list as army units. Buildings enter as `StaticBody` with circumradius collision — for a 3×3 Gateway, the collision radius is √(1.5² + 1.5²) ≈ 2.12 tiles. The circumradius is intentionally larger than the inscribed rectangle: proportional pushback activates before a unit can reach the footprint cells, keeping the existing `enforceWall()` as a hard backstop that rarely fires.
 
-The fix: `enablePhysicsEngine()` as an explicit opt-in. Production paths (EmulatedEngine, EmulatedSC2Server) call it. Existing tests use the old `moveFriendlyUnits()` path by default. Zero regression. The old path stays until Phase 3, when workers move to the engine and the entire old path can be removed.
+Workers entered as read-only `StaticBody` instances at their current positions. Army units collide with mineral lines. Workers themselves still moved via WorkerSimulation — the engine pushed army units around workers without disturbing the calibrated economy.
 
-## What it looks like
+## The extraction
 
-The tick sequence went from:
+Phase 3 was the real test. `SimulatedWorker implements PhysicsBody` — 16 interface methods mapping directly to existing fields. `position()` returns `position`. `maxSpeed()` returns `MAX_SPEED`. No adapter, no wrapper, no indirection. The mutable worker was already a physics body waiting to be named.
 
-```
-workerSimulation.tick()     ← workers (22 loops)
-moveFriendlyUnits()         ← army (1 step)
-moveEnemyUnits()            ← enemy (1 step)
-resolveCombat()
-```
+The state machine methods — `stepOneMineralLoop`, `stepOneGasLoop`, `stepOneMuleLoop` — each had `w.moveOneLoop()` calls scattered through them. Six call sites. Each one replaced with a flag check: when the physics engine handles movement, skip the inline `moveOneLoop()` and let the engine's kinematic step do the work. The state machine still checks `isAtTarget()` for arrivals and runs the same micro-state pump (mining → cargo pickup → return → deposit → next patch). It just doesn't move anything.
 
-To:
+The hard-collision clamp in `applyApproachSteering()` — the per-worker minimum-separation enforcement — was gated by the same flag. When the physics engine is active, its proportional pushback handles all collision pairs including worker-worker. Keeping both would cause double-pushback and systematic over-separation.
+
+The tick sequence collapsed from three separate movement calls to one:
 
 ```
-workerSimulation.tick()     ← workers (unchanged)
-physicsEngine.stepAllLoops()← army (22 loops, kinematic)
-resolveCombat()
+unifiedPhysicsTick():
+    allBodies = workers + army + buildings
+    compositeCallback = workerStateMachine + armyWaypoints
+    physicsEngine.stepAllLoops(allBodies, 22, callback)
 ```
 
-Both friendly and enemy army units participate in a single `stepAllLoops()` call. The `LoopCallback` fires between movement and collision on each loop — the army callback manages A* waypoints and arrival detection.
+Workers, friendly army, enemy army, and buildings — all in one `stepAllLoops()` call. The composite callback chains the worker state machine (including approach steering) and the army waypoint manager, both firing after each loop's movement step.
 
-CollisionGrid uses uniform spatial hashing (cell size = 2.0 tiles, covering the largest collision diameter). O(N) amortized pair detection with deterministic creation-time ordering — matching SC2's processing order for reproducible collision resolution. Proportional pushback pushes overlapping pairs apart by half the overlap distance, iterated twice per loop.
+## What fell out of the review
 
-## The numbers
+The code review caught a Blink bug: `executeBlink()` always looked up `friendlyPhysicsUnits`, even when processing an enemy blink. Enemy blinks silently skipped the position sync, and the next tick's writeback reverted the teleport. One-line fix — resolve the map from the `state` parameter.
 
-4503 ticks/sec on the benchmark (target >1000). All 52 DualRunCalibrationTest baselines green. All 19 playbooks green. 3503 existing tests pass unchanged.
+It also flagged 97 lines of dead code. Phase 2's intermediate `moveArmyWithPhysics()` — the army-only physics path — was superseded by Phase 3's unified tick. The old method was unreachable but still present. Deleted.
 
-The PhysicsEngine is running. Army units accelerate, decelerate, and collide for the first time. Workers don't notice. That's the point — when Phase 3 moves workers into the same engine, the pipeline is already proven.
+Morph sync gaps remain: when a unit changes type (Siege Tank to Siege Mode, Zergling to Baneling), the `PhysicsUnit` retains stale speed and collision radius from the old type. `updateType()` exists but isn't called from any morph path. Tracked for a follow-up.
+
+## What it means
+
+The EmulatedGame now has the same physics architecture as SC2. One per-loop simulation for everything. Workers accelerate, army units accelerate, they all collide in the same grid, and the engine doesn't know the difference. WorkerSimulation is a pure state machine that reacts to positions the engine provides. The 200-issue calibration investment survived intact — 52 dual-run baselines pass with zero regression.
+
+The remaining gap is calibration, not architecture. Army unit positions haven't been validated against SC2 replay ground truth yet. The engine moves them with the right acceleration model and the right per-unit speeds, but whether a Stalker ends up in the same position as SC2's Stalker after 50 ticks — that needs measurement. The infrastructure is there. The physics is there. The tuning comes next.
