@@ -144,6 +144,32 @@ public final class SC2Data {
         return UNIT_SPEEDS.getOrDefault(type, DEFAULT_UNIT_SPEED);
     }
 
+    private static final Map<UnitType, Double> UNIT_COLLISION_RADII = Map.ofEntries(
+            Map.entry(UnitType.PROBE, 0.375),
+            Map.entry(UnitType.SCV, 0.375),
+            Map.entry(UnitType.DRONE, 0.375),
+            Map.entry(UnitType.MARINE, 0.375),
+            Map.entry(UnitType.MARAUDER, 0.5625),
+            Map.entry(UnitType.ZEALOT, 0.5),
+            Map.entry(UnitType.STALKER, 0.625),
+            Map.entry(UnitType.IMMORTAL, 0.75),
+            Map.entry(UnitType.COLOSSUS, 0.875),
+            Map.entry(UnitType.ZERGLING, 0.375),
+            Map.entry(UnitType.ROACH, 0.625),
+            Map.entry(UnitType.HYDRALISK, 0.375),
+            Map.entry(UnitType.ULTRALISK, 1.0),
+            Map.entry(UnitType.BANELING, 0.375),
+            Map.entry(UnitType.ADEPT, 0.5),
+            Map.entry(UnitType.ARCHON, 0.625),
+            Map.entry(UnitType.DISRUPTOR, 0.625)
+                                                                                   );
+
+    private static final double DEFAULT_COLLISION_RADIUS = 0.375;
+
+    public static double unitCollisionRadius(UnitType type) {
+        return UNIT_COLLISION_RADII.getOrDefault(type, DEFAULT_COLLISION_RADIUS);
+    }
+
 
     private static final Map<UnitType, Integer> UNIT_TRAIN_TIMES;
 
