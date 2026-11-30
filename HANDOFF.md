@@ -1,43 +1,55 @@
-# Handoff — issue-402-extend-balancedata-behavioral-params
+# Handoff — issue-629-full-unit-physics-sim
 
 ## Branch state
 
-On `issue-402-extend-balancedata-behavioral-params`, rebased on main. Clean working tree. All 3,481 tests pass.
+On `issue-629-full-unit-physics-sim`, rebased on main. Clean working tree. All 3,506 tests pass.
 
 ## What this session did
 
-Two refactorings that split the SC2Data monolith (1454 lines of hardcoded constants) into two clean abstractions:
+Completed Phases 2 and 3 of the unified physics engine (#629). All three phases are now implemented.
 
-### #683 — PhysicsConfig extraction (landed on main)
+### Phase 2 — Cross-entity collision
 
-Replaced `WorkerPhysicsConfig` (18-field record with DEFAULT_* constants) and `WorkerPhysicsConfigProducer` (CDI @ConfigProperty producer with drifted defaults) with a single `PhysicsConfig` @ConfigMapping interface. 4 nested sections: Gas, Minerals, Worker, Steering. All physics constants in `application.properties` under `starcraft.physics.*`. `PhysicsConfigLoader` for standalone loading in unit tests. Protocol PP-20261116-5f16ed marked obsolete (dual-path problem resolved).
+Buildings enter the physics body list as `StaticBody` with circumradius collision (e.g. 3×3 Gateway circumradius ≈ 2.12 tiles). Workers entered as read-only `StaticBody` at their current positions — army units collide with mineral lines without disturbing worker economy.
 
-### #402 — BalanceData extraction (on branch, needs landing)
+### Phase 3 — Worker movement extraction
 
-Created `BalanceData.java` — sparse EnumMap overlay on SC2Data with per-patch JSON delta chaining. 19 categories covering train times, build times, costs, HP, shields, speeds, upgrades, combat stats, defenses, attributes, sight ranges, building gas costs, and economy lifecycle. Baseline JSON (v5_0_16) generated from current SC2Data. Economy lifecycle constants (MULE, Chrono, Energy, Larva) moved from PhysicsConfig to BalanceData. PhysicsConfig trimmed to 4 sections.
+`SimulatedWorker implements PhysicsBody` — 16 interface methods mapping directly to existing fields. `WorkerSimulation` gains `preparePhysicsTick()`, `stepOneLoop()`, and `finishPhysicsTick()` for use as a physics callback. Six `moveOneLoop()` call sites gated by `physicsHandlesMovement` flag. Hard-collision clamp in `applyApproachSteering()` gated by the same flag.
 
-Review fixes applied: v4_9_3 patch fallthrough bug, missing changes-node handling for combat/defense/attribute overrides.
+`EmulatedGame.unifiedPhysicsTick()` runs ONE `stepAllLoops()` call with all bodies (workers + army + buildings) and a composite callback (worker state machine + army waypoints). The old `moveFriendlyUnits()`/`moveEnemyUnits()` path preserved for non-physics tests.
 
-## Issues filed
+### Review fixes
 
-| Issue | Status | Notes |
-|-------|--------|-------|
-| #790 | Open | Wire EmulatedGame to read upgrades from BalanceData |
-| #791 | Open | Wire TerranRaceModel MULE lifetime from BalanceData |
-| #792 | Open | Wire ProtossRaceModel Chrono Boost from BalanceData |
-| #793 | Open | Wire StrippedReplayFeatureExtractor Larva spawn from BalanceData |
+- Fixed `executeBlink()` — was hardcoded to `friendlyPhysicsUnits`, now resolves from `state` parameter
+- Removed 97 lines of dead `moveArmyWithPhysics()` (Phase 2 intermediate, superseded by Phase 3)
 
-## Landing state
+### Diary entry
 
-#683 landed on main via manual rebase (`.work-progress` lifecycle file conflicts resolved). #402's BalanceData commits are rebased on main but NOT yet merged — the work-end pipeline's land step was disrupted by `.work-progress` conflicts. **Next session should run `work end` to land #402.**
+Revised `docs/blog/2026-11-30-mdp02-one-physics-loop.md` to cover all three phases. SVG diagram updated to show unified architecture.
+
+## What remains for #629
+
+The D13 calibration gate: army position validation against SC2 replay ground truth.
+
+- Spec requires P95 position error ≤ 1.0 tile for a-move scenarios
+- Minimum 5 replay-validated scenarios per race matchup
+- Infrastructure exists (`ReplayValidationHarness`, `DivergenceReport`)
+- Need to extend `TickSnapshot` with per-unit position data, extract movement orders from replays, compare EM vs SC2 positions
+
+## Known gaps
+
+- **Morph PhysicsUnit sync** — tracked as #794. When a unit changes type (Siege Tank → Siege Mode), `PhysicsUnit` retains stale speed/collisionRadius. `updateType()` exists but isn't called from morph paths.
+- **Float precision** — `PhysicsEngine.moveOneLoop()` uses `double` arithmetic with final `float` cast; `SimulatedWorker.moveOneLoop()` uses `float` throughout. Difference is ~1e-7 tiles per step — negligible, but monitor.
 
 ## Key files
 
 | File | What |
 |------|------|
-| `quarkmind-sc2/src/main/java/io/quarkmind/domain/BalanceData.java` | 19-category sparse overlay with JSON loading |
-| `quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/PhysicsConfig.java` | @ConfigMapping (4 sections: Gas, Minerals, Worker, Steering) |
-| `quarkmind-sc2/src/main/resources/balance/baselines/v5_0_16.json` | Generated baseline |
-| `quarkmind-sc2/src/test/java/io/quarkmind/domain/BalanceDataTest.java` | 20 tests covering all categories |
-| `quarkmind-sc2/src/test/java/io/quarkmind/domain/BalanceDataGeneratorTest.java` | Baseline generator + round-trip test |
-| `docs/blog/2026-11-30-mdp01-splitting-the-monolith.md` | Diary entry |
+| `quarkmind-sc2/.../emulated/PhysicsEngine.java` | Per-loop movement + collision |
+| `quarkmind-sc2/.../emulated/PhysicsBody.java` | Interface — position, speed, collision |
+| `quarkmind-sc2/.../emulated/PhysicsUnit.java` | Army adapter (persists kinematic state) |
+| `quarkmind-sc2/.../emulated/StaticBody.java` | Building adapter (collision only) |
+| `quarkmind-sc2/.../emulated/SimulatedWorker.java` | Now implements PhysicsBody |
+| `quarkmind-sc2/.../emulated/WorkerSimulation.java` | Pure state machine + physics callback |
+| `quarkmind-sc2/.../emulated/EmulatedGame.java` | unifiedPhysicsTick() orchestration |
+| `docs/specs/issue-629-full-unit-physics-sim/` | Design spec (D3-D13 decisions) |
