@@ -150,14 +150,26 @@ public class SC2PlaybookRunner {
                     }
                 } else if (action == null) {
                     action = key;
-                    params.put(key, field.getValue().asText());
+                    params.put(key, parseParamValue(field.getValue()));
                 } else {
-                    params.put(key, field.getValue().asText());
+                    params.put(key, parseParamValue(field.getValue()));
                 }
             }
             if (action != null) steps.add(new PlaybookStep(action, params, fireTick, supplyTrigger, loop, stopAtSupply));
         }
         return steps;
+    }
+
+    private static Object parseParamValue(JsonNode node) {
+        if (node.isArray()) {
+            List<Object> list = new ArrayList<>();
+            for (JsonNode elem : node) {
+                if (elem.isNumber()) list.add(elem.numberValue());
+                else list.add(elem.asText());
+            }
+            return list;
+        }
+        return node.asText();
     }
 
     static int parseTimeTicks(String timeStr) {
