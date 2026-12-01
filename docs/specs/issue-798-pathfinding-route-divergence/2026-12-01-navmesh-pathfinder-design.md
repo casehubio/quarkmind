@@ -41,9 +41,9 @@ Built from the existing pathgrid bitmap (160×208 for TorchesAIE, loaded via `Ma
 
 **Step 2: Douglas-Peucker simplification.** Reduce vertex count (ε ≈ 0.5 tiles). The raw contour has one vertex per boundary tile edge — thousands of vertices for TorchesAIE. Simplification reduces this by ~80-90% while preserving sub-tile accuracy. Standard in navmesh generation (Recast uses this step).
 
-**Step 3: CDT triangulation.** Feed simplified polygons to poly2tri (orbisgis/poly2tri, Java CDT library). Input: outer boundary as polygon, unwalkable islands as holes. Output: list of `DelaunayTriangle` covering the walkable space.
+**Step 3: CDT triangulation.** Feed simplified polygons to JTS `ConstrainedDelaunayTriangulator` (`org.locationtech.jts:jts-core` ≥ 1.19.0). Input: JTS `Polygon` geometry (outer boundary + holes). Output: `GeometryCollection` of triangles covering the walkable space. JTS's CDT preserves constraint edges exactly (no Steiner points), is actively maintained (LocationTech ecosystem), and takes standard `Geometry` input.
 
-**Step 4: Triangle adjacency graph.** poly2tri's `DelaunayTriangle.neighbors` provides adjacency directly — each triangle knows its edge-sharing neighbors. Extract shared edges as "portals" (the entry/exit points for paths crossing between triangles). Store as adjacency list: `Map<Triangle, List<Portal>>` where each `Portal` has the two shared-edge endpoints and the neighbor triangle.
+**Step 4: Triangle adjacency graph.** Build neighbor relationships by finding triangles that share edges. JTS returns a `GeometryCollection` of triangle `Polygon` objects — iterate pairs and check for shared edges to build the adjacency list. Store as: `Map<NavTriangle, List<Portal>>` where each `Portal` has the two shared-edge endpoints and the neighbor triangle.
 
 **Step 5: Point location.** Build a spatial index (grid of triangle lists, or simple linear scan for the initial implementation) to answer "which triangle contains this point?" queries efficiently.
 
@@ -67,6 +67,21 @@ Same as current `PathfindingMovement`:
 
 The navmesh path replaces the tile A* path; everything downstream (physics, collision, steering) is unchanged.
 
+### Dynamic Obstacle Handling
+
+The navmesh is static (computed once at map load), but dynamic obstacles (buildings) are handled by the existing path invalidation mechanism:
+
+1. Building placed → `TerrainGrid.markRectangularObstacle()` → `movementStrategy.invalidateAllPaths()` (same as today)
+2. On next movement tick, `NavMeshPathfinder` re-queries for each affected unit
+3. During funnel filtering, portals whose midpoints fall in unwalkable tiles (checked via `TerrainGrid.isWalkable()`) are skipped, forcing the path around the building
+4. Building destroyed → `TerrainGrid.clearRectangularObstacle()` → paths invalidated again
+
+This preserves the existing dynamic obstacle behavior without re-triangulating the navmesh.
+
+### Unit Clearance
+
+The initial navmesh is built at small-unit clearance (the pathgrid's native resolution). This is correct for most units (workers, Stalkers, Marines, Zerglings). Large units (Ultralisk, radius ~1.5) may receive paths through gaps they can't physically traverse — the existing collision resolution + `enforceWall` prevents them from walking through walls. Large-unit clearance-aware navmeshes are a follow-up issue, not in scope for #798.
+
 ## Architecture
 
 ```
@@ -89,24 +104,23 @@ All new classes in `domain/` are plain Java — no CDI, no Quarkus, no framework
 
 ```xml
 <dependency>
-    <groupId>org.orbisgis</groupId>
-    <artifactId>poly2tri-core</artifactId>
-    <version>0.1.2</version>
+    <groupId>org.locationtech.jts</groupId>
+    <artifactId>jts-core</artifactId>
+    <version>1.19.0</version>
 </dependency>
 ```
 
-poly2tri-core is a stable CDT implementation (sweep-line algorithm, Domiter & Zalik 2008). It handles holes (unwalkable islands) natively. New BSD License. Available on Maven Central.
+JTS (Java Topology Suite) is the standard Java geometry library. `ConstrainedDelaunayTriangulator` was added in 1.19.0 (2022). Actively maintained (LocationTech Eclipse Foundation). Already in the Maven cache. EDL/EPL dual-licensed.
 
 ### NavMesh record structure
 
 ```java
-// poly2tri API (input):
-//   new Polygon(List<PolygonPoint>)     — outer boundary
-//   polygon.addHole(Polygon)            — unwalkable island
-//   Poly2Tri.triangulate(polygon)       — run CDT
-//   polygon.getTriangles()              — List<DelaunayTriangle>
-//   triangle.points[0..2].getX/Y()      — vertex coordinates
-//   triangle.neighbors[0..2]            — edge-sharing neighbors (adjacency for free)
+// JTS CDT API:
+//   GeometryFactory gf = new GeometryFactory();
+//   Polygon polygon = gf.createPolygon(outerRing, holeRings);
+//   Geometry triangles = ConstrainedDelaunayTriangulator.triangulate(polygon);
+//   // triangles is a GeometryCollection of Polygon triangles
+//   // Build adjacency by finding shared edges between triangle pairs
 
 public record NavMesh(
     List<NavTriangle> triangles,
@@ -137,7 +151,7 @@ public record Portal(Point2d left, Point2d right, NavTriangle neighbor) {}
 | `PhysicsEngine` | None | Unchanged — consumes waypoints from `PhysicsBody.waypoints()` |
 | `TerrainGrid` | Input to `NavMeshBuilder` | Read-only — pathgrid data feeds contour tracing |
 | Steering (#769) | None | Unchanged — steering is local avoidance, orthogonal to global routing |
-| Building obstacles | `TerrainGrid.markRectangularObstacle()` | Unchanged — navmesh is static; buildings affect TerrainGrid for local queries, steering handles avoidance |
+| Building obstacles | `TerrainGrid.markRectangularObstacle()` | Unchanged — navmesh is static; buildings affect TerrainGrid; path invalidation triggers re-query; funnel filter checks walkability |
 
 ## Experiment Plan
 
@@ -151,12 +165,13 @@ public record Portal(Point2d left, Point2d right, NavTriangle neighbor) {}
 - Run existing economy calibration baselines with navmesh vs tile A*
 - Compare: walk-to-patch distances, walk-to-base distances, mineral rates, cycle times
 - Run against SC2 baselines (dual-run): mineral delivery timing, per-tick positions
-- Use `RequestQueryPathing` to compare navmesh path distances vs SC2 path distances
+- Use `RequestQueryPathing` to compare navmesh path distances vs SC2 path distances for sanity checking (not route shape validation)
 
-**Phase 3 — Army validation:**
-- Run `ArmyPositionDualRunTest` with navmesh on TorchesAIE terrain (not flat)
+**Phase 3 — Army validation on TorchesAIE:**
+- Record NEW SC2 baselines on TorchesAIE terrain (debug-kill enemies, spawn + a-move) via `PlaybookSC2RecorderTest`
+- Run `ArmyPositionDualRunTest` with navmesh on TorchesAIE terrain (NOT flat — existing baselines use flat terrain and don't test the navmesh)
 - Target: P95 ≤ 1.0 tile during 40-tile a-move (issue acceptance criterion)
-- Compare navmesh path distances vs SC2 `RequestQueryPathing` distances
+- Compare navmesh path distances vs SC2 `RequestQueryPathing` distances for sanity checking
 
 **Phase 4 — Commit:**
 - Based on Phase 2+3 results: make navmesh the single pathfinder
@@ -189,8 +204,8 @@ public record Portal(Point2d left, Point2d right, NavTriangle neighbor) {}
 - [jdxdev blog — RTS Pathfinding 2: Dynamic Navmesh with CDT](https://www.jdxdev.com/blog/2021/07/06/rts-pathfinding-2-dynamic-navmesh-with-constrained-delaunay-triangles/) — CDT navmesh for RTS games
 - [Simple Stupid Funnel Algorithm — Digesting Duck](http://digestingduck.blogspot.com/2010/03/simple-stupid-funnel-algorithm.html) — Reference funnel filter implementation
 - [2D Navmesh Pathfinding — gabdube](https://gabdube.github.io/articles/navmesh_pathfinding/navmesh_pathfinding.html) — Interactive navmesh pathfinding tutorial
-- [poly2tri (orbisgis)](https://github.com/orbisgis/poly2tri) — Java CDT library
-- [Tinfour](https://github.com/gwlucastrig/Tinfour) — Alternative Java Delaunay library
+- [JTS ConstrainedDelaunayTriangulator](https://locationtech.github.io/jts/javadoc/org/locationtech/jts/triangulate/polygon/ConstrainedDelaunayTriangulator.html) — JTS CDT (since 1.19.0)
+- [JTS Polygon Triangulation blog post](http://lin-ear-th-inking.blogspot.com/2021/11/jts-polygon-triangulation-at-last.html) — CDT design rationale
 - docs/specs/issue-769-flow-field-worker-pathfinding/decisions.md — Prior research confirming SC2 uses navmesh, not flow fields
 - docs/sc2-physics-constants.md §Steering avoidance model — Existing local steering layer
 - AStarPathfinder.java — Current tile-based pathfinder being replaced
