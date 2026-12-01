@@ -1,0 +1,58 @@
+package io.quarkmind.domain;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class NavMeshBuilderTest {
+
+    @Test
+    void buildsNavMeshFromFlatGrid() {
+        TerrainGrid grid = TerrainGrid.flatMap(10, 10);
+        NavMesh mesh = NavMeshBuilder.build(grid);
+        assertNotNull(mesh);
+        assertFalse(mesh.triangles().isEmpty(), "Should have triangles");
+        NavMesh.NavTriangle t = mesh.locate(new Point2d(5, 5));
+        assertNotNull(t, "Point (5,5) should be inside a triangle");
+    }
+
+    @Test
+    void trianglesHaveAdjacency() {
+        TerrainGrid grid = TerrainGrid.flatMap(10, 10);
+        NavMesh mesh = NavMeshBuilder.build(grid);
+        long withPortals = mesh.triangles().stream()
+            .filter(t -> t.portals().length > 0).count();
+        assertTrue(withPortals > mesh.triangles().size() / 2,
+            "Most triangles should have at least one portal");
+    }
+
+    @Test
+    void navMeshHasHolesForUnwalkableIslands() {
+        TerrainGrid grid = TerrainGrid.flatMap(20, 20);
+        for (int x = 8; x < 12; x++)
+            for (int y = 8; y < 12; y++)
+                grid.markObstacle(x, y);
+        NavMesh mesh = NavMeshBuilder.build(grid);
+        NavMesh.NavTriangle center = mesh.locate(new Point2d(10, 10));
+        assertNull(center, "Center of hole should not be in navmesh");
+        NavMesh.NavTriangle adj = mesh.locate(new Point2d(5, 5));
+        assertNotNull(adj, "Adjacent walkable area should be in navmesh");
+    }
+
+    @Test
+    void buildsTorchesAIENavMesh() {
+        var opt = io.quarkmind.sc2.replay.MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid");
+        assertTrue(opt.isPresent());
+        TerrainGrid grid = opt.get();
+        long start = System.nanoTime();
+        NavMesh mesh = NavMeshBuilder.build(grid);
+        double ms = (System.nanoTime() - start) / 1e6;
+        assertFalse(mesh.triangles().isEmpty());
+        System.out.printf("TorchesAIE navmesh: %d triangles, %.1f ms%n",
+            mesh.triangles().size(), ms);
+        assertTrue(ms < 5000, "Construction should be < 5 seconds");
+
+        NavMesh.NavTriangle t = mesh.locate(new Point2d(80, 100));
+        assertNotNull(t, "Point (80,100) should be in walkable area");
+    }
+}

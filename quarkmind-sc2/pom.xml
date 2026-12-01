@@ -189,6 +189,13 @@
             <artifactId>quarkus-jdbc-h2</artifactId>
         </dependency>
 
+        <!-- JTS — Constrained Delaunay Triangulation for navmesh pathfinding (#798) -->
+        <dependency>
+            <groupId>org.locationtech.jts</groupId>
+            <artifactId>jts-core</artifactId>
+            <version>1.19.0</version>
+        </dependency>
+
         <!-- SC2 protocol types -->
         <dependency>
             <groupId>com.github.ocraft</groupId>
