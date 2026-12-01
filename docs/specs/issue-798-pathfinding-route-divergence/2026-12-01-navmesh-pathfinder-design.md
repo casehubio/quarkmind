@@ -43,7 +43,7 @@ Built from the existing pathgrid bitmap (160×208 for TorchesAIE, loaded via `Ma
 
 **Step 3: CDT triangulation.** Feed simplified polygons to poly2tri (orbisgis/poly2tri, Java CDT library). Input: outer boundary as polygon, unwalkable islands as holes. Output: list of `DelaunayTriangle` covering the walkable space.
 
-**Step 4: Triangle adjacency graph.** For each triangle, find which other triangles share an edge. Shared edges become "portals" — the entry/exit points for paths crossing between triangles. Store as adjacency list: `Map<Triangle, List<Portal>>` where each `Portal` has the two edge endpoints and the neighbor triangle.
+**Step 4: Triangle adjacency graph.** poly2tri's `DelaunayTriangle.neighbors` provides adjacency directly — each triangle knows its edge-sharing neighbors. Extract shared edges as "portals" (the entry/exit points for paths crossing between triangles). Store as adjacency list: `Map<Triangle, List<Portal>>` where each `Portal` has the two shared-edge endpoints and the neighbor triangle.
 
 **Step 5: Point location.** Build a spatial index (grid of triangle lists, or simple linear scan for the initial implementation) to answer "which triangle contains this point?" queries efficiently.
 
@@ -100,22 +100,32 @@ poly2tri-core is a stable CDT implementation (sweep-line algorithm, Domiter & Za
 ### NavMesh record structure
 
 ```java
+// poly2tri API (input):
+//   new Polygon(List<PolygonPoint>)     — outer boundary
+//   polygon.addHole(Polygon)            — unwalkable island
+//   Poly2Tri.triangulate(polygon)       — run CDT
+//   polygon.getTriangles()              — List<DelaunayTriangle>
+//   triangle.points[0..2].getX/Y()      — vertex coordinates
+//   triangle.neighbors[0..2]            — edge-sharing neighbors (adjacency for free)
+
 public record NavMesh(
-    List<Triangle> triangles,
-    Map<Triangle, List<Portal>> adjacency,
+    List<NavTriangle> triangles,
     // Point-location grid: coarse grid cells → candidate triangles
-    Triangle[][] locationGrid,
+    NavTriangle[][] locationGrid,
     int gridCellSize,
     int width, int height
 ) {
-    public Triangle locate(Point2d point) { ... }
+    public NavTriangle locate(Point2d point) { ... }
 }
 
-public record Triangle(Point2d a, Point2d b, Point2d c) {
+public record NavTriangle(
+    Point2d a, Point2d b, Point2d c,
+    List<Portal> portals   // shared edges with neighbors
+) {
     public boolean contains(Point2d p) { ... }
 }
 
-public record Portal(Point2d left, Point2d right, Triangle neighbor) {}
+public record Portal(Point2d left, Point2d right, NavTriangle neighbor) {}
 ```
 
 ### Integration with existing systems
