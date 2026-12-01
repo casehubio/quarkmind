@@ -137,8 +137,8 @@ public final class ArmyPositionHarness {
             emulated.setWorkerCountForHarness(-1);
             emulated.clearSpendingOverride();
 
-            Map<String, PositionDivergenceReport.UnitPosition> gtPositions = extractArmyPositions(gt, race);
-            Map<String, PositionDivergenceReport.UnitPosition> emPositions = extractArmyPositions(em, race);
+            Map<String, PositionDivergenceReport.UnitPosition> gtPositions = extractArmyPositions(gt);
+            Map<String, PositionDivergenceReport.UnitPosition> emPositions = extractArmyPositions(em);
 
             snapshots.add(new PositionDivergenceReport.PositionSnapshot(tick, gtPositions, emPositions));
         }
@@ -147,7 +147,7 @@ public final class ArmyPositionHarness {
     }
 
     private static Map<String, PositionDivergenceReport.UnitPosition> extractArmyPositions(
-            GameState state, Race race) {
+            GameState state) {
         Map<String, PositionDivergenceReport.UnitPosition> positions = new TreeMap<>();
         for (Unit u : state.myUnits()) {
             if (SC2Data.isWorker(u.type())) continue;

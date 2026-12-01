@@ -57,6 +57,9 @@ class ArmyPositionDualRunTest {
 
         EmulatedGame em = new EmulatedGame();
         em.setPlayerRaceModel(RaceModelFactory.forRace(race));
+        // Flat terrain intentionally — isolates movement speed accuracy from pathfinding
+        // route accuracy. TorchesAIE pathfinding worsens P95 to 3-26 tiles because A*
+        // routes differ from SC2's flow-field pathfinder. See #798.
         em.setTerrainGrid(io.quarkmind.domain.TerrainGrid.flatMap(200, 200));
         em.enablePhysicsEngine();
         em.reset();
@@ -140,9 +143,9 @@ class ArmyPositionDualRunTest {
     }
 
     private static Point2d centroid(List<ArmyPositionSnapshot.ArmyUnitSnapshot> units) {
-        float sumX = 0, sumY = 0;
+        double sumX = 0, sumY = 0;
         for (var u : units) { sumX += u.x(); sumY += u.y(); }
-        return new Point2d(sumX / units.size(), sumY / units.size());
+        return new Point2d((float) (sumX / units.size()), (float) (sumY / units.size()));
     }
 
     private static double percentile(List<Double> sorted, int pct) {

@@ -16,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Runs EmulatedGame with replay movement orders and compares per-unit positions
  * against ReplaySimulatedGame ground truth (UnitPositions tracker events).
  *
- * Acceptance: P95 position error ≤ 1.0 tile for a-move scenarios.
+ * Target: P95 position error ≤ 1.0 tile for a-move scenarios (not asserted here —
+ * this test is a diagnostic baseline, not a gate. See ArmyPositionDualRunTest for the gate).
  */
 @Tag("report")
 class ArmyPositionCalibrationTest {

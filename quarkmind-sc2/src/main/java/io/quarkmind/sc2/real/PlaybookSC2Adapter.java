@@ -384,8 +384,7 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
 
         int sc2TypeId = mapUnitToSC2TypeId(type);
         if (sc2TypeId < 0) {
-            log.warnf("[Recorder] Cannot map %s to SC2 unit type ID for spawn", type);
-            return;
+            throw new IllegalArgumentException("Cannot map " + type + " to SC2 unit type ID for spawn — add to mapUnitToSC2TypeId()");
         }
         var createBuilder = SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
             .setUnitType(sc2TypeId)
