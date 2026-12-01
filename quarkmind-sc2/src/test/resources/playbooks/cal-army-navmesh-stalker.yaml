@@ -1,0 +1,16 @@
+playbook: cal-army-navmesh-stalker
+schema: sc2
+meta:
+  race: PROTOSS
+  duration: 60 ticks
+  purpose: "#798 navmesh validation — 3 Stalkers a-move 40 tiles on TorchesAIE with terrain features"
+
+steps:
+  - spawn: STALKER
+    count: 3
+    position: [20, 97]
+    at: 2 ticks
+
+  - move: STALKER
+    target: [58, 108]
+    at: 5 ticks

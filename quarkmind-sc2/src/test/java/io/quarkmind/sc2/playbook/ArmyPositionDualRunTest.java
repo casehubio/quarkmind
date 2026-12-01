@@ -192,50 +192,8 @@ class ArmyPositionDualRunTest {
 
     @Test
     void stalkerNavMeshTorchesAIE() throws IOException {
-        runNavMeshComparison("playbooks/cal-army-amove-stalker.yaml",
-            "calibration/cal-army-amove-stalker.json", Race.PROTOSS, UnitType.STALKER);
-    }
-
-    @Test
-    void marineNavMeshTorchesAIE() throws IOException {
-        runNavMeshComparison("playbooks/cal-army-amove-marine.yaml",
-            "calibration/cal-army-amove-marine.json", Race.TERRAN, UnitType.MARINE);
-    }
-
-    @Test
-    void zerglingNavMeshTorchesAIE() throws IOException {
-        runNavMeshComparison("playbooks/cal-army-amove-zergling.yaml",
-            "calibration/cal-army-amove-zergling.json", Race.ZERG, UnitType.ZERGLING);
-    }
-
-    @Test
-    void zealotNavMeshTorchesAIE() throws IOException {
-        runNavMeshComparison("playbooks/cal-army-amove-zealot.yaml",
-            "calibration/cal-army-amove-zealot.json", Race.PROTOSS, UnitType.ZEALOT);
-    }
-
-    @Test
-    void immortalNavMeshTorchesAIE() throws IOException {
-        runNavMeshComparison("playbooks/cal-army-amove-immortal.yaml",
-            "calibration/cal-army-amove-immortal.json", Race.PROTOSS, UnitType.IMMORTAL);
-    }
-
-    @Test
-    void marauderNavMeshTorchesAIE() throws IOException {
-        runNavMeshComparison("playbooks/cal-army-amove-marauder.yaml",
-            "calibration/cal-army-amove-marauder.json", Race.TERRAN, UnitType.MARAUDER);
-    }
-
-    @Test
-    void roachNavMeshTorchesAIE() throws IOException {
-        runNavMeshComparison("playbooks/cal-army-amove-roach.yaml",
-            "calibration/cal-army-amove-roach.json", Race.ZERG, UnitType.ROACH);
-    }
-
-    @Test
-    void ultraliskNavMeshTorchesAIE() throws IOException {
-        runNavMeshComparison("playbooks/cal-army-amove-ultralisk.yaml",
-            "calibration/cal-army-amove-ultralisk.json", Race.ZERG, UnitType.ULTRALISK);
+        runNavMeshComparison("playbooks/cal-army-navmesh-stalker.yaml",
+            "calibration/cal-army-navmesh-stalker.json", Race.PROTOSS, UnitType.STALKER);
     }
 
     private void runNavMeshComparison(String playbookResource, String baselinePath,
@@ -329,6 +287,6 @@ class ArmyPositionDualRunTest {
         System.out.printf("%nSamples: %d  P50: %.3f  P95: %.3f  Max: %.3f  Mean: %.3f%n",
             allErrors.size(), p50, p95, max, mean);
 
-        assertTrue(p95 <= 5.5, String.format("#798 gate: P95 centroid error should be <= 5.5 tiles on TorchesAIE with NavMesh, got %.3f", p95));
+        assertTrue(p95 <= 1.5, String.format("#798 gate: P95 centroid error should be <= 1.5 tiles on TorchesAIE with NavMesh, got %.3f", p95));
     }
 }

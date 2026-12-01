@@ -543,6 +543,14 @@ class PlaybookSC2RecorderTest {
         }
     }
 
+    // --- #798 NavMesh calibration (positions with 3-tile clear radius) ---
+
+    @Test
+    void recordNavMeshStalker() throws Exception {
+        recordArmyPlaybook("PROTOSS", "playbooks/cal-army-navmesh-stalker.yaml",
+            "calibration/cal-army-navmesh-stalker.json", new float[]{20, 97}, new float[]{58, 108});
+    }
+
     // --- D13 Army position calibration ---
 
     @Test
