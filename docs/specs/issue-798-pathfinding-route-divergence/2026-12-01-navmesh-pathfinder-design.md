@@ -90,12 +90,12 @@ All new classes in `domain/` are plain Java — no CDI, no Quarkus, no framework
 ```xml
 <dependency>
     <groupId>org.orbisgis</groupId>
-    <artifactId>poly2tri</artifactId>
-    <version>0.7.1</version>
+    <artifactId>poly2tri-core</artifactId>
+    <version>0.1.2</version>
 </dependency>
 ```
 
-poly2tri is a stable CDT implementation (sweep-line algorithm, Domiter & Zalik 2008). It handles holes (unwalkable islands) natively. No transitive dependencies.
+poly2tri-core is a stable CDT implementation (sweep-line algorithm, Domiter & Zalik 2008). It handles holes (unwalkable islands) natively. New BSD License. Available on Maven Central.
 
 ### NavMesh record structure
 
