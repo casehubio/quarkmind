@@ -37,7 +37,14 @@ Local obstacle avoidance is handled by a separate steering layer (already implem
 
 Built from the existing pathgrid bitmap (160×208 for TorchesAIE, loaded via `MapTerrainCache`).
 
-**Step 1: Contour tracing.** Walk the walkable/unwalkable boundary using Moore neighborhood tracing on the binary pathgrid. Produces polygon outlines: one outer boundary per connected walkable region, inner boundaries (holes) for unwalkable islands within walkable regions.
+**Step 1: Contour tracing.** Walk the walkable/unwalkable boundary using Moore neighborhood tracing on the binary pathgrid. Produces polygon outlines: one outer boundary for the connected walkable region, plus inner boundaries (holes) for unwalkable islands.
+
+TorchesAIE pathgrid analysis (160×208, 33,280 tiles):
+- 1 connected walkable region (12,343 tiles, 37.1%)
+- 16 interior holes (unwalkable islands: mineral lines, terrain features, 32–306 tiles each)
+- 1 border-touching non-walkable region (map edges, 19,206 tiles)
+
+The contour tracer traces the outer walkable boundary + 16 hole boundaries → feeds to JTS as `Polygon(outerRing, holeRings[])`.
 
 **Step 2: Douglas-Peucker simplification.** Reduce vertex count (ε ≈ 0.5 tiles). The raw contour has one vertex per boundary tile edge — thousands of vertices for TorchesAIE. Simplification reduces this by ~80-90% while preserving sub-tile accuracy. Standard in navmesh generation (Recast uses this step).
 
