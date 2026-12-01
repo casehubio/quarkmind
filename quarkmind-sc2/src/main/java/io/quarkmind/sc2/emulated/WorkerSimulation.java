@@ -87,7 +87,7 @@ class WorkerSimulation {
 
     private WorkerPhaseListener phaseListener;
     private io.quarkmind.domain.TerrainGrid terrainGrid;
-    private io.quarkmind.domain.AStarPathfinder pathfinder;
+    private io.quarkmind.domain.NavMeshPathfinder pathfinder;
 
 
     void setPhaseListener(WorkerPhaseListener listener) {
@@ -119,12 +119,16 @@ class WorkerSimulation {
         double speed = SC2Data.unitSpeed(UnitType.PROBE);
         this.workerDistancePerTick = speed / SC2Data.GAME_LOOPS_PER_SECOND * SC2Data.LOOPS_PER_TICK;
         this.terrainGrid           = terrainGrid;
-        this.pathfinder            = (terrainGrid != null) ? new io.quarkmind.domain.AStarPathfinder() : null;
+        this.pathfinder            = null;
     }
 
     void setTerrainGrid(io.quarkmind.domain.TerrainGrid grid) {
         this.terrainGrid = grid;
-        this.pathfinder  = (grid != null) ? new io.quarkmind.domain.AStarPathfinder() : null;
+        this.pathfinder  = null;
+    }
+
+    void setPathfinder(io.quarkmind.domain.NavMeshPathfinder p) {
+        this.pathfinder = p;
     }
 
     private void setTargetWithPath(SimulatedWorker w, Point2d target) {
@@ -146,14 +150,12 @@ class WorkerSimulation {
             tempObstacles = markActiveMinersAsObstacles(w);
         }
         try {
-            java.util.List<Point2d> path = pathfinder.findPath(terrainGrid, w.position, target);
+            java.util.List<Point2d> path = pathfinder.findPath(w.position, target);
             if (path.isEmpty()) {
                 w.targetPosition = target;
                 w.clearWaypoints();
             } else {
-                java.util.List<Point2d> smoothed = io.quarkmind.domain.AStarPathfinder.smoothPath(path, terrainGrid);
-                if (TILE_CENTER_SNAP) smoothed.set(smoothed.size() - 1, target);
-                w.setWaypoints(new java.util.ArrayDeque<>(smoothed));
+                w.setWaypoints(new java.util.ArrayDeque<>(path));
             }
         } finally {
             for (int[] tile : tempObstacles) {

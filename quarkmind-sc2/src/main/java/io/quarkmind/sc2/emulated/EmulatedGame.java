@@ -11,6 +11,9 @@ import io.quarkmind.domain.Resource;
 import io.quarkmind.domain.SC2Data;
 import io.quarkmind.domain.TechTree;
 import io.quarkmind.domain.TerrainGrid;
+import io.quarkmind.domain.NavMesh;
+import io.quarkmind.domain.NavMeshBuilder;
+import io.quarkmind.domain.NavMeshPathfinder;
 import io.quarkmind.domain.Unit;
 import io.quarkmind.domain.UnitType;
 import io.quarkmind.sc2.IntentQueue;
@@ -183,6 +186,7 @@ public class EmulatedGame {
     private MovementStrategy movementStrategy = new DirectMovement();
     // E7: hard physics constraint — no unit may land on a wall tile regardless of movement strategy.
     private TerrainGrid terrainGrid;
+    private NavMesh navMesh;
     private boolean fogEnabled;
     private Random random = new Random(42L);
     // E9: fog of war — persists across ticks, reset on game restart
@@ -1897,6 +1901,12 @@ public class EmulatedGame {
     public void setTerrainGrid(TerrainGrid g) {
         this.terrainGrid = g;
         workerSimulation.setTerrainGrid(g);
+        if (g != null) {
+            this.navMesh = NavMeshBuilder.build(g);
+            workerSimulation.setPathfinder(new NavMeshPathfinder(navMesh, g));
+        } else {
+            this.navMesh = null;
+        }
     }
 
     TerrainGrid getTerrainGrid() {

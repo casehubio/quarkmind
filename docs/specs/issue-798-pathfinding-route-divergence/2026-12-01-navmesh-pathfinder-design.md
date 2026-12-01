@@ -46,7 +46,7 @@ TorchesAIE pathgrid analysis (160×208, 33,280 tiles):
 
 The contour tracer traces the outer walkable boundary + 16 hole boundaries → feeds to JTS as `Polygon(outerRing, holeRings[])`.
 
-**Step 2: Douglas-Peucker simplification.** Reduce vertex count (ε ≈ 0.5 tiles). The raw contour has one vertex per boundary tile edge — thousands of vertices for TorchesAIE. Simplification reduces this by ~80-90% while preserving sub-tile accuracy. Standard in navmesh generation (Recast uses this step).
+**Step 2: Douglas-Peucker simplification.** Reduce vertex count (ε ≈ 0.25 tiles). The raw contour has one vertex per boundary tile edge — thousands of vertices for TorchesAIE. Simplification reduces this by ~70-80% while preserving passage widths (ε = 0.25 limits passage narrowing to 0.5 tiles total — 3-tile ramps remain ≥ 2.5 tiles). Post-simplification validation checks: no self-intersections, no walkable tiles excluded, no WALL tiles included. If validation fails, fall back to unsimplified contour for that region. Standard in navmesh generation (Recast uses this step).
 
 **Step 3: CDT triangulation.** Feed simplified polygons to JTS `ConstrainedDelaunayTriangulator` (`org.locationtech.jts:jts-core` ≥ 1.19.0). Input: JTS `Polygon` geometry (outer boundary + holes). Output: `GeometryCollection` of triangles covering the walkable space. JTS's CDT preserves constraint edges exactly (no Steiner points), is actively maintained (LocationTech ecosystem), and takes standard `Geometry` input.
 
@@ -158,7 +158,7 @@ public record Portal(Point2d left, Point2d right, NavTriangle neighbor) {}
 | `PhysicsEngine` | None | Unchanged — consumes waypoints from `PhysicsBody.waypoints()` |
 | `TerrainGrid` | Input to `NavMeshBuilder` | Read-only — pathgrid data feeds contour tracing |
 | Steering (#769) | None | Unchanged — steering is local avoidance, orthogonal to global routing |
-| Building obstacles | `TerrainGrid.markRectangularObstacle()` | Unchanged — navmesh is static; buildings affect TerrainGrid; path invalidation triggers re-query; funnel filter checks walkability |
+| Building obstacles | `TerrainGrid.markRectangularObstacle()` | Unchanged — navmesh is static; buildings affect TerrainGrid; path invalidation triggers re-query; A* checks portal walkability against TerrainGrid |
 
 ## Experiment Plan
 
@@ -167,18 +167,18 @@ public record Portal(Point2d left, Point2d right, NavTriangle neighbor) {}
 - Unit tests on synthetic grids: flat, single obstacle, L-shaped corridor
 - Unit test on TorchesAIE pathgrid: contour extraction, triangle count, path queries
 
-**Phase 2 — Worker validation (the decisive experiment):**
+**Phase 2 — Army validation on TorchesAIE (the decisive experiment):**
+- Record NEW SC2 baselines on TorchesAIE terrain (debug-kill enemies, spawn + a-move) via `PlaybookSC2RecorderTest`
+- Run `ArmyPositionDualRunTest` with navmesh on TorchesAIE terrain (NOT flat — existing baselines use flat terrain and don't test the navmesh)
+- Target: P95 ≤ 1.0 tile during 40-tile a-move (issue acceptance criterion)
+- Compare navmesh path distances vs SC2 `RequestQueryPathing` distances for sanity checking
+
+**Phase 3 — Worker validation:**
 - Wire `NavMeshMovement` into `WorkerSimulation` behind a config switch
 - Run existing economy calibration baselines with navmesh vs tile A*
 - Compare: walk-to-patch distances, walk-to-base distances, mineral rates, cycle times
 - Run against SC2 baselines (dual-run): mineral delivery timing, per-tick positions
 - Use `RequestQueryPathing` to compare navmesh path distances vs SC2 path distances for sanity checking (not route shape validation)
-
-**Phase 3 — Army validation on TorchesAIE:**
-- Record NEW SC2 baselines on TorchesAIE terrain (debug-kill enemies, spawn + a-move) via `PlaybookSC2RecorderTest`
-- Run `ArmyPositionDualRunTest` with navmesh on TorchesAIE terrain (NOT flat — existing baselines use flat terrain and don't test the navmesh)
-- Target: P95 ≤ 1.0 tile during 40-tile a-move (issue acceptance criterion)
-- Compare navmesh path distances vs SC2 `RequestQueryPathing` distances for sanity checking
 
 **Phase 4 — Commit:**
 - Based on Phase 2+3 results: make navmesh the single pathfinder
