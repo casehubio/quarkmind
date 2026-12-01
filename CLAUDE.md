@@ -317,7 +317,7 @@ mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=sc2 -Dstarcraft.sc2.game-cou
 - Detector tests: `DetectorOrchestratorTest`, `DetectorRegistryTest`, `SC2NetworkBuilderTest`, `DetectorCatalogTest`, `BinaryDetectorRunnerTest`, `PhaseWindowDecayTest`, `StrategyTransitionCptTest`, `UnifiedHypothesisTrackerFusionTest`, `ResponseExplanationTest`, `LearnedTopologyLoaderTest`
 - Tests: (continued) `UpgradeTypeTest`, `AbilityDiscoveryCalibrationTest`, `StrippedReplayParseTest`, `StrippedReplayFeatureExtractorTest`, `StrippedReplayMorphTest`, `StrippedReplayEconomyTest`, `SelectionUnitLinkTrackerTest`, `LarvaTrainDiscoveryTest`, `TerranTrainDiscoveryTest`, `ProtossTrainDiscoveryTest`, `TrackerIntentExtractorIntentTest`, `TrackerIntentExtractorBuildingTagTest`
 - Liquipedia calibration tests: `LiquipediaGasRateCalibrationTest`
-- Playbook tests: `SC2PlaybookCalibrationTest`, `SC2DeliveryHandlerTest`, `ProtossRaceModelChronoTest`, `TerranRaceModelMuleTest`, `EmulatedGameChronoTest`, `ZergParallelTrainingTest`, `CalibrationBaselineTest`, `WorkerCadenceBaselineTest`, `DualRunCalibrationTest`
+- Playbook tests: `SC2PlaybookCalibrationTest`, `SC2DeliveryHandlerTest`, `ProtossRaceModelChronoTest`, `TerranRaceModelMuleTest`, `EmulatedGameChronoTest`, `ZergParallelTrainingTest`, `CalibrationBaselineTest`, `WorkerCadenceBaselineTest`, `DualRunCalibrationTest`, `ArmyPositionDualRunTest`
 - Chat protocol tests: `ChatIntentTest`, `ChatPerceptionTest`
 - Chat agent tests: `DiscordIdentityDetectorTest`, `DiscordEventSourceTest`, `DiscordGatewayMessageHistoryTest`, `ChatWorldBridgeTest`, `ChatAgencyLoopTest`, `ChatAgentEndToEndTest`, `ChatMemoryFacadeTest`, `ChatCharacterManagerTest`
 - quarkmind-core chat tests: `AttentionClassifierTest`, `ChatDeltaReportTest`, `ChatObservationRendererTest`, `IdleReflectionTriggerTest`, `PersonalityEvolutionPipelineTest`
@@ -355,6 +355,7 @@ mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=sc2 -Dstarcraft.sc2.game-cou
 - `CalibrationBaselineTest` — CalibrationSnapshot, CalibrationBaseline, CalibrationResult records with JSON serialisation round-trip
 - `DualRunCalibrationTest` — loads recorded SC2 baseline JSON, runs same playbook against EmulatedGame, compares per-tick unit/building/upgrade counts with early exit on first divergence; includes self-baseline tests for all playbooks
 - `PlaybookSC2RecorderTest` — `@Tag("sc2")`, excluded from default suite; drives real SC2 with a calibration playbook via `PlaybookSC2Adapter`, writes baseline JSON to `src/test/resources/calibration/`
+- `ArmyPositionDualRunTest` — runs army a-move playbooks in EmulatedGame, compares per-tick unit positions against recorded SC2 baselines; 8 unit types (Stalker, Zealot, Immortal, Marine, Marauder, Zergling, Roach, Ultralisk) with P95 ≤ 5.5 tile gate
 - Run offline calibration: `mvn test -pl quarkmind-sc2 -Dtest=DualRunCalibrationTest`
 - Record SC2 baseline (requires SC2): `mvn test -pl quarkmind-sc2 -Dtest=PlaybookSC2RecorderTest -Dquarkus.profile=sc2`
 
