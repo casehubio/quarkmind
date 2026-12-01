@@ -15,3 +15,4 @@
 | [2026-11-30-mdp01-splitting-the-monolith.md](2026-11-30-mdp01-splitting-the-monolith.md) | 2026-11-30 | Split SC2Data monolith into PhysicsConfig (calibrated simulation) and BalanceData (Blizzard values with per-patch JSON overlays) |
 | [2026-11-30-MP01-the-gap-is-not-where-we-thought.md](2026-11-30-MP01-the-gap-is-not-where-we-thought.md) | 2026-11-30 | Tournament accuracy baseline: physics is sound (~100% tracker-driven), gap is CmdEvent input coverage (~50-70% at 5-min) |
 | [2026-11-30-mdp02-one-physics-loop.md](2026-11-30-mdp02-one-physics-loop.md) | 2026-11-30 | PhysicsEngine Phase 1 — unified per-loop kinematic movement for army units with spatial collision grid |
+| [2026-12-01-mdp01-the-speed-is-right.md](2026-12-01-mdp01-the-speed-is-right.md) | 2026-12-01 | D13 calibration: physics speed matches SC2, pathfinding route diverges — P50=1.0 post-arrival |
