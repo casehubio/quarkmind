@@ -1,6 +1,9 @@
 package io.quarkmind.sc2.emulated;
 
 import io.quarkmind.domain.AStarPathfinder;
+import io.quarkmind.domain.NavMesh;
+import io.quarkmind.domain.NavMeshBuilder;
+import io.quarkmind.domain.NavMeshPathfinder;
 import io.quarkmind.domain.Point2d;
 import io.quarkmind.domain.TerrainGrid;
 import org.jboss.logging.Logger;
@@ -17,22 +20,30 @@ public class PathfindingMovement implements MovementStrategy {
     private static final Logger log = Logger.getLogger(PathfindingMovement.class);
 
     private final TerrainGrid grid;
-    private final AStarPathfinder pathfinder = new AStarPathfinder();
+    private final NavMeshPathfinder pathfinder;
+    private final AStarPathfinder fallback = new AStarPathfinder();
     private final Map<String, Deque<Point2d>> waypoints   = new HashMap<>();
     private final Map<String, Point2d>        lastTargets = new HashMap<>();
 
-    public PathfindingMovement(TerrainGrid grid) { this.grid = grid; }
+    public PathfindingMovement(TerrainGrid grid) {
+        this.grid = grid;
+        this.pathfinder = new NavMeshPathfinder(NavMeshBuilder.build(grid), grid);
+    }
+
+    public PathfindingMovement(NavMesh mesh, TerrainGrid grid) {
+        this.grid = grid;
+        this.pathfinder = new NavMeshPathfinder(mesh, grid);
+    }
 
     @Override
     public Point2d advance(String unitTag, Point2d current, Point2d target, double speed) {
         // Recompute path when target changes
         if (!target.equals(lastTargets.get(unitTag))) {
-            List<Point2d> path = pathfinder.findPath(grid, current, target);
-            List<Point2d> smoothed = AStarPathfinder.smoothPath(path, grid);
-            log.infof("[PATHFINDING] %s: %d waypoints → %d smoothed from (%.1f,%.1f) to (%.1f,%.1f)%s",
-                unitTag, path.size(), smoothed.size(), current.x(), current.y(), target.x(), target.y(),
-                path.isEmpty() ? " — EMPTY, falling back to direct movement" : "");
-            waypoints.put(unitTag, new ArrayDeque<>(smoothed));
+            List<Point2d> path = pathfinder.findPath(current, target);
+            if (path.isEmpty() || crossesUnwalkable(current, path)) {
+                path = AStarPathfinder.smoothPath(fallback.findPath(grid, current, target), grid);
+            }
+            waypoints.put(unitTag, new ArrayDeque<>(path));
             lastTargets.put(unitTag, target);
         }
 
@@ -59,10 +70,12 @@ public class PathfindingMovement implements MovementStrategy {
 
     public Deque<Point2d> computeWaypoints(String unitTag, Point2d from, Point2d to) {
         if (to.equals(lastTargets.get(unitTag))) {return null;}
-        List<Point2d> path     = pathfinder.findPath(grid, from, to);
-        List<Point2d> smoothed = AStarPathfinder.smoothPath(path, grid);
+        List<Point2d> path = pathfinder.findPath(from, to);
+        if (path.isEmpty() || crossesUnwalkable(from, path)) {
+            path = AStarPathfinder.smoothPath(fallback.findPath(grid, from, to), grid);
+        }
         lastTargets.put(unitTag, to);
-        return new ArrayDeque<>(smoothed);
+        return new ArrayDeque<>(path);
     }
 
 
@@ -91,5 +104,24 @@ public class PathfindingMovement implements MovementStrategy {
     public void reset() {
         waypoints.clear();
         lastTargets.clear();
+    }
+
+    private boolean crossesUnwalkable(Point2d start, List<Point2d> path) {
+        Point2d prev = start;
+        for (Point2d wp : path) {
+            double dx = wp.x() - prev.x(), dy = wp.y() - prev.y();
+            double dist = Math.sqrt(dx * dx + dy * dy);
+            int steps = Math.max(1, (int) dist);
+            for (int s = 1; s <= steps; s++) {
+                double t = (double) s / steps;
+                int x = (int) (prev.x() + t * dx);
+                int y = (int) (prev.y() + t * dy);
+                if (x >= 0 && x < grid.width() && y >= 0 && y < grid.height() && !grid.isWalkable(x, y)) {
+                    return true;
+                }
+            }
+            prev = wp;
+        }
+        return false;
     }
 }
