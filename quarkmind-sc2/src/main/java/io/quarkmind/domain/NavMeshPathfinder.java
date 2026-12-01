@@ -56,10 +56,10 @@ public final class NavMeshPathfinder {
 
             for (NavMesh.Portal portal : cur.tri().portals()) {
                 Point2d mid = portal.midpoint();
-                if (grid != null && !grid.isWalkable((int) mid.x(), (int) mid.y())) continue;
+                if (!grid.isWalkable((int) mid.x(), (int) mid.y())) continue;
 
-                double edgeCost = portalDistance(cur.tri(), portal);
-                if (grid != null) edgeCost *= averageMovementCost(cur.tri().centroid(), mid);
+                double edgeCost = portalDistance(cur.tri(), portal)
+                    * averageMovementCost(cur.tri().centroid(), mid);
                 double newG = cur.g() + edgeCost;
 
                 if (newG < best.getOrDefault(portal.neighbor(), Double.MAX_VALUE)) {
@@ -105,7 +105,13 @@ public final class NavMeshPathfinder {
         List<Point2d[]> portalList = new ArrayList<>();
         portalList.add(new Point2d[]{start, start});
         for (NavMesh.Portal p : portals) {
-            portalList.add(new Point2d[]{p.left(), p.right()});
+            Point2d l = p.left(), r = p.right();
+            Point2d mid = p.midpoint();
+            Point2d nc = p.neighbor().centroid();
+            double cross = (nc.x() - mid.x()) * (r.y() - l.y())
+                         - (nc.y() - mid.y()) * (r.x() - l.x());
+            if (cross < 0) { Point2d tmp = l; l = r; r = tmp; }
+            portalList.add(new Point2d[]{l, r});
         }
         portalList.add(new Point2d[]{end, end});
 

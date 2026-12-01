@@ -35,11 +35,15 @@ public final class NavMeshBuilder {
 
             LinearRing outerRing = gf.createLinearRing(toClosedRing(simplified));
 
+            org.locationtech.jts.geom.Geometry outerGeom = gf.createPolygon(outerRing);
             List<LinearRing> holeRings = new ArrayList<>();
             for (List<Point2d> hole : contour.holes()) {
                 List<Point2d> simplifiedHole = DouglasPeucker.simplify(hole, epsilon);
                 if (simplifiedHole.size() < 3) continue;
-                holeRings.add(gf.createLinearRing(toClosedRing(simplifiedHole)));
+                LinearRing holeRing = gf.createLinearRing(toClosedRing(simplifiedHole));
+                if (outerGeom.contains(gf.createPolygon(holeRing))) {
+                    holeRings.add(holeRing);
+                }
             }
 
             Polygon polygon = gf.createPolygon(outerRing,

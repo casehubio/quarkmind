@@ -112,7 +112,6 @@ public final class ContourTracer {
         List<Point2d> boundary = new ArrayList<>();
         int cx = startX, cy = startY;
         int dir = 0;
-        boolean first = true;
 
         do {
             boundary.add(new Point2d(cx + 0.5f, cy + 0.5f));
@@ -131,7 +130,6 @@ public final class ContourTracer {
                 }
             }
             if (!found) break;
-            first = false;
         } while (cx != startX || cy != startY);
 
         return boundary;
