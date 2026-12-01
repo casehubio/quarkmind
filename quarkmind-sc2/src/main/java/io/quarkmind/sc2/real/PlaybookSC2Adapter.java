@@ -48,8 +48,10 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
     private final java.util.Set<Long> usedLarvaThisTick = new java.util.HashSet<>();
     private final List<io.quarkmind.sc2.playbook.WorkerCadenceSnapshot> workerCadenceSnapshots = new ArrayList<>();
     private final List<io.quarkmind.sc2.playbook.GasWalkSnapshot> gasWalkSnapshots = new ArrayList<>();
+    private final List<io.quarkmind.sc2.playbook.ArmyPositionSnapshot> armyPositionSnapshots = new ArrayList<>();
     private final java.util.Set<String> trackedGasWorkerTags = new java.util.HashSet<>();
     private boolean recordGasWalkPerLoop;
+    private boolean recordArmyPositions;
 
     private int gameLoop = 0;
     private int tick = -1;
@@ -126,6 +128,18 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
                 snapshots.add(perBase != null ? snap.withWorkersPerBase(perBase) : snap);
                 workerCadenceSnapshots.add(ObservationTranslator.extractWorkerCadence(
                         tick, obs.getRaw().orElseThrow().getUnits()));
+
+                if (recordArmyPositions) {
+                    List<io.quarkmind.sc2.playbook.ArmyPositionSnapshot.ArmyUnitSnapshot> armyUnits = new ArrayList<>();
+                    for (io.quarkmind.domain.Unit u : state.myUnits()) {
+                        if (io.quarkmind.domain.SC2Data.isWorker(u.type())) continue;
+                        armyUnits.add(new io.quarkmind.sc2.playbook.ArmyPositionSnapshot.ArmyUnitSnapshot(
+                            u.tag(), u.type(), u.position().x(), u.position().y()));
+                    }
+                    if (!armyUnits.isEmpty()) {
+                        armyPositionSnapshots.add(new io.quarkmind.sc2.playbook.ArmyPositionSnapshot(tick, armyUnits));
+                    }
+                }
 
                 if (capturedMineralPatches == null && state.mineralPatches() != null) {
                     capturedMineralPatches = state.mineralPatches().stream()
@@ -211,6 +225,20 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
                         continue;
                     }
 
+                    if ("spawn".equals(step.action())) {
+                        translateSpawnDebug(step);
+                        fired[i] = true;
+                        log.infof("[Recorder] tick %d: spawn %s via debug API", tick, step.params().get("spawn"));
+                        continue;
+                    }
+
+                    if ("move".equals(step.action())) {
+                        translateMoveCommand(step, state, commands);
+                        fired[i] = true;
+                        log.infof("[Recorder] tick %d: move %s to target", tick, step.params().get("move"));
+                        continue;
+                    }
+
                     ResolvedCommand cmd = translateStep(step, state);
                     if (cmd != null) {
                         commands.add(cmd);
@@ -279,6 +307,21 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
         return List.copyOf(gasWalkSnapshots);
     }
 
+    public void setRecordArmyPositions(boolean enabled) {
+        this.recordArmyPositions = enabled;
+    }
+
+    public List<io.quarkmind.sc2.playbook.ArmyPositionSnapshot> armyPositionSnapshots() {
+        return List.copyOf(armyPositionSnapshots);
+    }
+
+    public io.quarkmind.sc2.playbook.ArmyMovementBaseline buildArmyMovementBaseline(String sc2Build,
+            float[] spawnPos, float[] moveTarget) {
+        return io.quarkmind.sc2.playbook.ArmyMovementBaseline.create(
+            playbookName, race.name(), sc2Build, spawnPos, moveTarget,
+            List.copyOf(armyPositionSnapshots));
+    }
+
     public io.quarkmind.sc2.playbook.GasWalkBaseline buildGasWalkBaseline(String sc2Build) {
         return new io.quarkmind.sc2.playbook.GasWalkBaseline(
                 playbookName, race.name(), sc2Build,
@@ -330,6 +373,72 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
         return result;
     }
 
+
+    @SuppressWarnings("unchecked")
+    private void translateSpawnDebug(SC2PlaybookRunner.PlaybookStep step) {
+        UnitType type = UnitType.valueOf((String) step.params().get("spawn"));
+        int count = step.params().containsKey("count") ? Integer.parseInt(String.valueOf(step.params().get("count"))) : 1;
+        List<Number> pos = (List<Number>) step.params().get("position");
+        float x = pos != null ? pos.get(0).floatValue() : 15f;
+        float y = pos != null ? pos.get(1).floatValue() : 10f;
+
+        int sc2TypeId = mapUnitToSC2TypeId(type);
+        if (sc2TypeId < 0) {
+            log.warnf("[Recorder] Cannot map %s to SC2 unit type ID for spawn", type);
+            return;
+        }
+        var createBuilder = SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
+            .setUnitType(sc2TypeId)
+            .setOwner(1)
+            .setQuantity(count)
+            .setPos(SC2APIProtocol.Common.Point2D.newBuilder().setX(x).setY(y).build());
+
+        try {
+            transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                    .setCreateUnit(createBuilder.build()).build())
+                .build());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private static int mapUnitToSC2TypeId(UnitType type) {
+        return switch (type) {
+            case ZEALOT -> 73;
+            case STALKER -> 74;
+            case ADEPT -> 311;
+            case IMMORTAL -> 83;
+            case COLOSSUS -> 4;
+            case ARCHON -> 141;
+            case MARINE -> 48;
+            case MARAUDER -> 51;
+            case ZERGLING -> 105;
+            case ROACH -> 110;
+            case HYDRALISK -> 107;
+            case BANELING -> 9;
+            default -> -1;
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private void translateMoveCommand(SC2PlaybookRunner.PlaybookStep step, GameState state,
+                                       List<ResolvedCommand> commands) {
+        UnitType type = UnitType.valueOf((String) step.params().get("move"));
+        List<Number> target = (List<Number>) step.params().get("target");
+        if (target == null || target.size() < 2) {
+            log.warnf("[Recorder] move requires target: [x, y]");
+            return;
+        }
+        float tx = target.get(0).floatValue();
+        float ty = target.get(1).floatValue();
+        var targetPoint = Optional.of(com.github.ocraft.s2client.protocol.spatial.Point2d.of(tx, ty));
+        for (io.quarkmind.domain.Unit u : state.myUnits()) {
+            if (u.type() == type) {
+                commands.add(new ResolvedCommand(Tag.of(Long.parseLong(u.tag())), Abilities.ATTACK, targetPoint));
+            }
+        }
+    }
 
     private ResolvedCommand translateStep(SC2PlaybookRunner.PlaybookStep step, GameState state) {
         return switch (step.action()) {

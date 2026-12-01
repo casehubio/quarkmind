@@ -10,11 +10,15 @@ import io.quarkmind.domain.SC2Data;
 import io.quarkmind.domain.UnitType;
 import io.quarkmind.domain.UpgradeType;
 import io.quarkmind.sc2.emulated.EmulatedGame;
+import io.quarkmind.domain.Unit;
 import io.quarkmind.sc2.intent.AbilityIntent;
 import io.quarkmind.sc2.intent.BuildIntent;
+import io.quarkmind.sc2.intent.MoveIntent;
 import io.quarkmind.sc2.intent.MorphIntent;
 import io.quarkmind.sc2.intent.ResearchIntent;
 import io.quarkmind.sc2.intent.TrainIntent;
+
+import java.util.List;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -60,6 +64,8 @@ public class SC2DeliveryHandler implements DeliveryHandler {
             case "ability" -> doAbility(stepName, data);
             case "calldown" -> doCalldown(stepName, data);
             case "kill" -> doKill(stepName, data);
+            case "spawn" -> doSpawn(stepName, data);
+            case "move" -> doMove(stepName, data);
             case "assert" -> doAssert(stepName, data);
             default -> StepOutcome.fail(stepName, "Unknown SC2 action: " + action);
         };
@@ -168,6 +174,35 @@ public class SC2DeliveryHandler implements DeliveryHandler {
         return StepOutcome.ok(stepName, Map.of("killed", workers.size()));
     }
 
+    @SuppressWarnings("unchecked")
+    private StepOutcome doSpawn(String stepName, Map<String, Object> data) {
+        UnitType type = UnitType.valueOf((String) data.get("spawn"));
+        List<Number> pos = (List<Number>) data.get("position");
+        int count = data.containsKey("count") ? Integer.parseInt(String.valueOf(data.get("count"))) : 1;
+        float x = pos != null ? pos.get(0).floatValue() : 15f;
+        float y = pos != null ? pos.get(1).floatValue() : 10f;
+        for (int i = 0; i < count; i++) {
+            String tag = "army-" + type.name().toLowerCase() + "-" + i;
+            game.debugSpawnUnit(tag, type, new Point2d(x + i * 1.5f, y));
+        }
+        return StepOutcome.ok(stepName, Map.of("unit", type.name(), "count", count));
+    }
+
+    private StepOutcome doMove(String stepName, Map<String, Object> data) {
+        UnitType type = UnitType.valueOf((String) data.get("move"));
+        @SuppressWarnings("unchecked")
+        List<Number> target = (List<Number>) data.get("target");
+        if (target == null || target.size() < 2) {
+            return StepOutcome.fail(stepName, "move requires target: [x, y]");
+        }
+        Point2d targetPos = new Point2d(target.get(0).floatValue(), target.get(1).floatValue());
+        List<Unit> matching = game.snapshot().myUnits().stream()
+            .filter(u -> u.type() == type).toList();
+        for (Unit u : matching) {
+            game.applyIntent(new MoveIntent(u.tag(), targetPos));
+        }
+        return StepOutcome.ok(stepName, Map.of("moved", matching.size(), "target", targetPos.toString()));
+    }
 
     @SuppressWarnings("unchecked")
     private StepOutcome doAssert(String stepName, Map<String, Object> data) {

@@ -543,4 +543,72 @@ class PlaybookSC2RecorderTest {
         }
     }
 
+    // --- D13 Army position calibration ---
+
+    @Test
+    void recordArmyAMoveStalker() throws Exception {
+        recordArmyPlaybook("PROTOSS", "playbooks/cal-army-amove-stalker.yaml",
+            "calibration/cal-army-amove-stalker.json", new float[]{30, 60}, new float[]{70, 60});
+    }
+
+    @Test
+    void recordArmyAMoveMarine() throws Exception {
+        recordArmyPlaybook("TERRAN", "playbooks/cal-army-amove-marine.yaml",
+            "calibration/cal-army-amove-marine.json", new float[]{30, 60}, new float[]{70, 60});
+    }
+
+    @Test
+    void recordArmyAMoveZergling() throws Exception {
+        recordArmyPlaybook("ZERG", "playbooks/cal-army-amove-zergling.yaml",
+            "calibration/cal-army-amove-zergling.json", new float[]{30, 60}, new float[]{70, 60});
+    }
+
+    private void recordArmyPlaybook(String race, String playbookResource, String outputPath,
+                                     float[] spawnPos, float[] moveTarget) throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = race;
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(transport, playbookResource);
+        adapter.setRecordArmyPositions(true);
+
+        transport.runGameLoop(adapter);
+
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        System.out.printf("[Recorder] %s: %d army position snapshots%n",
+            playbookResource, adapter.armyPositionSnapshots().size());
+
+        assertFalse(adapter.armyPositionSnapshots().isEmpty(),
+            "Should have recorded army position snapshots");
+
+        io.quarkmind.sc2.playbook.ArmyMovementBaseline baseline =
+            adapter.buildArmyMovementBaseline(transport.baseBuild(), spawnPos, moveTarget);
+
+        Path output = Path.of("src/test/resources/" + outputPath);
+        Files.createDirectories(output.getParent());
+        baseline.writeTo(output);
+        System.out.printf("[Recorder] Army baseline written to %s%n", output);
+
+        for (var snap : adapter.armyPositionSnapshots()) {
+            if (!snap.units().isEmpty()) {
+                System.out.printf("  tick %3d: %d units", snap.tick(), snap.units().size());
+                for (var u : snap.units()) {
+                    System.out.printf("  %s(%.1f,%.1f)", u.type(), u.x(), u.y());
+                }
+                System.out.println();
+            }
+        }
+    }
 }

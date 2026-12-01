@@ -1,0 +1,16 @@
+playbook: cal-army-amove-zergling
+schema: sc2
+meta:
+  race: ZERG
+  duration: 60 ticks
+  purpose: D13 army position calibration — 4 Zerglings a-move 40 tiles
+
+steps:
+  - spawn: ZERGLING
+    count: 4
+    position: [30, 60]
+    at: 2 ticks
+
+  - move: ZERGLING
+    target: [70, 60]
+    at: 5 ticks

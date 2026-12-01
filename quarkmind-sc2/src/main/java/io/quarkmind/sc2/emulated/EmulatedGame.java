@@ -839,6 +839,12 @@ public class EmulatedGame {
         friendly.deductVespene(vespene);
     }
 
+    public void debugSpawnUnit(String tag, UnitType type, Point2d position) {
+        int hp = SC2Data.maxHealth(type);
+        int shields = SC2Data.maxShields(type);
+        friendly.addUnit(new Unit(tag, type, position, hp, hp, shields, shields, 0, 0));
+    }
+
     public void debugKillUnit(String tag) {
         Unit unit = friendly.units().stream()
                             .filter(u -> u.tag().equals(tag)).findFirst().orElse(null);
