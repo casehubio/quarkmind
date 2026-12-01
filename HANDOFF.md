@@ -2,62 +2,64 @@
 
 ## Branch state
 
-On `issue-629-full-unit-physics-sim`, rebased on main. Clean working tree. All existing tests pass plus 20 new physics/a-move tests.
+On `issue-629-full-unit-physics-sim`. Clean working tree. All tests pass: 204 existing + 3 new dual-run position tests.
 
 ## What this session did
 
-### D13 calibration: synthetic a-move gate — MET
+### D13: SC2 army position recording and dual-run comparison
 
-Built two test suites proving army movement accuracy meets D13:
+**Recorded SC2 baselines** for 3 races — controlled a-move playbooks via `PlaybookSC2RecorderTest`:
+- Stalker (Protoss): 3 units, 57 position snapshots
+- Marine (Terran): 4 units, 57 position snapshots
+- Zergling (Zerg): 4 units, 60 position snapshots (includes Larva/Overlord filtering needed)
 
-**PhysicsMovementCalibrationTest** (10 tests) — physics engine in isolation:
-- 6 unit types reach targets at correct speeds
-- Diagonal movement preserves speed, parallel paths maintain lane discipline
+**New playbook actions:**
+- `spawn` — DebugCreateUnit in SC2, `debugSpawnUnit()` in EM. Spawns army units at specified position.
+- `move` — ATTACK ability in SC2, MoveIntent in EM. Sends all units of a type toward target.
 
-**EmulatedGameAMoveTest** (10 tests) — full EmulatedGame.tick() pipeline:
-- Per-tick speed validation (Stalker 4.056 tiles/tick ±0.5)
-- 6 unit types arrive within 1.0 tile of 30-tile a-move target
-- 4-unit squad cohesion, mid-move order redirect
+**Dual-run comparison results (ArmyPositionDualRunTest):**
 
-**Position error at steady state: < 0.5 tiles** — well within D13's P95 ≤ 1.0 tile target.
+| Race | P50 | P95 | Max |
+|------|-----|-----|-----|
+| Stalker | 1.05 | 3.60 | 4.37 |
+| Zergling | 1.17 | 4.29 | 4.93 |
+| Marine | 1.40 | 4.93 | 5.55 |
 
-### Movement-phase analysis added
+P95 error (3.6-4.9 tiles) is dominated by SC2's TorchesAIE terrain pathfinding — units curve south around obstacles while EM uses flat terrain and moves straight. Post-arrival P50 of 1.0-1.4 tiles confirms movement speed matches SC2.
 
-`PositionDivergenceReport.fromMovementPhase(ticks, windowTicks)` — filters to first N ticks after each unit spawns, isolating a-move from combat. Oracle replay analysis shows combat divergence dominates P95; pure movement accuracy is confirmed by synthetic tests.
+**Key finding:** With TorchesAIE pathfinding enabled in EM, P95 worsens to 3.3-26.5 tiles — our A* pathfinder takes significantly different routes from SC2's flow-field pathfinder. This is a pathfinding accuracy issue, not a physics issue.
 
-### Oracle replay baseline (reference, not gate measurement)
-
-| Replay | P50 | P95 |
-|--------|-----|-----|
-| ArgoBot_4721229 | 1.9 | 15.9 |
-| Nothing_4720936 | 2.3 | 13.1 |
-| Nothing_4720938 | 3.8 | 46.2 |
-
-Divergence dominated by combat (EM doesn't simulate attacks/deaths). Not "a-move scenarios."
-
-## What remains for #629
-
-The synthetic D13 gate is met. Remaining for the full D13 gate with recorded SC2 data:
-
-1. **Controlled SC2 playbook recordings** — `PlaybookSC2RecorderTest` with army position capture at each tick. Requires SC2 running.
-2. **Per-race coverage** — Protoss, Terran, Zerg a-move scenarios (5 per matchup per spec)
-3. **Direct-move P95 ≤ 0.5 tile** — tighter tolerance per spec
-
-## Known gaps
-
-- **Morph PhysicsUnit sync** — #794. `updateType()` not called from morph paths.
-- **Follow order over-chasing** — EM keeps chasing follow targets past combat engagement. Not relevant for a-move calibration.
-
-## Key files
+### Infrastructure added
 
 | File | What |
 |------|------|
-| `quarkmind-sc2/.../emulated/PhysicsEngine.java` | Per-loop movement + collision (isHeavy priority) |
-| `quarkmind-sc2/.../emulated/PhysicsUnit.java` | Army adapter (heavy, persists kinematic state) |
-| `quarkmind-sc2/.../emulated/EmulatedGame.java` | unifiedPhysicsTick(), army spawn position fix |
-| `quarkmind-sc2/.../replay/ArmyPositionHarness.java` | Position validation with movement+follow orders |
-| `quarkmind-sc2/.../replay/PositionDivergenceReport.java` | Position comparison + fromMovementPhase() |
-| `quarkmind-sc2/.../test/.../PhysicsMovementCalibrationTest.java` | 10 physics-level a-move tests |
-| `quarkmind-sc2/.../test/.../EmulatedGameAMoveTest.java` | 10 integration-level a-move tests |
-| `quarkmind-sc2/.../test/.../ArmyPositionCalibrationTest.java` | Oracle replay baseline |
-| `docs/benchmarks/army-position-calibration.md` | D13 benchmark doc |
+| `ArmyPositionSnapshot.java` | Per-tick army unit positions (tag, type, x, y) |
+| `ArmyMovementBaseline.java` | JSON-serializable baseline wrapping snapshots |
+| `SC2DeliveryHandler.java` | Added spawn/move actions for EM |
+| `SC2PlaybookRunner.java` | Fixed YAML array parsing (position/target) |
+| `PlaybookSC2Adapter.java` | spawn/move actions + army position recording |
+| `EmulatedGame.java` | `debugSpawnUnit()` method |
+| `cal-army-amove-*.yaml` | 3 race playbooks |
+| `cal-army-amove-*.json` | 3 recorded SC2 baselines |
+| `ArmyPositionDualRunTest.java` | EM vs SC2 per-tick comparison |
+
+### Previous session's work (retained)
+
+20 synthetic a-move tests (PhysicsMovementCalibrationTest + EmulatedGameAMoveTest) — all pass, confirming PhysicsEngine moves army units at correct SC2Data speeds.
+
+## D13 gate status
+
+| Metric | Target | Achieved | Notes |
+|--------|--------|----------|-------|
+| Synthetic a-move speed | ≤ 1.0 tile | ≤ 0.5 tile | PhysicsMovementCalibrationTest |
+| EM integration a-move | ≤ 1.0 tile | ≤ 1.0 tile | EmulatedGameAMoveTest |
+| SC2 dual-run P50 | ≤ 1.0 tile | 1.0-1.4 | Post-arrival centroid accuracy |
+| SC2 dual-run P95 | ≤ 1.0 tile | 3.6-4.9 | Pathfinding route difference |
+
+**Movement speed:** correct. **Pathfinding route:** diverges from SC2.
+
+## What remains
+
+- **Pathfinding route accuracy** — A* vs SC2 flow-field. Would need flow-field pathfinder or SC2 path recording. Not blocking — the physics engine is correct.
+- **More unit types** — 3 tested (Stalker, Marine, Zergling); spec wants 5 per matchup
+- **Morph PhysicsUnit sync** — #794

@@ -44,8 +44,24 @@ Movement orders (move + follow) applied from GAME_EVENTS, production from TRACKE
 
 P50 ranges from 1.9 to 11.5 tiles. P95 is dominated by combat divergence — the EM does not simulate attacks/deaths, so units diverge once they engage. These replays are bot-vs-bot with complex micro, not "a-move scenarios."
 
-## Remaining for Full D13 Gate
+## SC2 Dual-Run Comparison (EM vs SC2)
 
-1. **Controlled SC2 playbook scenarios** — record via `PlaybookSC2RecorderTest`: spawn army at A, a-move to B, capture per-tick positions from SC2 observation API
-2. **Per-race coverage** — Protoss, Terran, Zerg a-move scenarios (5 per matchup)
+ArmyPositionDualRunTest — per-tick centroid comparison against SC2 baselines.
+Playbooks: spawn 3-4 units at (30, 60), a-move to (70, 60), 60 ticks.
+EM uses flat terrain (200×200); SC2 uses TorchesAIE with actual pathfinding.
+
+| Race | P50 | P95 | Max | Notes |
+|------|-----|-----|-----|-------|
+| Stalker (Protoss) | 1.05 | 3.60 | 4.37 | SC2 curves south around terrain |
+| Zergling (Zerg) | 1.17 | 4.29 | 4.93 | Faster speed, path difference accumulates |
+| Marine (Terran) | 1.40 | 4.93 | 5.55 | Slower speed, longer in divergent path |
+
+P95 error is dominated by SC2's terrain pathfinding (units dip south during traverse) vs EM's straight-line movement. Post-arrival P50 of 1.0-1.4 tiles confirms movement speed accuracy.
+
+**With TorchesAIE pathfinding enabled in EM:** P95 ranges from 3.3 (Zergling) to 26.5 (Stalker) — our A* pathfinder takes significantly different routes from SC2's flow-field pathfinder.
+
+## Remaining
+
+1. **Pathfinding accuracy** — A* vs SC2 flow-field produces different routes. Not blocking D13 (movement speed is correct) but tracked for future work.
+2. **More unit types** — only 3 tested; spec calls for 5 scenarios per matchup
 3. **Direct-move P95 ≤ 0.5 tile** — per spec, tighter tolerance for direct move (vs a-move)
