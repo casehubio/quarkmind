@@ -5,6 +5,7 @@ import io.quarkmind.domain.UnitType;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -80,6 +81,62 @@ public record PositionDivergenceReport(List<PositionSnapshot> ticks, PositionSum
             List<Double> typeErrors = entry.getValue();
             Collections.sort(typeErrors);
             p95ByType.put(entry.getKey(), percentile(typeErrors, 95));
+        }
+
+        return new PositionDivergenceReport(ticks,
+            new PositionSummary(p50, p95, max, mean, allErrors.size(), ticksWithMatches, p95ByType));
+    }
+
+    /**
+     * Like {@link #from} but only includes position samples from the first {@code windowTicks}
+     * ticks after each unit first appears in both GT and EM. Isolates the a-move phase from
+     * combat divergence.
+     */
+    public static PositionDivergenceReport fromMovementPhase(List<PositionSnapshot> ticks, int windowTicks) {
+        Map<String, Integer> firstAppearance = new HashMap<>();
+        for (PositionSnapshot snap : ticks) {
+            for (String tag : snap.groundTruth().keySet()) {
+                if (snap.emulated().containsKey(tag)) {
+                    firstAppearance.putIfAbsent(tag, snap.tick());
+                }
+            }
+        }
+
+        List<Double> allErrors = new ArrayList<>();
+        Map<UnitType, List<Double>> errorsByType = new TreeMap<>();
+        int ticksWithMatches = 0;
+
+        for (PositionSnapshot snap : ticks) {
+            boolean hasMatch = false;
+            for (var entry : snap.groundTruth().entrySet()) {
+                UnitPosition emPos = snap.emulated().get(entry.getKey());
+                if (emPos == null) continue;
+                Integer firstTick = firstAppearance.get(entry.getKey());
+                if (firstTick == null || snap.tick() - firstTick >= windowTicks) continue;
+
+                hasMatch = true;
+                double error = entry.getValue().position().distanceTo(emPos.position());
+                allErrors.add(error);
+                errorsByType.computeIfAbsent(entry.getValue().type(), k -> new ArrayList<>()).add(error);
+            }
+            if (hasMatch) ticksWithMatches++;
+        }
+
+        if (allErrors.isEmpty()) {
+            return new PositionDivergenceReport(ticks, new PositionSummary(0, 0, 0, 0, 0, 0, Map.of()));
+        }
+
+        Collections.sort(allErrors);
+        double mean = allErrors.stream().mapToDouble(d -> d).average().orElse(0);
+        double p50 = percentile(allErrors, 50);
+        double p95 = percentile(allErrors, 95);
+        double max = allErrors.getLast();
+
+        Map<UnitType, Double> p95ByType = new TreeMap<>();
+        for (var e : errorsByType.entrySet()) {
+            List<Double> typeErrors = e.getValue();
+            Collections.sort(typeErrors);
+            p95ByType.put(e.getKey(), percentile(typeErrors, 95));
         }
 
         return new PositionDivergenceReport(ticks,

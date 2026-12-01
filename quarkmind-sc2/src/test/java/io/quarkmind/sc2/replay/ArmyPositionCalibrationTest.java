@@ -36,6 +36,8 @@ class ArmyPositionCalibrationTest {
             "No matched army units found — position comparison produced no samples");
     }
 
+    private static final int MOVEMENT_PHASE_TICKS = 20;
+
     @Test
     void oracleReplayPositionBaseline() throws IOException {
         assertTrue(Files.isDirectory(ORACLE_DIR), "Oracle directory not found: " + ORACLE_DIR);
@@ -49,35 +51,40 @@ class ArmyPositionCalibrationTest {
         }
         assertTrue(replays.size() >= 5, "Need at least 5 oracle replays, found " + replays.size());
 
-        double worstP95 = 0;
+        double worstP95Full = 0;
+        double worstP95Move = 0;
         int totalSamples = 0;
         int replayCount = 0;
 
-        System.out.printf("%-40s  %6s  %8s  %8s  %8s  %8s%n",
-            "Replay", "Units", "P50", "P95", "Max", "Mean");
-        System.out.println("-".repeat(100));
+        System.out.printf("%-30s  %6s  %8s  %8s  |  %8s  %8s  (move phase: first %d ticks)%n",
+            "Replay", "Units", "P50", "P95", "P50-mv", "P95-mv", MOVEMENT_PHASE_TICKS);
+        System.out.println("-".repeat(110));
 
         for (Path replay : replays) {
             try {
-                PositionDivergenceReport report = ArmyPositionHarness.run(replay, 1, TICK_LIMIT);
-                var s = report.summary();
+                PositionDivergenceReport fullReport = ArmyPositionHarness.run(replay, 1, TICK_LIMIT);
+                PositionDivergenceReport moveReport = PositionDivergenceReport.fromMovementPhase(
+                    fullReport.ticks(), MOVEMENT_PHASE_TICKS);
+                var sf = fullReport.summary();
+                var sm = moveReport.summary();
 
                 String name = replay.getFileName().toString().replace(".SC2Replay", "");
-                System.out.printf("%-40s  %6d  %8.3f  %8.3f  %8.3f  %8.3f%n",
-                    name, s.totalSamples(), s.p50PositionError(),
-                    s.p95PositionError(), s.maxPositionError(), s.meanPositionError());
+                System.out.printf("%-30s  %6d  %8.3f  %8.3f  |  %8.3f  %8.3f%n",
+                    name, sf.totalSamples(), sf.p50PositionError(), sf.p95PositionError(),
+                    sm.p50PositionError(), sm.p95PositionError());
 
-                worstP95 = Math.max(worstP95, s.p95PositionError());
-                totalSamples += s.totalSamples();
+                worstP95Full = Math.max(worstP95Full, sf.p95PositionError());
+                if (sm.totalSamples() > 0) worstP95Move = Math.max(worstP95Move, sm.p95PositionError());
+                totalSamples += sf.totalSamples();
                 replayCount++;
             } catch (Exception e) {
                 System.err.println("Failed: " + replay.getFileName() + " — " + e.getMessage());
             }
         }
 
-        System.out.println("-".repeat(100));
-        System.out.printf("Replays: %d  |  Total samples: %d  |  Worst P95: %.3f tiles%n",
-            replayCount, totalSamples, worstP95);
+        System.out.println("-".repeat(110));
+        System.out.printf("Replays: %d  |  Total samples: %d  |  Worst P95 (full): %.3f  |  Worst P95 (move): %.3f%n",
+            replayCount, totalSamples, worstP95Full, worstP95Move);
 
         assertTrue(totalSamples > 0, "No position samples across all replays");
     }
