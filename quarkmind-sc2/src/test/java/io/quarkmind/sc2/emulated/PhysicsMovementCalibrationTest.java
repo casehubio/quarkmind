@@ -65,7 +65,7 @@ class PhysicsMovementCalibrationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = UnitType.class, names = {"STALKER", "ZEALOT", "MARINE", "ZERGLING", "ROACH", "HYDRALISK"})
+    @EnumSource(value = UnitType.class, names = {"STALKER", "ZEALOT", "IMMORTAL", "MARINE", "MARAUDER", "ZERGLING", "ROACH", "HYDRALISK", "ULTRALISK"})
     void unitReachesTargetAtExpectedSpeed(UnitType type) {
         PhysicsEngine engine = new PhysicsEngine(new CollisionGrid(2.0), null, 2);
         Point2d start = new Point2d(50, 50);

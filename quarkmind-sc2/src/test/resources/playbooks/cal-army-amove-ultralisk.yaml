@@ -1,0 +1,16 @@
+playbook: cal-army-amove-ultralisk
+schema: sc2
+meta:
+  race: ZERG
+  duration: 60 ticks
+  purpose: D13 army position calibration — 3 Ultralisk a-move 40 tiles
+
+steps:
+  - spawn: ULTRALISK
+    count: 3
+    position: [30, 60]
+    at: 2 ticks
+
+  - move: ULTRALISK
+    target: [70, 60]
+    at: 5 ticks

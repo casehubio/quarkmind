@@ -416,6 +416,7 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
             case ROACH -> 110;
             case HYDRALISK -> 107;
             case BANELING -> 9;
+            case ULTRALISK -> 109;
             default -> -1;
         };
     }

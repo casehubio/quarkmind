@@ -563,6 +563,36 @@ class PlaybookSC2RecorderTest {
             "calibration/cal-army-amove-zergling.json", new float[]{30, 60}, new float[]{70, 60});
     }
 
+    @Test
+    void recordArmyAMoveZealot() throws Exception {
+        recordArmyPlaybook("PROTOSS", "playbooks/cal-army-amove-zealot.yaml",
+            "calibration/cal-army-amove-zealot.json", new float[]{30, 60}, new float[]{70, 60});
+    }
+
+    @Test
+    void recordArmyAMoveImmortal() throws Exception {
+        recordArmyPlaybook("PROTOSS", "playbooks/cal-army-amove-immortal.yaml",
+            "calibration/cal-army-amove-immortal.json", new float[]{30, 60}, new float[]{70, 60});
+    }
+
+    @Test
+    void recordArmyAMoveMarauder() throws Exception {
+        recordArmyPlaybook("TERRAN", "playbooks/cal-army-amove-marauder.yaml",
+            "calibration/cal-army-amove-marauder.json", new float[]{30, 60}, new float[]{70, 60});
+    }
+
+    @Test
+    void recordArmyAMoveRoach() throws Exception {
+        recordArmyPlaybook("ZERG", "playbooks/cal-army-amove-roach.yaml",
+            "calibration/cal-army-amove-roach.json", new float[]{30, 60}, new float[]{70, 60});
+    }
+
+    @Test
+    void recordArmyAMoveUltralisk() throws Exception {
+        recordArmyPlaybook("ZERG", "playbooks/cal-army-amove-ultralisk.yaml",
+            "calibration/cal-army-amove-ultralisk.json", new float[]{30, 60}, new float[]{70, 60});
+    }
+
     private void recordArmyPlaybook(String race, String playbookResource, String outputPath,
                                      float[] spawnPos, float[] moveTarget) throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available(),

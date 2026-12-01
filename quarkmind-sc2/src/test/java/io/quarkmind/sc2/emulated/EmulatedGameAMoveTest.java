@@ -77,7 +77,7 @@ class EmulatedGameAMoveTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = UnitType.class, names = {"STALKER", "ZEALOT", "MARINE", "ZERGLING", "ROACH", "HYDRALISK"})
+    @EnumSource(value = UnitType.class, names = {"STALKER", "ZEALOT", "IMMORTAL", "MARINE", "MARAUDER", "ZERGLING", "ROACH", "HYDRALISK", "ULTRALISK"})
     void perUnitTypeAMove(UnitType type) {
         Point2d spawn = new Point2d(15, 10);
         Point2d target = new Point2d(45, 10);
