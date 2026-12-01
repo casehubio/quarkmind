@@ -60,7 +60,7 @@ The contour tracer traces the outer walkable boundary + 16 hole boundaries → f
 **Output:** `List<Point2d>` waypoints (smooth, any-angle path)
 
 1. **Point location:** find the triangle containing `start` and the triangle containing `goal`
-2. **A* over triangles:** search the adjacency graph from start-triangle to goal-triangle. Heuristic: Euclidean distance between triangle centroids. Edge cost: distance between portal midpoints.
+2. **A* over triangles:** search the adjacency graph from start-triangle to goal-triangle. Heuristic: straight-line Euclidean distance from current triangle centroid to the goal point (admissible). Edge cost: distance between portal midpoints × average `TerrainGrid.movementCost()` sampled along the portal-to-portal segment (RAMP tiles = 1.5×, all others = 1.0×). Portals whose midpoints are unwalkable (`TerrainGrid.isWalkable()` = false) are treated as impassable (infinite cost) — this handles dynamic obstacles (buildings) and temporary worker obstacles.
 3. **Portal extraction:** from the A* result, extract the sequence of portals (shared edges) between successive triangles in the path.
 4. **Funnel filter:** Simple Stupid Funnel Algorithm (Mikko Mononen's reference implementation). Walk the portal sequence maintaining a funnel defined by apex + left + right points. When the funnel crosses itself (detected by cross-product sign change), emit a waypoint at the apex and restart. Produces the shortest path that stays within the triangle corridor.
 
@@ -76,14 +76,14 @@ The navmesh path replaces the tile A* path; everything downstream (physics, coll
 
 ### Dynamic Obstacle Handling
 
-The navmesh is static (computed once at map load), but dynamic obstacles (buildings) are handled by the existing path invalidation mechanism:
+The navmesh is static (computed once at map load), but dynamic obstacles (buildings) are handled by walkability checks during A* over the triangle adjacency graph:
 
-1. Building placed → `TerrainGrid.markRectangularObstacle()` → `movementStrategy.invalidateAllPaths()` (same as today)
-2. On next movement tick, `NavMeshPathfinder` re-queries for each affected unit
-3. During funnel filtering, portals whose midpoints fall in unwalkable tiles (checked via `TerrainGrid.isWalkable()`) are skipped, forcing the path around the building
+1. Building placed → `TerrainGrid.markRectangularObstacle()` → cached paths invalidated (same as today)
+2. On next path query, **A* over triangles checks each portal's walkability** via `TerrainGrid.isWalkable()` at the portal midpoint. Blocked portals are treated as impassable (infinite cost), forcing A* to find an alternative corridor around the building.
+3. The funnel filter receives a valid, contiguous portal sequence and produces correct output.
 4. Building destroyed → `TerrainGrid.clearRectangularObstacle()` → paths invalidated again
 
-This preserves the existing dynamic obstacle behavior without re-triangulating the navmesh.
+Portal walkability is checked during A*, **not** during funnel filtering. Skipping portals in the funnel corrupts the algorithm — the funnel requires a contiguous portal sequence. This same mechanism handles worker temporary obstacle marking (`markActiveMinersAsObstacles()`): TerrainGrid walkability changes are reflected in portal costs without modifying the navmesh topology.
 
 ### Unit Clearance
 
@@ -93,19 +93,19 @@ The initial navmesh is built at small-unit clearance (the pathgrid's native reso
 
 ```
 io.quarkmind.domain/
-  NavMesh.java              — Record: triangles[], adjacency graph, point-location index
-  NavMeshBuilder.java       — Contour trace → simplify → poly2tri CDT → adjacency → NavMesh
+  NavMesh.java              — Record: NavTriangles (from JTS Tri), point-location index
+  NavMeshBuilder.java       — Contour trace → simplify → JTS CDT → NavMesh
   NavMeshPathfinder.java    — A* over triangles + funnel filter → List<Point2d>
   DouglasPeucker.java       — Polygon simplification (standalone utility)
   ContourTracer.java        — Binary grid → polygon boundaries
   AStarPathfinder.java      — RETAINED as fallback / comparison
-
-io.quarkmind.sc2.emulated/
-  NavMeshMovement.java      — implements MovementStrategy, delegates to NavMeshPathfinder
-  PathfindingMovement.java  — RETAINED, can switch via config
 ```
 
 All new classes in `domain/` are plain Java — no CDI, no Quarkus, no framework dependencies. This follows the existing code organisation rule.
+
+**No `NavMeshMovement` class.** The navmesh pathfinder is a **waypoint-producing service**, not a `MovementStrategy` implementation. `MovementStrategy.advance()` is dead code in the unified physics path — `PhysicsEngine.moveOneLoop()` consumes waypoints from `PhysicsBody.waypoints()`. The integration point is `computeWaypoints()` feeding `PhysicsUnit.setWaypoints()` in `unifiedPhysicsTick()`.
+
+This aligns with #629's plan to remove the `MovementStrategy` interface entirely and transform `PathfindingMovement` into a pure pathfinding service.
 
 ### Dependency
 
@@ -122,12 +122,12 @@ JTS (Java Topology Suite) is the standard Java geometry library. `ConstrainedDel
 ### NavMesh record structure
 
 ```java
-// JTS CDT API:
-//   GeometryFactory gf = new GeometryFactory();
-//   Polygon polygon = gf.createPolygon(outerRing, holeRings);
-//   Geometry triangles = ConstrainedDelaunayTriangulator.triangulate(polygon);
-//   // triangles is a GeometryCollection of Polygon triangles
-//   // Build adjacency by finding shared edges between triangle pairs
+// JTS CDT API — use getTriangles() for pre-built adjacency:
+//   ConstrainedDelaunayTriangulator cdt = new ConstrainedDelaunayTriangulator(polygon);
+//   List<Tri> tris = cdt.getTriangles();
+//   // Each Tri has getAdjacent(0,1,2) → O(1) neighbor lookup (pre-built)
+//   // Each Tri has getCoordinate(0,1,2) → vertex coordinates
+//   // Build NavMesh from Tri list in O(n) — no pair-matching needed
 
 public record NavMesh(
     List<NavTriangle> triangles,
@@ -153,8 +153,8 @@ public record Portal(Point2d left, Point2d right, NavTriangle neighbor) {}
 
 | System | Integration point | Change |
 |--------|------------------|--------|
-| `EmulatedGame` | `setMovementStrategy()` | Accept `NavMeshMovement` as alternative |
-| `WorkerSimulation` | Waypoint computation | Switch from `AStarPathfinder.findPath()` to `NavMeshPathfinder.findPath()` |
+| `EmulatedGame` | `unifiedPhysicsTick()` | Call `NavMeshPathfinder.findPath()` instead of `PathfindingMovement.computeWaypoints()` for army waypoints |
+| `WorkerSimulation` | Internal `pathfinder` field | Replace `AStarPathfinder` instance with `NavMeshPathfinder` — workers call `findPath()` directly in `setTargetWithPath()` |
 | `PhysicsEngine` | None | Unchanged — consumes waypoints from `PhysicsBody.waypoints()` |
 | `TerrainGrid` | Input to `NavMeshBuilder` | Read-only — pathgrid data feeds contour tracing |
 | Steering (#769) | None | Unchanged — steering is local avoidance, orthogonal to global routing |
@@ -196,7 +196,7 @@ public record Portal(Point2d left, Point2d right, NavTriangle neighbor) {}
 
 ## Risks
 
-**poly2tri input sensitivity:** poly2tri requires simple polygons with no self-intersections and no duplicate points. The contour tracer must produce clean output. Mitigation: validate polygon winding and deduplicate vertices before CDT.
+**JTS CDT input sensitivity:** JTS `ConstrainedDelaunayTriangulator` internally uses `PolygonHoleJoiner` to merge holes into the outer ring before triangulation. If the contour tracer produces overlapping boundaries or degenerate edges, `PolygonHoleJoiner` may fail. Mitigation: validate polygon winding, deduplicate vertices, and check for self-intersections before CDT.
 
 **Triangle count on complex terrain:** TorchesAIE has irregular boundaries. Douglas-Peucker reduces vertices but the final triangle count depends on terrain complexity. If too many triangles, A* over the graph may be slower than expected. Mitigation: measure triangle count and A* time; adjust ε if needed.
 
