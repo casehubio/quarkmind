@@ -114,14 +114,24 @@ public class PathfindingMovement implements MovementStrategy {
             int steps = Math.max(1, (int) dist);
             for (int s = 1; s <= steps; s++) {
                 double t = (double) s / steps;
-                int x = (int) (prev.x() + t * dx);
-                int y = (int) (prev.y() + t * dy);
-                if (x >= 0 && x < grid.width() && y >= 0 && y < grid.height() && !grid.isWalkable(x, y)) {
-                    return true;
-                }
+                double px = prev.x() + t * dx;
+                double py = prev.y() + t * dy;
+                if (isNearUnwalkable(px, py)) return true;
             }
             prev = wp;
         }
         return false;
+    }
+
+    private boolean isNearUnwalkable(double px, double py) {
+        int cx = (int) px, cy = (int) py;
+        int lo = (int) (px - 0.5), hi = (int) (px + 0.5);
+        int blo = (int) (py - 0.5), bhi = (int) (py + 0.5);
+        return isWall(cx, cy) || isWall(lo, cy) || isWall(hi, cy)
+            || isWall(cx, blo) || isWall(cx, bhi);
+    }
+
+    private boolean isWall(int x, int y) {
+        return x >= 0 && x < grid.width() && y >= 0 && y < grid.height() && !grid.isWalkable(x, y);
     }
 }
