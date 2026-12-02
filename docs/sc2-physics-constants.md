@@ -62,6 +62,139 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 
 ---
 
+## 2b. Army Movement and Pathfinding
+
+### Unit speeds (28 types)
+
+All speeds at Faster game speed (×1.4 pre-scaled). Source: Liquipedia. Unmapped types use `DEFAULT_UNIT_SPEED = 3.0`.
+
+| Type | Speed (u/s) | | Type | Speed (u/s) |
+|------|-----------|---|------|-----------|
+| Probe | 3.94 | | SCV | 3.94 |
+| Drone | 2.95 | | Zergling | 4.13 |
+| Marine | 3.15 | | Marauder | 2.25 |
+| Stalker | 4.13 | | Zealot | 3.15 |
+| Immortal | 3.15 | | Colossus | 2.77 |
+| Archon | 3.94 | | Adept | 3.50 |
+| Roach | 3.15 | | Hydralisk | 3.15 |
+| Ultralisk | 4.13 | | Baneling | 3.50 |
+| Phoenix | 5.61 | | Oracle | 5.61 |
+| Void Ray | 3.50 | | Carrier | 1.97 |
+| Tempest | 2.63 | | Mothership | 1.97 |
+| Observer | 2.63 | | Medivac | 3.50 |
+| Mutalisk | 5.61 | | Overlord | 1.40 |
+| Overseer | 3.94 | | Disruptor | 3.15 |
+
+Confidence: **Published** — Liquipedia.
+
+### Collision radii (14 types)
+
+| Type | Radius | | Type | Radius |
+|------|--------|---|------|--------|
+| Probe/SCV/Drone | 0.375 | | Marine | 0.375 |
+| Zergling | 0.375 | | Hydralisk | 0.375 |
+| Marauder | 0.5625 | | Zealot | 0.5 |
+| Stalker | 0.625 | | Roach | 0.625 |
+| Archon | 0.625 | | Disruptor | 0.625 |
+| Immortal | 0.75 | | Colossus | 0.875 |
+| Ultralisk | 1.0 | | Adept | 0.5 |
+| Baneling | 0.375 | | Default | 0.375 |
+
+Source: SC2 data editor. Confidence: **Published**.
+
+### Physics engine
+
+Army units use the unified physics engine (`PhysicsEngine`, `EmulatedGame.unifiedPhysicsTick()`). Each `em.tick()` runs `LOOPS_PER_TICK` (22) sub-loops. Per sub-loop:
+
+1. **Move** — each non-static body steps toward its target using trapezoidal velocity: accelerate at `a = SC2Data.unitSpeed(type) × acceleration_factor`, decelerate at final target, fly through intermediate waypoints without stopping.
+2. **Callback** — worker simulation processes mineral/gas phases at game-loop granularity.
+3. **Collision grid rebuild** — spatial hash of all bodies.
+4. **Collision resolution** — overlapping body pairs are pushed apart by half the overlap distance. 3 iterations per loop.
+
+Workers implement `PhysicsBody` via `SimulatedWorker`. Army units implement it via `PhysicsUnit`, which is created lazily in `unifiedPhysicsTick()` via `friendlyPhysicsUnits.computeIfAbsent()`.
+
+| Constant | Value | Source | Confidence |
+|----------|-------|--------|------------|
+| Sub-loops per tick | 22 (LOOPS_PER_TICK) | SC2 engine spec | **Published** |
+| Collision iterations | 3 | Engineering choice | N/A |
+| Loop duration | 1/22.4 seconds | Derived | Derived |
+
+### Pathfinding architecture
+
+Workers and army units use different pathfinding stacks:
+
+| | Workers | Army |
+|---|---------|------|
+| **Pathfinder** | A* (tile-based, `AStarPathfinder`) | NavMesh funnel (`NavMeshPathfinder`) with A* fallback |
+| **Obstacle layer** | Mineral patches as circular obstacles (r=0.5) on `TerrainGrid` | Terrain walls + building footprints via `enforceWall()` |
+| **Movement** | `WorkerSimulation.moveOneLoop()` via `PhysicsEngine` | `PhysicsUnit` waypoints via `PhysicsEngine` |
+
+### NavMesh construction
+
+`NavMeshBuilder.build(grid, epsilon)` constructs the navigation mesh:
+
+1. `ContourTracer.trace(grid)` — traces walkable/unwalkable boundaries from the terrain grid (Moore neighborhood + flood fill).
+2. `DouglasPeucker.simplify(contour, epsilon)` — simplifies outer and hole contours. Epsilon controls maximum deviation from true boundary.
+3. JTS `ConstrainedDelaunayTriangulator` — triangulates the simplified polygon with holes.
+4. Portal adjacency — builds `NavTriangle.Portal` connections between adjacent triangles.
+
+| Constant | Value | Source | Confidence | Location |
+|----------|-------|--------|------------|----------|
+| DP epsilon | 0.25 | Engineering choice — ε=0.25 limits passage narrowing to 0.5 tiles total | N/A | `NavMeshBuilder.EPSILON` |
+
+The `build(grid)` overload uses the default epsilon. The `build(grid, epsilon)` overload accepts a custom value for calibration sweeps.
+
+### NavMesh pathfinding
+
+`NavMeshPathfinder.findPath(from, to)`:
+
+1. **Locate** — linear scan to find which triangles contain start and goal points.
+2. **A\* over triangles** — edge cost = portal distance × sampled movement cost. Skips portals whose midpoints are unwalkable.
+3. **Simple Stupid Funnel Algorithm** — produces smooth any-angle waypoints from the portal sequence. Orients portal left/right by cross-product against neighbor centroid.
+
+### Path validation and fallback
+
+`PathfindingMovement` manages per-unit waypoint queues. When a navmesh path is computed, `crossesUnwalkable()` validates it by sampling at ~1-tile intervals along each segment. Each sample checks a 0.5-tile clearance margin (`isNearUnwalkable`) — center tile plus 4 cardinal half-tile offsets. If any wall is detected within the margin, the navmesh path is rejected and a smoothed tile A* path is used instead.
+
+The clearance margin (#814) catches paths that graze wall boundaries from DP simplification. Without it, the physics engine's stepped movement (~0.18 tiles/loop for a Stalker) can overshoot into adjacent wall tiles, causing stuck-in-wall loops.
+
+| Constant | Value | Source | Confidence | Location |
+|----------|-------|--------|------------|----------|
+| Clearance margin | 0.5 tiles | Minimum to catch adjacent wall tiles | **Calibrated** — #814 | `PathfindingMovement.isNearUnwalkable()` |
+| Waypoint arrival threshold | 0.1 tiles | Engineering choice | N/A | `PathfindingMovement.advance()` |
+
+**Known gap — wall-graze (#810):** DP-simplified contours allow navmesh paths within ε=0.25 tiles of true boundaries. The 0.5-tile clearance catches most cases via path validation, but physics steering can push units off the validated path and into walls — observed with Marauder on TorchesAIE at tile (47,96). The principled fix is polygon inset (shrink navmesh by collision radius) rather than wider clearance.
+
+### Army position accuracy (#812/#816)
+
+Measured by `ArmyPositionDualRunTest` — EM a-move on TorchesAIE vs recorded SC2 baseline. Aligned-spawn test seeds EM with SC2's actual unit positions, separating routing accuracy from spawn offset.
+
+**D13 flat-terrain gate (P95 ≤ 5.5 tiles):** 8 unit types on 200×200 flat terrain.
+
+| Unit | P95 | | Unit | P95 |
+|------|-----|---|------|-----|
+| Stalker | 3.60 | | Marine | 3.31 |
+| Marauder | 4.93 | | Zealot | 3.45 |
+| Immortal | 3.22 | | Zergling | 2.71 |
+| Roach | 3.33 | | Ultralisk | 4.10 |
+
+**NavMesh TorchesAIE gate (arrival P95 ≤ 1.5 tiles):** Aligned-spawn, arrival window (both centroids within 2 tiles of target).
+
+| Unit | Arrival P95 | Transit P95 | Status |
+|------|------------|------------|--------|
+| Stalker | 0.869 | 5.676 | Pass |
+| Marine | 0.555 | 11.252 | Pass |
+| Immortal | 0.927 | 5.529 | Pass |
+| Zealot | 1.325 | 5.641 | Pass |
+| Marauder | — | — | Blocked (#810 wall-graze) |
+| Zergling | — | — | Blocked (#817 Zerg recording) |
+| Roach | — | — | Blocked (#817 Zerg recording) |
+| Ultralisk | — | — | Blocked (#817 Zerg recording) |
+
+Transit P95 reflects expected route divergence between navmesh funnel and SC2's flow-field pathfinder — the funnel takes geometrically shorter paths while SC2 arcs wide with wall clearance.
+
+---
+
 ## 3. Mineral Mining
 
 | Constant | Code value | Real SC2 | Source | Confidence | Config property |
@@ -924,7 +1057,11 @@ starcraft.physics.worker.deceleration=4.9                  # SC2Mapster × 1.96 
 starcraft.physics.minerals.patch-docking-overhead-loops=22.0
 starcraft.physics.minerals.patch-distance=7.0
 starcraft.physics.worker.initial-stagger-loops=6.1
+starcraft.physics.worker.initial-walk-delay-loops=40.0  # spawn-to-walk gap; calibrated #619
 starcraft.physics.steering.reroute-threshold-loops=30.0
+starcraft.physics.steering.collision-speed-factor=1.0   # disabled — transition loop cost handles cycle timing (#661)
+starcraft.physics.gas.interaction-radius=5.0            # gas worker steering interaction radius
+starcraft.physics.minerals.patch-radius=1.0             # mineral patch radius for edge-point calculation
 starcraft.economy.rate-interval-loops=160
 ```
 
@@ -940,3 +1077,5 @@ starcraft.economy.rate-interval-loops=160
 - `GasSlot.MAX_INSIDE` (1) — max workers inside gas building simultaneously; Liquipedia: "Only one worker can be inside the building collecting at any one time" (#682)
 - `GasSlot.ENTRY_LOCK_DURATION` (default 0) — gas entrance queuing lock duration in loops
 - `WorkerSimulation.GAS_DEPOSIT_LOCK_LOOPS` (8.0) — per-base gas deposit serialisation lock in loops; prevents simultaneous gas deposits at the same town hall; calibrated #682 by sweep against 6w dual-geyser baseline (lock 6–9 optimal, cliff at 13+)
+- `NavMeshBuilder.EPSILON` (0.25) — Douglas-Peucker contour simplification epsilon; limits passage narrowing to 0.5 tiles total; see §2b
+- `PathfindingMovement` clearance margin (0.5 tiles) — `isNearUnwalkable()` checks center + 4 cardinal half-tile offsets; #814
