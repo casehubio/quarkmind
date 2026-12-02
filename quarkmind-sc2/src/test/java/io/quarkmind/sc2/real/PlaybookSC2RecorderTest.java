@@ -543,12 +543,54 @@ class PlaybookSC2RecorderTest {
         }
     }
 
-    // --- #798 NavMesh calibration (positions with 3-tile clear radius) ---
+    // --- #798/#812 NavMesh calibration (positions with 3-tile clear radius) ---
 
     @Test
     void recordNavMeshStalker() throws Exception {
         recordArmyPlaybook("PROTOSS", "playbooks/cal-army-navmesh-stalker.yaml",
             "calibration/cal-army-navmesh-stalker.json", new float[]{20, 97}, new float[]{58, 108});
+    }
+
+    @Test
+    void recordNavMeshMarine() throws Exception {
+        recordArmyPlaybook("TERRAN", "playbooks/cal-army-navmesh-marine.yaml",
+            "calibration/cal-army-navmesh-marine.json", new float[]{20, 97}, new float[]{58, 108});
+    }
+
+    @Test
+    void recordNavMeshMarauder() throws Exception {
+        recordArmyPlaybook("TERRAN", "playbooks/cal-army-navmesh-marauder.yaml",
+            "calibration/cal-army-navmesh-marauder.json", new float[]{20, 97}, new float[]{58, 108});
+    }
+
+    @Test
+    void recordNavMeshZergling() throws Exception {
+        recordArmyPlaybook("ZERG", "playbooks/cal-army-navmesh-zergling.yaml",
+            "calibration/cal-army-navmesh-zergling.json", new float[]{20, 97}, new float[]{58, 108});
+    }
+
+    @Test
+    void recordNavMeshRoach() throws Exception {
+        recordArmyPlaybook("ZERG", "playbooks/cal-army-navmesh-roach.yaml",
+            "calibration/cal-army-navmesh-roach.json", new float[]{20, 97}, new float[]{58, 108});
+    }
+
+    @Test
+    void recordNavMeshUltralisk() throws Exception {
+        recordArmyPlaybook("ZERG", "playbooks/cal-army-navmesh-ultralisk.yaml",
+            "calibration/cal-army-navmesh-ultralisk.json", new float[]{20, 97}, new float[]{58, 108});
+    }
+
+    @Test
+    void recordNavMeshZealot() throws Exception {
+        recordArmyPlaybook("PROTOSS", "playbooks/cal-army-navmesh-zealot.yaml",
+            "calibration/cal-army-navmesh-zealot.json", new float[]{20, 97}, new float[]{58, 108});
+    }
+
+    @Test
+    void recordNavMeshImmortal() throws Exception {
+        recordArmyPlaybook("PROTOSS", "playbooks/cal-army-navmesh-immortal.yaml",
+            "calibration/cal-army-navmesh-immortal.json", new float[]{20, 97}, new float[]{58, 108});
     }
 
     // --- D13 Army position calibration ---

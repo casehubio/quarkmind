@@ -1,0 +1,16 @@
+playbook: cal-army-navmesh-ultralisk
+schema: sc2
+meta:
+  race: ZERG
+  duration: 60 ticks
+  purpose: "#812 navmesh validation — 3 Ultralisks a-move on TorchesAIE with terrain features"
+
+steps:
+  - spawn: ULTRALISK
+    count: 3
+    position: [20, 97]
+    at: 2 ticks
+
+  - move: ULTRALISK
+    target: [58, 108]
+    at: 5 ticks

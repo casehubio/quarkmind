@@ -193,12 +193,56 @@ class ArmyPositionDualRunTest {
         return sorted.get(lower) * (1 - frac) + sorted.get(upper) * frac;
     }
 
-    // --- #816 NavMesh on TorchesAIE — arrival accuracy with aligned spawn ---
+    // --- #812/#816 NavMesh on TorchesAIE — arrival accuracy with aligned spawn ---
+
+    private static final Point2d NAVMESH_TARGET = new Point2d(58f, 108f);
 
     @Test
     void stalkerNavMeshTorchesAIE() throws IOException {
         runNavMeshComparison("calibration/cal-army-navmesh-stalker.json",
-            Race.PROTOSS, UnitType.STALKER, new Point2d(58f, 108f));
+            Race.PROTOSS, UnitType.STALKER, NAVMESH_TARGET);
+    }
+
+    @Test
+    void marineNavMeshTorchesAIE() throws IOException {
+        runNavMeshComparison("calibration/cal-army-navmesh-marine.json",
+            Race.TERRAN, UnitType.MARINE, NAVMESH_TARGET);
+    }
+
+    @Test
+    void marauderNavMeshTorchesAIE() throws IOException {
+        runNavMeshComparison("calibration/cal-army-navmesh-marauder.json",
+            Race.TERRAN, UnitType.MARAUDER, NAVMESH_TARGET);
+    }
+
+    @Test
+    void zerglingNavMeshTorchesAIE() throws IOException {
+        runNavMeshComparison("calibration/cal-army-navmesh-zergling.json",
+            Race.ZERG, UnitType.ZERGLING, NAVMESH_TARGET);
+    }
+
+    @Test
+    void roachNavMeshTorchesAIE() throws IOException {
+        runNavMeshComparison("calibration/cal-army-navmesh-roach.json",
+            Race.ZERG, UnitType.ROACH, NAVMESH_TARGET);
+    }
+
+    @Test
+    void ultraliskNavMeshTorchesAIE() throws IOException {
+        runNavMeshComparison("calibration/cal-army-navmesh-ultralisk.json",
+            Race.ZERG, UnitType.ULTRALISK, NAVMESH_TARGET);
+    }
+
+    @Test
+    void zealotNavMeshTorchesAIE() throws IOException {
+        runNavMeshComparison("calibration/cal-army-navmesh-zealot.json",
+            Race.PROTOSS, UnitType.ZEALOT, NAVMESH_TARGET);
+    }
+
+    @Test
+    void immortalNavMeshTorchesAIE() throws IOException {
+        runNavMeshComparison("calibration/cal-army-navmesh-immortal.json",
+            Race.PROTOSS, UnitType.IMMORTAL, NAVMESH_TARGET);
     }
 
     @Tag("diagnostic")

@@ -1,0 +1,16 @@
+playbook: cal-army-navmesh-zergling
+schema: sc2
+meta:
+  race: ZERG
+  duration: 60 ticks
+  purpose: "#812 navmesh validation — 3 Zerglings a-move on TorchesAIE with terrain features"
+
+steps:
+  - spawn: ZERGLING
+    count: 3
+    position: [20, 97]
+    at: 2 ticks
+
+  - move: ZERGLING
+    target: [58, 108]
+    at: 5 ticks

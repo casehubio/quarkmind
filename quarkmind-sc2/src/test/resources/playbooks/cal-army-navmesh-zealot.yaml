@@ -1,0 +1,16 @@
+playbook: cal-army-navmesh-zealot
+schema: sc2
+meta:
+  race: PROTOSS
+  duration: 60 ticks
+  purpose: "#812 navmesh validation — 3 Zealots a-move on TorchesAIE with terrain features"
+
+steps:
+  - spawn: ZEALOT
+    count: 3
+    position: [20, 97]
+    at: 2 ticks
+
+  - move: ZEALOT
+    target: [58, 108]
+    at: 5 ticks
