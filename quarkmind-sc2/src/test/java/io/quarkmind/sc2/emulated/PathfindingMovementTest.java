@@ -104,4 +104,21 @@ class PathfindingMovementTest {
         assertThat(EmulatedGame.distance(after, new Point2d(28f, 28f)))
             .isLessThan(EmulatedGame.distance(new Point2d(2f, 2f), new Point2d(28f, 28f)));
     }
+
+    @Test
+    void wallAdjacentPath_fallsBackToAStar() {
+        TerrainGrid.Height[][] g = new TerrainGrid.Height[40][40];
+        for (TerrainGrid.Height[] col : g) java.util.Arrays.fill(col, TerrainGrid.Height.LOW);
+        g[31][20] = TerrainGrid.Height.WALL;
+        TerrainGrid grid = new TerrainGrid(40, 40, g);
+        PathfindingMovement pm = new PathfindingMovement(grid);
+        Point2d start = new Point2d(30.5f, 20f);
+        Point2d target = new Point2d(35f, 20f);
+        Point2d pos = start;
+        for (int i = 0; i < 50; i++) {
+            pos = pm.advance("u1", pos, target, 0.5);
+            if (EmulatedGame.distance(pos, target) < 1.0) break;
+        }
+        assertThat(EmulatedGame.distance(pos, target)).isLessThan(1.0);
+    }
 }
