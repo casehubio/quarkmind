@@ -271,6 +271,7 @@ class ArmyPositionDualRunTest {
         List<ArmyPositionSnapshot.ArmyUnitSnapshot> sc2SpawnUnits = firstSnap.units().stream()
             .filter(u -> u.type() == targetType).toList();
         int spawnTick = firstSnap.tick();
+        // matches playbook: spawn at tick 2, move at tick 5 — 3 tick gap, but first snap is tick 3
         int moveTick = spawnTick + 2;
 
         EmulatedGame em = new EmulatedGame();
@@ -334,6 +335,7 @@ class ArmyPositionDualRunTest {
             Point2d emCentroid = centroid(emUnits);
             double error = sc2Centroid.distanceTo(emCentroid);
 
+            // 2.0 tiles: covers centroid convergence with per-unit spread around target
             if (!arrived && sc2Centroid.distanceTo(moveTarget) < 2.0
                          && emCentroid.distanceTo(moveTarget) < 2.0) {
                 arrived = true;

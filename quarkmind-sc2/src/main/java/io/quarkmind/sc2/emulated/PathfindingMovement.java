@@ -125,10 +125,10 @@ public class PathfindingMovement implements MovementStrategy {
 
     private boolean isNearUnwalkable(double px, double py) {
         int cx = (int) px, cy = (int) py;
-        int lo = (int) (px - 0.5), hi = (int) (px + 0.5);
-        int blo = (int) (py - 0.5), bhi = (int) (py + 0.5);
-        return isWall(cx, cy) || isWall(lo, cy) || isWall(hi, cy)
-            || isWall(cx, blo) || isWall(cx, bhi);
+        int xLo = (int) (px - 0.5), xHi = (int) (px + 0.5);
+        int yLo = (int) (py - 0.5), yHi = (int) (py + 0.5);
+        return isWall(cx, cy) || isWall(xLo, cy) || isWall(xHi, cy)
+            || isWall(cx, yLo) || isWall(cx, yHi);
     }
 
     private boolean isWall(int x, int y) {
