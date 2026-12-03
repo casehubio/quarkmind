@@ -125,8 +125,8 @@ Workers and army units use different pathfinding stacks:
 
 | | Workers | Army |
 |---|---------|------|
-| **Pathfinder** | A* (tile-based, `AStarPathfinder`) | NavMesh funnel (`NavMeshPathfinder`) with A* fallback |
-| **Obstacle layer** | Mineral patches as circular obstacles (r=0.5) on `TerrainGrid` | Terrain walls + building footprints via `enforceWall()` |
+| **Pathfinder** | NavMesh funnel (`NavMeshPathfinder`) with A* fallback | NavMesh funnel (`NavMeshPathfinder`) with A* fallback |
+| **Obstacle layer** | Mineral patches as circular obstacles (r=0.5) + active miners (r=0.3, `MINER_OBSTACLE_RADIUS`) on `TerrainGrid` | Terrain walls + building footprints via `enforceWall()` |
 | **Movement** | `WorkerSimulation.moveOneLoop()` via `PhysicsEngine` | `PhysicsUnit` waypoints via `PhysicsEngine` |
 
 ### NavMesh construction
@@ -135,12 +135,14 @@ Workers and army units use different pathfinding stacks:
 
 1. `ContourTracer.trace(grid)` — traces walkable/unwalkable boundaries from the terrain grid (Moore neighborhood + flood fill).
 2. `DouglasPeucker.simplify(contour, epsilon)` — simplifies outer and hole contours. Epsilon controls maximum deviation from true boundary.
-3. JTS `ConstrainedDelaunayTriangulator` — triangulates the simplified polygon with holes.
-4. Portal adjacency — builds `NavTriangle.Portal` connections between adjacent triangles.
+3. `polygon.buffer(-INSET, 1)` — insets the simplified polygon by 0.5 tiles (#810). Handles MultiPolygon output (each component triangulated separately) and empty results (passage too narrow — correctly closes). Minimum clearance from wall tile boundary: 0.75 tiles (0.5 contour offset − 0.25 DP deviation + 0.5 buffer).
+4. JTS `ConstrainedDelaunayTriangulator` — triangulates the inset polygon with holes.
+5. Portal adjacency — builds `NavTriangle.Portal` connections between adjacent triangles.
 
 | Constant | Value | Source | Confidence | Location |
 |----------|-------|--------|------------|----------|
 | DP epsilon | 0.25 | Engineering choice — ε=0.25 limits passage narrowing to 0.5 tiles total | N/A | `NavMeshBuilder.EPSILON` |
+| Polygon inset | 0.5 | Standard navmesh agent-radius erosion (Recast pattern). Reduces wall-graze samples from 51→19 on TorchesAIE. Remaining 19 are diagonal staircase corner clips from `(int)` truncation — resolved by #819 (navmesh containment). | **Calibrated** — #810 | `NavMeshBuilder.INSET` |
 
 The `build(grid)` overload uses the default epsilon. The `build(grid, epsilon)` overload accepts a custom value for calibration sweeps.
 
@@ -163,7 +165,7 @@ The clearance margin (#814) catches paths that graze wall boundaries from DP sim
 | Clearance margin | 0.5 tiles | Minimum to catch adjacent wall tiles | **Calibrated** — #814 | `PathfindingMovement.isNearUnwalkable()` |
 | Waypoint arrival threshold | 0.1 tiles | Engineering choice | N/A | `PathfindingMovement.advance()` |
 
-**Known gap — wall-graze (#810):** DP-simplified contours allow navmesh paths within ε=0.25 tiles of true boundaries. The 0.5-tile clearance catches most cases via path validation, but physics steering can push units off the validated path and into walls — observed with Marauder on TorchesAIE at tile (47,96). The principled fix is polygon inset (shrink navmesh by collision radius) rather than wider clearance.
+**Wall-graze mitigation (#810):** Polygon inset (INSET=0.5, `NavMeshBuilder`) reduced wall-graze samples from 51→19 on TorchesAIE. Remaining 19 are diagonal staircase corner clips where `(int)` tile truncation maps navmesh-interior points to wall tiles. `crossesUnwalkable` now logs at WARN level when triggering A* fallback (#810). Full fix requires replacing tile-based `enforceWall` with navmesh containment (`navMesh.locate(point) == null`) — see #819, depends on #813 (spatial index).
 
 ### Army position accuracy (#812/#816)
 
@@ -186,12 +188,12 @@ Measured by `ArmyPositionDualRunTest` — EM a-move on TorchesAIE vs recorded SC
 | Marine | 0.555 | 11.252 | Pass |
 | Immortal | 0.927 | 5.529 | Pass |
 | Zealot | 1.325 | 5.641 | Pass |
-| Marauder | — | — | Blocked (#810 wall-graze) |
+| Marauder | — | — | Blocked (#810 inset landed — retest needed) |
 | Zergling | — | — | Blocked (#817 Zerg recording) |
 | Roach | — | — | Blocked (#817 Zerg recording) |
 | Ultralisk | — | — | Blocked (#817 Zerg recording) |
 
-Transit P95 reflects expected route divergence between navmesh funnel and SC2's flow-field pathfinder — the funnel takes geometrically shorter paths while SC2 arcs wide with wall clearance.
+Transit P95 reflects route divergence between the EM's navmesh funnel and SC2's navmesh pathfinder (GDC 2011, James Anhalt — not flow fields). SC2 arcs wider with agent-radius erosion; the EM's 0.5-tile inset (#810) partially closes this gap.
 
 ---
 
@@ -835,9 +837,9 @@ Real SC2 close patches (4-6 units from town hall) yield ~40% more per-worker inc
 
 Building morphs (Hatchery→Lair→Hive, CC→OC/PF) are tracked via tracker events and the building type is updated immediately. The morph period during which the building is functionally unavailable (can't produce units, reduced or absent capabilities) is not simulated. Impact: minor for economy — these morphs are infrequent and short relative to game duration.
 
-### Worker pathing and terrain — OBSTACLE-AWARE (#707, #734)
+### Worker pathing and terrain — NAVMESH + OBSTACLE-AWARE (#707, #734, #798)
 
-Workers use A* pathfinding around mineral patches registered as circular obstacles (radius 0.5, `MINERAL_PATCH_OBSTACLE_RADIUS`, increased from 0.3 in #766) in `TerrainGrid` (#707). The dynamic obstacle layer uses reference-counted `int[][]` cells. Workers compute waypoint paths via `AStarPathfinder` once per route and follow waypoints using existing `moveOneLoop()` acceleration physics. The final waypoint in the smoothed path is replaced with the actual target position (#766), so workers walk to their intended edge-point destination instead of the nearest tile center. Without this, the integer truncation in `findPath()` snaps goal positions to tile centers, and the half-integer coordinate offset between grid sizes (64×64 flat vs 160×208 TorchesAIE) causes different tile-boundary crossings, producing inconsistent walk distances. The per-patch approach docking formula (#656) and density-dependent scaling (#727) have been replaced by this physical obstacle routing. Path deviation emerges from simulation, not constants.
+Workers use `NavMeshPathfinder` (#798) with A* fallback, same as army units. Mineral patches are registered as circular obstacles (radius 0.5, `MINERAL_PATCH_OBSTACLE_RADIUS`, increased from 0.3 in #766) on `TerrainGrid` (#707). Active miners are marked as smaller obstacles (radius 0.3, `MINER_OBSTACLE_RADIUS`) for steering-aware A* routing. The dynamic obstacle layer uses reference-counted `int[][]` cells. Workers follow waypoints using existing `moveOneLoop()` acceleration physics. The final waypoint in the smoothed path is replaced with the actual target position (#766), so workers walk to their intended edge-point destination instead of the nearest tile center. Without this, the integer truncation in `findPath()` snaps goal positions to tile centers, and the half-integer coordinate offset between grid sizes (64×64 flat vs 160×208 TorchesAIE) causes different tile-boundary crossings, producing inconsistent walk distances. The per-patch approach docking formula (#656) and density-dependent scaling (#727) have been replaced by this physical obstacle routing. Path deviation emerges from simulation, not constants.
 
 **Obstacle tile marking (#766):** Obstacle radius increased from 0.3 to 0.5 because all TorchesAIE mineral patches have integer x-coordinates (0.5 from any tile center in x). At radius 0.3, zero tiles were marked and obstacle-aware A* was a no-op. At radius 0.5, each patch marks 2 tiles, enabling A*-based path deviation. `enforceWall()` decoupled from the obstacle layer (checks `heightAt()==WALL` instead of `isWalkable()`) so mineral patch obstacles only affect worker A* routing, not army combat movement.
 
@@ -864,6 +866,14 @@ Whether multiple Chrono Boosts on the same building stack additively, refresh th
 ### Geyser entrance queuing
 
 GasSlot supports configurable entrance queuing via `ENTRY_LOCK_DURATION` (default 0 = concurrent, matching legacy behavior). When > 0, workers queue at the geyser entrance — only one enters per lock period. However, a 2D sweep (lock 0-20 × harvest 14-28) against 3w and 6w baselines (#639) showed **entrance queuing has no practical effect** — workers never arrive at the geyser simultaneously because walk cycle stagger keeps them apart. The 3w/6w gas gap is not from entrance contention but from per-geyser walk-distance rate interaction: no single gas harvest value satisfies both 3w (optimal at 16 loops) and 6w (optimal at 26 loops). Current harvest=26 is the best compromise. Sweep-test gas-only gaps: 3w -6.5%, 6w -0.4%. Current dual-run gaps (with full playbook economy, post-#689): 3w vespene -1.4%, 6w vespene +0.4%. Impact: vespeneCollectionRate MAPE at 25.1% is a structural floor (#639 decomposition) — from per-worker gas harvest physics, integer worker count rounding, and PlayerStatsEvent cadence mismatch.
+
+### enforceWall tile truncation — APPROXIMATION (#819)
+
+`enforceWall` checks terrain walkability via `grid.heightAt((int)x, (int)y) == WALL` — `(int)` truncation maps continuous positions to discrete tiles. SC2 uses the navmesh itself as the walkability authority: a unit inside a navmesh triangle is walkable by definition. The tile-based check produces 19 false wall-graze detections on TorchesAIE (diagonal staircase corner clips where a navmesh-interior point truncates to a wall tile). Fix: replace `heightAt((int)x, (int)y) == WALL` with `navMesh.locate(point) == null` for terrain walkability. Building collision stays tile-based until navmesh rebuild on building placement (#811). Depends on #813 (NavMesh spatial index). Impact: systematic — every tick-level wall collision divergence from SC2 compounds through training data.
+
+### NavMesh spatial index — MISSING (#813)
+
+`NavMesh.locate(point)` uses linear scan over all triangles (1,067 on TorchesAIE). Required for #819 (enforceWall migration) where `locate()` runs per unit per tick. Grid-based spatial index makes it O(1). Impact: performance prerequisite for #819.
 
 ### ~~Rally point walk time~~ — MODELED (#763)
 
@@ -966,6 +976,8 @@ See §6 saturation curve for the accuracy table.
 | Real terrain baselines (#764) | #764 | Re-recorded all 13 baselines from SC2 with per-base workersPerBase data; revealed +6-19% A* pathfinding discrepancy on real terrain |
 | A* tile-center snap fix (#766) | #766 | Root cause: integer truncation snaps targets to tile centers; half-integer offset changes tile-boundary crossings. Fix: replace final waypoint with actual target. MULE +1.4%→-0.1%. Secondary: obstacle radius 0.3 marks zero tiles on TorchesAIE (integer-x patch positions) |
 | enforceWall decoupling (#766) | #766 | Decoupled army movement from worker obstacle layer; `enforceWall` checks `heightAt()==WALL`; obstacle radius 0.3→0.5 marks 2 tiles per patch on TorchesAIE; 12w +4.8%→+1.0%, MULE +1.4%→-0.7% |
+| NavMesh pathfinder (#798) | #798 | Replaced tile A* with CDT navmesh + funnel filter for all units (workers + army). TorchesAIE: 1067 triangles, <100ms build. Arrival P95 ≤ 1.325 tiles (4/8 unit types validated). |
+| NavMesh polygon inset (#810) | #810, #814 | JTS buffer(-0.5) insets walkable polygon before CDT. Wall-graze samples 51→19. crossesUnwalkable 0.5-tile clearance margin (#814) + warn logging. Remaining 19 from `(int)` truncation → #819. |
 
 ### Open gaps — plan to address
 
@@ -981,6 +993,8 @@ See §6 saturation curve for the accuracy table.
 | **Gas worker estimation in standalone mode** | Standalone test uses `GAS_PER_WORKER_PER_MIN=38.0` from GT rate | Estimation, not observation. GT proximity counting is unreliable (#758) | For pinned calibration: record gas worker count from SC2 and inject at exact ticks. For standalone: estimation is acceptable | **Low** — gas rate is accurate in dual-run |
 | **Terran/Zerg multi-base playbooks** | Only Protoss expansion tested | No controlled multi-base data for other races | Record cal-two-base-economy-terran.yaml and cal-two-base-economy-zerg.yaml from SC2 | **Medium** — needed for cross-race validation |
 | **Multiple map support** | Only TorchesAIE pathing grid recorded | Different maps have different patch distances and terrain | Record pathing grids for 2-3 ladder maps. Run controlled playbooks on each | **Low** — TorchesAIE is sufficient for physics calibration |
+| **enforceWall tile truncation** | 19 wall-graze samples on TorchesAIE post-inset (#810). All from diagonal staircase corner clips where `(int)` truncation maps navmesh-interior points to wall tiles | SC2 uses navmesh containment as walkability authority, not tile truncation. `enforceWall` checks `heightAt((int)x,(int)y)==WALL` — an approximation | Replace with `navMesh.locate(point)==null`. Depends on #813 (spatial index) | **High** — #819. Systematic divergence from SC2 physics compounds through training data |
+| **NavMesh spatial index** | `NavMesh.locate()` is O(n) linear scan over 1067 triangles | No spatial index for point-in-triangle queries | Grid-based spatial index for O(1) lookup. Prerequisite for #819 | **High** — #813. Performance gate for enforceWall migration |
 
 ### Rate algorithm
 
@@ -1078,4 +1092,6 @@ starcraft.economy.rate-interval-loops=160
 - `GasSlot.ENTRY_LOCK_DURATION` (default 0) — gas entrance queuing lock duration in loops
 - `WorkerSimulation.GAS_DEPOSIT_LOCK_LOOPS` (8.0) — per-base gas deposit serialisation lock in loops; prevents simultaneous gas deposits at the same town hall; calibrated #682 by sweep against 6w dual-geyser baseline (lock 6–9 optimal, cliff at 13+)
 - `NavMeshBuilder.EPSILON` (0.25) — Douglas-Peucker contour simplification epsilon; limits passage narrowing to 0.5 tiles total; see §2b
+- `NavMeshBuilder.INSET` (0.5) — polygon inset distance for wall clearance; JTS buffer(-0.5) applied after DP simplification; reduces wall-graze 51→19 on TorchesAIE; #810
+- `WorkerSimulation.MINER_OBSTACLE_RADIUS` (0.3) — active miner obstacle radius for steering-aware A* routing; smaller than `MINERAL_PATCH_OBSTACLE_RADIUS` (0.5) to allow approach while deflecting
 - `PathfindingMovement` clearance margin (0.5 tiles) — `isNearUnwalkable()` checks center + 4 cardinal half-tile offsets; #814
