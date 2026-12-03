@@ -40,7 +40,12 @@ public class PathfindingMovement implements MovementStrategy {
         // Recompute path when target changes
         if (!target.equals(lastTargets.get(unitTag))) {
             List<Point2d> path = pathfinder.findPath(current, target);
-            if (path.isEmpty() || crossesUnwalkable(current, path)) {
+            boolean grazes = !path.isEmpty() && crossesUnwalkable(current, path);
+            if (path.isEmpty() || grazes) {
+                if (grazes) {
+                    log.warnf("NavMesh path grazes wall for unit %s at (%s) → (%s), falling back to A*",
+                        unitTag, current, target);
+                }
                 path = AStarPathfinder.smoothPath(fallback.findPath(grid, current, target), grid);
             }
             waypoints.put(unitTag, new ArrayDeque<>(path));
@@ -71,7 +76,12 @@ public class PathfindingMovement implements MovementStrategy {
     public Deque<Point2d> computeWaypoints(String unitTag, Point2d from, Point2d to) {
         if (to.equals(lastTargets.get(unitTag))) {return null;}
         List<Point2d> path = pathfinder.findPath(from, to);
-        if (path.isEmpty() || crossesUnwalkable(from, path)) {
+        boolean grazes = !path.isEmpty() && crossesUnwalkable(from, path);
+        if (path.isEmpty() || grazes) {
+            if (grazes) {
+                log.warnf("NavMesh path grazes wall for unit %s at (%s) → (%s), falling back to A*",
+                    unitTag, from, to);
+            }
             path = AStarPathfinder.smoothPath(fallback.findPath(grid, from, to), grid);
         }
         lastTargets.put(unitTag, to);
