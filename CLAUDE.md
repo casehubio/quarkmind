@@ -429,6 +429,7 @@ mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=sc2 -Dstarcraft.sc2.game-cou
 - `GasWorkerCycleDiagnosticTest` — instruments gas workers through full harvest cycles measuring actual loop counts per phase (walk-to-geyser, wait-at-entry, inside-geyser, walk-to-TH, deposit); runs 3w single-geyser and 6w dual-geyser configurations; includes per-tick state trace
 - `MineralPatchGeometryDiagnosticTest` — per-replay mineral patch center-to-center and edge-to-edge distances vs EM seeded constants (6.7/7.5); runs standalone baseline with replay vs seeded positions; reports per-checkpoint mineral rate MAPE delta; writes docs/benchmarks/mineral-patch-geometry.md
 - `WorkerStartupTimingDiagnosticTest` — per-worker first mineral delivery timing: controlled 12w calibration (stagger vs no-stagger paths) compared against SC2 baseline; standalone oracle first-10-tick EM vs GT mineral balance; uses WorkerPhaseListener to track delivery loops
+- `NavMeshVsAStarEconomyTest` — compares NavMesh funnel paths vs tile A* paths for worker economy routes on TorchesAIE; measures economy impact of NavMesh pathfinder on mineral income (12w, 16w baselines); documents walk distance deltas and NavMesh triangle failures
 - `AStarPathSnapDiagnosticTest` — proves zero obstacle tiles at radius 0.3 for integer-x patch positions on TorchesAIE; measures tile-center walk distance discrepancy between 64×64 flat and 160×208 real grids
 - Run with: `mvn test -pl quarkmind-sc2 -Pdiagnostic`
 
