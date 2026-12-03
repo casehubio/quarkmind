@@ -145,8 +145,11 @@ class NavMeshPathfinderTest {
             assertTrue(ratio < 3.0, label + " path is > 3x straight-line distance");
         }
 
-        System.out.printf("%nTotal wall-crossing samples: %d (DP simplification boundary graze — steering layer handles)%n",
-            totalWallCrossings);
+        System.out.printf("%nTotal wall-crossing samples: %d%n", totalWallCrossings);
+        // Polygon inset (#810) reduced from 51 to 19. Remaining are diagonal staircase
+        // corner clips from (int) truncation — resolved by #819 (navmesh containment).
+        assertTrue(totalWallCrossings <= 19,
+            "Inset navmesh should have <= 19 wall-crossing samples, got " + totalWallCrossings);
     }
 
 }
