@@ -2,6 +2,8 @@ package io.quarkmind.domain;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -65,7 +67,7 @@ class NavMeshBuilderTest {
         for (int y = 0; y < 20; y++) {grid.markObstacle(10, y);}
         NavMesh mesh = NavMeshBuilder.build(grid);
         assertFalse(mesh.triangles().isEmpty());
-        double minClearance = 0.25;
+        double minClearance = 0.45;
         for (NavMesh.NavTriangle t : mesh.triangles()) {
             Point2d c  = t.centroid();
             int     cx = (int) c.x(), cy = (int) c.y();
@@ -81,5 +83,34 @@ class NavMeshBuilderTest {
             }
         }
     }
+
+    @Test
+    void twoTilePassageSurvivesInset() {
+        TerrainGrid grid = TerrainGrid.flatMap(20, 20);
+        for (int x = 0; x < 20; x++) {
+            if (x < 9 || x > 10) {
+                grid.markObstacle(x, 10);
+            }
+        }
+        NavMesh           mesh = NavMeshBuilder.build(grid);
+        NavMeshPathfinder pf   = new NavMeshPathfinder(mesh, grid);
+        List<Point2d>     path = pf.findPath(new Point2d(9.5f, 5), new Point2d(9.5f, 15));
+        assertFalse(path.isEmpty(), "2-tile passage should survive 0.5-tile inset");
+    }
+
+    @Test
+    void subTilePassageDisappearsAfterInset() {
+        TerrainGrid grid = TerrainGrid.flatMap(20, 20);
+        for (int x = 0; x < 20; x++) {
+            if (x != 10) {
+                grid.markObstacle(x, 10);
+            }
+        }
+        NavMesh           mesh = NavMeshBuilder.build(grid);
+        NavMeshPathfinder pf   = new NavMeshPathfinder(mesh, grid);
+        List<Point2d>     path = pf.findPath(new Point2d(10.5f, 5), new Point2d(10.5f, 15));
+        assertTrue(path.isEmpty(), "1-tile passage should disappear after 0.5-tile inset from each side");
+    }
+
 
 }

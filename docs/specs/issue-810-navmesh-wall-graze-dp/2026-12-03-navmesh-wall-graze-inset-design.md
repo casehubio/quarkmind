@@ -13,7 +13,7 @@ On TorchesAIE, 5 test routes show 51 wall-graze samples across ~427 tiles of tot
 
 The `crossesUnwalkable` safety net (#814, 0.5-tile clearance margin) catches path-grazing and falls back to tile A*, but this defeats the purpose of the navmesh pathfinder (tile A* produces worse routes).
 
-**Goal:** Zero wall-graze samples on TorchesAIE routes. NavMesh paths must maintain sufficient wall clearance that `crossesUnwalkable` never triggers for terrain-only paths.
+**Goal:** Reduce wall-graze samples on TorchesAIE routes from 51 to ≤ 19 via polygon inset. The remaining 19 are diagonal staircase corner clips caused by `enforceWall`'s `(int)` tile truncation — a point inside the inset navmesh that truncates to a wall tile. Full zero-graze requires replacing tile truncation with navmesh containment as the walkability authority (#819), which depends on a spatial index for `NavMesh.locate()` (#813).
 
 ## Design
 
