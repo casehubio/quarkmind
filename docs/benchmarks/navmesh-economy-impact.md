@@ -17,7 +17,7 @@ The 11% EM-vs-SC2 economy error is unchanged by pathfinder choice.
 
 ## Path Distance Comparison (8 nearby patches, round-trip)
 
-| Patch | Position       | Dist | Euclidean | A\*   | NavMesh | NM/A\* | Valid |
+| Patch | Position       | Dist\* | Euclidean | A\*   | NavMesh | NM/A\* | Valid |
 |-------|----------------|------|-----------|-------|---------|--------|-------|
 | 28    | (132.0, 47.5)  | 7.6  | 7.63      | 7.31  | FAIL    | —      | no    |
 | 32    | (126.0, 41.5)  | 7.2  | 6.82      | 11.52 | FAIL    | —      | no    |
@@ -27,6 +27,8 @@ The 11% EM-vs-SC2 economy error is unchanged by pathfinder choice.
 | 90    | (130.0, 43.5)  | 7.4  | 7.37      | 7.50  | 7.37    | -1.8%  | yes   |
 | 115   | (131.0, 44.5)  | 7.6  | 7.76      | 7.99  | 7.76    | -2.8%  | yes   |
 | 133   | (131.0, 46.5)  | 6.8  | 6.10      | 6.22  | 6.10    | -1.9%  | yes   |
+
+\*Dist = one-way Euclidean from base centre to patch centre. Euclidean/A\*/NavMesh columns are round-trip edge-to-edge.
 
 **Averages (valid paths):**
 
@@ -69,6 +71,10 @@ in the economy simulation model (cycle timing, deposit/mining durations),
 not the pathfinder.
 
 ## Per-tick Mineral Trace (12w)
+
+Note: the economy table reads post-final-tick state; the trace reads
+pre-tick state. The ~15 mineral difference between the two is a one-tick
+offset, not a disagreement.
 
 | Tick | SC2  | NavMesh | No-path | NM-SC2 | NP-SC2 |
 |------|------|---------|---------|--------|--------|
