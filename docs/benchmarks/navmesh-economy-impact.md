@@ -85,9 +85,15 @@ EM, not a pathfinding artifact.
 
 ## Conclusion
 
-NavMesh walk distances are well within the 5% threshold. The economy
-impact of the pathfinder switch is negligible. No investigation of root
-cause is warranted.
+**Pathfinder:** NavMesh walk distances are <0.3% different from straight-line.
+The pathfinder switch is not an economy concern.
+
+**Economy model:** The 11% EM-vs-SC2 mineral income error is the real finding.
+At 5 minutes, that translates to ~390 minerals of drift — roughly 30 seconds
+of build timing error. Build orders, timing attacks, and expansion windows
+calibrated in the EM will not transfer to real SC2. The economy simulation
+is not training-viable at this accuracy level. The pathfinder is fine; the
+cycle timing model (#620) is the blocker.
 
 ## Test
 
