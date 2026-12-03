@@ -2,7 +2,10 @@ package io.quarkmind.domain;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NavMeshBuilderTest {
 
@@ -55,4 +58,28 @@ class NavMeshBuilderTest {
         NavMesh.NavTriangle t = mesh.locate(new Point2d(80, 100));
         assertNotNull(t, "Point (80,100) should be in walkable area");
     }
+
+    @Test
+    void insetNavMeshKeepsTrianglesAwayFromWalls() {
+        TerrainGrid grid = TerrainGrid.flatMap(20, 20);
+        for (int y = 0; y < 20; y++) {grid.markObstacle(10, y);}
+        NavMesh mesh = NavMeshBuilder.build(grid);
+        assertFalse(mesh.triangles().isEmpty());
+        double minClearance = 0.25;
+        for (NavMesh.NavTriangle t : mesh.triangles()) {
+            Point2d c  = t.centroid();
+            int     cx = (int) c.x(), cy = (int) c.y();
+            assertTrue(grid.isWalkable(cx, cy),
+                       String.format("Triangle centroid (%.2f, %.2f) is on wall tile (%d, %d)", c.x(), c.y(), cx, cy));
+            for (Point2d v : java.util.List.of(t.a(), t.b(), t.c())) {
+                double distToWall = Math.abs(v.x() - 10.0);
+                if (distToWall < 10.0) {
+                    assertTrue(distToWall >= minClearance,
+                               String.format("Vertex (%.2f, %.2f) is %.3f tiles from wall column 10 — need >= %.2f",
+                                             v.x(), v.y(), distToWall, minClearance));
+                }
+            }
+        }
+    }
+
 }

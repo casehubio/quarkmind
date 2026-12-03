@@ -15,6 +15,8 @@ import java.util.Map;
 public final class NavMeshBuilder {
 
     private static final double EPSILON = 0.25;
+    private static final double INSET = 0.5;
+
 
     public static NavMesh build(TerrainGrid grid) {
         return build(grid, EPSILON);
@@ -26,20 +28,20 @@ public final class NavMeshBuilder {
             return new NavMesh(List.of(), grid.width(), grid.height());
         }
 
-        GeometryFactory gf = new GeometryFactory();
+        GeometryFactory           gf           = new GeometryFactory();
         List<NavMesh.NavTriangle> allTriangles = new ArrayList<>();
 
         for (List<Point2d> outer : contour.outerBoundaries()) {
             List<Point2d> simplified = DouglasPeucker.simplify(outer, epsilon);
-            if (simplified.size() < 3) continue;
+            if (simplified.size() < 3) {continue;}
 
             LinearRing outerRing = gf.createLinearRing(toClosedRing(simplified));
 
             org.locationtech.jts.geom.Geometry outerGeom = gf.createPolygon(outerRing);
-            List<LinearRing> holeRings = new ArrayList<>();
+            List<LinearRing>                   holeRings = new ArrayList<>();
             for (List<Point2d> hole : contour.holes()) {
                 List<Point2d> simplifiedHole = DouglasPeucker.simplify(hole, epsilon);
-                if (simplifiedHole.size() < 3) continue;
+                if (simplifiedHole.size() < 3) {continue;}
                 LinearRing holeRing = gf.createLinearRing(toClosedRing(simplifiedHole));
                 if (outerGeom.contains(gf.createPolygon(holeRing))) {
                     holeRings.add(holeRing);
@@ -47,44 +49,53 @@ public final class NavMeshBuilder {
             }
 
             Polygon polygon = gf.createPolygon(outerRing,
-                holeRings.toArray(new LinearRing[0]));
+                                               holeRings.toArray(new LinearRing[0]));
 
-            ConstrainedDelaunayTriangulator cdt = new ConstrainedDelaunayTriangulator(polygon);
-            List<Tri> tris = cdt.getTriangles();
+            org.locationtech.jts.geom.Geometry inset = polygon.buffer(-INSET, 1);
+            if (inset.isEmpty()) {continue;}
 
-            Map<Tri, NavMesh.NavTriangle> triMap = new IdentityHashMap<>();
-            for (Tri tri : tris) {
-                Coordinate c0 = tri.getCoordinate(0);
-                Coordinate c1 = tri.getCoordinate(1);
-                Coordinate c2 = tri.getCoordinate(2);
-                NavMesh.NavTriangle nt = new NavMesh.NavTriangle(
-                    new Point2d((float) c0.x, (float) c0.y),
-                    new Point2d((float) c1.x, (float) c1.y),
-                    new Point2d((float) c2.x, (float) c2.y));
-                triMap.put(tri, nt);
-            }
+            for (int gi = 0; gi < inset.getNumGeometries(); gi++) {
+                org.locationtech.jts.geom.Geometry component = inset.getGeometryN(gi);
+                if (!(component instanceof Polygon insetPoly)) {continue;}
+                if (insetPoly.isEmpty()) {continue;}
 
-            for (Tri tri : tris) {
-                NavMesh.NavTriangle nt = triMap.get(tri);
-                List<NavMesh.Portal> portals = new ArrayList<>();
-                for (int edge = 0; edge < 3; edge++) {
-                    Tri adj = tri.getAdjacent(edge);
-                    if (adj != null) {
-                        NavMesh.NavTriangle adjNt = triMap.get(adj);
-                        if (adjNt != null) {
-                            Coordinate es = tri.getCoordinate(edge);
-                            Coordinate ee = tri.getCoordinate((edge + 1) % 3);
-                            portals.add(new NavMesh.Portal(
-                                new Point2d((float) es.x, (float) es.y),
-                                new Point2d((float) ee.x, (float) ee.y),
-                                adjNt));
+                ConstrainedDelaunayTriangulator cdt  = new ConstrainedDelaunayTriangulator(insetPoly);
+                List<Tri>                       tris = cdt.getTriangles();
+
+                Map<Tri, NavMesh.NavTriangle> triMap = new IdentityHashMap<>();
+                for (Tri tri : tris) {
+                    Coordinate c0 = tri.getCoordinate(0);
+                    Coordinate c1 = tri.getCoordinate(1);
+                    Coordinate c2 = tri.getCoordinate(2);
+                    NavMesh.NavTriangle nt = new NavMesh.NavTriangle(
+                            new Point2d((float) c0.x, (float) c0.y),
+                            new Point2d((float) c1.x, (float) c1.y),
+                            new Point2d((float) c2.x, (float) c2.y));
+                    triMap.put(tri, nt);
+                }
+
+                for (Tri tri : tris) {
+                    NavMesh.NavTriangle  nt      = triMap.get(tri);
+                    List<NavMesh.Portal> portals = new ArrayList<>();
+                    for (int edge = 0; edge < 3; edge++) {
+                        Tri adj = tri.getAdjacent(edge);
+                        if (adj != null) {
+                            NavMesh.NavTriangle adjNt = triMap.get(adj);
+                            if (adjNt != null) {
+                                Coordinate es = tri.getCoordinate(edge);
+                                Coordinate ee = tri.getCoordinate((edge + 1) % 3);
+                                portals.add(new NavMesh.Portal(
+                                        new Point2d((float) es.x, (float) es.y),
+                                        new Point2d((float) ee.x, (float) ee.y),
+                                        adjNt));
+                            }
                         }
                     }
+                    nt.setPortals(portals.toArray(new NavMesh.Portal[0]));
                 }
-                nt.setPortals(portals.toArray(new NavMesh.Portal[0]));
-            }
 
-            allTriangles.addAll(triMap.values());
+                allTriangles.addAll(triMap.values());
+            }
         }
 
         return new NavMesh(allTriangles, grid.width(), grid.height());

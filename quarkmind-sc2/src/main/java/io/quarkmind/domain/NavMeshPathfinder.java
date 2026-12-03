@@ -20,15 +20,16 @@ public final class NavMeshPathfinder {
 
     public List<Point2d> findPath(Point2d from, Point2d to) {
         NavMesh.NavTriangle startTri = mesh.locate(from);
-        NavMesh.NavTriangle goalTri = mesh.locate(to);
-        if (startTri == null || goalTri == null) return List.of();
-        if (startTri == goalTri) return List.of(to);
+        NavMesh.NavTriangle goalTri  = mesh.locate(to);
+        if (startTri == null || goalTri == null) {return List.of();}
+        if (startTri == goalTri) {return List.of(to);}
 
         List<NavMesh.Portal> portalSequence = aStarTriangles(startTri, goalTri, to);
-        if (portalSequence == null) return List.of();
+        if (portalSequence == null) {return List.of();}
 
         return funnelFilter(from, to, portalSequence);
     }
+
 
     private List<NavMesh.Portal> aStarTriangles(NavMesh.NavTriangle start,
                                                   NavMesh.NavTriangle goal,
