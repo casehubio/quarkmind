@@ -2103,6 +2103,21 @@ class EmulatedGameTest {
         assertThat(sieged.health()).isEqualTo(100);
     }
 
+    @Test
+    void modeSwitchUpdatesPhysicsUnitSpeed() {
+        game.enablePhysicsEngine();
+        String tag = game.spawnFriendlyForTesting(UnitType.SIEGE_TANK, new Point2d(15, 15));
+        game.tick(); // populates PhysicsUnit via computeIfAbsent
+        PhysicsUnit pu = game.getFriendlyPhysicsUnitForTesting(tag);
+        assertThat(pu).isNotNull();
+        assertThat(pu.maxSpeed()).as("Siege Tank unsieged speed").isGreaterThan(0);
+
+        game.applyIntent(new TimedIntent(0, MorphIntent.of(tag, "SIEGE_TANK", "SiegeTankSieged")));
+
+        assertThat(pu.maxSpeed()).as("Siege Mode speed must be 0").isEqualTo(0.0);
+    }
+
+
     // ---- #548: creep tumor queen burrow morph ----
 
     @Test

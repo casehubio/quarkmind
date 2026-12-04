@@ -4,6 +4,9 @@ import io.quarkmind.domain.Building;
 import io.quarkmind.domain.BuildingType;
 import io.quarkmind.domain.EnemyStrategy;
 import io.quarkmind.domain.GameState;
+import io.quarkmind.domain.NavMesh;
+import io.quarkmind.domain.NavMeshBuilder;
+import io.quarkmind.domain.NavMeshPathfinder;
 import io.quarkmind.domain.PlayerEconomyStats;
 import io.quarkmind.domain.Point2d;
 import io.quarkmind.domain.Race;
@@ -11,9 +14,6 @@ import io.quarkmind.domain.Resource;
 import io.quarkmind.domain.SC2Data;
 import io.quarkmind.domain.TechTree;
 import io.quarkmind.domain.TerrainGrid;
-import io.quarkmind.domain.NavMesh;
-import io.quarkmind.domain.NavMeshBuilder;
-import io.quarkmind.domain.NavMeshPathfinder;
 import io.quarkmind.domain.Unit;
 import io.quarkmind.domain.UnitType;
 import io.quarkmind.sc2.IntentQueue;
@@ -1552,6 +1552,9 @@ public class EmulatedGame {
             state.replaceAllUnits(u -> u.tag().equals(m.unitTag())
                                        ? new Unit(u.tag(), modeTarget, u.position(), u.health(), u.maxHealth(), u.shields(), u.maxShields(), u.weaponCooldownTicks(), u.blinkCooldownTicks())
                                        : u);
+            Map<String, PhysicsUnit> physicsUnits = (state == friendly) ? friendlyPhysicsUnits : enemyPhysicsUnits;
+            PhysicsUnit pu = physicsUnits.get(m.unitTag());
+            if (pu != null) { pu.updateType(modeTarget); }
             return;
         }
         UnitType targetUnit = MORPH_UNIT_TARGETS.get(m.targetName());
@@ -1588,6 +1591,8 @@ public class EmulatedGame {
             if (state == friendly) {
                 economyTracker.recordMorphSpending(targetUnit, mCost, gCost);
             }
+            Map<String, PhysicsUnit> nonTrackerPhysicsUnits = (state == friendly) ? friendlyPhysicsUnits : enemyPhysicsUnits;
+            nonTrackerPhysicsUnits.remove(source.tag());
             state.removeUnit(source.tag());
             String tag = nextTagString();
             int    hp  = SC2Data.maxHealth(targetUnit);
@@ -1604,6 +1609,9 @@ public class EmulatedGame {
             state.replaceAllUnits(u -> u.tag().equals(sourceTag)
                 ? new Unit(u.tag(), targetUnit, u.position(), hp, hp, 0, 0, 0, 0)
                 : u);
+            Map<String, PhysicsUnit> morphPhysicsUnits = (state == friendly) ? friendlyPhysicsUnits : enemyPhysicsUnits;
+            PhysicsUnit morphPu = morphPhysicsUnits.get(sourceTag);
+            if (morphPu != null) { morphPu.updateType(targetUnit); }
             log.debugf("[EMULATED] Unit morph %s → %s (tag=%s, tracker-driven)", m.sourceName(), m.targetName(), sourceTag);
         }
     }
@@ -2005,6 +2013,9 @@ public class EmulatedGame {
         enemy.addBuilding(enemyBldg);
         registerBuildingObstacle(enemyBldg);
     }
+
+
+    PhysicsUnit getFriendlyPhysicsUnitForTesting(String tag) {return friendlyPhysicsUnits.get(tag);}
 
     /** Sets friendly supply caps — for tests that need more than the 3 default free supply. */
     void setSupplyForTesting(int supply, double supplyUsed) {

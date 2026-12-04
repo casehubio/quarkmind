@@ -135,7 +135,15 @@ public final class SC2Data {
         Map.entry(UnitType.BANELING,     3.50),
         Map.entry(UnitType.ULTRALISK,    4.13),
         Map.entry(UnitType.OVERLORD,     1.40),
-        Map.entry(UnitType.OVERSEER,     3.94)
+        Map.entry(UnitType.OVERSEER,     3.94),
+        Map.entry(UnitType.SIEGE_TANK,         3.15),
+        Map.entry(UnitType.SIEGE_TANK_SIEGED,   0.0),
+        Map.entry(UnitType.VIKING,             3.85),
+        Map.entry(UnitType.VIKING_ASSAULT,     2.75),
+        Map.entry(UnitType.LIBERATOR,          4.72),
+        Map.entry(UnitType.LIBERATOR_AG,       0.0),
+        Map.entry(UnitType.WARP_PRISM,         4.13),
+        Map.entry(UnitType.WARP_PRISM_PHASING, 0.0)
     );
 
     public static final double DEFAULT_UNIT_SPEED = 3.00;
