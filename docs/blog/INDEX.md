@@ -19,3 +19,4 @@
 | [2026-12-02-mdp01-the-gap-that-wasnt.md](2026-12-02-mdp01-the-gap-that-wasnt.md) | 2026-12-02 | P95 gap was spawn offset not path quality — aligned spawn shows 0.869 arrival accuracy |
 | [2026-12-03-mdp01-the-authority-problem.md](2026-12-03-mdp01-the-authority-problem.md) | 2026-12-03 | NavMesh polygon inset reveals that tile-truncated wall collision is the real approximation needing replacement |
 | [2026-12-03-mdp02-the-wrong-question.md](2026-12-03-mdp02-the-wrong-question.md) | 2026-12-03 | NavMesh pathfinder has negligible economy impact (<0.3%), but the 11% EM economy error means training data produces build timings that don't transfer to real SC2 |
+| [2026-12-04-mdp01-seven-meshes.md](2026-12-04-mdp01-seven-meshes.md) | 2026-12-04 | Per-radius clearance meshes, spatial index for locate(), dynamic rebuild on building placement |
