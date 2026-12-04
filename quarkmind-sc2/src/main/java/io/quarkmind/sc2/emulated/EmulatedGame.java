@@ -194,6 +194,7 @@ public class EmulatedGame {
     private final Map<String, PhysicsUnit> friendlyPhysicsUnits = new HashMap<>();
     private final Map<String, PhysicsUnit> enemyPhysicsUnits = new HashMap<>();
     private       PhysicsEngine physicsEngine;
+    private       boolean physicsEnabled;
 
     private       List<Resource> mineralPatchResources = List.of();
     private       Point2d initialBasePosition;
@@ -280,6 +281,9 @@ public class EmulatedGame {
         gameFrame++;
         workerSimulation.tickBuilderReturns(gameFrame);
 
+        if (physicsEnabled && physicsEngine == null) {
+            physicsEngine = new PhysicsEngine(new CollisionGrid(2.0), terrainGrid, 2);
+        }
         if (physicsEngine != null) {
             unifiedPhysicsTick();
         } else {
@@ -1908,7 +1912,8 @@ public class EmulatedGame {
     public void setMovementStrategy(MovementStrategy s) { this.movementStrategy = s; }
 
     public void enablePhysicsEngine() {
-        this.physicsEngine = new PhysicsEngine(new CollisionGrid(2.0), terrainGrid, 2);
+        this.physicsEnabled = true;
+        this.physicsEngine = null;
     }
 
 
@@ -1921,6 +1926,7 @@ public class EmulatedGame {
         } else {
             this.navMesh = null;
         }
+        if (physicsEnabled) { this.physicsEngine = null; }
     }
 
     TerrainGrid getTerrainGrid() {
