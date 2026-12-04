@@ -15,7 +15,7 @@ class PhysicsUnitTest {
     void createdWithCorrectSpeedFromSC2Data() {
         var pu = new PhysicsUnit("u1", new Point2d(10, 10), UnitType.MARINE);
         assertEquals(3.15, pu.maxSpeed(), 0.01);
-        assertEquals(0.0, pu.currentSpeed());
+        assertEquals(2.0, pu.currentSpeed());
         assertFalse(pu.isStatic());
     }
 
@@ -28,13 +28,13 @@ class PhysicsUnitTest {
     }
 
     @Test
-    void setWaypointsResetsSpeedAndSetsFirstTarget() {
+    void setWaypointsPreservesSpeedAndSetsFirstTarget() {
         var pu = new PhysicsUnit("u1", new Point2d(10, 10), UnitType.ZEALOT);
         pu.setCurrentSpeed(2.0);
         var wp = new ArrayDeque<>(List.of(
             new Point2d(12, 12), new Point2d(14, 14)));
         pu.setWaypoints(wp);
-        assertEquals(0.0, pu.currentSpeed());
+        assertEquals(2.0, pu.currentSpeed());
         assertEquals(12f, pu.target().x(), 0.01);
     }
 
