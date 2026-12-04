@@ -56,7 +56,7 @@ public class EmulatedEngine implements SC2Engine {
     public void joinGame() {
         // Wire terrain and pathfinding
         TerrainGrid grid = TerrainGrid.emulatedMap();
-        game.setMovementStrategy(new PathfindingMovement(grid));
+        game.setMovementStrategy(new ClearancePathfindingMovement(grid));
         game.setTerrainGrid(grid);
         game.enablePhysicsEngine();
         game.setFogEnabled(true);

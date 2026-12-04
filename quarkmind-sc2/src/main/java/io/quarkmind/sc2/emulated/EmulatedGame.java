@@ -347,7 +347,10 @@ public class EmulatedGame {
             Point2d target = friendlyPhysics.unitTargets.get(u.tag());
             if (target != null && !target.equals(pu.destination())) {
                 pu.setDestination(target);
-                if (movementStrategy instanceof PathfindingMovement pm) {
+                if (movementStrategy instanceof ClearancePathfindingMovement cpm) {
+                    Deque<Point2d> wp = cpm.computeWaypoints(u.tag(), u.position(), target, SC2Data.unitCollisionRadius(u.type()));
+                    if (wp != null) {pu.setWaypoints(wp);}
+                } else if (movementStrategy instanceof PathfindingMovement pm) {
                     Deque<Point2d> wp = pm.computeWaypoints(u.tag(), u.position(), target);
                     if (wp != null) {pu.setWaypoints(wp);}
                 } else {
@@ -364,7 +367,10 @@ public class EmulatedGame {
             Point2d target = enemyPhysics.unitTargets.getOrDefault(u.tag(), EnemyBehavior.NEXUS_POS);
             if (!target.equals(pu.destination())) {
                 pu.setDestination(target);
-                if (movementStrategy instanceof PathfindingMovement pm) {
+                if (movementStrategy instanceof ClearancePathfindingMovement cpm) {
+                    Deque<Point2d> wp = cpm.computeWaypoints(u.tag(), u.position(), target, SC2Data.unitCollisionRadius(u.type()));
+                    if (wp != null) {pu.setWaypoints(wp);}
+                } else if (movementStrategy instanceof PathfindingMovement pm) {
                     Deque<Point2d> wp = pm.computeWaypoints(u.tag(), u.position(), target);
                     if (wp != null) {pu.setWaypoints(wp);}
                 } else {

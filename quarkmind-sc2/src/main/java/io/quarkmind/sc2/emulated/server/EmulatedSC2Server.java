@@ -165,7 +165,7 @@ public class EmulatedSC2Server {
 
     private void wireEmulatedGame() {
         terrainGrid = TerrainGrid.emulatedMap();
-        game.setMovementStrategy(new PathfindingMovement(terrainGrid));
+        game.setMovementStrategy(new ClearancePathfindingMovement(terrainGrid));
         game.setTerrainGrid(terrainGrid);
         game.enablePhysicsEngine();
         game.setFogEnabled(true);

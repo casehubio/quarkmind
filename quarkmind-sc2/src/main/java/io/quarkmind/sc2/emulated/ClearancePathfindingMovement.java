@@ -7,7 +7,6 @@ import io.quarkmind.domain.NavMeshPathfinder;
 import io.quarkmind.domain.Point2d;
 import io.quarkmind.domain.SC2Data;
 import io.quarkmind.domain.TerrainGrid;
-import io.quarkmind.domain.UnitType;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -71,6 +70,18 @@ public class ClearancePathfindingMovement implements MovementStrategy {
         }
         return newPos;
     }
+
+    public Deque<Point2d> computeWaypoints(String unitTag, Point2d from, Point2d to, double radius) {
+        if (to.equals(lastTargets.get(unitTag))) {return null;}
+        NavMeshPathfinder pf   = pathfinderFor(radius);
+        List<Point2d>     path = pf.findPath(from, to);
+        if (path.isEmpty() || crossesUnwalkable(from, path)) {
+            path = AStarPathfinder.smoothPath(fallback.findPath(grid, from, to), grid);
+        }
+        lastTargets.put(unitTag, to);
+        return new ArrayDeque<>(path);
+    }
+
 
     private NavMeshPathfinder pathfinderFor(double radius) {
         Map.Entry<Double, NavMeshPathfinder> entry = pathfindersByRadius.ceilingEntry(radius);
