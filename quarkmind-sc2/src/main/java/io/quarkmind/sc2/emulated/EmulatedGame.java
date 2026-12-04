@@ -447,7 +447,7 @@ public class EmulatedGame {
         terrainGrid.markRectangularObstacle(
                 (float) bldg.position().x(), (float) bldg.position().y(),
                 fp.halfWidth(), fp.halfHeight());
-        movementStrategy.invalidateAllPaths();
+        movementStrategy.rebuildMeshes();
     }
 
     private void clearBuildingObstacle(Building bldg) {
@@ -456,7 +456,7 @@ public class EmulatedGame {
         terrainGrid.clearRectangularObstacle(
                 (float) bldg.position().x(), (float) bldg.position().y(),
                 fp.halfWidth(), fp.halfHeight());
-        movementStrategy.invalidateAllPaths();
+        movementStrategy.rebuildMeshes();
     }
 
     /**

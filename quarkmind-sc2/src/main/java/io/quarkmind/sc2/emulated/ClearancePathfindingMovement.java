@@ -1,6 +1,5 @@
 package io.quarkmind.sc2.emulated;
 
-import io.quarkmind.domain.AStarPathfinder;
 import io.quarkmind.domain.NavMesh;
 import io.quarkmind.domain.NavMeshBuilder;
 import io.quarkmind.domain.NavMeshPathfinder;
@@ -20,8 +19,7 @@ public class ClearancePathfindingMovement implements MovementStrategy {
 
     private final TerrainGrid grid;
     private final NavigableMap<Double, NavMeshPathfinder> pathfindersByRadius;
-    private final NavMeshPathfinder defaultPathfinder;
-    private final AStarPathfinder fallback = new AStarPathfinder();
+
     private final Map<String, Deque<Point2d>> waypoints = new HashMap<>();
     private final Map<String, Point2d> lastTargets = new HashMap<>();
 
@@ -35,7 +33,7 @@ public class ClearancePathfindingMovement implements MovementStrategy {
             pathfindersByRadius.put(r, new NavMeshPathfinder(mesh, grid));
         }
 
-        this.defaultPathfinder = pathfindersByRadius.firstEntry().getValue();
+
     }
 
     @Override
@@ -46,11 +44,8 @@ public class ClearancePathfindingMovement implements MovementStrategy {
     @Override
     public Point2d advance(String unitTag, Point2d current, Point2d target, double speed, double radius) {
         if (!target.equals(lastTargets.get(unitTag))) {
-            NavMeshPathfinder pf = pathfinderFor(radius);
-            List<Point2d> path = pf.findPath(current, target);
-            if (path.isEmpty() || crossesUnwalkable(current, path)) {
-                path = AStarPathfinder.smoothPath(fallback.findPath(grid, current, target), grid);
-            }
+            NavMeshPathfinder pf   = pathfinderFor(radius);
+            List<Point2d>     path = pf.findPath(current, target);
             waypoints.put(unitTag, new ArrayDeque<>(path));
             lastTargets.put(unitTag, target);
         }
@@ -63,7 +58,7 @@ public class ClearancePathfindingMovement implements MovementStrategy {
             return current;
         }
 
-        Point2d next = queue.peek();
+        Point2d next   = queue.peek();
         Point2d newPos = EmulatedGame.stepToward(current, next, speed);
         if (EmulatedGame.distance(newPos, next) < 0.1) {
             queue.poll();
@@ -75,9 +70,6 @@ public class ClearancePathfindingMovement implements MovementStrategy {
         if (to.equals(lastTargets.get(unitTag))) {return null;}
         NavMeshPathfinder pf   = pathfinderFor(radius);
         List<Point2d>     path = pf.findPath(from, to);
-        if (path.isEmpty() || crossesUnwalkable(from, path)) {
-            path = AStarPathfinder.smoothPath(fallback.findPath(grid, from, to), grid);
-        }
         lastTargets.put(unitTag, to);
         return new ArrayDeque<>(path);
     }
@@ -107,37 +99,21 @@ public class ClearancePathfindingMovement implements MovementStrategy {
     }
 
     @Override
+    public void rebuildMeshes() {
+        pathfindersByRadius.clear();
+        for (double r : SC2Data.distinctCollisionRadii()) {
+            NavMesh mesh = NavMeshBuilder.build(grid, 0.25, r);
+            pathfindersByRadius.put(r, new NavMeshPathfinder(mesh, grid));
+        }
+        invalidateAllPaths();
+    }
+
+
+    @Override
     public void reset() {
         waypoints.clear();
         lastTargets.clear();
     }
 
-    private boolean crossesUnwalkable(Point2d start, List<Point2d> path) {
-        Point2d prev = start;
-        for (Point2d wp : path) {
-            double dx = wp.x() - prev.x(), dy = wp.y() - prev.y();
-            double dist = Math.sqrt(dx * dx + dy * dy);
-            int steps = Math.max(1, (int) dist);
-            for (int s = 1; s <= steps; s++) {
-                double t = (double) s / steps;
-                double px = prev.x() + t * dx;
-                double py = prev.y() + t * dy;
-                if (isNearUnwalkable(px, py)) return true;
-            }
-            prev = wp;
-        }
-        return false;
-    }
 
-    private boolean isNearUnwalkable(double px, double py) {
-        int cx = (int) px, cy = (int) py;
-        int xLo = (int) (px - 0.5), xHi = (int) (px + 0.5);
-        int yLo = (int) (py - 0.5), yHi = (int) (py + 0.5);
-        return isWall(cx, cy) || isWall(xLo, cy) || isWall(xHi, cy)
-            || isWall(cx, yLo) || isWall(cx, yHi);
-    }
-
-    private boolean isWall(int x, int y) {
-        return x >= 0 && x < grid.width() && y >= 0 && y < grid.height() && !grid.isWalkable(x, y);
-    }
 }

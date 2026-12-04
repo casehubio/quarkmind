@@ -30,4 +30,6 @@ public interface MovementStrategy {
 
     /** Called from EmulatedGame.reset() — clear ALL per-unit state. */
     default void reset() {}
+
+    default void rebuildMeshes() {}
 }
