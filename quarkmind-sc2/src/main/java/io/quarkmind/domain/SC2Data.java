@@ -164,10 +164,15 @@ public final class SC2Data {
             Map.entry(UnitType.DISRUPTOR, 0.625)
                                                                                    );
 
-    private static final double DEFAULT_COLLISION_RADIUS = 0.375;
+    public static final double DEFAULT_COLLISION_RADIUS = 0.375;
 
     public static double unitCollisionRadius(UnitType type) {
         return UNIT_COLLISION_RADII.getOrDefault(type, DEFAULT_COLLISION_RADIUS);
+    }
+
+    public static double[] distinctCollisionRadii() {
+        return UNIT_COLLISION_RADII.values().stream()
+                                   .distinct().sorted().mapToDouble(Double::doubleValue).toArray();
     }
 
 

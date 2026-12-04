@@ -489,7 +489,7 @@ public class EmulatedGame {
             Point2d target = friendlyPhysics.unitTargets.get(u.tag());
             if (target == null) return u;
             Point2d newPos = enforceWall(u.tag(),
-                movementStrategy.advance(u.tag(), u.position(), target, unitSpeed),
+                movementStrategy.advance(u.tag(), u.position(), target, unitSpeed, SC2Data.unitCollisionRadius(u.type())),
                 u.position());
             if (distance(newPos, target) < 0.2) friendlyPhysics.unitTargets.remove(u.tag());
             return new Unit(u.tag(), u.type(), newPos, u.health(), u.maxHealth(),
@@ -502,7 +502,7 @@ public class EmulatedGame {
         enemy.replaceAllUnits(u -> {
             Point2d target = enemyPhysics.unitTargets.getOrDefault(u.tag(), EnemyBehavior.NEXUS_POS);
             Point2d newPos = enforceWall(u.tag(),
-                movementStrategy.advance(u.tag(), u.position(), target, unitSpeed),
+                movementStrategy.advance(u.tag(), u.position(), target, unitSpeed, SC2Data.unitCollisionRadius(u.type())),
                 u.position());
             // Log when a unit crosses the wall row (y transitions through 18)
             float prevY = u.position().y();
