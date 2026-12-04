@@ -15,14 +15,16 @@ import java.util.Map;
 public final class NavMeshBuilder {
 
     private static final double EPSILON = 0.25;
-    private static final double INSET = 0.5;
-
 
     public static NavMesh build(TerrainGrid grid) {
-        return build(grid, EPSILON);
+        return build(grid, EPSILON, 0);
     }
 
     public static NavMesh build(TerrainGrid grid, double epsilon) {
+        return build(grid, epsilon, 0);
+    }
+
+    public static NavMesh build(TerrainGrid grid, double epsilon, double clearance) {
         ContourTracer.ContourResult contour = ContourTracer.trace(grid);
         if (contour.outerBoundaries().isEmpty()) {
             return new NavMesh(List.of(), grid.width(), grid.height());
@@ -51,15 +53,17 @@ public final class NavMeshBuilder {
             Polygon polygon = gf.createPolygon(outerRing,
                                                holeRings.toArray(new LinearRing[0]));
 
-            org.locationtech.jts.geom.Geometry inset = polygon.buffer(-INSET, 1);
-            if (inset.isEmpty()) {continue;}
+            org.locationtech.jts.geom.Geometry navigable = clearance > 0
+                                                           ? polygon.buffer(-clearance, 1)
+                                                           : polygon;
+            if (navigable.isEmpty()) {continue;}
 
-            for (int gi = 0; gi < inset.getNumGeometries(); gi++) {
-                org.locationtech.jts.geom.Geometry component = inset.getGeometryN(gi);
-                if (!(component instanceof Polygon insetPoly)) {continue;}
-                if (insetPoly.isEmpty()) {continue;}
+            for (int gi = 0; gi < navigable.getNumGeometries(); gi++) {
+                org.locationtech.jts.geom.Geometry component = navigable.getGeometryN(gi);
+                if (!(component instanceof Polygon navPoly)) {continue;}
+                if (navPoly.isEmpty()) {continue;}
 
-                ConstrainedDelaunayTriangulator cdt  = new ConstrainedDelaunayTriangulator(insetPoly);
+                ConstrainedDelaunayTriangulator cdt  = new ConstrainedDelaunayTriangulator(navPoly);
                 List<Tri>                       tris = cdt.getTriangles();
 
                 Map<Tri, NavMesh.NavTriangle> triMap = new IdentityHashMap<>();
@@ -100,6 +104,7 @@ public final class NavMeshBuilder {
 
         return new NavMesh(allTriangles, grid.width(), grid.height());
     }
+
 
     private static Coordinate[] toClosedRing(List<Point2d> points) {
         Coordinate[] coords = new Coordinate[points.size() + 1];
