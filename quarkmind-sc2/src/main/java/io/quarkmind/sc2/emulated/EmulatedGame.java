@@ -130,7 +130,7 @@ public class EmulatedGame {
             for (Resource g : geysers) {
                 terrainGrid.markRectangularObstacle(g.position().x(), g.position().y(), GEYSER_OBSTACLE_HALF_EXTENT, GEYSER_OBSTACLE_HALF_EXTENT);
             }
-            movementStrategy.invalidateAllPaths();
+            movementStrategy.rebuildMeshes();
         }
     }
 
