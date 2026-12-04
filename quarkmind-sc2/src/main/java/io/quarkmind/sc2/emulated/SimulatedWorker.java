@@ -116,6 +116,7 @@ class SimulatedWorker implements PhysicsBody {
     double waitingSinceLoop;
     double geyserWaitStartLoop = -1;
     Point2d gasEntryPosition;
+    double cumulativeDeflection;
 
     java.util.Deque<io.quarkmind.domain.Point2d> waypoints;
 
@@ -135,6 +136,7 @@ class SimulatedWorker implements PhysicsBody {
     @Override
     public void setWaypoints(java.util.Deque<io.quarkmind.domain.Point2d> waypoints) {
         this.waypoints = waypoints;
+        this.cumulativeDeflection = 0;
         if (waypoints != null && !waypoints.isEmpty()) {
             this.targetPosition = waypoints.poll();
             this.currentSpeed   = 0;

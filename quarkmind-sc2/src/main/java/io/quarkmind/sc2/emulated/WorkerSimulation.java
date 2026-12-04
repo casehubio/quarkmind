@@ -840,11 +840,17 @@ class WorkerSimulation {
             displacements[i][1] = perpY * disp;
         }
 
-        // Batch-write displacements
+        // Batch-write displacements and track cumulative deflection
         for (int i = 0; i < approaching.size(); i++) {
             if (displacements[i][0] == 0 && displacements[i][1] == 0) {continue;}
             SimulatedWorker w = approaching.get(i);
             w.position = new Point2d(w.position.x() + displacements[i][0], w.position.y() + displacements[i][1]);
+            double disp = Math.sqrt(displacements[i][0] * displacements[i][0] + displacements[i][1] * displacements[i][1]);
+            w.cumulativeDeflection += disp;
+            if (w.cumulativeDeflection > 0.5 && w.targetPosition != null) {
+                setTargetWithPath(w, w.targetPosition);
+                w.cumulativeDeflection = 0;
+            }
         }
 
         // Hard-collision clamp: enforce minimum separation (skipped when PhysicsEngine handles collision)
