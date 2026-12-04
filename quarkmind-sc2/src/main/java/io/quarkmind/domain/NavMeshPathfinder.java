@@ -18,6 +18,9 @@ public final class NavMeshPathfinder {
         this.grid = grid;
     }
 
+    public NavMesh mesh() {return mesh;}
+
+
     public List<Point2d> findPath(Point2d from, Point2d to) {
         NavMesh.NavTriangle startTri = mesh.locate(from);
         NavMesh.NavTriangle goalTri  = mesh.locate(to);

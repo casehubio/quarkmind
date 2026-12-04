@@ -20,7 +20,7 @@ public class PathfindingMovement implements MovementStrategy {
     private static final Logger log = Logger.getLogger(PathfindingMovement.class);
 
     private final TerrainGrid grid;
-    private final NavMeshPathfinder pathfinder;
+    private NavMeshPathfinder pathfinder;
     private final AStarPathfinder fallback = new AStarPathfinder();
     private final Map<String, Deque<Point2d>> waypoints   = new HashMap<>();
     private final Map<String, Point2d>        lastTargets = new HashMap<>();
@@ -116,32 +116,30 @@ public class PathfindingMovement implements MovementStrategy {
         lastTargets.clear();
     }
 
+    @Override
+    public void rebuildMeshes() {
+        this.pathfinder = new NavMeshPathfinder(NavMeshBuilder.build(grid), grid);
+        invalidateAllPaths();
+    }
+
+
     private boolean crossesUnwalkable(Point2d start, List<Point2d> path) {
+        NavMesh mesh = pathfinder.mesh();
         Point2d prev = start;
         for (Point2d wp : path) {
-            double dx = wp.x() - prev.x(), dy = wp.y() - prev.y();
-            double dist = Math.sqrt(dx * dx + dy * dy);
-            int steps = Math.max(1, (int) dist);
+            double dx    = wp.x() - prev.x(), dy = wp.y() - prev.y();
+            double dist  = Math.sqrt(dx * dx + dy * dy);
+            int    steps = Math.max(1, (int) dist);
             for (int s = 1; s <= steps; s++) {
                 double t = (double) s / steps;
-                double px = prev.x() + t * dx;
-                double py = prev.y() + t * dy;
-                if (isNearUnwalkable(px, py)) return true;
+                Point2d sample = new Point2d(
+                        (float) (prev.x() + t * dx),
+                        (float) (prev.y() + t * dy));
+                if (mesh.locate(sample) == null) {return true;}
             }
             prev = wp;
         }
         return false;
     }
 
-    private boolean isNearUnwalkable(double px, double py) {
-        int cx = (int) px, cy = (int) py;
-        int xLo = (int) (px - 0.5), xHi = (int) (px + 0.5);
-        int yLo = (int) (py - 0.5), yHi = (int) (py + 0.5);
-        return isWall(cx, cy) || isWall(xLo, cy) || isWall(xHi, cy)
-            || isWall(cx, yLo) || isWall(cx, yHi);
-    }
-
-    private boolean isWall(int x, int y) {
-        return x >= 0 && x < grid.width() && y >= 0 && y < grid.height() && !grid.isWalkable(x, y);
-    }
 }
