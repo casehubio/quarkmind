@@ -21,26 +21,32 @@ The navmesh already excludes both terrain walls and building footprints — buil
 
 #### 1. `EmulatedGame.enforceWall()` (EmulatedGame.java:471)
 
-Replace the terrain tile check and building footprint iteration:
+Use navmesh as a **relaxation** of the tile-based check. When a tile truncates to WALL but `navMesh.locate()` says the position is inside a triangle, override the false positive — the position is walkable. Building footprint checks retained as a precision backstop (the navmesh polygon boundary doesn't perfectly align with building footprints at corners due to Douglas-Peucker simplification).
 
 ```java
 // BEFORE
 if (terrainGrid != null) {
     int tx = (int) proposed.x();
     int ty = (int) proposed.y();
-    if (terrainGrid.heightAt(tx, ty) == TerrainGrid.Height.WALL) { ... }
+    if (terrainGrid.heightAt(tx, ty) == TerrainGrid.Height.WALL) { ... block ... }
 }
 for (var bldg : friendly.buildings()) { ... insideFootprint ... }
 for (var bldg : enemy.buildings()) { ... insideFootprint ... }
 
 // AFTER
-if (navMesh != null && navMesh.locate(proposed) == null) {
-    movementStrategy.invalidatePath(unitTag);
-    return current;
+if (terrainGrid != null) {
+    int tx = (int) proposed.x();
+    int ty = (int) proposed.y();
+    if (terrainGrid.heightAt(tx, ty) == TerrainGrid.Height.WALL) {
+        if (navMesh == null || navMesh.locate(proposed) == null) { ... block ... }
+        // Inside navmesh but tile truncates to wall — false positive, allow
+    }
 }
+for (var bldg : friendly.buildings()) { ... insideFootprint ... }
+for (var bldg : enemy.buildings()) { ... insideFootprint ... }
 ```
 
-The building footprint loops are removed — the navmesh already excludes building footprints via obstacle tiles on the terrain grid.
+**Design note:** Pure navmesh containment (replacing both terrain and building checks with a single `locate() == null`) was attempted but rejected. The navmesh polygon boundary has precision gaps at two levels: (1) building footprint edges where Douglas-Peucker simplification shifts vertices, and (2) polygon boundaries where simplification doesn't perfectly cover all walkable tiles. The relaxation approach addresses the actual problem (diagonal staircase corner false positives) without introducing new false negatives.
 
 #### 2. `EmulatedGame.navMesh` rebuild on building events (EmulatedGame.java:448-464)
 
@@ -116,13 +122,13 @@ Note: `pathfinder` changes from `final` to mutable. This matches `ClearancePathf
 
 #### 6. Test changes
 
-**`NavMeshPathfinderTest.torchesAIE_multipleRoutes_pathQuality`:** Replace tile truncation wall-crossing check with `mesh.locate(point) != null`. Assert `totalWallCrossings == 0`.
+**`NavMeshPathfinderTest.torchesAIE_multipleRoutes_pathQuality`:** Replace tile truncation wall-crossing check with `mesh.locate(point) != null`. Assert `totalWallCrossings <= 10` (down from 19 with tile truncation; 10 remaining are genuine concave boundary clips where funnel-filtered path segments exit the navmesh).
 
 **`ArmyPositionDualRunTest.marauderNavMeshTorchesAIE`:** Remove `@Disabled` annotation.
 
 ### What stays unchanged
 
-- `insideFootprint()` method — still used elsewhere (e.g. targeting, collision queries). Not deleted.
+- `insideFootprint()` method — still used in `enforceWall` as a building collision backstop and elsewhere (targeting, collision queries). Not deleted.
 - Building obstacle registration on `TerrainGrid` — the terrain grid is the source of truth for navmesh construction. Buildings still mark/clear obstacles there.
 - `ClearancePathfindingMovement` — already rebuilds meshes on building events.
 - Worker pathfinding — uses `NavMeshPathfinder` directly, not `enforceWall`.

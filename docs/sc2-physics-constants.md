@@ -126,7 +126,7 @@ Workers and army units use different pathfinding stacks:
 | | Workers | Army |
 |---|---------|------|
 | **Pathfinder** | A* (tile-based, `AStarPathfinder`) | NavMesh funnel (`ClearancePathfindingMovement`, 7 per-radius meshes) |
-| **Obstacle layer** | Mineral patches as circular obstacles (r=0.5) on `TerrainGrid` | Terrain walls + building footprints via `enforceWall()` |
+| **Obstacle layer** | Mineral patches as circular obstacles (r=0.5) on `TerrainGrid` | NavMesh containment relaxation + building footprints via `enforceWall()` (#819) |
 | **Movement** | `WorkerSimulation.moveOneLoop()` via `PhysicsEngine` | `PhysicsUnit` waypoints via `PhysicsEngine` |
 
 ### NavMesh construction
@@ -182,9 +182,11 @@ There is no tile A* fallback. If the navmesh path is empty (unreachable target),
 
 ### NavMesh rebuild on obstacle changes
 
-`ClearancePathfindingMovement.rebuildMeshes()` rebuilds all 7 meshes from the current `TerrainGrid` state (#811). Called from `registerBuildingObstacle()`, `clearBuildingObstacle()`, and `registerGeyserObstacles()` — whenever the terrain grid changes. The rebuilt meshes have holes where buildings/geysers are, producing correct navmesh-quality paths around obstacles without fallback.
+`ClearancePathfindingMovement.rebuildMeshes()` rebuilds all 7 meshes from the current `TerrainGrid` state (#811). `PathfindingMovement.rebuildMeshes()` rebuilds its single mesh (#819). Both called from `registerBuildingObstacle()`, `clearBuildingObstacle()`, and `registerGeyserObstacles()` — whenever the terrain grid changes. `EmulatedGame.navMesh` is also rebuilt eagerly on building events (#819). The rebuilt meshes have holes where buildings/geysers are, producing correct navmesh-quality paths around obstacles without fallback.
 
-Wall-graze (#810) is resolved by polygon inset in `NavMeshBuilder` — the `buffer(-clearance)` step shrinks the navigable area away from wall boundaries by the unit's collision radius.
+Wall-graze (#810) is resolved by polygon inset in `NavMeshBuilder` — the `buffer(-clearance)` step shrinks the navigable area away from wall boundaries by the unit's collision radius. Remaining diagonal staircase corner clips (#819) are resolved by navmesh containment: `crossesUnwalkable` uses `mesh.locate()` instead of `(int)` tile truncation, and `enforceWall` uses `navMesh.locate()` to relax false WALL hits at positions inside the navmesh.
+
+**NavMesh boundary precision:** Douglas-Peucker simplification (ε=0.25) means the navmesh polygon boundary doesn't perfectly cover all walkable tiles at edges, and doesn't perfectly match building footprints at corners. `enforceWall` uses navmesh as a relaxation (override tile false positives when inside navmesh), not as a pure replacement. Building footprint checks (`insideFootprint`) are retained as a precision backstop.
 
 ### Army position accuracy (#812/#816)
 
@@ -207,7 +209,7 @@ Measured by `ArmyPositionDualRunTest` — EM a-move on TorchesAIE vs recorded SC
 | Marine | 0.555 | 11.252 | Pass |
 | Immortal | 0.927 | 5.529 | Pass |
 | Zealot | 1.325 | 5.641 | Pass |
-| Marauder | — | — | Blocked (#810 wall-graze) |
+| Marauder | 1.019 | 10.344 | Pass (#819 navmesh containment) |
 | Zergling | — | — | Blocked (#817 Zerg recording) |
 | Roach | — | — | Blocked (#817 Zerg recording) |
 | Ultralisk | — | — | Blocked (#817 Zerg recording) |
