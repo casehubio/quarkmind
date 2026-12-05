@@ -85,6 +85,17 @@ class WalkDistanceInstrumentationTest {
     }
 
 
+    @Test
+    void walkDistance_matchesSC2ProfilerAt1_5and2_0wp() {
+        double em1_5 = meanWalkDistance(12);
+        double em2_0 = meanWalkDistance(16);
+
+        assertThat(em1_5).as("1.5 w/p walk distance within ±10% of SC2 (2.99u)")
+                         .isBetween(2.69, 3.29);
+        assertThat(em2_0).as("2.0 w/p walk distance within ±10% of SC2 (3.48u)")
+                         .isBetween(3.13, 3.83);
+    }
+
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void steeringParameterSweep() {

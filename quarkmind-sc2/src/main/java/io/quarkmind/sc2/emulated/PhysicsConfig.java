@@ -126,10 +126,10 @@ public interface PhysicsConfig {
     }
 
     interface Steering {
-        @WithDefault("1.5")
+        @WithDefault("0.1")
         double forceConstant();
 
-        @WithDefault("6.0")
+        @WithDefault("2.0")
         double interactionRadius();
 
         @WithDefault("1.0")
