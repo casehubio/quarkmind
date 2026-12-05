@@ -469,10 +469,8 @@ public class EmulatedGame {
         if (terrainGrid != null) {
             int tx = (int) proposed.x();
             int ty = (int) proposed.y();
-            if (terrainGrid.heightAt(tx, ty) == TerrainGrid.Height.WALL) {
+            if (!terrainGrid.isWalkable(tx, ty)) {
                 if (navMesh == null || navMesh.locate(proposed) == null) {
-                    log.warnf("[PHYSICS] Wall collision blocked %s at (%.2f,%.2f) tile(%d,%d) — invalidating path",
-                              unitTag, proposed.x(), proposed.y(), tx, ty);
                     movementStrategy.invalidatePath(unitTag);
                     return current;
                 }
@@ -1655,14 +1653,21 @@ public class EmulatedGame {
     }
 
 
-    // Tile-inclusive: boundary points are inside (SC2 tiles are occupied on all edges).
+    // Tile-aligned: matches markRectangularObstacle's integer truncation so enforceWall
+    // and the NavMesh pathfinder agree on building boundaries.
     private static boolean insideFootprint(Point2d p, Building bldg) {
         SC2Data.Footprint fp = SC2Data.buildingFootprint(bldg.type());
         float hw = fp.halfWidth();
         float hh = fp.halfHeight();
         float cx = (float) bldg.position().x();
         float cy = (float) bldg.position().y();
-        return p.x() >= cx - hw && p.x() <= cx + hw && p.y() >= cy - hh && p.y() <= cy + hh;
+        int minX = (int) (cx - hw);
+        int maxX = (int) (cx + hw);
+        int minY = (int) (cy - hh);
+        int maxY = (int) (cy + hh);
+        int px = (int) p.x();
+        int py = (int) p.y();
+        return px >= minX && px <= maxX && py >= minY && py <= maxY;
     }
 
     static double distance(Point2d a, Point2d b) {
