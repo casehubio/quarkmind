@@ -349,6 +349,8 @@ Mining radius increases with saturation (contention effect — workers compete f
 | Inter-geyser distance (same base) | 4.0u (some maps) | — | Oracle replay analysis (451 pairs, 118 replays) | **Measured** — #671 | — |
 | Geyser angular separation (from TH) | min 29.7° (Mothership LE) | — | Survey of 744 replays, 51 maps, 1488 base pairs | **Measured** — #693 | — |
 | Walk path separation (closest) | ~2.0u (all maps) | — | Midpoint estimate across close-angle maps; > COLLISION_DIAMETER (1.5u) on all maps | **Measured** — #693 | — |
+| Gas entry speed fraction | 0.6 (60% of max speed) | ~0.106 u/loop = 60% of max | SC2 per-loop data (#777): entry at 0.106 u/loop during deceleration | **Measured** — #784 | `starcraft.physics.gas.entry-speed-fraction` |
+| Gas entry distance (derived) | 0.57u from gasTarget | — | Derived: (0.6 × MAX_SPEED)² / (2 × DECELERATION) = 2.364² / 9.8 | Derived from entry speed fraction | — |
 
 **Edge-to-edge gas walks (#665, #672, #768, #775):** Gas workers walk to building edge points using reduced radii: `GAS_BUILDING_RADIUS - ARRIVAL_THRESHOLD = 1.33` and `TOWN_HALL_RADIUS - ARRIVAL_THRESHOLD = 2.58` (ARRIVAL_THRESHOLD=0.17). GAS_BUILDING_RADIUS uses the 3×3 tile half-footprint (1.5) per CLAUDE.md rectangular footprint rule (#775). SC2 API Unit.getRadius()=1.69 is the collision radius; the tile footprint is the correct edge-point basis. Nexus radius=2.75 (SC2 API).
 
@@ -356,19 +358,21 @@ Mining radius increases with saturation (contention effect — workers compete f
 
 **SC2 gas cycle decomposition (#665, #682, #684 — TorchesAIE_v4, 3w on 1 geyser):**
 
-| Phase | SC2 observed | EM (post-#775) | EM (post-#695) | EM (#682) |
-|-------|-------------|-------------------|----------------|-----------|
-| Walk to geyser | 45 loops (2.0 ticks) | ~30 loops (a=4.9, r=1.5) | ~28 loops (a=4.9) | 34 loops |
-| Approach at door | (implicit in walk) | 11.5 loops (outside) | 0 (inside geyser) | 0 |
-| Wait at entry | (implicit in walk) | ~6 loops | ~8 loops | 2 loops |
-| Inside geyser | 32 loops (1.5 ticks) | 31.7 loops (harvest only) | 43.2 loops (harvest+dock) | 32 loops |
-| Walk to base | 45 loops (2.0 ticks) | ~30 loops (a=4.9, r=1.5) | ~28 loops (a=4.9) | 36 loops |
+| Phase | SC2 observed | EM (post-#784) | EM (post-#775) | EM (#682) |
+|-------|-------------|----------------|----------------|-----------|
+| Walk to geyser | 46 loops (2.1 ticks) | ~46 loops (entry at 0.57u from target) | ~30 loops (a=4.9, r=1.5) | 34 loops |
+| Approach at door | (implicit in walk) | 11.5 loops (outside) | 11.5 loops (outside) | 0 |
+| Wait at entry | (implicit in walk) | ~6 loops | ~6 loops | 2 loops |
+| Inside geyser | 32 loops (1.5 ticks) | 31.7 loops (harvest only) | 31.7 loops (harvest only) | 32 loops |
+| Walk to base | 52 loops (2.4 ticks) | ~47 loops (starts from rest, full decel) | ~30 loops (a=4.9, r=1.5) | 36 loops |
 | Deposit | (included in walk) | 0 loops (#768) | 0 loops (#768) | 12 loops |
-| **Full cycle** | **122 loops (5.5 ticks)** | **~109 loops (est.)** | **~110 loops (est.)** | 116 loops |
+| **Full cycle** | **~131 loops (6.0 ticks)** | **~109 loops (est.)** | **~109 loops (est.)** | 116 loops |
 
 **EM (#775) outside-approach model:** `GAS_APPROACH_DOCKING_LOOPS=11.5` now models entry animation OUTSIDE the geyser — the worker stands at the geyser door for 11.5 loops before entering. The geyser is occupied only during harvest (31.7 loops), not harvest+docking. The approach timer starts on arrival and runs concurrently with any geyser wait — natural absorption when workers queue. For 3w rotation at close distances, workers wait long enough to absorb the full approach. Result: 3w at 5u = +1.6% vs Liquipedia (was -3.7%), 1w at 5u = +16.2% (was +25.2%). DualRun 3w at 7.62u = -17.5% (was -12.5% — radius increase added walk time). Gas deposit congestion model removed (#696). Remaining deposit lock (8 loops) under investigation (#698).
 
-**Remaining shape mismatch (#775):** 1w rates show distance-dependent error: +16% at 5u, -21% at 7.6u (vs Liquipedia). The constant approach animation (11.5 loops) can't fix the walk model's velocity-distance shape. The EM's trapezoidal velocity profile (a=4.9, validated) traverses distances faster than SC2 at close range and slower at far range. Recording SC2 per-tick gas worker positions would reveal whether SC2 has a distance-dependent approach mechanism (e.g., deceleration approach to buildings) that the EM doesn't model.
+**Deceleration-aware geyser entry (#784):** SC2 per-loop data (#777) shows gas workers enter the geyser at ~60% of max speed (0.106 u/loop = 2.37 u/s) during the deceleration phase. The geyser absorbs the worker before it fully stops, saving ~6 loops per approach vs the return walk (which requires near-stop at the deposit). The EM models this via `GAS_ENTRY_SPEED_FRACTION=0.6`: when the worker is on its final approach and within `entryDist = (0.6 × MAX_SPEED)² / (2 × DECELERATION) = 0.57u` of the gasTarget, it enters the geyser immediately. Worker speed is reset to 0 on geyser exit (the building absorbs the worker's motion). This replaced the geometry-dependent `GAS_INTERACTION_RADIUS` check (#777), which only fired on certain approach angles (#781). The entry-distance approach is angle-independent because it's computed from the worker's distance to the gasTarget edge point, not from the geyser center. Measured EM entry speed: 39% of max (vs SC2's 60%) due to discrete simulation oscillation near the deceleration zone boundary. Deferred: #782 (record gas walks at multiple distances) would validate whether the entry speed fraction varies with geyser distance.
+
+**Remaining shape mismatch (#775, partially addressed #784):** 1w rates show distance-dependent error: +42% at 5u, -21% at 7.6u (vs Liquipedia). The entry-at-speed effect is proportionally larger at close distances (entryDist 0.57u is 52% of a 1.1u walk at 5u, but only 15% of a 3.7u walk at 7.6u). The flat-grid walk (no obstacles) further compounds the overshoot at close distances. Recording SC2 per-tick gas worker positions at multiple distances (#782) would reveal whether the entry speed fraction is distance-dependent.
 
 **Gas walk ARRIVAL_THRESHOLD compensation (#672):** Gas walk targets use reduced building radius (`GAS_BUILDING_RADIUS - ARRIVAL_THRESHOLD` and `TOWN_HALL_RADIUS - ARRIVAL_THRESHOLD`) so the ARRIVAL_THRESHOLD stopping distance lands the worker at the actual building edge.
 
@@ -1102,7 +1106,8 @@ starcraft.physics.worker.initial-stagger-loops=6.1
 starcraft.physics.worker.initial-walk-delay-loops=40.0  # spawn-to-walk gap; calibrated #619
 starcraft.physics.steering.reroute-threshold-loops=30.0
 starcraft.physics.steering.collision-speed-factor=1.0   # disabled — transition loop cost handles cycle timing (#661)
-starcraft.physics.gas.interaction-radius=5.0            # gas worker steering interaction radius
+starcraft.physics.gas.interaction-radius=5.0            # legacy — replaced by entry-speed-fraction (#784)
+starcraft.physics.gas.entry-speed-fraction=0.6           # deceleration-aware geyser entry (#784)
 starcraft.physics.minerals.patch-radius=1.0             # mineral patch radius for edge-point calculation
 starcraft.economy.rate-interval-loops=160
 ```
