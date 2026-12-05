@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 @Tag("diagnostic")
-class CollisionDodgeSweepTest {
+class SteeringForceSweepTest {
 
     @AfterEach
     void restoreDefault() {
@@ -26,18 +26,17 @@ class CollisionDodgeSweepTest {
     }
 
     @Test
-    void sweepDodgeScaleFactor() {
+    void sweepSteeringForceConstant() {
         CalibrationBaseline cal = loadCalibration("calibration/cal-mineral-baseline-12w.json");
 
-        float[] factors = {0.0f, 0.10f, 0.20f, 0.25f, 0.30f, 0.35f, 0.40f, 0.45f, 0.50f, 0.60f, 0.75f, 1.0f};
+        float[] factors = {0.0f, 0.02f, 0.05f, 0.08f, 0.10f, 0.15f, 0.20f, 0.30f, 0.50f, 0.75f, 1.0f, 1.5f};
 
-        System.out.println("=== Collision Dodge Scale Factor Sweep ===\n");
+        System.out.println("=== Steering Force Constant Sweep (K_base, R=" + SimulatedWorker.STEERING_INTERACTION_RADIUS + ") ===\n");
         System.out.printf("%-8s | %-6s | %-6s | %-7s | %-6s | %-20s%n",
-                "Factor", "Mean", "sigma", "7+ %", "Total", "Distribution");
+                "K_base", "Mean", "sigma", "7+ %", "Total", "Distribution");
         System.out.println("-".repeat(85));
 
         for (float factor : factors) {
-            // Steering model replaced collision dodge — sweep is now a no-op
             SimulatedWorker.STEERING_FORCE_CONSTANT = factor;
             EmulatedGame game = setupGame(cal);
 

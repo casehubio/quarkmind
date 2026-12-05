@@ -138,26 +138,26 @@ class ContentionCalibrationDiagnosticTest {
     }
 
     @Test
-    void sweepDodgeScaleAtHighSaturation() throws Exception {
-        float[] dodgeScales = {0.10f, 0.15f, 0.20f, 0.25f, 0.30f, 0.40f, 0.50f, 0.75f, 1.0f};
-        System.out.println("=== High-Saturation Dodge Scale Sweep (pinned single-base) ===");
-        System.out.println("LOW_SATURATION_DODGE_SCALE stays at 0.25 (<=2 w/p)");
-        System.out.println("Swept value applies to >2 w/p (currently 1.0)");
+    void sweepInteractionRadiusAtHighSaturation() throws Exception {
+        float[] rValues = {1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f, 5.0f, 6.0f};
+        System.out.println("=== Steering Interaction Radius Sweep (pinned single-base) ===");
+        System.out.println("K_base stays at " + SimulatedWorker.STEERING_FORCE_CONSTANT);
+        System.out.println("Swept value: interaction radius R");
         System.out.printf("%-12s | %-18s | %-18s%n",
-                          "Dodge >2w/p", "tick 150 (24w)", "tick 304 (36w)");
+                          "R", "tick 150 (24w)", "tick 304 (36w)");
         System.out.println("-".repeat(55));
 
         com.fasterxml.jackson.databind.ObjectMapper mapper      = new com.fasterxml.jackson.databind.ObjectMapper();
         double                                      savedLowSat = SimulatedWorker.STEERING_FORCE_CONSTANT;
 
-        for (float scale : dodgeScales) {
-            SimulatedWorker.STEERING_INTERACTION_RADIUS = scale;
+        for (float r : rValues) {
+            SimulatedWorker.STEERING_INTERACTION_RADIUS = r;
             try {
                 int[]  result = runPinnedCalibration(mapper);
                 double pct304 = pctDelta(new int[]{result[0], result[1]});
                 double pct150 = pctDelta(new int[]{result[2], result[3]});
-                System.out.printf("%-12.2f | %+6.1f%% (EM=%4d) | %+6.1f%% (EM=%4d)%n",
-                                  scale, pct150, result[2], pct304, result[0]);
+                System.out.printf("%-12.1f | %+6.1f%% (EM=%4d) | %+6.1f%% (EM=%4d)%n",
+                                  r, pct150, result[2], pct304, result[0]);
             } finally {
                 SimulatedWorker.STEERING_INTERACTION_RADIUS = PhysicsConfigLoader.load().steering().interactionRadius();
                 SimulatedWorker.STEERING_FORCE_CONSTANT  = savedLowSat;
@@ -317,23 +317,23 @@ class ContentionCalibrationDiagnosticTest {
     }
 
     @Test
-    void sweepCombinedAbsorptionAndDodge() throws Exception {
+    void sweepCombinedAbsorptionAndSteering() throws Exception {
         double[] thresholds = {10, 15, 20};
-        float[] dodgeScales = {0.25f, 0.30f, 0.40f, 0.50f, 1.0f};
-        System.out.println("=== Combined Sweep: absorption threshold x dodge scale ===");
-        System.out.printf("%-10s | %-10s | %-18s | %-18s%n", "Threshold", "Dodge>2", "tick 150 (24w)", "tick 304 (36w)");
+        float[] rValues = {1.0f, 1.5f, 2.0f, 3.0f, 4.0f};
+        System.out.println("=== Combined Sweep: absorption threshold x steering radius ===");
+        System.out.printf("%-10s | %-10s | %-18s | %-18s%n", "Threshold", "R", "tick 150 (24w)", "tick 304 (36w)");
         System.out.println("-".repeat(65));
         com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         for (double threshold : thresholds) {
-            for (float scale : dodgeScales) {
+            for (float r : rValues) {
                 WorkerSimulation.WAIT_ABSORPTION_THRESHOLD = threshold;
-                SimulatedWorker.STEERING_INTERACTION_RADIUS = scale;
+                SimulatedWorker.STEERING_INTERACTION_RADIUS = r;
                 try {
                     int[] result = runPinnedCalibration(mapper);
                     double pct304 = pctDelta(new int[]{result[0], result[1]});
                     double pct150 = pctDelta(new int[]{result[2], result[3]});
-                    System.out.printf("%-10.0f | %-10.2f | %+6.1f%% (EM=%4d) | %+6.1f%% (EM=%4d)%n",
-                        threshold, scale, pct150, result[2], pct304, result[0]);
+                    System.out.printf("%-10.0f | %-10.1f | %+6.1f%% (EM=%4d) | %+6.1f%% (EM=%4d)%n",
+                        threshold, r, pct150, result[2], pct304, result[0]);
                 } finally {
                     WorkerSimulation.WAIT_ABSORPTION_THRESHOLD = Double.MAX_VALUE;
                     SimulatedWorker.STEERING_INTERACTION_RADIUS = PhysicsConfigLoader.load().steering().interactionRadius();
@@ -341,7 +341,7 @@ class ContentionCalibrationDiagnosticTest {
             }
             System.out.println("-".repeat(65));
         }
-        System.out.println("Current (disabled/1.0): tick150 +6.5%, tick304 -6.2%");
+        System.out.println("Current (K=" + SimulatedWorker.STEERING_FORCE_CONSTANT + ", R=" + PhysicsConfigLoader.load().steering().interactionRadius() + ")");
     }
 
     @Test
@@ -446,7 +446,7 @@ class ContentionCalibrationDiagnosticTest {
             }
         }
         System.out.println();
-        System.out.println("--- Collision DISABLED ---");
+        System.out.println("--- Steering DISABLED (K=0) ---");
         SimulatedWorker.STEERING_FORCE_CONSTANT = 0;
         baseline8wRate = 0;
         for (int targetW : workerCounts) {
@@ -1150,13 +1150,13 @@ class ContentionCalibrationDiagnosticTest {
     }
 
     @Test
-    void sweepDodgeScaleForNewPhysics() throws Exception {
+    void sweepSteeringForceConstant() throws Exception {
         com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        float[] scales = {0.0f, 0.05f, 0.10f, 0.15f, 0.20f, 0.25f};
-        System.out.println("=== Low-Saturation Dodge Scale Sweep (a=4.9, threshold=0.17) ===");
+        float[] scales = {0.0f, 0.02f, 0.05f, 0.08f, 0.10f, 0.15f, 0.20f, 0.30f, 0.50f};
+        System.out.println("=== Steering Force Constant Sweep (R=" + SimulatedWorker.STEERING_INTERACTION_RADIUS + ") ===");
         System.out.println("SC2 targets: 8w=2335, 12w=3415");
         System.out.printf("%-10s | %-8s %-8s | %-8s %-8s | %-10s%n",
-            "Dodge", "8w EM", "8w Δ%", "12w EM", "12w Δ%", "Combined");
+            "K_base", "8w EM", "8w Δ%", "12w EM", "12w Δ%", "Combined");
         System.out.println("-".repeat(70));
 
         double saved = SimulatedWorker.STEERING_FORCE_CONSTANT;
