@@ -210,7 +210,6 @@ class ArmyPositionDualRunTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("wall collision at (47,96) — #810 wall-graze blocks this route for some spawn positions")
     void marauderNavMeshTorchesAIE() throws IOException {
         runNavMeshComparison("calibration/cal-army-navmesh-marauder.json",
             Race.PROTOSS, UnitType.MARAUDER, NAVMESH_TARGET);
