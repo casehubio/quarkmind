@@ -451,6 +451,7 @@ public class EmulatedGame {
         terrainGrid.markRectangularObstacle(
                 (float) bldg.position().x(), (float) bldg.position().y(),
                 fp.halfWidth(), fp.halfHeight());
+        this.navMesh = NavMeshBuilder.build(terrainGrid);
         movementStrategy.rebuildMeshes();
     }
 
@@ -460,23 +461,21 @@ public class EmulatedGame {
         terrainGrid.clearRectangularObstacle(
                 (float) bldg.position().x(), (float) bldg.position().y(),
                 fp.halfWidth(), fp.halfHeight());
+        this.navMesh = NavMeshBuilder.build(terrainGrid);
         movementStrategy.rebuildMeshes();
     }
 
-    /**
-     * Hard physics wall constraint — applied after every movement strategy call.
-     * If the proposed position lands on a wall tile, the unit stays put.
-     * This is independent of pathfinding and acts as an inviolable backstop.
-     */
     private Point2d enforceWall(String unitTag, Point2d proposed, Point2d current) {
         if (terrainGrid != null) {
             int tx = (int) proposed.x();
             int ty = (int) proposed.y();
             if (terrainGrid.heightAt(tx, ty) == TerrainGrid.Height.WALL) {
-                log.warnf("[PHYSICS] Wall collision blocked %s at (%.2f,%.2f) tile(%d,%d) — invalidating path",
-                    unitTag, proposed.x(), proposed.y(), tx, ty);
-                movementStrategy.invalidatePath(unitTag);
-                return current;
+                if (navMesh == null || navMesh.locate(proposed) == null) {
+                    log.warnf("[PHYSICS] Wall collision blocked %s at (%.2f,%.2f) tile(%d,%d) — invalidating path",
+                              unitTag, proposed.x(), proposed.y(), tx, ty);
+                    movementStrategy.invalidatePath(unitTag);
+                    return current;
+                }
             }
         }
         for (var bldg : friendly.buildings()) {
