@@ -39,6 +39,10 @@ public interface PhysicsConfig {
         @WithDefault("5.0")
         double interactionRadius();
 
+        @WithDefault("0.6")
+        double entrySpeedFraction();
+
+
         @WithDefault("3")
         int maxWorkersPerGeyser();
 

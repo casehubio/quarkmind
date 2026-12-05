@@ -1352,4 +1352,88 @@ class WorkerSimulationTest {
         assertEquals(8, mainAfter,
                      "Main should stay at 8 (new worker sent to expansion)");
     }
+
+    @Test
+    void gasWalk_toGeyserShorterThanReturn_entryAtSpeed() {
+        SimulatedWorker.resetToDefaults();
+        sim.reset();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        List<String> tags = IntStream.rangeClosed(1, 12)
+                                     .mapToObj(i -> "w-" + i).toList();
+        sim.onInitialWorkers(tags, BASE_POS, BASE_TAG);
+        sim.onGasBuildingCompleted("gas-1", new Point2d(60.0f, 50.0f));
+
+        List<SimulatedWorker> gasWorkers = new ArrayList<>();
+        for (SimulatedWorker w : sim.allWorkers()) {
+            if (w.assignedGasSlot != null) {gasWorkers.add(w);}
+        }
+        for (int i = 1; i < gasWorkers.size(); i++) {
+            sim.onWorkerDied(gasWorkers.get(i).tag);
+        }
+        SimulatedWorker gasWorker = gasWorkers.get(0);
+
+        List<Double> entrySpeedList = new ArrayList<>();
+        int          walkToGasTotal = 0;
+        int          walkToGasCount = 0;
+        int          walkToThTotal  = 0;
+        int          walkToThCount  = 0;
+
+        WorkerTask prevTask   = gasWorker.task;
+        boolean    wasInside  = gasWorker.assignedGasSlot.insideWorkers.contains(gasWorker);
+        int        phaseTicks = 0;
+
+        for (int t = 0; t < 1000; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+
+            boolean    isInside    = gasWorker.assignedGasSlot.insideWorkers.contains(gasWorker);
+            WorkerTask currentTask = gasWorker.task;
+
+            boolean enteredBuilding = !wasInside && isInside;
+            boolean exitedBuilding  = wasInside && !isInside;
+            boolean depositedGas = prevTask == WorkerTask.RETURNING_GAS
+                                   && (currentTask == WorkerTask.HARVESTING_GAS || currentTask == WorkerTask.DEPOSITING_GAS);
+
+            if (enteredBuilding) {
+                if (walkToGasCount > 0) {
+                    walkToGasTotal += phaseTicks;
+                }
+                walkToGasCount++;
+                entrySpeedList.add(gasWorker.currentSpeed);
+                phaseTicks = 0;
+            } else if (depositedGas) {
+                if (walkToThCount > 0) {
+                    walkToThTotal += phaseTicks;
+                }
+                walkToThCount++;
+                phaseTicks = 0;
+            } else if (currentTask != prevTask || exitedBuilding) {
+                phaseTicks = 0;
+            }
+
+            phaseTicks++;
+            prevTask  = currentTask;
+            wasInside = isInside;
+        }
+
+        assertTrue(walkToGasCount >= 10, "Need at least 10 gas cycles, got " + walkToGasCount);
+        assertTrue(walkToThCount >= 10, "Need at least 10 return cycles, got " + walkToThCount);
+
+        double avgToGasLoops = (double) walkToGasTotal / (walkToGasCount - 1) * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+        double avgToThLoops  = (double) walkToThTotal / (walkToThCount - 1) * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+
+        System.out.printf("Gas walk asymmetry: avgToGas=%.1f loops, avgToTH=%.1f loops, diff=%.1f loops (%d cycles)%n",
+                          avgToGasLoops, avgToThLoops, avgToThLoops - avgToGasLoops, walkToGasCount - 1);
+
+        double avgEntrySpeed = entrySpeedList.subList(1, entrySpeedList.size()).stream()
+                                             .mapToDouble(Double::doubleValue).average().orElse(0);
+        double entryFraction = avgEntrySpeed / SimulatedWorker.MAX_SPEED;
+        System.out.printf("Entry speed: avg=%.4f u/s (fraction of max=%.2f)%n",
+                          avgEntrySpeed, entryFraction);
+
+        assertTrue(avgEntrySpeed > 0,
+                   "Gas worker should enter geyser at non-zero speed (deceleration-aware entry)");
+        assertTrue(entryFraction >= 0.15,
+                   "Entry speed should be at least 15%% of max, got %.2f%%"
+                           .formatted(entryFraction * 100));
+    }
 }

@@ -19,6 +19,7 @@ class PhysicsConfigLoaderTest {
         assertEquals(0.0, config.gas().depositCongestionPerWorker());
         assertEquals(1.5f, config.gas().buildingRadius());
         assertEquals(5.0, config.gas().interactionRadius());
+        assertEquals(0.6, config.gas().entrySpeedFraction());
         assertEquals(3, config.gas().maxWorkersPerGeyser());
         assertEquals(1, config.gas().maxInside());
 

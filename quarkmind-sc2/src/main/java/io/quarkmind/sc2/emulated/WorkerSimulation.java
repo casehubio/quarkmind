@@ -935,6 +935,7 @@ class WorkerSimulation {
                     w.cargo = SimulatedWorker.GAS_CARGO;
                     slot.exitBuilding(w);
                     w.task = WorkerTask.RETURNING_GAS;
+                    w.currentSpeed = 0;
                     if (w.gasEntryPosition != null) {
                         w.position = w.gasEntryPosition;
                     }
@@ -943,16 +944,18 @@ class WorkerSimulation {
                 return 0;
             }
             boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
-            boolean walkedEnough = w.walkStartLoop > 0
-                                   && currentLoop - w.walkStartLoop >= 2.0 * SimulatedWorker.LOOPS_PER_TICK;
-            if (walkedEnough
-                && w.position.distanceTo(slot.position) <= SimulatedWorker.GAS_INTERACTION_RADIUS
-                && slot.canEnter(currentLoop)) {
-                w.gasEntryPosition = w.position;
-                slot.enterBuilding(w, currentLoop);
-                w.phaseEndLoop        = currentLoop + SimulatedWorker.GAS_HARVEST_DURATION_LOOPS;
-                w.geyserWaitStartLoop = -1;
-                return 0;
+            boolean onFinalApproach = w.isAtFinalTarget();
+            if (onFinalApproach && w.currentSpeed > 0 && w.targetPosition != null) {
+                double entrySpeed = SimulatedWorker.GAS_ENTRY_SPEED_FRACTION * SimulatedWorker.MAX_SPEED;
+                double entryDist = entrySpeed * entrySpeed / (2.0 * SimulatedWorker.DECELERATION);
+                double distToTarget = w.position.distanceTo(w.targetPosition);
+                if (distToTarget <= entryDist && slot.canEnter(currentLoop)) {
+                    w.gasEntryPosition = w.position;
+                    slot.enterBuilding(w, currentLoop);
+                    w.phaseEndLoop        = currentLoop + SimulatedWorker.GAS_HARVEST_DURATION_LOOPS;
+                    w.geyserWaitStartLoop = -1;
+                    return 0;
+                }
             }
             if (arrived) {
                 if (!w.isAtFinalTarget()) {
