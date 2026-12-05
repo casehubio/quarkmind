@@ -21,3 +21,4 @@
 | [2026-12-03-mdp02-the-wrong-question.md](2026-12-03-mdp02-the-wrong-question.md) | 2026-12-03 | NavMesh pathfinder has negligible economy impact (<0.3%), but the 11% EM economy error means training data produces build timings that don't transfer to real SC2 |
 | [2026-12-04-mdp01-seven-meshes.md](2026-12-04-mdp01-seven-meshes.md) | 2026-12-04 | Per-radius clearance meshes, spatial index for locate(), dynamic rebuild on building placement |
 | [2026-12-05-mdp01-the-authority-you-already-have.md](2026-12-05-mdp01-the-authority-you-already-have.md) | 2026-12-05 | NavMesh containment replaces (int) tile truncation in enforceWall — relaxation pattern, not replacement |
+| [2026-12-05-mdp02-measuring-the-detour.md](2026-12-05-mdp02-measuring-the-detour.md) | 2026-12-05 | Per-loop walk distance instrumentation reveals three distinct EM divergence zones: baseline geometry +18%, steering overdrive +50-98%, reroute cascade +550-1093% |
