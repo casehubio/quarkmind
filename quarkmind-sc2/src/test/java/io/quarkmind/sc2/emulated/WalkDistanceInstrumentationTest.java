@@ -84,6 +84,78 @@ class WalkDistanceInstrumentationTest {
                 + ", R=" + SimulatedWorker.STEERING_INTERACTION_RADIUS);
     }
 
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void steeringParameterSweep() {
+        double sc2_1_5wp = 2.99;
+        double sc2_2_0wp = 3.48;
+
+        double[] kValues = {0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.25, 1.5};
+        double[] rValues = {2.0, 3.0, 4.0, 5.0, 6.0};
+
+        record SweepResult(double k, double r, double em1_5, double em2_0,
+                           double err1_5, double err2_0, double combinedErr) {}
+
+        List<SweepResult> results = new ArrayList<>();
+
+        double originalK = SimulatedWorker.STEERING_FORCE_CONSTANT;
+        double originalR = SimulatedWorker.STEERING_INTERACTION_RADIUS;
+
+        try {
+            for (double k : kValues) {
+                for (double r : rValues) {
+                    SimulatedWorker.STEERING_FORCE_CONSTANT     = k;
+                    SimulatedWorker.STEERING_INTERACTION_RADIUS = r;
+
+                    double em1_5 = meanWalkDistance(12);
+                    double em2_0 = meanWalkDistance(16);
+
+                    double err1_5   = Math.abs(em1_5 - sc2_1_5wp) / sc2_1_5wp;
+                    double err2_0   = Math.abs(em2_0 - sc2_2_0wp) / sc2_2_0wp;
+                    double combined = (err1_5 + err2_0) / 2.0;
+
+                    results.add(new SweepResult(k, r, em1_5, em2_0, err1_5, err2_0, combined));
+                }
+            }
+        } finally {
+            SimulatedWorker.STEERING_FORCE_CONSTANT     = originalK;
+            SimulatedWorker.STEERING_INTERACTION_RADIUS = originalR;
+        }
+
+        results.sort(java.util.Comparator.comparingDouble(SweepResult::combinedErr));
+
+        System.out.println("=== Steering Parameter Sweep ===");
+        System.out.println("SC2 targets: 1.5 w/p = " + sc2_1_5wp + "u, 2.0 w/p = " + sc2_2_0wp + "u");
+        System.out.println("Acceptance: ±10% (1.5 w/p: 2.69-3.29u, 2.0 w/p: 3.13-3.83u)\n");
+        System.out.printf("%-6s | %-4s | %-10s | %-10s | %-8s | %-8s | %-8s%n",
+                          "K", "R", "EM 1.5w/p", "EM 2.0w/p", "Err 1.5", "Err 2.0", "Combined");
+        System.out.println("-".repeat(72));
+
+        for (int i = 0; i < Math.min(15, results.size()); i++) {
+            SweepResult s       = results.get(i);
+            String      pass1_5 = s.err1_5 <= 0.10 ? " ✓" : "";
+            String      pass2_0 = s.err2_0 <= 0.10 ? " ✓" : "";
+            System.out.printf("%-6.2f | %-4.1f | %8.2fu | %8.2fu | %6.1f%%%s | %6.1f%%%s | %6.1f%%%n",
+                              s.k, s.r, s.em1_5, s.em2_0,
+                              s.err1_5 * 100, pass1_5, s.err2_0 * 100, pass2_0, s.combinedErr * 100);
+        }
+
+        if (!results.isEmpty()) {
+            SweepResult best = results.get(0);
+            SimulatedWorker.STEERING_FORCE_CONSTANT     = best.k;
+            SimulatedWorker.STEERING_INTERACTION_RADIUS = best.r;
+            try {
+                double em1_0 = meanWalkDistance(8);
+                System.out.printf("%nBest candidate: K=%.2f, R=%.1f%n", best.k, best.r);
+                System.out.printf("1.0 w/p check: EM=%.2fu (steering off — should match baseline)%n", em1_0);
+            } finally {
+                SimulatedWorker.STEERING_FORCE_CONSTANT     = originalK;
+                SimulatedWorker.STEERING_INTERACTION_RADIUS = originalR;
+            }
+        }
+    }
+
     private double meanWalkDistance(int workerCount) {
         var sim = new WorkerSimulation();
         sim.onTownHallCompleted(BASE_TAG, BASE_POS);
