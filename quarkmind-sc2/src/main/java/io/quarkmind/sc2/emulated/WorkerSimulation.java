@@ -95,6 +95,12 @@ class WorkerSimulation {
     }
 
     private void notifyPhase(String tag, WorkerPhase from, WorkerPhase to, double loop) {
+        if (from == WorkerPhase.WALKING_TO_PATCH && phaseListener != null) {
+            SimulatedWorker w = workers.get(tag);
+            if (w != null && w.walkToPatchAccum > 0) {
+                phaseListener.onWalkToPatchComplete(tag, w.walkToPatchAccum, loop);
+            }
+        }
         if (phaseListener != null) {phaseListener.onPhaseChange(tag, from, to, loop);}
     }
 
@@ -657,7 +663,9 @@ class WorkerSimulation {
                     w.walkStartLoop = 0;
                 }
                 if (!w.isAtTarget()) {
+                    Point2d beforeMove = w.position;
                     if (!physicsHandlesMovement) { w.moveOneLoop(); }
+                    w.walkToPatchAccum += beforeMove.distanceTo(w.position);
                     loopConsumed = true;
                     if (w.isAtTarget()) {
                         if (!w.isAtFinalTarget()) {
@@ -847,6 +855,7 @@ class WorkerSimulation {
             w.position = new Point2d(w.position.x() + displacements[i][0], w.position.y() + displacements[i][1]);
             double disp = Math.sqrt(displacements[i][0] * displacements[i][0] + displacements[i][1] * displacements[i][1]);
             w.cumulativeDeflection += disp;
+            w.walkToPatchAccum += disp;
             if (w.cumulativeDeflection > 0.5 && w.targetPosition != null) {
                 setTargetWithPath(w, w.targetPosition);
                 w.cumulativeDeflection = 0;
@@ -864,8 +873,11 @@ class WorkerSimulation {
                     float dx   = b.position.x() - a.position.x();
                     float dy   = b.position.y() - a.position.y();
                     float push = (float) ((SimulatedWorker.COLLISION_DIAMETER - d) * 0.5 / d);
+                    double pushDist = (SimulatedWorker.COLLISION_DIAMETER - d) * 0.5;
                     a.position = new Point2d(a.position.x() - dx * push, a.position.y() - dy * push);
                     b.position = new Point2d(b.position.x() + dx * push, b.position.y() + dy * push);
+                    a.walkToPatchAccum += pushDist;
+                    b.walkToPatchAccum += pushDist;
                 }
             }
         }
@@ -1011,6 +1023,7 @@ class WorkerSimulation {
     }
 
     private void returnToPatchOrReassign(SimulatedWorker w, double currentLoop) {
+        w.walkToPatchAccum = 0;
         if (w.assignedPatch != null && !w.assignedPatch.isDepleted()) {
             setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex), true);
             w.task = WorkerTask.MINING_MINERALS;
@@ -1047,6 +1060,7 @@ class WorkerSimulation {
         }
 
         w.assignedPatch = nearest;
+        w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(nearest, w.baseIndex), true);
         w.task = WorkerTask.MINING_MINERALS;
         if (w.isAtFinalTarget()) {

@@ -117,6 +117,8 @@ class SimulatedWorker implements PhysicsBody {
     double geyserWaitStartLoop = -1;
     Point2d gasEntryPosition;
     double cumulativeDeflection;
+    double walkToPatchAccum;
+
 
     java.util.Deque<io.quarkmind.domain.Point2d> waypoints;
 
