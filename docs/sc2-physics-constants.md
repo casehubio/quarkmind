@@ -285,24 +285,26 @@ SC2's steering layer routes workers around occupied patches on APPROACH only —
 | 24w | 3.0 | -8.6% | +1.51u (peak) |
 | 36w | 4.5 | -4.7% | +0.47u |
 
-**EM walk distance validation (#786, per-loop instrumentation):**
+**EM walk distance validation (#786→#787, per-loop instrumentation, K=0.1, R=2.0):**
 
-| w/p | SC2 (u) | EM mean(u) | Delta |
-|-----|---------|-----------|-------|
-| 1.0 | 2.92 | 3.44 | +0.52u (+18%) |
-| 1.5 | 2.99 | 4.47 | +1.48u (+50%) |
-| 2.0 | 3.48 | 6.89 | +3.41u (+98%) |
-| 3.0 | 4.43 | 28.83 | +24.40u (+550%) |
-| 4.5 | 3.39 | 40.44 | +37.05u (+1093%) |
+| w/p | SC2 (u) | EM mean(u) | Delta | Status |
+|-----|---------|-----------|-------|--------|
+| 1.0 | 2.92 | 3.44 | +0.52u (+18%) | #825 — baseline geometry |
+| 1.5 | 2.99 | 3.26 | +0.27u (+9.0%) | ✓ within ±10% |
+| 2.0 | 3.48 | 3.70 | +0.22u (+6.3%) | ✓ within ±10% |
+| 3.0 | 4.43 | 4.06 | -0.37u (-8.4%) | ✓ within ±10% |
+| 4.5 | 3.39 | 4.94 | +1.55u (+46%) | #826 — reroute cascade |
 
-Three distinct problems: baseline geometry error at 1.0 w/p (#825 — no steering active, pure path length), steering overdrive at 1.5-2.0 w/p (#787 — K_base/R tuning), and catastrophic reroute cascade at 3.0+ w/p (#826 — architectural, workers repath repeatedly via cumulative deflection threshold).
+**Previous values (K=1.5, R=6.0):** 1.5 w/p +50%, 2.0 w/p +98%, 3.0 w/p +550%, 4.5 w/p +1093%. Three distinct problems: baseline geometry error at 1.0 w/p (#825 — no steering active, pure path length), steering overdrive at 1.5-2.0 w/p (#787 — K_base/R tuning, now fixed), and reroute cascade at 4.5 w/p (#826 — architectural).
+
+**Steering parameter sweep (#787, K×R grid, 40 combinations, 200-tick measurement):** Best fit K=0.10, R=2.0 (combined error 7.6%). The winning parameters are at the low end of the grid — the previous K=1.5 was 15× too strong. The reduced interaction radius (2.0 vs 6.0) limits repulsion to immediate neighbors, preventing the cascade where distant sources compound deflections.
 
 **Steering avoidance model (#769):** Replaced the lateral dodge collision model (#634→#768) with per-loop steering forces. SC2 uses navmesh A* + local steering behaviors (GDC 2011, James Anhalt), not flow fields. The EM's steering layer deflects approaching mineral workers around occupied patches via repulsive forces from active miners and waiters. Saturation-aware K via `empiricalShape()` preserves the nonlinear SC2 profiler curve (peak at 3.0 w/p, drop at 4.5 w/p). Economy impact: 0% at 1 w/p, -2.8% at 2 w/p, -8.6% at 3 w/p, -4.7% at 4.5 w/p. A* pre-routing via `markActiveMinersAsObstacles()` retained for global path planning.
 
 | Constant | Value | Source | Confidence | Config property |
 |----------|-------|--------|------------|-----------------|
-| Steering force constant (K_base) | 1.5 | Economy impact calibration against SC2 baselines | **Calibrated** — #769 | `starcraft.physics.steering.force-constant` |
-| Steering interaction radius (R) | 6.0 | Full approach walk coverage | **Calibrated** — #769 | `starcraft.physics.steering.interaction-radius` |
+| Steering force constant (K_base) | 0.1 | Walk distance sweep calibration (#787): 40-combination K×R grid, minimising combined error at 1.5 and 2.0 w/p | **Calibrated** — #787 (was 1.5, #769) | `starcraft.physics.steering.force-constant` |
+| Steering interaction radius (R) | 2.0 | Walk distance sweep calibration (#787): limits repulsion to immediate neighbors | **Calibrated** — #787 (was 6.0, #769) | `starcraft.physics.steering.interaction-radius` |
 | Max displacement per loop | 0.5u | Prevents oscillation | **Calibrated** — #769 | (compile-time) |
 
 **Known gap:** Return-leg walk distance at 4.5 w/p is ~11% short (SC2 shows +0.37u from walker-vs-walker avoidance; the EM's approach-only steering doesn't model this).
