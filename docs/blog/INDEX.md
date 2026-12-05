@@ -20,3 +20,4 @@
 | [2026-12-03-mdp01-the-authority-problem.md](2026-12-03-mdp01-the-authority-problem.md) | 2026-12-03 | NavMesh polygon inset reveals that tile-truncated wall collision is the real approximation needing replacement |
 | [2026-12-03-mdp02-the-wrong-question.md](2026-12-03-mdp02-the-wrong-question.md) | 2026-12-03 | NavMesh pathfinder has negligible economy impact (<0.3%), but the 11% EM economy error means training data produces build timings that don't transfer to real SC2 |
 | [2026-12-04-mdp01-seven-meshes.md](2026-12-04-mdp01-seven-meshes.md) | 2026-12-04 | Per-radius clearance meshes, spatial index for locate(), dynamic rebuild on building placement |
+| [2026-12-05-mdp01-the-authority-you-already-have.md](2026-12-05-mdp01-the-authority-you-already-have.md) | 2026-12-05 | NavMesh containment replaces (int) tile truncation in enforceWall — relaxation pattern, not replacement |
