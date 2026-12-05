@@ -1435,5 +1435,8 @@ class WorkerSimulationTest {
         assertTrue(entryFraction >= 0.15,
                    "Entry speed should be at least 15%% of max, got %.2f%%"
                            .formatted(entryFraction * 100));
+        assertTrue(avgToGasLoops <= avgToThLoops,
+                   "To-geyser walk (%.1f loops) should not be longer than return walk (%.1f loops)"
+                           .formatted(avgToGasLoops, avgToThLoops));
     }
 }
