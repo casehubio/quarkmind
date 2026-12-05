@@ -1432,11 +1432,76 @@ class WorkerSimulationTest {
 
         assertTrue(avgEntrySpeed > 0,
                    "Gas worker should enter geyser at non-zero speed (deceleration-aware entry)");
-        assertTrue(entryFraction >= 0.15,
-                   "Entry speed should be at least 15%% of max, got %.2f%%"
+        assertTrue(entryFraction >= 0.50,
+                   "Entry speed should be at least 50%% of max (target ~60%%), got %.2f%%"
                            .formatted(entryFraction * 100));
         assertTrue(avgToGasLoops <= avgToThLoops,
                    "To-geyser walk (%.1f loops) should not be longer than return walk (%.1f loops)"
                            .formatted(avgToGasLoops, avgToThLoops));
+    }
+
+    @Test
+    void decelerationShouldNotOscillate() {
+        int totalOscillations = 0;
+        for (int offset = 0; offset < 100; offset++) {
+            double startDist = 2.0 + offset * 0.03;
+            SimulatedWorker w = new SimulatedWorker("w-" + offset,
+                    new Point2d((float) startDist, 0), 0);
+            w.targetPosition = new Point2d(0, 0);
+            w.currentSpeed = SimulatedWorker.MAX_SPEED;
+
+            boolean decelerationStarted = false;
+            int oscillations = 0;
+
+            for (int loop = 0; loop < 500; loop++) {
+                double prevSpeed = w.currentSpeed;
+                boolean arrived = w.moveOneLoop();
+
+                if (w.currentSpeed < prevSpeed && prevSpeed > 0) {
+                    decelerationStarted = true;
+                }
+                if (decelerationStarted && w.currentSpeed > prevSpeed && prevSpeed > 0) {
+                    oscillations++;
+                }
+
+                if (arrived) break;
+            }
+            totalOscillations += oscillations;
+        }
+
+        assertEquals(0, totalOscillations,
+                     "Speed should decrease monotonically during deceleration — " +
+                     "found %d oscillations across 100 starting distances"
+                             .formatted(totalOscillations));
+    }
+
+    @Test
+    void gasEntrySpeedShouldReachFiftyPercent() {
+        double entrySpeed = SimulatedWorker.GAS_ENTRY_SPEED_FRACTION * SimulatedWorker.MAX_SPEED;
+        double entryDist = entrySpeed * entrySpeed / (2.0 * SimulatedWorker.DECELERATION);
+
+        double worstFraction = 1.0;
+        for (int offset = 0; offset < 100; offset++) {
+            double startDist = 2.0 + offset * 0.03;
+            SimulatedWorker w = new SimulatedWorker("w-" + offset,
+                    new Point2d((float) startDist, 0), 0);
+            w.targetPosition = new Point2d(0, 0);
+            w.currentSpeed = SimulatedWorker.MAX_SPEED;
+
+            for (int loop = 0; loop < 500; loop++) {
+                boolean arrived = w.moveOneLoop();
+                double dist = w.position.distanceTo(w.targetPosition);
+                if (dist <= entryDist) {
+                    double fraction = w.currentSpeed / SimulatedWorker.MAX_SPEED;
+                    worstFraction = Math.min(worstFraction, fraction);
+                    break;
+                }
+                if (arrived) break;
+            }
+        }
+
+        assertTrue(worstFraction >= 0.50,
+                   "Entry speed should be >= 50%% of max (target ~60%%), worst was %.1f%%"
+                           .formatted(worstFraction * 100));
     }
 }

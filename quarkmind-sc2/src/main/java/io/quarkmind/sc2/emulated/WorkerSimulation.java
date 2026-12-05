@@ -944,7 +944,7 @@ class WorkerSimulation {
                 return 0;
             }
             boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
-            boolean onFinalApproach = w.isAtFinalTarget();
+            boolean onFinalApproach = (w.waypoints == null || w.waypoints.isEmpty());
             if (onFinalApproach && w.currentSpeed > 0 && w.targetPosition != null) {
                 double entrySpeed = SimulatedWorker.GAS_ENTRY_SPEED_FRACTION * SimulatedWorker.MAX_SPEED;
                 double entryDist = entrySpeed * entrySpeed / (2.0 * SimulatedWorker.DECELERATION);

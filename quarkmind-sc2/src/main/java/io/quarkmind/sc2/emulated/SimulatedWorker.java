@@ -209,6 +209,18 @@ class SimulatedWorker implements PhysicsBody {
     @Override
     public void setDestination(Point2d d)       { /* workers don't use destination */ }
 
+
+    static double discreteStopDist(double speed, double decel, double loopDuration) {
+        double stopDist = 0;
+        double delta    = decel * loopDuration;
+        double v        = speed;
+        while (v > 0) {
+            v = Math.max(0, v - delta);
+            stopDist += v * loopDuration;
+        }
+        return stopDist;
+    }
+
     void moveToward() {moveLoops(LOOPS_PER_TICK);}
 
     int moveLoops(int loops) {
@@ -222,8 +234,7 @@ class SimulatedWorker implements PhysicsBody {
                 return loop;
             }
             if (isFinalTarget) {
-                double decelDist = currentSpeed * currentSpeed / (2.0 * DECELERATION);
-                if (dist <= decelDist) {
+                if (dist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
                     currentSpeed = Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION);
                 } else if (currentSpeed < MAX_SPEED) {
                     currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
@@ -261,8 +272,7 @@ class SimulatedWorker implements PhysicsBody {
             return true;
         }
         if (isFinalTarget) {
-            double decelDist = currentSpeed * currentSpeed / (2.0 * DECELERATION);
-            if (dist <= decelDist) {
+            if (dist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
                 currentSpeed = Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION);
             } else if (currentSpeed < MAX_SPEED) {
                 currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
