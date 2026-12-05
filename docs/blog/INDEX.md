@@ -23,3 +23,4 @@
 | [2026-12-05-mdp01-the-authority-you-already-have.md](2026-12-05-mdp01-the-authority-you-already-have.md) | 2026-12-05 | NavMesh containment replaces (int) tile truncation in enforceWall — relaxation pattern, not replacement |
 | [2026-12-05-mdp02-measuring-the-detour.md](2026-12-05-mdp02-measuring-the-detour.md) | 2026-12-05 | Per-loop walk distance instrumentation reveals three distinct EM divergence zones: baseline geometry +18%, steering overdrive +50-98%, reroute cascade +550-1093% |
 | [2026-12-05-mdp03-fifteen-times-too-strong.md](2026-12-05-mdp03-fifteen-times-too-strong.md) | 2026-12-05 | Steering model K was 15× too strong — economy proxy hid walk distance overshoot; parameter sweep finds K=0.1, R=2.0 |
+| [2026-12-05-mdp04-the-geyser-that-didnt-wait.md](2026-12-05-mdp04-the-geyser-that-didnt-wait.md) | 2026-12-05 | Gas workers enter the geyser at speed — deceleration-aware entry replaces geometry-dependent radius |
