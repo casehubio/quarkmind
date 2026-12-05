@@ -285,7 +285,17 @@ SC2's steering layer routes workers around occupied patches on APPROACH only —
 | 24w | 3.0 | -8.6% | +1.51u (peak) |
 | 36w | 4.5 | -4.7% | +0.47u |
 
-Walk distance validation against SC2 profiler data requires per-loop EM instrumentation (not yet implemented — see #786).
+**EM walk distance validation (#786, per-loop instrumentation):**
+
+| w/p | SC2 (u) | EM mean(u) | Delta |
+|-----|---------|-----------|-------|
+| 1.0 | 2.92 | 3.44 | +0.52u (+18%) |
+| 1.5 | 2.99 | 4.47 | +1.48u (+50%) |
+| 2.0 | 3.48 | 6.89 | +3.41u (+98%) |
+| 3.0 | 4.43 | 28.83 | +24.40u (+550%) |
+| 4.5 | 3.39 | 40.44 | +37.05u (+1093%) |
+
+Three distinct problems: baseline geometry error at 1.0 w/p (#825 — no steering active, pure path length), steering overdrive at 1.5-2.0 w/p (#787 — K_base/R tuning), and catastrophic reroute cascade at 3.0+ w/p (#826 — architectural, workers repath repeatedly via cumulative deflection threshold).
 
 **Steering avoidance model (#769):** Replaced the lateral dodge collision model (#634→#768) with per-loop steering forces. SC2 uses navmesh A* + local steering behaviors (GDC 2011, James Anhalt), not flow fields. The EM's steering layer deflects approaching mineral workers around occupied patches via repulsive forces from active miners and waiters. Saturation-aware K via `empiricalShape()` preserves the nonlinear SC2 profiler curve (peak at 3.0 w/p, drop at 4.5 w/p). Economy impact: 0% at 1 w/p, -2.8% at 2 w/p, -8.6% at 3 w/p, -4.7% at 4.5 w/p. A* pre-routing via `markActiveMinersAsObstacles()` retained for global path planning.
 
@@ -388,7 +398,7 @@ Mining radius increases with saturation (contention effect — workers compete f
 | Parameter | Liquipedia | Loops | EM value | Delta | Rationale |
 |-----------|-----------|-------|----------|-------|-----------|
 | Occupy time | 1.99s | 44.6 | mining(22)+approach(20-25)=42-47 | ~0% | Liquipedia measures total time at patch; EM decomposes into mining animation + approach docking |
-| Pause before return | 0.3571s | 8.0 | deposit=12 loops | +50% | Different measurement points: Liquipedia=patch pause, EM=TH deposit. Deposit calibrated from SC2 8w cadence (#661) |
+| Pause before return | 0.3571s | 8.0 | post-pickup=7 loops, deposit=0 loops | ~-12% | Liquipedia measures patch pause; EM decomposes into post-pickup departure (7 loops, σ=0 #763) + instantaneous deposit (0 loops, σ=0 #763). Previous deposit=12 was compensating for missing post-pickup |
 | Mineral cargo | 5 (7 rich) | — | 5 (`MINERAL_CARGO`) | 0% | Direct match |
 | Max rate / 8 fields | 1206/min | — | — | — | Theoretical (zero walk time) |
 | 16w rate | ~925/min | — | ~912 at tick 304 | -1.4% | Dual-run calibration (#661) |
@@ -704,14 +714,15 @@ Three workers per geyser, serial access (`GasSlot.MAX_INSIDE=1`, #682). Workers 
 
 | Phase | Loops | Ticks | Notes |
 |-------|-------|-------|-------|
-| Walk to geyser | 34 | 1.5 | Edge-to-edge, straight-line |
-| Wait at entry | 8 | 0.4 | Serial access queue (avg, 3w) |
-| Harvest + docking | 43.2 | 2.0 | GAS_HARVEST=31.7 + APPROACH_DOCKING=11.5 (#689) |
-| Walk to base | 36 | 1.6 | Edge-to-edge, straight-line |
-| Deposit | 12 | 0.5 | DEPOSIT_DURATION=12 |
-| **Total cycle** | **~130** | **~5.9** | 4 gas per trip |
+| Walk to geyser | ~30 | 1.4 | Edge-to-edge, acceleration model |
+| Approach at door | 11.5 | 0.5 | Outside geyser (#775); absorbed by wait if queued |
+| Wait at entry | ~6 | 0.3 | Serial access queue (avg, 3w) |
+| Inside geyser | 31.7 | 1.4 | Harvest only — docking is outside (#775) |
+| Walk to base | ~30 | 1.4 | Edge-to-edge, acceleration model |
+| Deposit | 0 | 0 | Instantaneous (#763) |
+| **Total cycle** | **~109** | **~4.9** | 4 gas per trip |
 
-**Rotation-limited cycle:** At 3 workers, the theoretical minimum cycle is 3×inside = 3×43.2 = 129.6 loops. Actual ~130 loops is 100.3% of theoretical — the cycle is fully rotation-limited. Walk time and deposit are shorter than inside time, so they fit within the gaps.
+**Rotation-limited cycle:** At 3 workers, the theoretical minimum cycle is 3×inside = 3×31.7 = 95.1 loops (geyser occupation time is 31.7 loops per worker, not 43.2 — approach docking is outside the geyser since #775). Actual ~109 loops includes walk and approach overhead.
 
 **Dual-run accuracy (post-#689):** 3w vespene -1.4% (EM=544 vs SC2=552), 6w vespene +0.4% (EM=1016 vs SC2=1012 single-run). Against 5-run mean (1140, #688): -10.9%. SC2 6w gas is bimodal: {1044, 1204}, CV=6.88% (#688). Mineral accuracy: 3w -2.1%, 6w -2.8%.
 
@@ -727,7 +738,7 @@ Sub-tick chaining (implemented in #578 for movement, #583 for mining, #584 for g
 
 ### Cumulative drift
 
-Small per-cycle rate errors compound through production feedback loops. The pinned single-base test (12→36 worker ramp) shows -29.9% at tick 304 (#768). The gap accumulates during the 20-28 worker range (2.5-3.5 w/p) where the EM's per-worker rate diverges from SC2 due to steering-induced walk extensions (#769). SC2's local steering behaviors add walk distance (+1.51u at 3 w/p, peak) by routing workers around occupied patches. The EM's steering model (#769) produces the right qualitative curve (-8.6% at 3 w/p) but walk distance validation requires per-loop instrumentation (#786). See §16 for the accuracy table and fix plan.
+Small per-cycle rate errors compound through production feedback loops. The pinned single-base test (12→36 worker ramp) shows -29.9% at tick 304 (#768). The gap accumulates during the 20-28 worker range (2.5-3.5 w/p) where the EM's per-worker rate diverges from SC2 due to steering-induced walk extensions (#769). SC2's local steering behaviors add walk distance (+1.51u at 3 w/p, peak) by routing workers around occupied patches. The EM's steering model (#769) produces the right qualitative curve (-8.6% at 3 w/p). Per-loop walk distance instrumentation (#786) revealed the EM's walk distances diverge dramatically at high saturation: 3.44u at 1.0 w/p (+18% vs SC2), 28.83u at 3.0 w/p (+550%), 40.44u at 4.5 w/p (+1093%). Three distinct fix paths: baseline geometry (#825), K_base/R tuning (#787), reroute cascade (#826). See §3 and §16.
 
 ### Per-race efficiency factors — removed
 
@@ -989,6 +1000,9 @@ See §6 saturation curve for the accuracy table.
 | Real terrain baselines (#764) | #764 | Re-recorded all 13 baselines from SC2 with per-base workersPerBase data; revealed +6-19% A* pathfinding discrepancy on real terrain |
 | A* tile-center snap fix (#766) | #766 | Root cause: integer truncation snaps targets to tile centers; half-integer offset changes tile-boundary crossings. Fix: replace final waypoint with actual target. MULE +1.4%→-0.1%. Secondary: obstacle radius 0.3 marks zero tiles on TorchesAIE (integer-x patch positions) |
 | enforceWall decoupling (#766) | #766 | Decoupled army movement from worker obstacle layer; `enforceWall` checks `heightAt()==WALL`; obstacle radius 0.3→0.5 marks 2 tiles per patch on TorchesAIE; 12w +4.8%→+1.0%, MULE +1.4%→-0.7% |
+| Steering avoidance (#769) | #769 | Per-loop steering forces replace lateral dodge collision model; saturation-aware K via empiricalShape(); economy impact curve matches SC2 qualitatively |
+| Walk distance instrumentation (#786) | #786 | Per-loop position tracking in WorkerSimulation; accumulates forward movement, steering displacement, and collision push; revealed 3 distinct walk distance gaps (baseline +18%, steering +50-98%, reroute +550-1093%) |
+| NavMesh containment (#819) | #819, #785 | enforceWall uses navMesh.locate() to relax false wall collisions; crossesUnwalkable uses navMesh containment instead of tile truncation; cumulative deflection A* recompute implemented (#785) |
 
 ### Open gaps — plan to address
 
@@ -998,7 +1012,7 @@ See §6 saturation curve for the accuracy table.
 | ~~**High-saturation pinned test gap**~~ | Fixed in #763 | Root cause was the deposit/post-pickup compensation. Approach+mine=42 matches SC2 | Same fix — measured constants, not swept | **Done** — from -6.2%/-8.5% to -1.1%/+1.1% |
 | ~~**Calibration regression from #766**~~ | Fixed in #768 | Acceleration ×1.4 → ×1.96, waypoint fly-through, threshold 0.17u, reroute 30, dodge 0.10 | Cycle timing matches SC2 exactly (110 loops). 8w: 0.0%-2.8%, 10w: +0.2% | **Done** — #768 |
 | ~~**A* first-walk + rally exit**~~ | Fixed in #763 | Workers now spawn at Nexus edge toward mineral centroid (2.75u from center). SC2 profiler confirmed spawn position | Marginal pinned improvement (−30.7%→−29.9%); dominant gap is per-worker rate at 2-3 w/p | **Done** — #763 |
-| ~~**Contention walk distance**~~ | Partially fixed in #769 | SC2 uses navmesh A* + local steering behaviors (not flow fields). Lateral dodge replaced by per-loop steering with saturation-aware K. Economy impact curve matches SC2 qualitatively (peak at 3 w/p, drop at 4.5) | Walk distance validation requires per-loop EM instrumentation (#786). Cumulative deflection A* recompute not yet implemented (#785). Return-leg gap ~11% at 4.5 w/p | **Partial** — mechanism correct, quantitative validation pending |
+| **Contention walk distance** | Quantified in #786 | Per-loop instrumentation reveals 3 distinct gaps: baseline geometry +18% at 1.0 w/p (#825), steering overdrive +50-98% at 1.5-2.0 w/p (#787), reroute cascade +550-1093% at 3.0+ w/p (#826). Economy impact curve is qualitatively correct but walk distances are quantitatively wrong | #825 (baseline geometry), #787 (K/R tuning), #826 (reroute architecture). Return-leg gap ~11% at 4.5 w/p (#789) | **Measured** — three fix paths identified |
 | **Initial stagger recalibration** | Stagger 6.1 calibrated with a=3.5. With a=4.9, optimal value may differ | Workers accelerate faster, reaching patches sooner | Re-sweep against SC2 multi-run data (#770) | **Medium** — #770 |
 | **Gas docking re-sweep** | GAS_APPROACH_DOCKING_LOOPS=11.5 calibrated with a=3.5 | Faster walks may shift gas cycle timing | Re-sweep with a=4.9 (#771) | **Low** — #771 |
 | **Gas worker estimation in standalone mode** | Standalone test uses `GAS_PER_WORKER_PER_MIN=38.0` from GT rate | Estimation, not observation. GT proximity counting is unreliable (#758) | For pinned calibration: record gas worker count from SC2 and inject at exact ticks. For standalone: estimation is acceptable | **Low** — gas rate is accurate in dual-run |
@@ -1058,6 +1072,8 @@ Gas harvest duration: 31.7 loops / 1.415s (Liquipedia; SC2 profiler confirms 32 
 | ApproachDockingSweepTest | Phase duration, stagger, distance scale, gas harvest, and docking overhead sweeps | `-Pdiagnostic` |
 | GasWorkerCycleDiagnosticTest | Per-phase gas cycle timing: walk, wait, inside, return, deposit | `-Pdiagnostic` |
 | CycleVarianceDiagnosticTest | Per-worker cycle σ: EM vs SC2 controlled + oracle replay phase decomposition | `-Pdiagnostic` |
+| WalkDistanceInstrumentationTest | Per-loop walk-to-patch distance at all saturations vs SC2 profiler | `-Pdiagnostic` (profile test), default suite (unit tests) |
+| WorkerPhaseInstrumentationTest | Per-phase cycle timing, delivery validation | default suite |
 
 ---
 
@@ -1079,6 +1095,7 @@ starcraft.physics.worker.acceleration=4.9                  # SC2Mapster × 1.96 
 starcraft.physics.worker.deceleration=4.9                  # SC2Mapster × 1.96 — per-loop profiler validated (#768)
 starcraft.physics.minerals.patch-docking-overhead-loops=22.0
 starcraft.physics.minerals.patch-distance=7.0
+starcraft.physics.worker.post-pickup-loops=7.0                # post-cargo-flip departure animation; per-loop profiler σ=0 (#763)
 starcraft.physics.worker.initial-stagger-loops=6.1
 starcraft.physics.worker.initial-walk-delay-loops=40.0  # spawn-to-walk gap; calibrated #619
 starcraft.physics.steering.reroute-threshold-loops=30.0
@@ -1095,7 +1112,7 @@ starcraft.economy.rate-interval-loops=160
 - ~~`MineralPatch.PATH_DEVIATION_SCALE`~~ — **removed** in #707 (obstacle-aware A* replaced per-patch path delay formula)
 - ~~`MineralPatch.PATH_DEVIATION_BASE`~~ — **removed** in #707
 - `SimulatedWorker.ARRIVAL_THRESHOLD` (0.17) — SC2 per-loop profiler: workers arrive at ~1.3 u/s, v²/(2a) = 0.17u; measured #768
-- `SimulatedWorker.POST_PICKUP_LOOPS` (7.0) — post-cargo-flip departure animation; per-loop profiler σ=0 (#763)
+- `SimulatedWorker.POST_PICKUP_LOOPS` (7.0) — post-cargo-flip departure animation; per-loop profiler σ=0 (#763); config: `starcraft.physics.worker.post-pickup-loops`
 - ~~`WorkerSimulation.LOW_SATURATION_DODGE_SCALE`~~ — **removed** in #769 (per-loop steering replaced lateral dodge)
 - `GasSlot.MAX_INSIDE` (1) — max workers inside gas building simultaneously; Liquipedia: "Only one worker can be inside the building collecting at any one time" (#682)
 - `GasSlot.ENTRY_LOCK_DURATION` (default 0) — gas entrance queuing lock duration in loops
