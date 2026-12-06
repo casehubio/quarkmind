@@ -241,6 +241,16 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 
 ## 3. Mineral Mining
 
+**Calibration gap status (post-#825):**
+
+| Gap | SC2 target | EM current | Status |
+|-----|-----------|-----------|--------|
+| Baseline walk (1.0 w/p) | 2.92u | 3.00u (+2.7%) | ✓ **Closed** #825 — MINERAL_PATCH_RADIUS 1.0→1.5 |
+| Approach walk (1.5-3.0 w/p) | ±10% | within ±5% | ✓ **Closed** #787 — K=0.1, R=2.0. **Caution:** K calibrated at MINERAL_PATCH_RADIUS=1.0, may need revalidation |
+| Return walk (3.0-4.5 w/p) | +0.19-0.37u | +0.21-0.40u | ✓ **Closed** #789 — K_return=0.02 |
+| Return walk (2.0 w/p) | +0.20u | +0.05u | **Open** #828 — empiricalShape undershoot |
+| Reroute cascade (4.5 w/p) | 3.39u | 6.42u (+89%) | **Open** #826 — architectural, worsened from +46% after #825 |
+
 | Constant | Code value | Real SC2 | Source | Confidence | Config property |
 |----------|-----------|----------|--------|------------|-----------------|
 | Mining duration | 22 loops (1 tick) | 22 loops | SC2 per-worker observation: position stable 1 tick (#631). Per-loop profiler (#763): approach+mine = 42.1 loops (σ=11.1, N=77), consistent with approach(20)+mine(22)=42 | **Measured** — #631, validated #763 | `starcraft.physics.minerals.mining-duration-loops` |
@@ -257,6 +267,8 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | Deposit duration | 0 loops | 0 loops (σ=0) | Per-loop SC2 profiler: worker deposits cargo in the same loop it arrives at TH. Zero dwell time — deceleration is in movement physics. Previous 12-loop value (#661) was compensating for missing post-pickup animation (#763) | **Measured** — #763 per-loop profiler | `starcraft.physics.worker.deposit-duration-loops` |
 | Initial worker stagger | 6.1 loops | — | Dual-run sweep to match SC2 12w delivery spread | **Calibrated** — #609/#578 | `starcraft.physics.worker.initial-stagger-loops` |
 | Collision radius | 0.75 | units | PySC2 unit size ~0.75, #634. Used by hard-collision clamp in `applyApproachSteering()` | **Calibrated** — #634 | `COLLISION_RADIUS` (compile-time) |
+| Mineral patch interaction radius | 1.5 | units | Mining target edgePoint radius. Workers start mining animation ~0.5u before the physical patch edge. Calibrated against TorchesAIE: EM walk = 2.97u vs SC2 = 2.92u (+1.7%) | **Calibrated** — #825 (was 1.0) | `MINERAL_PATCH_RADIUS` (compile-time) |
+| Close patch distance | 7.0 | units | Synthetic layout: center-to-center distance for close patches. Adjusted from 6.7 after #825 to keep synthetic walks consistent with MINERAL_PATCH_RADIUS=1.5 | **Synthetic** | `CLOSE_PATCH_DISTANCE` (compile-time) |
 
 
 **Mining cycle decomposition (#620→#631→#634→#661→#707→#763):** Per-loop SC2 profiler (#763, 8w, 77 cycles, 8 workers, TorchesAIE) measured the complete cycle at game-loop resolution:
@@ -294,7 +306,7 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | 3.0 | **4.43u** | **+1.51** | 3.13u | +0.19 | 4.83 |
 | 4.5 | 3.39u | +0.47 | 3.31u | +0.37 | 4.83 |
 
-SC2's steering layer routes workers around occupied patches on APPROACH only — returning workers walk straight to the TH. The extension is nonlinear: minimal at 1.5 w/p (+0.06u), significant at 2.0 w/p (+0.56u), dramatic at 3.0 w/p (+1.51u), then drops at 4.5 w/p (fewer long walks, more waiting). Acceleration is identical at all saturations (4.82-4.84 u/s²). See #769 for the fix path.
+SC2's approach-leg steering routes workers around occupied patches — the extension is nonlinear: minimal at 1.5 w/p (+0.06u), significant at 2.0 w/p (+0.56u), dramatic at 3.0 w/p (+1.51u), then drops at 4.5 w/p (fewer long walks, more waiting). Return-leg walk distance also increases monotonically with saturation (+0.05u to +0.37u) due to walker-vs-walker avoidance near the TH — modeled by return-leg steering (#789). Acceleration is identical at all saturations (4.82-4.84 u/s²).
 
 **EM economy impact with steering (#769, K=1.5, R=6.0, 200-tick measurement, TorchesAIE):**
 
@@ -320,7 +332,7 @@ SC2's steering layer routes workers around occupied patches on APPROACH only —
 
 **Previous values (K=1.5, R=6.0, MINERAL_PATCH_RADIUS=1.0):** 1.0 w/p +18%, 1.5 w/p +50%, 2.0 w/p +98%, 3.0 w/p +550%, 4.5 w/p +1093%. Four distinct problems: baseline geometry error at 1.0 w/p (#825 — mining interaction radius, now fixed), steering overdrive at 1.5-2.0 w/p (#787 — K_base/R tuning, fixed), return-leg extension (#789 — K_return, fixed), and reroute cascade at 4.5 w/p (#826 — architectural).
 
-**Steering parameter sweep (#787, K×R grid, 40 combinations, 200-tick measurement):** Best fit K=0.10, R=2.0 (combined error 7.6%). The winning parameters are at the low end of the grid — the previous K=1.5 was 15× too strong. The reduced interaction radius (2.0 vs 6.0) limits repulsion to immediate neighbors, preventing the cascade where distant sources compound deflections.
+**Steering parameter sweep (#787, K×R grid, 40 combinations, 200-tick measurement):** Best fit K=0.10, R=2.0 (combined error 7.6%). The winning parameters are at the low end of the grid — the previous K=1.5 was 15× too strong. The reduced interaction radius (2.0 vs 6.0) limits repulsion to immediate neighbors, preventing the cascade where distant sources compound deflections. **Note:** K=0.1 was calibrated at MINERAL_PATCH_RADIUS=1.0. After #825 increased the radius to 1.5, the mining target is 0.5u closer to the base — the geometry relative to repulsion sources (miners at the patch) has changed. Walk distances at 1.5 and 2.0 w/p still pass within ±10%, but a revalidation sweep is warranted.
 
 **Steering avoidance model (#769):** Replaced the lateral dodge collision model (#634→#768) with per-loop steering forces. SC2 uses navmesh A* + local steering behaviors (GDC 2011, James Anhalt), not flow fields. The EM's steering layer deflects approaching mineral workers around occupied patches via repulsive forces from active miners and waiters. Saturation-aware K via `empiricalShape()` preserves the nonlinear SC2 profiler curve (peak at 3.0 w/p, drop at 4.5 w/p). Economy impact: 0% at 1 w/p, -2.8% at 2 w/p, -8.6% at 3 w/p, -4.7% at 4.5 w/p. A* pre-routing via `markActiveMinersAsObstacles()` retained for global path planning.
 

@@ -58,15 +58,19 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 ## Current Priority: Foundational Tick-Alignment (#617)
 
-**Status:** Economy physics is accurate when given correct inputs (tracker-driven baseline shows 0% error). Remaining gap is in controlled playbook calibration: gas 3w over-produces by 22.5% (SC2=552, EM=676). Root cause under investigation — real terrain pathing is confirmed working, so the gap is in phase duration calibration, not walk distance.
+**Status:** Mineral walk distance calibration is converging — 1.0-3.0 w/p all within ±5% of SC2. Two open gaps remain: reroute cascade at 4.5 w/p (+89%, #826) and return-leg shape undershoot at 2.0 w/p (#828). Approach steering K=0.1 may need revalidation after MINERAL_PATCH_RADIUS change (#825). Gas 3w still over-produces by 22.5%.
 
 **Fix path:**
 1. ~~Instrument SC2 observation for per-worker delivery events (orders, buffs, cargo)~~ Done (#621)
 2. ~~Record per-worker SC2 baseline (position + task at every tick)~~ Done (#622)
 3. ~~Discrete deceleration oscillation~~ Fixed (#827) — entry speed now 61% (was 39%)
-4. Fix EM delivery timing to match SC2 per-tick cadence — #620 (mining cycle decomposition)
-5. Record per-tick SC2 gas worker positions — #777 (needed to pinpoint gas cycle phase timing gap)
-6. Remove efficiency factor (revert to 1.0) — totals must converge naturally
+4. ~~Return-leg walker steering~~ Fixed (#789) — K_return=0.02, calibrated at 3.0 and 4.5 w/p (within ±0.03u of SC2)
+5. ~~Baseline walk distance~~ Fixed (#825) — MINERAL_PATCH_RADIUS 1.0→1.5, gap 18%→2.7%
+6. Return-leg shape at 2.0 w/p — #828 (empiricalShape undershoots, EM +0.05u vs SC2 +0.20u)
+7. Revalidate approach steering K after radius change — pending issue
+8. Reroute cascade at 4.5 w/p — #826 (walk distance +89%, architectural)
+9. Fix EM delivery timing to match SC2 per-tick cadence — #620 (mining cycle decomposition)
+10. Record per-tick SC2 gas worker positions — #777 (needed to pinpoint gas cycle phase timing gap)
 
 ---
 
