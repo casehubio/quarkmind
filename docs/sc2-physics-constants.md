@@ -339,21 +339,21 @@ SC2's approach-leg steering routes workers around occupied patches — the exten
 | Constant | Value | Source | Confidence | Config property |
 |----------|-------|--------|------------|-----------------|
 | Steering force constant (K_base) | 0.1 | Walk distance sweep calibration (#787): 40-combination K×R grid, minimising combined error at 1.5 and 2.0 w/p | **Calibrated** — #787 (was 1.5, #769) | `starcraft.physics.steering.force-constant` |
-| Return steering force constant (K_return) | 0.02 | Calibrated (#789): walk-to-base extension at 3.0 w/p +0.21u (SC2 +0.19u), at 4.5 w/p +0.40u (SC2 +0.37u). Repulsion sources: all mineral workers at the base (broader than approach miners/waiters only) | **Calibrated** — #789 | `starcraft.physics.steering.return-force-constant` |
+| Return steering force constant (K_return) | 0.10 | Calibrated (#828): K sweep over 7 values, minimising combined walk-to-base error across all saturations. kEff at 2.0 w/p doubled (0.011→0.020) vs old K=0.02. Best combined error 0.661. Repulsion sources: all mineral workers at the base (broader than approach miners/waiters only) | **Calibrated** — #828 (was 0.02, #789) | `starcraft.physics.steering.return-force-constant` |
 | Steering interaction radius (R) | 2.0 | Walk distance sweep calibration (#787): limits repulsion to immediate neighbors. Shared by approach and return steering | **Calibrated** — #787 (was 6.0, #769) | `starcraft.physics.steering.interaction-radius` |
 | Max displacement per loop | 0.5u | Prevents oscillation | **Calibrated** — #769 | (compile-time) |
 
-**Return-leg steering (#789):** Extends `applyApproachSteering()` to also steer `RETURNING_MINERALS` workers. Repulsion sources are all mineral workers at the same base (mining, waiting, returning, approaching, depositing — excluding idle/scouting/building/transferring). Uses separate K_return=0.02 constant with the same `empiricalShape(w/p)` scaling and shared R=2.0. Walk-to-base extension vs SC2 (#772 profiler data):
+**Return-leg steering (#789, #828):** Extends `applyApproachSteering()` to also steer `RETURNING_MINERALS` workers. Repulsion sources are all mineral workers at the same base (mining, waiting, returning, approaching, depositing — excluding idle/scouting/building/transferring). Uses separate K_return=0.10 with dedicated `returnShape(w/p)` scaling (#828) and shared R=2.0. The return-leg shape function is calibrated from SC2 return-leg walk extension data, which is monotonically increasing (unlike the approach-leg `empiricalShape` which peaks at 3.0 w/p): `returnShape(1.0)=0, returnShape(1.5)=0.05, returnShape(2.0)=0.20, returnShape(3.0)=0.19, returnShape(4.5)=0.37`. Walk-to-base distance vs SC2 (#772 profiler data, K_return=0.10):
 
-| w/p | EM extension | SC2 extension | Error |
-|-----|-------------|---------------|-------|
-| 1.0 | baseline | baseline | — |
-| 1.5 | -0.12u | +0.05u | below noise |
-| 2.0 | +0.05u | +0.20u | -0.15u |
-| 3.0 | +0.21u | +0.19u | +0.02u |
-| 4.5 | +0.40u | +0.37u | +0.03u |
+| w/p | EM walk→base | SC2 target | Delta | Extension vs baseline |
+|-----|-------------|------------|-------|-----------------------|
+| 1.0 | 2.86u | 2.94u | -0.08u (-2.6%) | baseline |
+| 1.5 | 2.80u | 2.99u | -0.19u (-6.4%) | -0.06u (SC2: +0.05u) |
+| 2.0 | 2.94u | 3.14u | -0.20u (-6.4%) | +0.08u (SC2: +0.20u) |
+| 3.0 | 2.98u | 3.13u | -0.15u (-4.9%) | +0.12u (SC2: +0.19u) |
+| 4.5 | 3.35u | 3.31u | +0.04u (+1.2%) | +0.49u (SC2: +0.37u) |
 
-Accurate at 3.0 and 4.5 w/p (within ±0.03u). Undershoots at 2.0 w/p — fewer workers interact at moderate saturation.
+**Previous (K_return=0.02 with empiricalShape):** 2.0 w/p extension was +0.05u (SC2 +0.20u, -0.15u gap); 3.0 and 4.5 w/p were within ±0.03u. The dedicated `returnShape` function (#828) improved the shape match — the approach-leg `empiricalShape` peaked at 3.0 w/p, wrong for the monotonically increasing return extension. K_return increased 5× (0.02→0.10) to compensate for the smaller shape values (max 0.37 vs 1.51).
 
 **Collision radius (#634):** 0.75 (diameter 1.5). PySC2 docs confirm SC2 unit size is ~0.75 game units. Used by the hard-collision clamp in `applyApproachSteering()` to prevent approaching-worker overlap.
 
