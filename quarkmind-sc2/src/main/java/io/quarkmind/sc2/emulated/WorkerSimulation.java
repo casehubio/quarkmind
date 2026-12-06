@@ -94,6 +94,17 @@ class WorkerSimulation {
         this.phaseListener = listener;
     }
 
+    interface PerLoopCallback {
+        void onLoop(double gameLoop, String workerTag, Point2d position, double speed, WorkerTask task, Point2d target);
+    }
+
+    private PerLoopCallback perLoopCallback;
+
+    void setPerLoopCallback(PerLoopCallback callback) {
+        this.perLoopCallback = callback;
+    }
+
+
     private void notifyPhase(String tag, WorkerPhase from, WorkerPhase to, double loop) {
         if (from == WorkerPhase.WALKING_TO_PATCH && phaseListener != null) {
             SimulatedWorker w = workers.get(tag);
@@ -210,7 +221,8 @@ class WorkerSimulation {
         if (workersPerPatch <= 1.5) return 0.06 * (workersPerPatch - 1.0) / 0.5;
         if (workersPerPatch <= 2.0) return 0.06 + (0.56 - 0.06) * (workersPerPatch - 1.5) / 0.5;
         if (workersPerPatch <= 3.0) return 0.56 + (1.51 - 0.56) * (workersPerPatch - 2.0) / 1.0;
-        return 1.51;
+        if (workersPerPatch <= 4.5) return 1.51 + (0.47 - 1.51) * (workersPerPatch - 3.0) / 1.5;
+        return 0.47;
     }
 
     static double returnShape(double workersPerPatch) {
@@ -562,6 +574,12 @@ class WorkerSimulation {
             }
 
             applyApproachSteering();
+
+            if (perLoopCallback != null) {
+                for (SimulatedWorker w : mineralWorkers) {
+                    perLoopCallback.onLoop(currentLoop, w.tag, w.position, w.currentSpeed, w.task, w.targetPosition);
+                }
+            }
         }
 
         this.currentTickStartLoop = tickStartLoop;
@@ -876,7 +894,10 @@ class WorkerSimulation {
                 double disp = Math.sqrt(displacements[i][0] * displacements[i][0] + displacements[i][1] * displacements[i][1]);
                 w.cumulativeDeflection += disp;
                 w.walkToPatchAccum += disp;
-                if (w.cumulativeDeflection > 0.5 && w.targetPosition != null) {
+                int baseIdx = w.baseIndex;
+                int patches = (baseIdx >= 0 && baseIdx < bases.size()) ? bases.get(baseIdx).patches().size() : 0;
+                double wpatch = patches > 0 ? (double) countMineralWorkersAtBase(baseIdx) / patches : 0;
+                if (wpatch < 3.0 && w.cumulativeDeflection > 0.5 && w.targetPosition != null) {
                     setTargetWithPath(w, w.targetPosition);
                     w.cumulativeDeflection = 0;
                 }
@@ -970,7 +991,10 @@ class WorkerSimulation {
                 double disp = Math.sqrt(retDisplacements[i][0] * retDisplacements[i][0] + retDisplacements[i][1] * retDisplacements[i][1]);
                 w.cumulativeDeflection += disp;
                 w.walkToBaseAccum += disp;
-                if (w.cumulativeDeflection > 0.5 && w.targetPosition != null) {
+                int retBaseIdx = w.baseIndex;
+                int retPatches = (retBaseIdx >= 0 && retBaseIdx < bases.size()) ? bases.get(retBaseIdx).patches().size() : 0;
+                double retWpatch = retPatches > 0 ? (double) countMineralWorkersAtBase(retBaseIdx) / retPatches : 0;
+                if (retWpatch < 3.0 && w.cumulativeDeflection > 0.5 && w.targetPosition != null) {
                     setTargetWithPath(w, w.targetPosition);
                     w.cumulativeDeflection = 0;
                 }

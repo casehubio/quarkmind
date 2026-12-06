@@ -131,6 +131,80 @@ class WalkDistanceInstrumentationTest {
     }
 
     @Test
+    void walkDistance_matchesSC2At4_5wp() {
+        double em4_5 = meanWalkDistance(36);
+        assertThat(em4_5).as("4.5 w/p walk distance within ±20%% of SC2 (3.39u), got %.2fu", em4_5)
+                         .isBetween(2.71, 4.07);
+    }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void singleWorkerTrajectory_oneCompleteCycle() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.onInitialWorkers(List.of("w-1"), BASE_POS, BASE_TAG);
+
+        var     worker      = sim.worker("w-1");
+        Point2d patchPos    = worker.assignedPatch.position;
+        Point2d patchTarget = worker.targetPosition;
+
+        System.out.println("=== Single Worker Per-Loop Trajectory ===");
+        System.out.printf("Base: (%.1f, %.1f)  Patch: (%.1f, %.1f)  Mining target: (%.1f, %.1f)%n",
+                          BASE_POS.x(), BASE_POS.y(), patchPos.x(), patchPos.y(),
+                          patchTarget != null ? patchTarget.x() : 0, patchTarget != null ? patchTarget.y() : 0);
+        System.out.printf("Edge-to-edge distance: %.3fu%n",
+                          BASE_POS.distanceTo(patchPos));
+        System.out.println();
+        System.out.printf("%-6s | %-18s | %-8s | %-8s | %-8s%n",
+                          "Loop", "Position", "Speed", "Task", "DistTgt");
+        System.out.println("-".repeat(65));
+
+        List<String> lines = new ArrayList<>();
+        sim.setPerLoopCallback((gameLoop, tag, pos, speed, task, target) -> {
+            if (!"w-1".equals(tag)) {return;}
+            double distToTarget = target != null ? pos.distanceTo(target) : -1;
+            lines.add(String.format("%-6.0f | (%7.3f, %7.3f) | %6.3f  | %-8s | %6.3f",
+                                    gameLoop, pos.x(), pos.y(), speed,
+                                    task.name().length() > 8 ? task.name().substring(0, 8) : task.name(),
+                                    distToTarget));
+        });
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {
+                lines.add(String.format("  >>> %s → %s at loop %.0f", f, to, l));
+            }
+
+            @Override
+            public void onDelivery(String t, double m, double l) {
+                lines.add(String.format("  >>> DELIVERY %.0f minerals at loop %.0f", m, l));
+            }
+
+            @Override
+            public void onWalkToPatchComplete(String t, double distance, double l) {
+                lines.add(String.format("  >>> WALK_TO_PATCH complete: %.3fu at loop %.0f", distance, l));
+            }
+
+            @Override
+            public void onWalkToBaseComplete(String t, double distance, double l) {
+                lines.add(String.format("  >>> WALK_TO_BASE complete: %.3fu at loop %.0f", distance, l));
+            }
+        });
+
+        int tickCount = 0;
+        for (int t = 0; t < 15; t++) {
+            double gameLoop = tickCount * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+            sim.tick(gameLoop);
+            tickCount++;
+        }
+
+        for (String line : lines) {
+            System.out.println(line);
+        }
+    }
+
+
+    @Test
     void walkDistance_matchesSC2_realTorchesAIEPositions_8workers() {
         Point2d torchesBase = new Point2d(124.5f, 159.5f);
         List<io.quarkmind.domain.Resource> torchesPatches = List.of(

@@ -1125,6 +1125,19 @@ class WorkerSimulationTest {
 
 
     @Test
+    void empiricalShapeDecreasesAfterPeakAt3wp() {
+        assertEquals(0.0, WorkerSimulation.empiricalShape(1.0), 1e-6, "at 1.0 w/p");
+        assertEquals(0.06, WorkerSimulation.empiricalShape(1.5), 1e-6, "at 1.5 w/p");
+        assertEquals(0.56, WorkerSimulation.empiricalShape(2.0), 1e-6, "at 2.0 w/p");
+        assertEquals(1.51, WorkerSimulation.empiricalShape(3.0), 1e-6, "peak at 3.0 w/p");
+        assertEquals(0.47, WorkerSimulation.empiricalShape(4.5), 1e-6, "drops to 0.47 at 4.5 w/p");
+        assertEquals(0.47, WorkerSimulation.empiricalShape(6.0), 1e-6, "capped at 0.47 above 4.5 w/p");
+
+        assertTrue(WorkerSimulation.empiricalShape(3.75) > 0.47 && WorkerSimulation.empiricalShape(3.75) < 1.51,
+                   "3.75 w/p interpolates between 1.51 and 0.47");
+    }
+
+    @Test
     void returnShapeInterpolatesReturnLegData() {
         assertEquals(0.0, WorkerSimulation.returnShape(0.5), 1e-6, "below 1.0 w/p");
         assertEquals(0.0, WorkerSimulation.returnShape(1.0), 1e-6, "at 1.0 w/p");
