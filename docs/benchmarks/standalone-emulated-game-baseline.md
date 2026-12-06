@@ -1,7 +1,7 @@
-# Standalone EmulatedGame Accuracy Baseline — 2026-11-23
+# Standalone EmulatedGame Accuracy Baseline — 2026-12-05
 
 **Dataset:** Oracle (118 replays, v4.9.3)
-**Processed:** 118 replays, 236 player runs
+**Processed:** 118 replays, 199 player runs
 **Method:** Tracker-event-driven inputs, ALL economy GT syncs disabled
 **Buildings:** Tracker-driven (BuildIntent, MorphIntent, BuildingBornIntent)
 
@@ -15,25 +15,25 @@
 
 | Type | GT | Emulated | Accuracy |
 |---|---|---|---|
-| PROBE | 969 | 969 | 100.0% |
-| DRONE | 1142 | 1142 | 100.0% |
-| OVERLORD | 134 | 134 | 100.0% |
-| SCV | 1156 | 1156 | 100.0% |
-| **TOTAL** | 3401 | 3401 | **100.0%** |
+| PROBE | 872 | 189 | 21.7% |
+| DRONE | 830 | 209 | 25.2% |
+| OVERLORD | 99 | 47 | 47.5% |
+| SCV | 964 | 130 | 13.5% |
+| **TOTAL** | 2765 | 575 | **20.8%** |
 
 ### Buildings — Per-Type
 
 | Type | GT | Emulated | Accuracy |
 |---|---|---|---|
-| NEXUS | 61 | 61 | 100.0% |
-| PYLON | 63 | 63 | 100.0% |
-| ASSIMILATOR | 8 | 8 | 100.0% |
-| COMMAND_CENTER | 74 | 74 | 100.0% |
-| SUPPLY_DEPOT | 74 | 74 | 100.0% |
-| REFINERY | 28 | 28 | 100.0% |
-| HATCHERY | 71 | 71 | 100.0% |
-| EXTRACTOR | 6 | 6 | 100.0% |
-| **TOTAL** | 385 | 385 | **100.0%** |
+| NEXUS | 55 | 55 | 100.0% |
+| PYLON | 56 | 56 | 100.0% |
+| ASSIMILATOR | 6 | 6 | 100.0% |
+| COMMAND_CENTER | 62 | 62 | 100.0% |
+| SUPPLY_DEPOT | 62 | 62 | 100.0% |
+| REFINERY | 25 | 25 | 100.0% |
+| HATCHERY | 52 | 52 | 100.0% |
+| EXTRACTOR | 4 | 4 | 100.0% |
+| **TOTAL** | 322 | 322 | **100.0%** |
 
 ### Upgrades
 
@@ -43,15 +43,15 @@ Accuracy: 100.0% (0/0)
 
 | Field | GT (sum) | EM (sum) | Abs Error (sum) | MAPE |
 |---|---|---|---|---|
-| mineralsCurrent | 20630 | 37585 | 18889 | 91.6% |
-| vespeneCurrent | 232 | 476 | 292 | 125.9% |
-| mineralsCollectionRate | 150658 | 173511 | 24877 | 16.5% |
-| vespeneCollectionRate | 1241 | 2317 | 1438 | 115.9% |
-| foodMade | 4579 | 4619 | 40 | 0.9% |
-| foodUsed | 3338 | 3473 | 137 | 4.1% |
-| workersActiveCount | 3162 | 3267 | 105 | 3.3% |
+| mineralsCurrent | 16973 | 50 | 16923 | 99.7% |
+| vespeneCurrent | 192 | 240 | 104 | 54.2% |
+| mineralsCollectionRate | 122695 | 25655 | 97040 | 79.1% |
+| vespeneCollectionRate | 1020 | 1189 | 533 | 52.3% |
+| foodMade | 3779 | 3387 | 408 | 10.8% |
+| foodUsed | 2730 | 811 | 1919 | 70.3% |
+| workersActiveCount | 2587 | 528 | 2059 | 79.6% |
 | mineralsUsedCurrentArmy | 0 | 0 | 0 | 0.0% |
-| mineralsUsedCurrentEconomy | 266325 | 58525 | 207800 | 78.0% |
+| mineralsUsedCurrentEconomy | 218000 | 47675 | 170325 | 78.1% |
 | mineralsUsedCurrentTechnology | 0 | 0 | 0 | 0.0% |
 | vespeneUsedCurrentArmy | 0 | 0 | 0 | 0.0% |
 | vespeneUsedCurrentEconomy | 0 | 0 | 0 | 0.0% |
@@ -63,85 +63,85 @@ Accuracy: 100.0% (0/0)
 
 | Type | GT | Emulated | Accuracy |
 |---|---|---|---|
-| PROBE | 1259 | 1259 | 100.0% |
-| ZEALOT | 29 | 29 | 100.0% |
-| STALKER | 22 | 22 | 100.0% |
-| ADEPT | 26 | 26 | 100.0% |
+| PROBE | 1123 | 520 | 46.3% |
+| ZEALOT | 26 | 26 | 100.0% |
+| STALKER | 21 | 21 | 100.0% |
+| ADEPT | 23 | 23 | 100.0% |
 | SENTRY | 2 | 2 | 100.0% |
 | ADEPT_PHASE_SHIFT | 5 | 5 | 100.0% |
-| ZERGLING | 296 | 296 | 100.0% |
+| ZERGLING | 212 | 212 | 100.0% |
 | ROACH | 4 | 4 | 100.0% |
-| QUEEN | 89 | 89 | 100.0% |
-| DRONE | 1303 | 1303 | 100.0% |
-| OVERLORD | 180 | 180 | 100.0% |
+| QUEEN | 61 | 61 | 100.0% |
+| DRONE | 892 | 455 | 51.0% |
+| OVERLORD | 123 | 82 | 66.7% |
 | BANELING | 1 | 1 | 100.0% |
-| MARINE | 98 | 98 | 100.0% |
+| MARINE | 77 | 77 | 100.0% |
 | MARAUDER | 2 | 2 | 100.0% |
 | WIDOW_MINE | 2 | 2 | 100.0% |
-| SCV | 1493 | 1493 | 100.0% |
-| REAPER | 47 | 47 | 100.0% |
+| SCV | 1225 | 449 | 36.7% |
+| REAPER | 40 | 40 | 100.0% |
 | HELLION | 5 | 5 | 100.0% |
-| **TOTAL** | 4863 | 4863 | **100.0%** |
+| **TOTAL** | 3844 | 1987 | **51.7%** |
 
 ### Buildings — Per-Type
 
 | Type | GT | Emulated | Accuracy |
 |---|---|---|---|
-| NEXUS | 72 | 72 | 100.0% |
-| PYLON | 149 | 149 | 100.0% |
-| GATEWAY | 94 | 94 | 100.0% |
-| CYBERNETICS_CORE | 48 | 48 | 100.0% |
-| ASSIMILATOR | 106 | 106 | 100.0% |
+| NEXUS | 66 | 66 | 100.0% |
+| PYLON | 133 | 133 | 100.0% |
+| GATEWAY | 81 | 81 | 100.0% |
+| CYBERNETICS_CORE | 43 | 43 | 100.0% |
+| ASSIMILATOR | 95 | 95 | 100.0% |
 | STARGATE | 2 | 2 | 100.0% |
 | FORGE | 9 | 9 | 100.0% |
 | TWILIGHT_COUNCIL | 6 | 6 | 100.0% |
 | PHOTON_CANNON | 6 | 6 | 100.0% |
-| COMMAND_CENTER | 41 | 41 | 100.0% |
-| ORBITAL_COMMAND | 53 | 53 | 100.0% |
-| SUPPLY_DEPOT | 153 | 153 | 100.0% |
-| BARRACKS | 135 | 135 | 100.0% |
-| ENGINEERING_BAY | 9 | 9 | 100.0% |
+| COMMAND_CENTER | 32 | 32 | 100.0% |
+| ORBITAL_COMMAND | 43 | 43 | 100.0% |
+| SUPPLY_DEPOT | 126 | 126 | 100.0% |
+| BARRACKS | 109 | 109 | 100.0% |
+| ENGINEERING_BAY | 8 | 8 | 100.0% |
 | MISSILE_TURRET | 1 | 1 | 100.0% |
-| BUNKER | 6 | 6 | 100.0% |
-| FACTORY | 37 | 37 | 100.0% |
+| BUNKER | 5 | 5 | 100.0% |
+| FACTORY | 30 | 30 | 100.0% |
 | STARPORT | 2 | 2 | 100.0% |
-| REFINERY | 121 | 121 | 100.0% |
-| HATCHERY | 119 | 119 | 100.0% |
-| SPAWNING_POOL | 62 | 62 | 100.0% |
+| REFINERY | 99 | 99 | 100.0% |
+| HATCHERY | 81 | 81 | 100.0% |
+| SPAWNING_POOL | 43 | 43 | 100.0% |
 | EVOLUTION_CHAMBER | 1 | 1 | 100.0% |
-| ROACH_WARREN | 5 | 5 | 100.0% |
+| ROACH_WARREN | 4 | 4 | 100.0% |
 | BANELING_NEST | 1 | 1 | 100.0% |
 | SPINE_CRAWLER | 2 | 2 | 100.0% |
-| EXTRACTOR | 68 | 68 | 100.0% |
-| CREEP_TUMOR | 4 | 4 | 100.0% |
-| **TOTAL** | 1312 | 1312 | **100.0%** |
+| EXTRACTOR | 47 | 47 | 100.0% |
+| CREEP_TUMOR | 3 | 3 | 100.0% |
+| **TOTAL** | 1078 | 1078 | **100.0%** |
 
 ### Upgrades
 
-Accuracy: 100.0% (4/4)
+Accuracy: 100.0% (3/3)
 
 | Upgrade | GT | Matched | Accuracy |
 |---|---|---|---|
 | PunisherGrenades | 1 | 1 | 100.0% |
-| zerglingmovementspeed | 3 | 3 | 100.0% |
+| zerglingmovementspeed | 2 | 2 | 100.0% |
 
 ### Economy — Per-Field Error
 
 | Field | GT (sum) | EM (sum) | Abs Error (sum) | MAPE |
 |---|---|---|---|---|
-| mineralsCurrent | 46751 | 81675 | 38684 | 82.7% |
-| vespeneCurrent | 24254 | 26780 | 7156 | 29.5% |
-| mineralsCollectionRate | 171704 | 174240 | 25060 | 14.6% |
-| vespeneCollectionRate | 39512 | 41935 | 6401 | 16.2% |
-| foodMade | 7024 | 7034 | 78 | 1.1% |
-| foodUsed | 5153 | 5259 | 128 | 2.5% |
-| workersActiveCount | 4000 | 4055 | 57 | 1.4% |
-| mineralsUsedCurrentArmy | 36875 | 34050 | 3375 | 9.2% |
-| mineralsUsedCurrentEconomy | 385100 | 179775 | 205325 | 53.3% |
-| mineralsUsedCurrentTechnology | 63850 | 56075 | 8175 | 12.8% |
-| vespeneUsedCurrentArmy | 4450 | 3975 | 475 | 10.7% |
+| mineralsCurrent | 38339 | 0 | 38339 | 100.0% |
+| vespeneCurrent | 19945 | 21607 | 5442 | 27.3% |
+| mineralsCollectionRate | 136153 | 41992 | 94161 | 69.2% |
+| vespeneCollectionRate | 32522 | 34820 | 4756 | 14.6% |
+| foodMade | 5627 | 5299 | 404 | 7.2% |
+| foodUsed | 4098 | 2362 | 1736 | 42.4% |
+| workersActiveCount | 3199 | 1424 | 1775 | 55.5% |
+| mineralsUsedCurrentArmy | 28800 | 26375 | 2875 | 10.0% |
+| mineralsUsedCurrentEconomy | 306550 | 143850 | 162700 | 53.1% |
+| mineralsUsedCurrentTechnology | 52225 | 46550 | 5975 | 11.4% |
+| vespeneUsedCurrentArmy | 3975 | 3500 | 475 | 11.9% |
 | vespeneUsedCurrentEconomy | 0 | 0 | 0 | 0.0% |
-| vespeneUsedCurrentTechnology | 5100 | 3775 | 1775 | 34.8% |
+| vespeneUsedCurrentTechnology | 4225 | 3225 | 1250 | 29.6% |
 
 ## 5-minute checkpoint
 
@@ -149,90 +149,90 @@ Accuracy: 100.0% (4/4)
 
 | Type | GT | Emulated | Accuracy |
 |---|---|---|---|
-| PROBE | 1421 | 1421 | 100.0% |
-| ZEALOT | 53 | 53 | 100.0% |
-| STALKER | 51 | 51 | 100.0% |
-| IMMORTAL | 10 | 10 | 100.0% |
-| OBSERVER | 12 | 12 | 100.0% |
+| PROBE | 1244 | 758 | 60.9% |
+| ZEALOT | 48 | 48 | 100.0% |
+| STALKER | 46 | 46 | 100.0% |
+| IMMORTAL | 9 | 9 | 100.0% |
+| OBSERVER | 9 | 9 | 100.0% |
 | VOID_RAY | 2 | 2 | 100.0% |
-| ADEPT | 20 | 20 | 100.0% |
-| SENTRY | 7 | 7 | 100.0% |
-| PHOENIX | 8 | 8 | 100.0% |
-| ORACLE | 9 | 9 | 100.0% |
-| WARP_PRISM | 3 | 3 | 100.0% |
+| ADEPT | 17 | 17 | 100.0% |
+| SENTRY | 6 | 6 | 100.0% |
+| PHOENIX | 7 | 7 | 100.0% |
+| ORACLE | 7 | 7 | 100.0% |
+| WARP_PRISM | 2 | 2 | 100.0% |
 | WARP_PRISM_PHASING | 1 | 1 | 100.0% |
-| ZERGLING | 531 | 530 | 99.8% |
-| ROACH | 53 | 53 | 100.0% |
-| QUEEN | 145 | 145 | 100.0% |
+| ZERGLING | 327 | 326 | 99.7% |
+| ROACH | 50 | 50 | 100.0% |
+| QUEEN | 84 | 84 | 100.0% |
 | RAVAGER | 12 | 12 | 100.0% |
-| DRONE | 1724 | 1724 | 100.0% |
-| OVERLORD | 305 | 305 | 100.0% |
-| BANELING | 17 | 17 | 100.0% |
-| MARINE | 372 | 372 | 100.0% |
+| DRONE | 1051 | 726 | 69.1% |
+| OVERLORD | 197 | 172 | 87.3% |
+| BANELING | 10 | 10 | 100.0% |
+| MARINE | 276 | 276 | 100.0% |
 | MARAUDER | 25 | 25 | 100.0% |
-| MEDIVAC | 9 | 9 | 100.0% |
-| SIEGE_TANK | 12 | 12 | 100.0% |
-| SIEGE_TANK_SIEGED | 21 | 21 | 100.0% |
-| VIKING | 4 | 4 | 100.0% |
+| MEDIVAC | 7 | 7 | 100.0% |
+| SIEGE_TANK | 8 | 8 | 100.0% |
+| SIEGE_TANK_SIEGED | 18 | 18 | 100.0% |
+| VIKING | 2 | 2 | 100.0% |
 | RAVEN | 1 | 1 | 100.0% |
 | BANSHEE | 2 | 2 | 100.0% |
-| CYCLONE | 8 | 8 | 100.0% |
+| CYCLONE | 7 | 7 | 100.0% |
 | LIBERATOR | 2 | 2 | 100.0% |
-| WIDOW_MINE | 28 | 28 | 100.0% |
-| SCV | 1850 | 1850 | 100.0% |
-| REAPER | 36 | 36 | 100.0% |
-| HELLION | 52 | 52 | 100.0% |
+| WIDOW_MINE | 27 | 27 | 100.0% |
+| SCV | 1480 | 762 | 51.5% |
+| REAPER | 26 | 26 | 100.0% |
+| HELLION | 34 | 34 | 100.0% |
 | LIBERATOR_AG | 1 | 1 | 100.0% |
-| **TOTAL** | 6807 | 6806 | **100.0%** |
+| **TOTAL** | 5045 | 3490 | **69.2%** |
 
 ### Buildings — Per-Type
 
 | Type | GT | Emulated | Accuracy |
 |---|---|---|---|
-| NEXUS | 80 | 80 | 100.0% |
-| PYLON | 209 | 209 | 100.0% |
-| GATEWAY | 132 | 132 | 100.0% |
-| CYBERNETICS_CORE | 46 | 46 | 100.0% |
-| ASSIMILATOR | 120 | 120 | 100.0% |
-| ROBOTICS_FACILITY | 27 | 27 | 100.0% |
-| STARGATE | 12 | 12 | 100.0% |
-| FORGE | 10 | 10 | 100.0% |
-| TWILIGHT_COUNCIL | 23 | 23 | 100.0% |
-| PHOTON_CANNON | 16 | 16 | 100.0% |
-| SHIELD_BATTERY | 16 | 16 | 100.0% |
+| NEXUS | 70 | 70 | 100.0% |
+| PYLON | 187 | 187 | 100.0% |
+| GATEWAY | 117 | 117 | 100.0% |
+| CYBERNETICS_CORE | 41 | 41 | 100.0% |
+| ASSIMILATOR | 106 | 106 | 100.0% |
+| ROBOTICS_FACILITY | 23 | 23 | 100.0% |
+| STARGATE | 10 | 10 | 100.0% |
+| FORGE | 8 | 8 | 100.0% |
+| TWILIGHT_COUNCIL | 21 | 21 | 100.0% |
+| PHOTON_CANNON | 14 | 14 | 100.0% |
+| SHIELD_BATTERY | 12 | 12 | 100.0% |
 | DARK_SHRINE | 3 | 3 | 100.0% |
-| ROBOTICS_BAY | 2 | 2 | 100.0% |
-| COMMAND_CENTER | 22 | 22 | 100.0% |
-| ORBITAL_COMMAND | 90 | 90 | 100.0% |
+| ROBOTICS_BAY | 1 | 1 | 100.0% |
+| COMMAND_CENTER | 20 | 20 | 100.0% |
+| ORBITAL_COMMAND | 71 | 71 | 100.0% |
 | PLANETARY_FORTRESS | 1 | 1 | 100.0% |
-| SUPPLY_DEPOT | 236 | 236 | 100.0% |
-| BARRACKS | 195 | 195 | 100.0% |
-| ENGINEERING_BAY | 31 | 31 | 100.0% |
+| SUPPLY_DEPOT | 192 | 192 | 100.0% |
+| BARRACKS | 159 | 159 | 100.0% |
+| ENGINEERING_BAY | 24 | 24 | 100.0% |
 | ARMORY | 2 | 2 | 100.0% |
-| MISSILE_TURRET | 27 | 27 | 100.0% |
-| BUNKER | 17 | 17 | 100.0% |
-| FACTORY | 118 | 118 | 100.0% |
-| STARPORT | 62 | 62 | 100.0% |
+| MISSILE_TURRET | 19 | 19 | 100.0% |
+| BUNKER | 15 | 15 | 100.0% |
+| FACTORY | 94 | 94 | 100.0% |
+| STARPORT | 51 | 51 | 100.0% |
 | FUSION_CORE | 3 | 3 | 100.0% |
-| REFINERY | 158 | 158 | 100.0% |
-| HATCHERY | 104 | 104 | 100.0% |
-| LAIR | 18 | 18 | 100.0% |
-| SPAWNING_POOL | 54 | 54 | 100.0% |
-| EVOLUTION_CHAMBER | 15 | 15 | 100.0% |
-| ROACH_WARREN | 28 | 28 | 100.0% |
-| BANELING_NEST | 14 | 14 | 100.0% |
-| SPINE_CRAWLER | 20 | 20 | 100.0% |
-| SPORE_CRAWLER | 10 | 10 | 100.0% |
+| REFINERY | 131 | 131 | 100.0% |
+| HATCHERY | 63 | 63 | 100.0% |
+| LAIR | 11 | 11 | 100.0% |
+| SPAWNING_POOL | 35 | 35 | 100.0% |
+| EVOLUTION_CHAMBER | 6 | 6 | 100.0% |
+| ROACH_WARREN | 16 | 16 | 100.0% |
+| BANELING_NEST | 10 | 10 | 100.0% |
+| SPINE_CRAWLER | 16 | 16 | 100.0% |
+| SPORE_CRAWLER | 8 | 8 | 100.0% |
 | HYDRALISK_DEN | 1 | 1 | 100.0% |
 | INFESTATION_PIT | 1 | 1 | 100.0% |
-| EXTRACTOR | 114 | 114 | 100.0% |
-| CREEP_TUMOR | 110 | 110 | 100.0% |
+| EXTRACTOR | 69 | 69 | 100.0% |
+| CREEP_TUMOR | 45 | 45 | 100.0% |
 | ORACLE_STASIS_TRAP | 1 | 1 | 100.0% |
-| **TOTAL** | 2148 | 2148 | **100.0%** |
+| **TOTAL** | 1677 | 1677 | **100.0%** |
 
 ### Upgrades
 
-Accuracy: 100.0% (103/103)
+Accuracy: 100.0% (79/79)
 
 | Upgrade | GT | Matched | Accuracy |
 |---|---|---|---|
@@ -242,31 +242,31 @@ Accuracy: 100.0% (103/103)
 | HiSecAutoTracking | 1 | 1 | 100.0% |
 | HighCapacityBarrels | 1 | 1 | 100.0% |
 | PunisherGrenades | 3 | 3 | 100.0% |
-| ShieldWall | 3 | 3 | 100.0% |
+| ShieldWall | 2 | 2 | 100.0% |
 | Stimpack | 5 | 5 | 100.0% |
-| TerranInfantryWeaponsLevel1 | 2 | 2 | 100.0% |
-| WarpGateResearch | 39 | 39 | 100.0% |
+| TerranInfantryWeaponsLevel1 | 1 | 1 | 100.0% |
+| WarpGateResearch | 34 | 34 | 100.0% |
 | ZergMeleeWeaponsLevel1 | 1 | 1 | 100.0% |
-| overlordspeed | 3 | 3 | 100.0% |
-| zerglingmovementspeed | 40 | 40 | 100.0% |
+| overlordspeed | 1 | 1 | 100.0% |
+| zerglingmovementspeed | 25 | 25 | 100.0% |
 
 ### Economy — Per-Field Error
 
 | Field | GT (sum) | EM (sum) | Abs Error (sum) | MAPE |
 |---|---|---|---|---|
-| mineralsCurrent | 66699 | 133510 | 79107 | 118.6% |
-| vespeneCurrent | 43390 | 56420 | 21012 | 48.4% |
-| mineralsCollectionRate | 208770 | 220843 | 31457 | 15.1% |
-| vespeneCollectionRate | 50869 | 53342 | 6711 | 13.2% |
-| foodMade | 9520 | 9580 | 216 | 2.3% |
-| foodUsed | 7488 | 7798 | 454 | 6.1% |
-| workersActiveCount | 4907 | 4995 | 152 | 3.1% |
-| mineralsUsedCurrentArmy | 108250 | 110500 | 8950 | 8.3% |
-| mineralsUsedCurrentEconomy | 478750 | 308375 | 170375 | 35.6% |
-| mineralsUsedCurrentTechnology | 119150 | 120975 | 13575 | 11.4% |
-| vespeneUsedCurrentArmy | 24475 | 25900 | 2875 | 11.7% |
-| vespeneUsedCurrentEconomy | 150 | 1950 | 1800 | 1200.0% |
-| vespeneUsedCurrentTechnology | 25075 | 32575 | 8900 | 35.5% |
+| mineralsCurrent | 49918 | 0 | 49918 | 100.0% |
+| vespeneCurrent | 33675 | 47252 | 17965 | 53.3% |
+| mineralsCollectionRate | 156615 | 78684 | 79065 | 50.5% |
+| vespeneCollectionRate | 40209 | 43693 | 5458 | 13.6% |
+| foodMade | 7389 | 7173 | 376 | 5.1% |
+| foodUsed | 5704 | 4354 | 1368 | 24.0% |
+| workersActiveCount | 3720 | 2246 | 1474 | 39.6% |
+| mineralsUsedCurrentArmy | 82725 | 84200 | 7325 | 8.9% |
+| mineralsUsedCurrentEconomy | 364575 | 233100 | 131475 | 36.1% |
+| mineralsUsedCurrentTechnology | 94550 | 96700 | 10550 | 11.2% |
+| vespeneUsedCurrentArmy | 21450 | 22600 | 2150 | 10.0% |
+| vespeneUsedCurrentEconomy | 150 | 1250 | 1100 | 733.3% |
+| vespeneUsedCurrentTechnology | 20300 | 26175 | 7075 | 34.9% |
 
 ## 7-minute checkpoint
 
@@ -274,148 +274,144 @@ Accuracy: 100.0% (103/103)
 
 | Type | GT | Emulated | Accuracy |
 |---|---|---|---|
-| PROBE | 1319 | 1319 | 100.0% |
-| ZEALOT | 17 | 17 | 100.0% |
-| STALKER | 27 | 27 | 100.0% |
-| IMMORTAL | 24 | 24 | 100.0% |
-| COLOSSUS | 5 | 5 | 100.0% |
+| PROBE | 1158 | 852 | 73.6% |
+| ZEALOT | 15 | 15 | 100.0% |
+| STALKER | 23 | 23 | 100.0% |
+| IMMORTAL | 20 | 20 | 100.0% |
+| COLOSSUS | 2 | 2 | 100.0% |
 | DARK_TEMPLAR | 2 | 2 | 100.0% |
-| OBSERVER | 16 | 16 | 100.0% |
-| VOID_RAY | 11 | 11 | 100.0% |
-| ADEPT | 11 | 11 | 100.0% |
-| SENTRY | 6 | 6 | 100.0% |
+| OBSERVER | 13 | 13 | 100.0% |
+| VOID_RAY | 10 | 10 | 100.0% |
+| ADEPT | 8 | 8 | 100.0% |
+| SENTRY | 5 | 5 | 100.0% |
 | PHOENIX | 5 | 5 | 100.0% |
 | ORACLE | 10 | 10 | 100.0% |
-| WARP_PRISM | 7 | 7 | 100.0% |
-| WARP_PRISM_PHASING | 3 | 3 | 100.0% |
-| ZERGLING | 487 | 485 | 99.6% |
-| ROACH | 268 | 268 | 100.0% |
+| WARP_PRISM | 6 | 6 | 100.0% |
+| WARP_PRISM_PHASING | 2 | 2 | 100.0% |
+| ZERGLING | 250 | 248 | 99.2% |
+| ROACH | 181 | 181 | 100.0% |
 | HYDRALISK | 9 | 9 | 100.0% |
-| MUTALISK | 11 | 11 | 100.0% |
 | SWARM_HOST | 6 | 6 | 100.0% |
-| QUEEN | 153 | 153 | 100.0% |
-| RAVAGER | 19 | 19 | 100.0% |
-| DRONE | 1848 | 1848 | 100.0% |
-| OVERLORD | 387 | 387 | 100.0% |
-| OVERSEER | 16 | 16 | 100.0% |
-| BANELING | 31 | 31 | 100.0% |
+| QUEEN | 82 | 82 | 100.0% |
+| RAVAGER | 10 | 10 | 100.0% |
+| DRONE | 1020 | 800 | 78.4% |
+| OVERLORD | 229 | 213 | 93.0% |
+| OVERSEER | 8 | 7 | 87.5% |
+| BANELING | 24 | 24 | 100.0% |
 | CHANGELING | 1 | 1 | 100.0% |
-| MARINE | 605 | 605 | 100.0% |
-| MARAUDER | 52 | 52 | 100.0% |
-| MEDIVAC | 45 | 45 | 100.0% |
-| SIEGE_TANK | 35 | 35 | 100.0% |
-| SIEGE_TANK_SIEGED | 50 | 50 | 100.0% |
-| VIKING | 19 | 19 | 100.0% |
+| MARINE | 466 | 466 | 100.0% |
+| MARAUDER | 43 | 43 | 100.0% |
+| MEDIVAC | 34 | 34 | 100.0% |
+| SIEGE_TANK | 27 | 27 | 100.0% |
+| SIEGE_TANK_SIEGED | 43 | 43 | 100.0% |
+| VIKING | 8 | 8 | 100.0% |
 | RAVEN | 3 | 3 | 100.0% |
-| BANSHEE | 6 | 6 | 100.0% |
-| BATTLECRUISER | 6 | 6 | 100.0% |
-| CYCLONE | 11 | 11 | 100.0% |
-| LIBERATOR | 9 | 9 | 100.0% |
-| WIDOW_MINE | 33 | 33 | 100.0% |
-| SCV | 1929 | 1929 | 100.0% |
-| REAPER | 17 | 17 | 100.0% |
-| HELLION | 39 | 39 | 100.0% |
-| **TOTAL** | 7558 | 7556 | **100.0%** |
+| BANSHEE | 4 | 4 | 100.0% |
+| BATTLECRUISER | 5 | 5 | 100.0% |
+| CYCLONE | 7 | 7 | 100.0% |
+| LIBERATOR | 6 | 6 | 100.0% |
+| WIDOW_MINE | 30 | 30 | 100.0% |
+| SCV | 1466 | 931 | 63.5% |
+| REAPER | 8 | 8 | 100.0% |
+| HELLION | 17 | 17 | 100.0% |
+| **TOTAL** | 5266 | 4186 | **79.5%** |
 
 ### Buildings — Per-Type
 
 | Type | GT | Emulated | Accuracy |
 |---|---|---|---|
-| NEXUS | 68 | 68 | 100.0% |
-| PYLON | 239 | 239 | 100.0% |
-| GATEWAY | 141 | 141 | 100.0% |
-| CYBERNETICS_CORE | 32 | 32 | 100.0% |
-| ASSIMILATOR | 114 | 114 | 100.0% |
-| ROBOTICS_FACILITY | 24 | 24 | 100.0% |
-| STARGATE | 16 | 16 | 100.0% |
-| FORGE | 23 | 23 | 100.0% |
-| TWILIGHT_COUNCIL | 21 | 21 | 100.0% |
+| NEXUS | 59 | 59 | 100.0% |
+| PYLON | 211 | 211 | 100.0% |
+| GATEWAY | 127 | 127 | 100.0% |
+| CYBERNETICS_CORE | 28 | 28 | 100.0% |
+| ASSIMILATOR | 100 | 100 | 100.0% |
+| ROBOTICS_FACILITY | 21 | 21 | 100.0% |
+| STARGATE | 15 | 15 | 100.0% |
+| FORGE | 19 | 19 | 100.0% |
+| TWILIGHT_COUNCIL | 18 | 18 | 100.0% |
 | PHOTON_CANNON | 8 | 8 | 100.0% |
-| SHIELD_BATTERY | 16 | 16 | 100.0% |
+| SHIELD_BATTERY | 14 | 14 | 100.0% |
 | DARK_SHRINE | 3 | 3 | 100.0% |
 | FLEET_BEACON | 1 | 1 | 100.0% |
-| ROBOTICS_BAY | 5 | 5 | 100.0% |
-| COMMAND_CENTER | 18 | 18 | 100.0% |
-| ORBITAL_COMMAND | 97 | 97 | 100.0% |
-| SUPPLY_DEPOT | 326 | 326 | 100.0% |
-| BARRACKS | 232 | 232 | 100.0% |
-| ENGINEERING_BAY | 51 | 51 | 100.0% |
-| ARMORY | 10 | 10 | 100.0% |
-| MISSILE_TURRET | 52 | 52 | 100.0% |
-| BUNKER | 21 | 21 | 100.0% |
+| ROBOTICS_BAY | 4 | 4 | 100.0% |
+| COMMAND_CENTER | 11 | 11 | 100.0% |
+| ORBITAL_COMMAND | 73 | 73 | 100.0% |
+| SUPPLY_DEPOT | 259 | 259 | 100.0% |
+| BARRACKS | 178 | 178 | 100.0% |
+| ENGINEERING_BAY | 36 | 36 | 100.0% |
+| ARMORY | 8 | 8 | 100.0% |
+| MISSILE_TURRET | 34 | 34 | 100.0% |
+| BUNKER | 18 | 18 | 100.0% |
 | SENSOR_TOWER | 3 | 3 | 100.0% |
 | GHOST_ACADEMY | 2 | 2 | 100.0% |
-| FACTORY | 140 | 140 | 100.0% |
-| STARPORT | 92 | 92 | 100.0% |
-| FUSION_CORE | 7 | 7 | 100.0% |
-| REFINERY | 181 | 181 | 100.0% |
-| HATCHERY | 73 | 73 | 100.0% |
-| LAIR | 41 | 41 | 100.0% |
-| SPAWNING_POOL | 45 | 45 | 100.0% |
-| EVOLUTION_CHAMBER | 39 | 39 | 100.0% |
-| ROACH_WARREN | 32 | 32 | 100.0% |
-| BANELING_NEST | 23 | 23 | 100.0% |
-| SPINE_CRAWLER | 19 | 19 | 100.0% |
-| SPORE_CRAWLER | 34 | 34 | 100.0% |
-| HYDRALISK_DEN | 10 | 10 | 100.0% |
-| INFESTATION_PIT | 5 | 5 | 100.0% |
-| SPIRE | 1 | 1 | 100.0% |
-| NYDUS_NETWORK | 4 | 4 | 100.0% |
+| FACTORY | 108 | 108 | 100.0% |
+| STARPORT | 77 | 77 | 100.0% |
+| FUSION_CORE | 6 | 6 | 100.0% |
+| REFINERY | 138 | 138 | 100.0% |
+| HATCHERY | 41 | 41 | 100.0% |
+| LAIR | 26 | 26 | 100.0% |
+| SPAWNING_POOL | 27 | 27 | 100.0% |
+| EVOLUTION_CHAMBER | 22 | 22 | 100.0% |
+| ROACH_WARREN | 18 | 18 | 100.0% |
+| BANELING_NEST | 11 | 11 | 100.0% |
+| SPINE_CRAWLER | 14 | 14 | 100.0% |
+| SPORE_CRAWLER | 16 | 16 | 100.0% |
+| HYDRALISK_DEN | 5 | 5 | 100.0% |
+| INFESTATION_PIT | 2 | 2 | 100.0% |
+| NYDUS_NETWORK | 1 | 1 | 100.0% |
 | NYDUS_CANAL | 1 | 1 | 100.0% |
-| EXTRACTOR | 162 | 162 | 100.0% |
-| CREEP_TUMOR | 267 | 267 | 100.0% |
-| **TOTAL** | 2699 | 2699 | **100.0%** |
+| EXTRACTOR | 88 | 88 | 100.0% |
+| CREEP_TUMOR | 102 | 102 | 100.0% |
+| **TOTAL** | 1953 | 1953 | **100.0%** |
 
 ### Upgrades
 
-Accuracy: 100.0% (185/185)
+Accuracy: 100.0% (130/130)
 
 | Upgrade | GT | Matched | Accuracy |
 |---|---|---|---|
-| AdeptPiercingAttack | 3 | 3 | 100.0% |
-| BansheeCloak | 4 | 4 | 100.0% |
+| AdeptPiercingAttack | 2 | 2 | 100.0% |
+| BansheeCloak | 3 | 3 | 100.0% |
 | BattlecruiserEnableSpecializations | 2 | 2 | 100.0% |
 | BlinkTech | 8 | 8 | 100.0% |
-| Burrow | 1 | 1 | 100.0% |
 | CentrificalHooks | 1 | 1 | 100.0% |
-| Charge | 3 | 3 | 100.0% |
+| Charge | 2 | 2 | 100.0% |
 | CycloneLockOnDamageUpgrade | 2 | 2 | 100.0% |
 | DarkTemplarBlinkUpgrade | 1 | 1 | 100.0% |
 | DrillClaws | 1 | 1 | 100.0% |
-| EvolveGroovedSpines | 1 | 1 | 100.0% |
-| ExtendedThermalLance | 2 | 2 | 100.0% |
-| GlialReconstitution | 8 | 8 | 100.0% |
+| ExtendedThermalLance | 1 | 1 | 100.0% |
+| GlialReconstitution | 3 | 3 | 100.0% |
 | HiSecAutoTracking | 1 | 1 | 100.0% |
-| HighCapacityBarrels | 2 | 2 | 100.0% |
-| ProtossGroundWeaponsLevel1 | 4 | 4 | 100.0% |
-| PunisherGrenades | 6 | 6 | 100.0% |
-| ShieldWall | 12 | 12 | 100.0% |
-| Stimpack | 23 | 23 | 100.0% |
+| HighCapacityBarrels | 1 | 1 | 100.0% |
+| ProtossGroundWeaponsLevel1 | 3 | 3 | 100.0% |
+| PunisherGrenades | 5 | 5 | 100.0% |
+| ShieldWall | 8 | 8 | 100.0% |
+| Stimpack | 19 | 19 | 100.0% |
 | TerranInfantryArmorsLevel1 | 5 | 5 | 100.0% |
-| TerranInfantryWeaponsLevel1 | 12 | 12 | 100.0% |
+| TerranInfantryWeaponsLevel1 | 9 | 9 | 100.0% |
 | TunnelingClaws | 1 | 1 | 100.0% |
-| WarpGateResearch | 28 | 28 | 100.0% |
-| ZergGroundArmorsLevel1 | 3 | 3 | 100.0% |
-| ZergMeleeWeaponsLevel1 | 2 | 2 | 100.0% |
-| ZergMissileWeaponsLevel1 | 6 | 6 | 100.0% |
-| overlordspeed | 8 | 8 | 100.0% |
-| zerglingmovementspeed | 35 | 35 | 100.0% |
+| WarpGateResearch | 24 | 24 | 100.0% |
+| ZergGroundArmorsLevel1 | 2 | 2 | 100.0% |
+| ZergMeleeWeaponsLevel1 | 1 | 1 | 100.0% |
+| ZergMissileWeaponsLevel1 | 4 | 4 | 100.0% |
+| overlordspeed | 2 | 2 | 100.0% |
+| zerglingmovementspeed | 19 | 19 | 100.0% |
 
 ### Economy — Per-Field Error
 
 | Field | GT (sum) | EM (sum) | Abs Error (sum) | MAPE |
 |---|---|---|---|---|
-| mineralsCurrent | 89788 | 179000 | 110476 | 123.0% |
-| vespeneCurrent | 52228 | 82491 | 35075 | 67.2% |
-| mineralsCollectionRate | 201496 | 205319 | 27605 | 13.7% |
-| vespeneCollectionRate | 61091 | 63505 | 7530 | 12.3% |
-| foodMade | 11184 | 11073 | 329 | 2.9% |
-| foodUsed | 9017 | 9193 | 337 | 3.7% |
-| workersActiveCount | 5004 | 5096 | 124 | 2.5% |
-| mineralsUsedCurrentArmy | 175225 | 173400 | 7525 | 4.3% |
-| mineralsUsedCurrentEconomy | 506875 | 367775 | 139100 | 27.4% |
-| mineralsUsedCurrentTechnology | 148600 | 149150 | 22900 | 15.4% |
-| vespeneUsedCurrentArmy | 57400 | 57200 | 2250 | 3.9% |
-| vespeneUsedCurrentEconomy | 50 | 4050 | 4000 | 8000.0% |
-| vespeneUsedCurrentTechnology | 37950 | 51400 | 15050 | 39.7% |
+| mineralsCurrent | 67817 | 0 | 67817 | 100.0% |
+| vespeneCurrent | 39372 | 68101 | 30677 | 77.9% |
+| mineralsCollectionRate | 143430 | 94940 | 50592 | 35.3% |
+| vespeneCollectionRate | 44201 | 47394 | 5451 | 12.3% |
+| foodMade | 8197 | 7919 | 374 | 4.6% |
+| foodUsed | 6534 | 5458 | 1092 | 16.7% |
+| workersActiveCount | 3576 | 2583 | 993 | 27.8% |
+| mineralsUsedCurrentArmy | 127875 | 126150 | 6175 | 4.8% |
+| mineralsUsedCurrentEconomy | 363900 | 262600 | 101300 | 27.8% |
+| mineralsUsedCurrentTechnology | 110875 | 113175 | 16550 | 14.9% |
+| vespeneUsedCurrentArmy | 44825 | 44225 | 1900 | 4.2% |
+| vespeneUsedCurrentEconomy | 0 | 2550 | 2550 | 0.0% |
+| vespeneUsedCurrentTechnology | 28975 | 38575 | 11000 | 38.0% |
 

@@ -1,4 +1,4 @@
-# Oracle Accuracy Baseline — 2026-11-08
+# Oracle Accuracy Baseline — 2026-12-05
 
 **Context:** Phase 2.5 baseline (#367/#373, child of #366)
 **Dataset:** Oracle (118 replays, v4.9.3)
