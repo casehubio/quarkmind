@@ -1225,6 +1225,57 @@ class WorkerSimulationTest {
                    + String.format("%.3f", avgWith) + " vs " + String.format("%.3f", avgWithout));
     }
 
+    @Test
+    void returnSteeringProducesNoDeflectionAtOneWorkerPerPatch() {
+        double savedReturnK = SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT;
+
+        sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        List<Double> withReturnDistances = new java.util.ArrayList<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+            @Override
+            public void onDelivery(String t, double m, double l)                         {}
+
+            @Override
+            public void onWalkToBaseComplete(String t, double distance, double l) {
+                withReturnDistances.add(distance);
+            }
+        });
+        sim.onInitialWorkers(IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+        tickCount = 0;
+        for (int t = 0; t < 200; t++) {tick();}
+
+        SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = 0;
+        sim                                            = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        List<Double> withoutReturnDistances = new java.util.ArrayList<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+            @Override
+            public void onDelivery(String t, double m, double l)                         {}
+
+            @Override
+            public void onWalkToBaseComplete(String t, double distance, double l) {
+                withoutReturnDistances.add(distance);
+            }
+        });
+        sim.onInitialWorkers(IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+        tickCount = 0;
+        for (int t = 0; t < 200; t++) {tick();}
+        SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = savedReturnK;
+
+        double avgWith    = withReturnDistances.stream().mapToDouble(d -> d).average().orElse(0);
+        double avgWithout = withoutReturnDistances.stream().mapToDouble(d -> d).average().orElse(0);
+        double deltaPct   = Math.abs(avgWith - avgWithout) / avgWithout * 100;
+        assertTrue(deltaPct < 1.0,
+                   "At 1 w/p, return steering should produce <1% walk distance difference: " + deltaPct + "%");
+    }
+
 
     @Test
     void hardCollisionPreventsOverlap() {

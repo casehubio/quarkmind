@@ -60,7 +60,7 @@ public interface PhysicsConfig {
         @WithDefault("22.0")
         double patchDockingOverheadLoops();
 
-        @WithDefault("6.7")
+        @WithDefault("7.0")
         float closePatchDistance();
 
         @WithDefault("7.5")
@@ -87,7 +87,7 @@ public interface PhysicsConfig {
         @WithDefault("0.5")
         float obstacleRadius();
 
-        @WithDefault("1.0")
+        @WithDefault("1.5")
         float patchRadius();
     }
 

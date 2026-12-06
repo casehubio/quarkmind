@@ -50,6 +50,40 @@ class WalkDistanceInstrumentationTest {
     }
 
     @Test
+    void walkToBaseComplete_firesForEachTrip_8workers() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+
+        List<WalkTrip> trips = new java.util.ArrayList<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+            @Override
+            public void onDelivery(String t, double m, double l)                         {}
+
+            @Override
+            public void onWalkToBaseComplete(String workerTag, double distance, double gameLoop) {
+                trips.add(new WalkTrip(workerTag, distance, gameLoop));
+            }
+        });
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
+                BASE_POS, BASE_TAG);
+
+        int tickCount = 0;
+        for (int t = 0; t < 100; t++) {
+            sim.tick(tickCount++ * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        assertThat(trips).isNotEmpty();
+        assertThat(trips).allMatch(t -> t.distance() > 0,
+                                   "Every walk-to-base trip should have positive distance");
+    }
+
+
+    @Test
     void walkDistance_increasesWithSaturation() {
         double dist1wp = meanWalkDistance(8);
         double dist2wp = meanWalkDistance(16);
