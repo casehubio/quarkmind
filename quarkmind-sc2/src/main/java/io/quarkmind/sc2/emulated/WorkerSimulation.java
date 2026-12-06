@@ -928,7 +928,7 @@ class WorkerSimulation {
                 int patches        = bases.get(baseIdx).patches().size();
                 if (patches == 0) {continue;}
                 double wpatch = (double) mineralWorkers / patches;
-                double kEff   = returnK * empiricalShape(wpatch);
+                double kEff   = returnK * returnShape(wpatch);
                 if (kEff < 1e-6) {continue;}
 
                 List<Point2d> baseSources = returnSourcesByBase.get(baseIdx);

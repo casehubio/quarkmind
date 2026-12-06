@@ -1407,6 +1407,52 @@ class WorkerSimulationTest {
                            + ", R=" + SimulatedWorker.STEERING_INTERACTION_RADIUS);
     }
 
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void returnLegKSweep() {
+        double[] kValues      = {0.02, 0.05, 0.08, 0.10, 0.12, 0.15, 0.20};
+        int[]    workerCounts = {8, 12, 16, 24, 36};
+        double[] sc2Targets   = {2.94, 2.99, 3.14, 3.13, 3.31};
+        double   savedReturnK = SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT;
+
+        System.out.println("=== K_return Sweep ===");
+        System.out.printf("%-10s", "K_return");
+        for (int w : workerCounts) {System.out.printf(" | %-6.1f w/p", (double) w / 8);}
+        System.out.println(" | Combined err");
+        System.out.println("-".repeat(100));
+
+        for (double k : kValues) {
+            SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = k;
+            System.out.printf("%-10.3f", k);
+            double totalErr = 0;
+            for (int idx = 0; idx < workerCounts.length; idx++) {
+                int          targetW         = workerCounts[idx];
+                List<Double> returnDistances = new java.util.ArrayList<>();
+                sim = new WorkerSimulation();
+                sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+                sim.setPhaseListener(new WorkerPhaseListener() {
+                    @Override
+                    public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+                    @Override
+                    public void onDelivery(String t, double m, double l)                         {}
+
+                    @Override
+                    public void onWalkToBaseComplete(String t, double distance, double l)        {returnDistances.add(distance);}
+                });
+                sim.onInitialWorkers(IntStream.rangeClosed(1, targetW).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+                tickCount = 0;
+                for (int t = 0; t < 200; t++) {tick();}
+                double avg   = returnDistances.stream().mapToDouble(d -> d).average().orElse(0);
+                double delta = avg - sc2Targets[idx];
+                totalErr += Math.abs(delta);
+                System.out.printf(" | %+.2fu", delta);
+            }
+            System.out.printf(" | %.3f%n", totalErr);
+        }
+        SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = savedReturnK;
+    }
+
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
