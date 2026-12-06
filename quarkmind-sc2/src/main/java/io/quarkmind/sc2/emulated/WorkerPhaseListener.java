@@ -7,4 +7,7 @@ public interface WorkerPhaseListener {
 
     default void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {}
 
+    default void onWalkToBaseComplete(String workerTag, double distance, double gameLoop)  {}
+
+
 }

@@ -1175,32 +1175,54 @@ class WorkerSimulationTest {
     }
 
     @Test
-    void returnLegSteeringReducesIncomeAtHighSaturation() {
-        // At 4.5 w/p, SC2 shows +0.37u return-leg extension from walker-vs-walker avoidance.
-        // With return-leg steering enabled (K_return > 0), income should be lower than with K_return = 0.
+    void returnLegSteeringExtendsWalkToBaseAtHighSaturation() {
         double savedReturnK = SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT;
 
-        // Run with return steering enabled (default K_return)
+        List<Double> withReturnDistances = new java.util.ArrayList<>();
         sim = new WorkerSimulation();
         sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+            @Override
+            public void onDelivery(String t, double m, double l)                         {}
+
+            @Override
+            public void onWalkToBaseComplete(String t, double distance, double l) {
+                withReturnDistances.add(distance);
+            }
+        });
         sim.onInitialWorkers(IntStream.rangeClosed(1, 36).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
         tickCount = 0;
-        double incomeWithReturn = 0;
-        for (int t = 0; t < 200; t++) {incomeWithReturn += tick().mineralIncome();}
+        for (int t = 0; t < 200; t++) {tick();}
 
-        // Run with return steering disabled (K_return = 0, approach-only)
+        List<Double> withoutReturnDistances = new java.util.ArrayList<>();
         SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = 0;
         sim                                            = new WorkerSimulation();
         sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+            @Override
+            public void onDelivery(String t, double m, double l)                         {}
+
+            @Override
+            public void onWalkToBaseComplete(String t, double distance, double l) {
+                withoutReturnDistances.add(distance);
+            }
+        });
         sim.onInitialWorkers(IntStream.rangeClosed(1, 36).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
         tickCount = 0;
-        double incomeApproachOnly = 0;
-        for (int t = 0; t < 200; t++) {incomeApproachOnly += tick().mineralIncome();}
+        for (int t = 0; t < 200; t++) {tick();}
         SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = savedReturnK;
 
-        double returnDelta = (incomeApproachOnly - incomeWithReturn) / incomeApproachOnly * 100;
-        assertTrue(returnDelta > 0.5,
-                   "Return-leg steering should reduce income by >0.5% at 4.5 w/p: " + returnDelta + "%");
+        double avgWith    = withReturnDistances.stream().mapToDouble(d -> d).average().orElse(0);
+        double avgWithout = withoutReturnDistances.stream().mapToDouble(d -> d).average().orElse(0);
+        assertTrue(avgWith > avgWithout,
+                   "Return-leg steering should extend walk-to-base at 4.5 w/p: "
+                   + String.format("%.3f", avgWith) + " vs " + String.format("%.3f", avgWithout));
     }
 
 
@@ -1268,6 +1290,51 @@ class WorkerSimulationTest {
         }
         System.out.println("\nK_approach=" + SimulatedWorker.STEERING_FORCE_CONSTANT
                            + ", K_return=" + SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT
+                           + ", R=" + SimulatedWorker.STEERING_INTERACTION_RADIUS);
+    }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void returnLegWalkDistanceBySaturation() {
+        int[] workerCounts = {8, 12, 16, 24, 36};
+
+        System.out.println("=== Return-Leg Walk Distance by Saturation ===");
+        System.out.printf("%-8s | %-6s | %-12s | %-12s | %-12s%n",
+                          "Workers", "w/p", "Walk→base", "SC2 target", "Delta");
+        System.out.println("-".repeat(70));
+
+        double[] sc2Targets = {2.94, 2.99, 3.14, 3.13, 3.31};
+
+        for (int idx = 0; idx < workerCounts.length; idx++) {
+            int          targetW         = workerCounts[idx];
+            List<Double> returnDistances = new java.util.ArrayList<>();
+
+            sim = new WorkerSimulation();
+            sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+            sim.setPhaseListener(new WorkerPhaseListener() {
+                @Override
+                public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+                @Override
+                public void onDelivery(String t, double m, double l)                         {}
+
+                @Override
+                public void onWalkToBaseComplete(String t, double distance, double l) {
+                    returnDistances.add(distance);
+                }
+            });
+            sim.onInitialWorkers(IntStream.rangeClosed(1, targetW).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+            tickCount = 0;
+            for (int t = 0; t < 200; t++) {tick();}
+
+            double avg    = returnDistances.stream().mapToDouble(d -> d).average().orElse(0);
+            double sc2    = sc2Targets[idx];
+            double delta  = avg - sc2;
+            double wpatch = (double) targetW / 8;
+            System.out.printf("%-8d | %-6.1f | %10.2fu  | %10.2fu  | %+.2fu (%+.1f%%)%n",
+                              targetW, wpatch, avg, sc2, delta, delta / sc2 * 100);
+        }
+        System.out.println("\nK_return=" + SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT
                            + ", R=" + SimulatedWorker.STEERING_INTERACTION_RADIUS);
     }
 

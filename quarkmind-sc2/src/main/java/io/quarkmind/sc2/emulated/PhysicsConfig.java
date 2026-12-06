@@ -130,7 +130,7 @@ public interface PhysicsConfig {
         @WithDefault("0.1")
         double forceConstant();
 
-        @WithDefault("0.5")
+        @WithDefault("0.02")
         double returnForceConstant();
 
 

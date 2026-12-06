@@ -325,11 +325,21 @@ SC2's steering layer routes workers around occupied patches on APPROACH only —
 | Constant | Value | Source | Confidence | Config property |
 |----------|-------|--------|------------|-----------------|
 | Steering force constant (K_base) | 0.1 | Walk distance sweep calibration (#787): 40-combination K×R grid, minimising combined error at 1.5 and 2.0 w/p | **Calibrated** — #787 (was 1.5, #769) | `starcraft.physics.steering.force-constant` |
-| Return steering force constant (K_return) | 0.5 | Initial value (#789): return-leg repulsion from all mineral workers at the same base. Sources are broader than approach (all active mineral workers vs miners/waiters only), so higher K compensates for transient interactions | **Initial** — #789 (needs calibration sweep) | `starcraft.physics.steering.return-force-constant` |
+| Return steering force constant (K_return) | 0.02 | Calibrated (#789): walk-to-base extension at 3.0 w/p +0.21u (SC2 +0.19u), at 4.5 w/p +0.40u (SC2 +0.37u). Repulsion sources: all mineral workers at the base (broader than approach miners/waiters only) | **Calibrated** — #789 | `starcraft.physics.steering.return-force-constant` |
 | Steering interaction radius (R) | 2.0 | Walk distance sweep calibration (#787): limits repulsion to immediate neighbors. Shared by approach and return steering | **Calibrated** — #787 (was 6.0, #769) | `starcraft.physics.steering.interaction-radius` |
 | Max displacement per loop | 0.5u | Prevents oscillation | **Calibrated** — #769 | (compile-time) |
 
-**Return-leg steering (#789):** Extends `applyApproachSteering()` to also steer `RETURNING_MINERALS` workers. Repulsion sources are all mineral workers at the same base (mining, waiting, returning, approaching, depositing — excluding idle/scouting/building/transferring). Uses separate K_return constant with the same empiricalShape(w/p) scaling. At 4.5 w/p, produces measurable income reduction compared to approach-only. Needs calibration sweep against SC2 return-leg walk distances to tune K_return.
+**Return-leg steering (#789):** Extends `applyApproachSteering()` to also steer `RETURNING_MINERALS` workers. Repulsion sources are all mineral workers at the same base (mining, waiting, returning, approaching, depositing — excluding idle/scouting/building/transferring). Uses separate K_return=0.02 constant with the same `empiricalShape(w/p)` scaling and shared R=2.0. Walk-to-base extension vs SC2 (#772 profiler data):
+
+| w/p | EM extension | SC2 extension | Error |
+|-----|-------------|---------------|-------|
+| 1.0 | baseline | baseline | — |
+| 1.5 | -0.12u | +0.05u | below noise |
+| 2.0 | +0.05u | +0.20u | -0.15u |
+| 3.0 | +0.21u | +0.19u | +0.02u |
+| 4.5 | +0.40u | +0.37u | +0.03u |
+
+Accurate at 3.0 and 4.5 w/p (within ±0.03u). Undershoots at 2.0 w/p — fewer workers interact at moderate saturation.
 
 **Collision radius (#634):** 0.75 (diameter 1.5). PySC2 docs confirm SC2 unit size is ~0.75 game units. Used by the hard-collision clamp in `applyApproachSteering()` to prevent approaching-worker overlap.
 

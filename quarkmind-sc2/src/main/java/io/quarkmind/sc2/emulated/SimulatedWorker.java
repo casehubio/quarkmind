@@ -121,6 +121,7 @@ class SimulatedWorker implements PhysicsBody {
     Point2d gasEntryPosition;
     double cumulativeDeflection;
     double walkToPatchAccum;
+    double walkToBaseAccum;
 
 
     java.util.Deque<io.quarkmind.domain.Point2d> waypoints;

@@ -101,6 +101,12 @@ class WorkerSimulation {
                 phaseListener.onWalkToPatchComplete(tag, w.walkToPatchAccum, loop);
             }
         }
+        if (from == WorkerPhase.WALKING_TO_BASE && phaseListener != null) {
+            SimulatedWorker w = workers.get(tag);
+            if (w != null && w.walkToBaseAccum > 0) {
+                phaseListener.onWalkToBaseComplete(tag, w.walkToBaseAccum, loop);
+            }
+        }
         if (phaseListener != null) {phaseListener.onPhaseChange(tag, from, to, loop);}
     }
 
@@ -707,6 +713,7 @@ class WorkerSimulation {
                     w.assignedPatch.miners.remove(w);
                     w.assignedPatch.lockEndLoop = currentLoop + SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS;
                     w.task = WorkerTask.RETURNING_MINERALS;
+                    w.walkToBaseAccum = 0;
                     setTargetWithPath(w, depositTarget(w));
                     notifyPhase(w.tag, WorkerPhase.MINING, WorkerPhase.WALKING_TO_BASE, currentLoop);
                     loopConsumed = true;
@@ -716,7 +723,9 @@ class WorkerSimulation {
             }
 
             if (w.task == WorkerTask.RETURNING_MINERALS) {
+                Point2d beforeReturn = w.position;
                 boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
+                w.walkToBaseAccum += beforeReturn.distanceTo(w.position);
                 loopConsumed = true;
                 if (arrived) {
                     if (!w.isAtFinalTarget()) {
@@ -950,6 +959,7 @@ class WorkerSimulation {
                 w.position = new Point2d(w.position.x() + retDisplacements[i][0], w.position.y() + retDisplacements[i][1]);
                 double disp = Math.sqrt(retDisplacements[i][0] * retDisplacements[i][0] + retDisplacements[i][1] * retDisplacements[i][1]);
                 w.cumulativeDeflection += disp;
+                w.walkToBaseAccum += disp;
                 if (w.cumulativeDeflection > 0.5 && w.targetPosition != null) {
                     setTargetWithPath(w, w.targetPosition);
                     w.cumulativeDeflection = 0;
