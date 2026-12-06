@@ -306,17 +306,19 @@ SC2's steering layer routes workers around occupied patches on APPROACH only —
 | 24w | 3.0 | -8.6% | +1.51u (peak) |
 | 36w | 4.5 | -4.7% | +0.47u |
 
-**EM walk distance validation (#786→#787, per-loop instrumentation, K=0.1, R=2.0):**
+**EM walk distance validation (#786→#787→#825, per-loop instrumentation, K=0.1, R=2.0, MINERAL_PATCH_RADIUS=1.5):**
 
 | w/p | SC2 (u) | EM mean(u) | Delta | Status |
 |-----|---------|-----------|-------|--------|
-| 1.0 | 2.92 | 3.44 | +0.52u (+18%) | #825 — baseline geometry |
-| 1.5 | 2.99 | 3.26 | +0.27u (+9.0%) | ✓ within ±10% |
-| 2.0 | 3.48 | 3.70 | +0.22u (+6.3%) | ✓ within ±10% |
-| 3.0 | 4.43 | 4.06 | -0.37u (-8.4%) | ✓ within ±10% |
-| 4.5 | 3.39 | 4.94 | +1.55u (+46%) | #826 — reroute cascade |
+| 1.0 | 2.92 | 3.00 | +0.08u (+2.7%) | ✓ **Fixed** #825 (was +18%) |
+| 1.5 | 2.99 | 3.14 | +0.15u (+5.0%) | ✓ within ±10% |
+| 2.0 | 3.48 | 3.31 | -0.17u (-4.9%) | ✓ within ±5% |
+| 3.0 | 4.43 | 4.25 | -0.18u (-4.1%) | ✓ within ±5% |
+| 4.5 | 3.39 | 6.42 | +3.03u (+89%) | #826 — reroute cascade |
 
-**Previous values (K=1.5, R=6.0):** 1.5 w/p +50%, 2.0 w/p +98%, 3.0 w/p +550%, 4.5 w/p +1093%. Three distinct problems: baseline geometry error at 1.0 w/p (#825 — no steering active, pure path length), steering overdrive at 1.5-2.0 w/p (#787 — K_base/R tuning, now fixed), and reroute cascade at 4.5 w/p (#826 — architectural).
+**Baseline geometry fix (#825):** MINERAL_PATCH_RADIUS increased from 1.0 to 1.5. Workers start the mining animation ~0.5u before the physical patch edge, so the effective edgePoint radius is 1.5. Verified against real TorchesAIE positions (avg 7.08u center-to-center): EM walk = 2.97u vs SC2 = 2.92u (+1.7%). CLOSE_PATCH_DISTANCE adjusted from 6.7 to 7.0 to keep synthetic layout consistent.
+
+**Previous values (K=1.5, R=6.0, MINERAL_PATCH_RADIUS=1.0):** 1.0 w/p +18%, 1.5 w/p +50%, 2.0 w/p +98%, 3.0 w/p +550%, 4.5 w/p +1093%. Four distinct problems: baseline geometry error at 1.0 w/p (#825 — mining interaction radius, now fixed), steering overdrive at 1.5-2.0 w/p (#787 — K_base/R tuning, fixed), return-leg extension (#789 — K_return, fixed), and reroute cascade at 4.5 w/p (#826 — architectural).
 
 **Steering parameter sweep (#787, K×R grid, 40 combinations, 200-tick measurement):** Best fit K=0.10, R=2.0 (combined error 7.6%). The winning parameters are at the low end of the grid — the previous K=1.5 was 15× too strong. The reduced interaction radius (2.0 vs 6.0) limits repulsion to immediate neighbors, preventing the cascade where distant sources compound deflections.
 
