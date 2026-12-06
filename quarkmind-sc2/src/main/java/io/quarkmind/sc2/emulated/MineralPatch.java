@@ -11,7 +11,7 @@ class MineralPatch {
     static float  PATCH_DISTANCE         = 7.0f;
     static final int    PATCHES_PER_BASE       = 8;
     static final int    CLOSE_PATCHES_PER_BASE = 4;
-    static final float  CLOSE_PATCH_DISTANCE   = 6.7f;
+    static final float CLOSE_PATCH_DISTANCE = 7.0f;
     static final float  FAR_PATCH_DISTANCE     = 7.5f;
 
     final   Point2d position;

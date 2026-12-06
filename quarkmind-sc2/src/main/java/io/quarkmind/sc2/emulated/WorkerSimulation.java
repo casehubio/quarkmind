@@ -14,7 +14,7 @@ import java.util.Random;
 
 class WorkerSimulation {
     static final float TOWN_HALL_RADIUS     = 2.75f;
-    static final float MINERAL_PATCH_RADIUS = 1.0f;
+    static final float MINERAL_PATCH_RADIUS = 1.5f;
     static final float GAS_BUILDING_RADIUS  = 1.5f;
     static       double WAIT_ABSORPTION_THRESHOLD = Double.MAX_VALUE;
     static       double MIN_APPROACH_AFTER_WAIT = 0;

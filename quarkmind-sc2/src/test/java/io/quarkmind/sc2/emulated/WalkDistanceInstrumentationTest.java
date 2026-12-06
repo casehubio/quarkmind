@@ -96,6 +96,54 @@ class WalkDistanceInstrumentationTest {
                          .isBetween(3.13, 3.83);
     }
 
+    @Test
+    void walkDistance_matchesSC2_realTorchesAIEPositions_8workers() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false)
+                                                                   );
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        List<Double> trips = new java.util.ArrayList<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+            @Override
+            public void onDelivery(String t, double m, double l)                         {}
+
+            @Override
+            public void onWalkToPatchComplete(String t, double distance, double l) {
+                trips.add(distance);
+            }
+        });
+
+        sim.onInitialWorkers(
+                java.util.stream.IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        int tickCount = 0;
+        for (int t = 0; t < 200; t++) {
+            sim.tick(tickCount++ * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        double emMean    = trips.stream().mapToDouble(d -> d).average().orElse(0);
+        double sc2Target = 2.92;
+        double errorPct  = Math.abs(emMean - sc2Target) / sc2Target * 100;
+        assertThat(emMean).as("Walk-to-patch at 1.0 w/p on TorchesAIE should be within ±5%% of SC2 (2.92u), got %.2fu (%.1f%%)", emMean, errorPct)
+                          .isBetween(sc2Target * 0.95, sc2Target * 1.05);
+    }
+
+
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void steeringParameterSweep() {
@@ -166,6 +214,64 @@ class WalkDistanceInstrumentationTest {
             }
         }
     }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void baselineGeometryDiagnostic_8workers() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+
+        System.out.println("=== Baseline Geometry Diagnostic (8w, 1.0 w/p) ===\n");
+        System.out.println("Patch positions and theoretical distances:");
+        var bases   = sim.bases();
+        var patches = bases.get(0).patches();
+        for (int i = 0; i < patches.size(); i++) {
+            var     p             = patches.get(i);
+            double  centerDist    = p.position.distanceTo(BASE_POS);
+            Point2d miningTarget  = WorkerSimulation.edgePoint(p.position, BASE_POS, 1.0f);
+            Point2d depositTarget = WorkerSimulation.edgePoint(BASE_POS, p.position, 2.75f);
+            double  edgeToEdge    = miningTarget.distanceTo(depositTarget);
+            System.out.printf("  Patch %d: pos=(%.1f,%.1f) centerDist=%.2f edgeToEdge=%.2f%n",
+                              i, p.position.x(), p.position.y(), centerDist, edgeToEdge);
+        }
+
+        java.util.Map<String, List<Double>> tripsPerWorker = new java.util.LinkedHashMap<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+            @Override
+            public void onDelivery(String t, double m, double l)                         {}
+
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                tripsPerWorker.computeIfAbsent(workerTag, k -> new java.util.ArrayList<>()).add(distance);
+            }
+        });
+
+        sim.onInitialWorkers(IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+        int tickCount = 0;
+        for (int t = 0; t < 200; t++) {
+            sim.tick(tickCount++ * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.println("\nPer-worker walk distances:");
+        double totalMean   = 0;
+        int    workerCount = 0;
+        for (var entry : tripsPerWorker.entrySet()) {
+            double mean     = entry.getValue().stream().mapToDouble(d -> d).average().orElse(0);
+            double min      = entry.getValue().stream().mapToDouble(d -> d).min().orElse(0);
+            double max      = entry.getValue().stream().mapToDouble(d -> d).max().orElse(0);
+            var    worker   = sim.worker(entry.getKey());
+            int    patchIdx = worker.assignedPatch != null ? patches.indexOf(worker.assignedPatch) : -1;
+            System.out.printf("  %s → patch %d: mean=%.3f min=%.3f max=%.3f trips=%d%n",
+                              entry.getKey(), patchIdx, mean, min, max, entry.getValue().size());
+            totalMean += mean;
+            workerCount++;
+        }
+        System.out.printf("\nOverall mean: %.3f (SC2 target: 2.92)%n", totalMean / workerCount);
+    }
+
 
     private double meanWalkDistance(int workerCount) {
         var sim = new WorkerSimulation();
