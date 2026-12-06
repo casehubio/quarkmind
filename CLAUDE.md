@@ -64,13 +64,32 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 1. ~~Instrument SC2 observation for per-worker delivery events (orders, buffs, cargo)~~ Done (#621)
 2. ~~Record per-worker SC2 baseline (position + task at every tick)~~ Done (#622)
 3. ~~Discrete deceleration oscillation~~ Fixed (#827) — entry speed now 61% (was 39%)
-4. ~~Return-leg walker steering~~ Fixed (#789) — K_return=0.02, calibrated at 3.0 and 4.5 w/p (within ±0.03u of SC2)
+4. ~~Return-leg walker steering~~ Fixed (#789) — return-leg steering added; K_return recalibrated to 0.10 with dedicated `returnShape` in #828
 5. ~~Baseline walk distance~~ Fixed (#825) — MINERAL_PATCH_RADIUS 1.0→1.5, gap 18%→2.7%
 6. ~~Return-leg shape at 2.0 w/p~~ Fixed (#828) — dedicated `returnShape` function, K_return 0.02→0.10, 2.0 w/p extension +0.08u (was +0.05u)
 7. ~~Revalidate approach steering K after radius change~~ Fixed (#829) — K_base 0.1→0.5, combined error 4.2%→3.7%, 2.0 w/p 4.7%→0.9%
-8. Reroute cascade at 4.5 w/p — #826 (walk distance +89%, architectural)
-9. Fix EM delivery timing to match SC2 per-tick cadence — #620 (mining cycle decomposition)
-10. Record per-tick SC2 gas worker positions — #777 (needed to pinpoint gas cycle phase timing gap)
+8. Reroute cascade at 4.5 w/p — #826 (walk distance +75%, architectural, next to work)
+9. Return-leg 2.0 w/p residual gap — #830 (EM +0.08u vs SC2 +0.20u, steering physics limitation)
+10. Fix EM delivery timing to match SC2 per-tick cadence — #620 (mining cycle decomposition)
+11. Record per-tick SC2 gas worker positions — #777 (needed to pinpoint gas cycle phase timing gap)
+
+**Remaining mineral calibration gaps (approach walk-to-patch, K=0.5, R=2.0):**
+
+| w/p | SC2 | EM | Error | Blocker |
+|-----|-----|-----|-------|---------|
+| 1.0 | 2.92u | 3.00u | +2.8% | — (baseline geometry, within tolerance) |
+| 1.5 | 2.99u | 3.15u | +5.5% | — (within ±6%) |
+| 2.0 | 3.48u | 3.45u | -0.9% | — (**closed**, was -4.9%) |
+| 3.0 | 4.43u | 4.19u | -5.5% | — (within ±6%) |
+| 4.5 | 3.39u | 5.94u | +75% | #826 reroute cascade |
+
+**Remaining return-leg calibration gaps (K_return=0.10, returnShape):**
+
+| w/p | SC2 extension | EM extension | Blocker |
+|-----|--------------|-------------|---------|
+| 2.0 | +0.20u | +0.08u | #830 steering physics limitation |
+| 3.0 | +0.19u | +0.12u | — (within range) |
+| 4.5 | +0.37u | +0.49u | — (slight overshoot) |
 
 ---
 

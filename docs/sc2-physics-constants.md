@@ -308,15 +308,7 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 
 SC2's approach-leg steering routes workers around occupied patches — the extension is nonlinear: minimal at 1.5 w/p (+0.06u), significant at 2.0 w/p (+0.56u), dramatic at 3.0 w/p (+1.51u), then drops at 4.5 w/p (fewer long walks, more waiting). Return-leg walk distance also increases monotonically with saturation (+0.05u to +0.37u) due to walker-vs-walker avoidance near the TH — modeled by return-leg steering (#789). Acceleration is identical at all saturations (4.82-4.84 u/s²).
 
-**EM economy impact with steering (#769, K=1.5, R=6.0, 200-tick measurement, TorchesAIE):**
-
-| Workers | w/p | Income delta vs no-steering | SC2 profiler walk extension |
-|---------|-----|---------------------------|---------------------------|
-| 8w | 1.0 | 0% | baseline |
-| 12w | 1.5 | -0.6% | +0.06u |
-| 16w | 2.0 | -2.8% | +0.56u |
-| 24w | 3.0 | -8.6% | +1.51u (peak) |
-| 36w | 4.5 | -4.7% | +0.47u |
+**EM economy impact with steering (historical, #769, K=1.5, R=6.0 — superseded by K=0.5, R=2.0):** These values are from the initial steering model. Current K=0.5, R=2.0 produces much smaller economy impact because the steering is weaker and more targeted. Run `WorkerSimulationTest#steeringWalkDistanceDiagnostic` for current numbers.
 
 **EM walk distance validation (#786→#787→#825→#829, per-loop instrumentation, K=0.5, R=2.0, MINERAL_PATCH_RADIUS=1.5):**
 
@@ -334,7 +326,7 @@ SC2's approach-leg steering routes workers around occupied patches — the exten
 
 **Steering parameter sweep (#787→#829, K sweep, R=2.0 fixed, MINERAL_PATCH_RADIUS=1.5):** Revalidated (#829) after #825 increased MINERAL_PATCH_RADIUS from 1.0 to 1.5. Best fit K=0.50, R=2.0 (combined error 3.7% across 1.0-3.0 w/p). 2.0 w/p error improved from 4.7% to 0.9%. The larger patch radius shortens the total walk (mining target 0.5u closer to base), so stronger K compensates by producing more deflection per loop. At K=1.0, 3.0 w/p explodes to 24.6% — K=0.5 is the last safe value before the nonlinearity causes runaway extension. Original #787 sweep (40-combination K×R grid at RADIUS=1.0) found K=0.10, R=2.0 (combined error 7.6%).
 
-**Steering avoidance model (#769):** Replaced the lateral dodge collision model (#634→#768) with per-loop steering forces. SC2 uses navmesh A* + local steering behaviors (GDC 2011, James Anhalt), not flow fields. The EM's steering layer deflects approaching mineral workers around occupied patches via repulsive forces from active miners and waiters. Saturation-aware K via `empiricalShape()` preserves the nonlinear SC2 profiler curve (peak at 3.0 w/p, drop at 4.5 w/p). Economy impact: 0% at 1 w/p, -2.8% at 2 w/p, -8.6% at 3 w/p, -4.7% at 4.5 w/p. A* pre-routing via `markActiveMinersAsObstacles()` retained for global path planning.
+**Steering avoidance model (#769→#828→#829):** Per-loop steering forces (SC2 uses navmesh A* + local steering, GDC 2011 James Anhalt). Approach-leg: `K_base × empiricalShape(w/p)` deflects approaching workers around occupied patches — peaked at 3.0 w/p, matching SC2's nonlinear contention curve. Return-leg: `K_return × returnShape(w/p)` deflects returning workers — monotonically increasing, matching SC2's walker-vs-walker avoidance. A* pre-routing via `markActiveMinersAsObstacles()` retained for global path planning.
 
 | Constant | Value | Source | Confidence | Config property |
 |----------|-------|--------|------------|-----------------|
