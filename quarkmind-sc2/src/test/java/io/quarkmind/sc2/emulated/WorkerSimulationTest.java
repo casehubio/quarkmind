@@ -1123,6 +1123,24 @@ class WorkerSimulationTest {
                    "At 1 w/p, steering should produce <1% income difference: " + deltaPct + "%");
     }
 
+
+    @Test
+    void returnShapeInterpolatesReturnLegData() {
+        assertEquals(0.0, WorkerSimulation.returnShape(0.5), 1e-6, "below 1.0 w/p");
+        assertEquals(0.0, WorkerSimulation.returnShape(1.0), 1e-6, "at 1.0 w/p");
+        assertEquals(0.05, WorkerSimulation.returnShape(1.5), 1e-6, "at 1.5 w/p");
+        assertEquals(0.20, WorkerSimulation.returnShape(2.0), 1e-6, "at 2.0 w/p");
+        assertEquals(0.19, WorkerSimulation.returnShape(3.0), 1e-6, "at 3.0 w/p");
+        assertEquals(0.37, WorkerSimulation.returnShape(4.5), 1e-6, "at 4.5 w/p");
+        assertEquals(0.37, WorkerSimulation.returnShape(6.0), 1e-6, "above 4.5 w/p — capped");
+
+        double mid = WorkerSimulation.returnShape(1.25);
+        assertTrue(mid > 0 && mid < 0.05, "1.25 w/p between 0 and 0.05: " + mid);
+
+        double mid2 = WorkerSimulation.returnShape(1.75);
+        assertTrue(mid2 > 0.05 && mid2 < 0.20, "1.75 w/p between 0.05 and 0.20: " + mid2);
+    }
+
     @Test
     void steeringExtendsApproachAtTwoWorkersPerPatch() {
         sim = new WorkerSimulation();
