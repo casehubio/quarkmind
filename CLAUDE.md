@@ -36,19 +36,12 @@ This is an application, not a framework. If the capability requires SC2 game kno
 
 ---
 
-## Current Priority: Foundational Tick-Alignment (#617)
+## EmulatedGame Design Rules
 
-**The EmulatedGame must match SC2 tick-for-tick.** Compensation constants (mining efficiency factor, gas efficiency override) are forbidden — they mask foundational timing differences and create a treadmill where every physics change requires re-sweeping constants.
+These rules are permanent — they apply to all EmulatedGame physics work, regardless of the current priority.
 
-**Diagnostic findings (#618→#632, revised #752):** 240 of 305 ticks (78.7%) have per-tick mineral delivery mismatches between EM and SC2 in a controlled 12w economy-only scenario. Collision model changes (#623–#630) reduced mismatches by only 2 ticks. #752 diagnostic revealed the cadence variance assumption was inverted: controlled EM σ=0.85 vs SC2 σ=0.56 — EM is *more* variable, not less. In oracle replays, EM cycle σ=7-10 ticks, driven by expansion walk distances (σ=4-6) not physics uniformity. The rate MAPE gap is unlikely caused by cycle cadence. See `docs/benchmarks/cycle-variance-diagnostic.md`.
+**Before any economy accuracy investigation, read `docs/sc2-physics-constants.md` first.** It documents all resolved issues, starting conditions, calibration results, and known gaps. Many problems have been investigated and fixed in prior sessions — check the resolved-issues index at the top of the doc before re-investigating.
 
-**The fix path:**
-1. ~~Instrument SC2 observation for per-worker delivery events (orders, buffs, cargo)~~ Done (#621)
-2. ~~Record per-worker SC2 baseline (position + task at every tick)~~ Done (#622)
-3. Fix EM delivery timing to match SC2 per-tick cadence — #620 (mining cycle decomposition) is the next step
-4. Remove efficiency factor (revert to 1.0) — totals must converge naturally
-
-**Design rules for EmulatedGame physics:**
 - **No approximations. Replicate SC2's actual mechanisms.** If SC2 uses rectangular tile footprints, use rectangular tile footprints. If SC2 uses per-loop simulation, simulate per-loop. If SC2 uses a flow-field pathfinder, don't substitute a formula. Every approximation — a radius for a rectangle, a formula for a simulation, a constant for a dynamic system — is a compensation by another name. It can never be exactly correct and it creates a treadmill of re-calibration. When you don't know how SC2 does something, investigate first. If investigation is infeasible, document the approximation explicitly as a known gap with an issue to replace it.
 - Never use compensation constants. If the EM doesn't match SC2, fix the root cause.
 - Always use `double` arithmetic. No integer truncation in the income path.
@@ -60,7 +53,20 @@ This is an application, not a framework. If the capability requires SC2 game kno
 - Per-tick delivery deltas must be exact multiples of 5 (mineral cargo). Non-5-multiples indicate a compensation factor artifact.
 - SC2 randomises event processing order per game loop ([PySC2 docs](https://github.com/google-deepmind/pysc2/blob/master/docs/environment.md#determinism-and-randomness)). The EM shuffles worker processing order per loop via `Random(42)` in `WorkerSimulation` (#634) — three shuffle points: mineral worker step, patch acquisition, collision resolution. See `docs/sc2-physics-constants.md` §1b.
 - **Rectangular footprints, not radii.** SC2 buildings and resources have rectangular tile footprints on the pathing grid — never radii. Use radii only where SC2 genuinely uses radii (unit-unit collision). For pathing grid obstacles, building collision (`enforceWall`), and edge-point calculations, use rectangular tile footprints from `SC2Data.buildingFootprint()`. See #733.
-- Reference: `docs/sc2-physics-constants.md` — living reference for all simulation constants.
+
+---
+
+## Current Priority: Foundational Tick-Alignment (#617)
+
+**Status:** Economy physics is accurate when given correct inputs (tracker-driven baseline shows 0% error). Remaining gap is in controlled playbook calibration: gas 3w over-produces by 22.5% (SC2=552, EM=676). Root cause under investigation — real terrain pathing is confirmed working, so the gap is in phase duration calibration, not walk distance.
+
+**Fix path:**
+1. ~~Instrument SC2 observation for per-worker delivery events (orders, buffs, cargo)~~ Done (#621)
+2. ~~Record per-worker SC2 baseline (position + task at every tick)~~ Done (#622)
+3. ~~Discrete deceleration oscillation~~ Fixed (#827) — entry speed now 61% (was 39%)
+4. Fix EM delivery timing to match SC2 per-tick cadence — #620 (mining cycle decomposition)
+5. Record per-tick SC2 gas worker positions — #777 (needed to pinpoint gas cycle phase timing gap)
+6. Remove efficiency factor (revert to 1.0) — totals must converge naturally
 
 ---
 
@@ -99,6 +105,7 @@ Read these **before designing**, not after. The concern column tells you when ea
 | Designing a new entity, record, or SC2 domain concept | `quarkmind.md` — does QuarkMind already own it? `PLATFORM.md` capability ownership table — does the foundation own it? |
 | Adding a new `Intent` subtype (sealed `Intent permits ...`) | Update `Intent.java` permits clause AND every switch expression over `Intent` in the same commit — GE-20260418-9b272f; sealed-type exhaustiveness breaks across the codebase the moment the permits clause changes |
 | SC2 physics constants (train times, costs, armour, income) | Calibrate from replay data, not from formula — protocol `docs/protocols/sc2data-train-times-require-calibration.md`; run `SC2TrainTimeCalibrationTest` |
+| Economy accuracy diagnosis or investigation | **Read `docs/sc2-physics-constants.md` FIRST** — check resolved-issues index before investigating. Many issues have been root-caused and fixed in prior sessions. Run `DualRunCalibrationTest` for current accuracy numbers |
 | SC2 unit attributes (LIGHT/ARMORED/BIOLOGICAL/etc.) | Calibrate from game data — protocol `docs/protocols/sc2data-unit-attributes-require-calibration.md`; run `SC2DataAttributeCalibrationTest` (report profile) |
 | Plugin seam placement (`agent/plugin/` vs `plugin/`) | Seam *interfaces* in `agent/plugin/`; active *implementations* in `plugin/`. Never add game logic to the seam interfaces. |
 
@@ -309,131 +316,17 @@ mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=sc2 -Dstarcraft.sc2.game-cou
 
 ## Testing Patterns
 
-**Unit tests** (no Quarkus, fast):
-- Instantiate classes directly via `new` — no CDI
-- Tests: `SimulatedGameTest`, `ReplaySimulatedGameTest`, `IEM10JsonSimulatedGameTest`, `IEM10CommandExtractorTest`, `IEM10CommandExtractorSelectionDeltaTest`, `SelectionStateTest`, `ReplaySimulatedGameUnitTypeTest`, `ReplayEngineTest`, `BasicEconomicsTaskTest`, `DroolsStrategyTaskStaticTest`, `IntentQueueTest`, `MockPipelineTest`, `ScenarioLibraryTest`, `GameStateTranslatorTest`, `GameStateTest`, `DroolsTacticsTaskTest`, `DroolsScoutingTaskTest`, `BlinkMechanicsTest`, `GameStateInvariantTest`, `EmulatedGameTest`, `IntentExecutionListenerTest`, `ResearchIntentTest`, `TerranEmulatedGameTest`, `ZergEmulatedGameTest`, `TechTreeTest`, `EnemyBehaviorTest`, `PhysicsStateTest`, `PlayerStateTest`, `FixedBuildOrderStrategyTest`, `ReactiveStrategyTest`, `TerrainGridTest`, `AStarPathfinderTest`, `NavMeshLocateTest`, `NavMeshRampCostTest`, `NavMeshClearanceTest`, `ClearancePathfindingMovementTest`, `PathfindingMovementTest`, `SC2BotAgentTerrainTest`, `ObservationTranslatorTest`, `ObservationTranslatorIntegrationTest`, `ObservationTranslatorWorkerSnapshotTest`, `QuarkusSC2TransportTest`, `AbilityDiscoveryTest`, `AbilityMappingTest`, `ReplayCommandExtractorTest`, `TerranReplayCommandExtractorTest`, `ReplayValidationTest`, `ReplayValidationHarnessTest`, `ReplaySimulatedGameMovementTest`, `SC2DataTest`, `SC2TrainTimeCalibrationTest`, `SC2BuildTimeCalibrationTest`, `GameEventStreamTest`, `UnitOrderTrackerTest`, `DispositionAwareRoutingStrategyTest`, `EarlyPressureStrategyTaskTest`, `EarlyPressureStrategyTaskMigrationTest`, `EconomicExpansionStrategyTaskTest`, `RealSC2EngineTest`, `MultiGameControllerTest`, `MapCaseContextTest`, `PluginDispatchBrokerTest`, `EmulatedSC2ServerTest`, `GameStateRoundTripTest`, `EventAccumulatorTest`, `EventStreamBusTest`, `SummarisationRunnerTest`, `GamePhaseSummariserTest`, `GameArcSummariserTest`, `SummarisationPipelineTest`, `DroolsStrategyL2L3Test`, `AdvisoryWorkerFactoryTest`, `QuarkMindAdvisorRegistrarTest`, `AdvisoryTriggerBuilderTest`, `AdvisoryCompletionObserverTest`, `AdvisoryInvocationCounterTest`, `AdvisoryLatencyRecorderTest`, `DeferredAdvisoryEvaluatorTest`, `AdvisoryMilestoneOutcomeRecorderTest`, `AdvisoryMilestoneSessionTest`, `AdvisoryChannelBrokerTest`, `AdvisoryChannelBackendTest`, `QuarkMindTrustRoutingPolicyProviderTest`, `QuarkMindCaseHubTest`, `GameTickExecutorMigrationTest`, `TickOrchestratorWorkerTest`, `MilestoneSessionTest`, `FrameThresholdTriggerTest`, `GamePhaseTriggerTest`, `DominanceScoreTest`, `MultiFactorDominanceAssessorTest`, `MilestoneOutcomeRecorderTest`, `WorkbenchEventTest`, `WorkbenchEnricherTest`, `WorkbenchSerializationTest`, `EngagementOutcomeTest`, `MomentDetectionBattleTest`, `ReplayEnemyPositionUpdateTest`, `ReplayDataSmokeTest`, `CascadingPatternClassifierTest`, `EconomyTrackerTest`, `WorkerSimulationTest`, `WalkDistanceInstrumentationTest`, `WorkerSnapshotEmTest`, `DivergenceReportTest`
-- Tests: (continued) `PatternConfidenceTest`, `DominanceWeightsTest`, `AnchorInterpolatorTest`, `TemporalDominanceWeightStrategyTest`, `SituationalDominanceWeightStrategyTest`, `DroolsDominanceWeightStrategyTest`, `UnitTypeTest`, `StrategyArchetypeTest`, `GamePhaseTest`, `ArchetypeCategoryTest`, `StrategyTaxonomyTest`, `StrategyTransitionTest`, `TimeBasedPhaseResolverTest`, `StateBasedPhaseResolverTest`, `PhaseResolverProducerTest`, `SC2GameCbrCaseTest`, `SC2CbrRetentionObserverTest`, `SC2AdvisoryCbrRetentionObserverTest`, `SC2ImplementationRoutingStrategyTest`, `SC2StrategyRouterTaskTest`, `ScoutingConvergenceEvaluatorTest`, `FeatureAlignmentTest`, `FeatureIndexMapsTest`, `OnnxClassificationCalibrationTest`
-- Tests: (continued) `CoachingAdviceTest`, `CoachingDispositionTermTest`, `CoachingTriggerBuilderTest`, `CoachingSessionSelectorTest`, `CoachingWorkerFactoryTest`, `CoachingChannelBrokerTest`, `CoachingComplianceEvaluatorTest`, `CoachingStyleTest`, `CoachingAcknowledgmentHandlerTest`, `InlineCommentaryDispatcherTest`, `FewShotRetrieverTest`, `Point2dCentroidTest`, `UnitTypeWorkerTest`, `ExpansionLocationTest`, `TerrainGridRampTest`, `LocationResolverTest`, `CountDeltaTest`, `ArmyCentroidMovementTest`, `ExpansionPlacementTest`, `UnitsNearLocationTest`, `LlmPatternClassifierWorkerFactoryTest`, `ComplianceVerdictTest`, `ComplianceWorkerDispatcherTest`, `LlmComplianceWorkerFactoryTest`, `CbrLearningCurveEndpointTest`
-- Detector tests: `DetectorOrchestratorTest`, `DetectorRegistryTest`, `SC2NetworkBuilderTest`, `DetectorCatalogTest`, `BinaryDetectorRunnerTest`, `PhaseWindowDecayTest`, `StrategyTransitionCptTest`, `UnifiedHypothesisTrackerFusionTest`, `ResponseExplanationTest`, `LearnedTopologyLoaderTest`
-- Tests: (continued) `UpgradeTypeTest`, `AbilityDiscoveryCalibrationTest`, `StrippedReplayParseTest`, `StrippedReplayFeatureExtractorTest`, `StrippedReplayMorphTest`, `StrippedReplayEconomyTest`, `SelectionUnitLinkTrackerTest`, `LarvaTrainDiscoveryTest`, `TerranTrainDiscoveryTest`, `ProtossTrainDiscoveryTest`, `TrackerIntentExtractorIntentTest`, `TrackerIntentExtractorBuildingTagTest`
-- Liquipedia calibration tests: `LiquipediaGasRateCalibrationTest`
-- Playbook tests: `SC2PlaybookCalibrationTest`, `SC2DeliveryHandlerTest`, `ProtossRaceModelChronoTest`, `TerranRaceModelMuleTest`, `EmulatedGameChronoTest`, `ZergParallelTrainingTest`, `CalibrationBaselineTest`, `WorkerCadenceBaselineTest`, `DualRunCalibrationTest`, `ArmyPositionDualRunTest`
-- Chat protocol tests: `ChatIntentTest`, `ChatPerceptionTest`
-- Chat agent tests: `DiscordIdentityDetectorTest`, `DiscordEventSourceTest`, `DiscordGatewayMessageHistoryTest`, `ChatWorldBridgeTest`, `ChatAgencyLoopTest`, `ChatAgentEndToEndTest`, `ChatMemoryFacadeTest`, `ChatCharacterManagerTest`
-- quarkmind-core chat tests: `AttentionClassifierTest`, `ChatDeltaReportTest`, `ChatObservationRendererTest`, `IdleReflectionTriggerTest`, `PersonalityEvolutionPipelineTest`
-- QuarkVille unit tests: `VilleIntentTest`, `VillePerceptionTest`, `WorldStateTest`, `GameTickTest`, `PerceptionBuilderTest`, `VilleAgencyLoopTest`, `VilleWorldBridgeTest`
-- Classifier Python tests: `test_upgrade_mapping_sync`, `test_feature_vector_dimensions`, `test_labelling_hybrid`, `test_era_stratification`, `test_reconstituted_ingest`, `test_reconstitution_validation`, `test_binary_catalog`, `test_train_binary`, `test_cross_version_validation`
-- Package-private static methods on CDI beans are tested from the same package without CDI — make them `static` (not `private`) to enable this.
+**Full test catalog:** `docs/guides/test-catalog.md` — complete listing of all unit, integration, playwright, playbook, calibration, report, and diagnostic tests with descriptions and run commands.
 
-**Integration tests** (`@QuarkusTest`, full CDI context):
-- Use `@Inject` to get beans; scheduler is disabled — call `orchestrator.gameTick()` directly
-- Tests: `QaEndpointsTest`, `FullMockPipelineIT`, `DroolsStrategyTaskTest`, `EconomicsFlowTest`, `DroolsTacticsRuleUnitTest`, `DroolsTacticsTaskIT`, `DroolsScoutingRulesTest`, `DroolsScoutingTaskIT`, `LedgerAuditIT`, `TrustWeightedStrategyIT`, `StrategyOutcomeRecordIT`, `AdaptivePluginSelectionIT`, `MomentDetectionTaskTest`, `MomentBrokerIT`, `SummarisationPipelineIT`, `AdvisoryIntegrationIT`, `LlmComplianceIT`
-- Tests: (continued) `PatternClassificationRuleUnitTest`, `PatternClassificationCalibrationTest`, `DominanceWeightRuleUnitTest`, `SC2CbrRetentionIT`, `SC2CbrRoutingIT`, `WorkbenchSocketIT`, `LlmPatternFallbackIT`, `CbrLearningCurveIT`, `PipelineSmokeIT`
-- L6 @QuarkusTest note: `DroolsStrategyTaskTest`, `LedgerAuditIT`, `AdaptivePluginSelectionIT` inject `@CaseType("starcraft-game") DroolsStrategyTask` directly (not the `StrategyTask` interface) — three competing `StrategyTask` implementations make the interface injection ambiguous. Always use the concrete type when a specific strategy impl is the subject under test.
-- QuarkVille integration tests: `VilleServerIT`, `EndToEndIT` — WebSocket connect/perception/intent/thought tests; use `@TestHTTPResource` for port resolution
-- Flow integration tests emit to a SmallRye channel and assert after `Thread.sleep(300)` — the flow processes asynchronously
-
-**Playwright render tests** (`@QuarkusTest` + `@Tag("browser")`, excluded from default surefire run — need Chromium installed):
-- `VisualizerRenderTest` — asserts sprite counts
-- `WorkbenchRenderTest` — asserts workbench shell rendering, tab switching, pattern page population, selection ring correlation, positions, HUD text, on-screen projection, and pixel colour via `window.__test` API
-- **For tests that click specific sprites:** get the unit/building tag from `simulatedGame.snapshot()` *before* calling `engine.observe()`, then wait with `unitHasTag(tag)` / `buildingHasTag(tag)`.
-- Install Chromium once: `mvn exec:java -pl quarkmind-sc2 -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install chromium"`
-- Run mock-mode visual tests: `mvn test -pl quarkmind-sc2 -Pplaywright`
+**Key conventions:**
+- **Unit tests** — instantiate classes directly via `new`, no CDI. Package-private static methods on CDI beans are tested from the same package — make them `static` (not `private`).
+- **Integration tests** (`@QuarkusTest`) — use `@Inject`; scheduler is disabled — call `orchestrator.gameTick()` directly. L6 note: inject concrete `DroolsStrategyTask` (not `StrategyTask` interface) when testing a specific strategy impl.
+- **Playwright render tests** — `@Tag("browser")`, excluded from default run. Install Chromium once: `mvn exec:java -pl quarkmind-sc2 -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install chromium"`. Run: `mvn test -pl quarkmind-sc2 -Pplaywright`.
+- **Playbook calibration** — `SC2PlaybookCalibrationTest` runs economy-only playbooks against EM; `DualRunCalibrationTest` compares against recorded SC2 baselines.
+- **Report tests** (`-Preport`) — accuracy baselines, divergence reports, feature extraction. Excluded from default run.
+- **Diagnostic tests** (`-Pdiagnostic`) — deep-dive per-worker, per-tick traces for specific issues. Excluded from default run.
 - Excluded from default surefire run via `excludedGroups=benchmark,browser,report,diagnostic`
-
-**Replay visual pixel tests** (`ReplayVisualizerIT`, `@Tag("browser")`):
-- Run with: `mvn test -pl quarkmind-sc2 -Pplaywright-replay`
-- **Run after any change to `visualizer.js`, `GameState`, or the domain model**
-
-**Playbook calibration tests** (plain JUnit, economy validation):
-- `SC2PlaybookCalibrationTest` — runs economy-only and mechanic-specific playbooks (19 total, all races) against EmulatedGame; asserts unit/building/upgrade counts at tick checkpoints
-- `SC2DeliveryHandlerTest` — unit tests for all 7 playbook actions (train/build/research/morph/ability/calldown/assert)
-- `ProtossRaceModelChronoTest`, `TerranRaceModelMuleTest`, `EmulatedGameChronoTest`, `ZergParallelTrainingTest` — race-specific ability and physics tests
-- Run with: `mvn test -pl quarkmind-sc2 -Dtest=SC2PlaybookCalibrationTest`
-
-**Dual-run calibration tests** (plain JUnit, tick-by-tick comparison with early exit):
-- `CalibrationBaselineTest` — CalibrationSnapshot, CalibrationBaseline, CalibrationResult records with JSON serialisation round-trip
-- `DualRunCalibrationTest` — loads recorded SC2 baseline JSON, runs same playbook against EmulatedGame, compares per-tick unit/building/upgrade counts with early exit on first divergence; includes self-baseline tests for all playbooks
-- `PlaybookSC2RecorderTest` — `@Tag("sc2")`, excluded from default suite; drives real SC2 with a calibration playbook via `PlaybookSC2Adapter`, writes baseline JSON to `src/test/resources/calibration/`
-- `ArmyPositionDualRunTest` — runs army a-move playbooks in EmulatedGame, compares per-tick unit positions against recorded SC2 baselines; 8 unit types (Stalker, Zealot, Immortal, Marine, Marauder, Zergling, Roach, Ultralisk) with P95 ≤ 5.5 tile gate
-- Run offline calibration: `mvn test -pl quarkmind-sc2 -Dtest=DualRunCalibrationTest`
-- Record SC2 baseline (requires SC2): `mvn test -pl quarkmind-sc2 -Dtest=PlaybookSC2RecorderTest -Dquarkus.profile=sc2`
-
-**WebSocket integration tests** (`@QuarkusTest`, run in normal suite):
-- `GameStateWebSocketTest` — connects via `java.net.http.WebSocket`, calls `engine.observe()` directly
-
-**Replay divergence report** (`@Tag("report")`, excluded from default surefire run):
-- `SC2DataAttributeCalibrationTest` — validates SC2Data.unitAttributes() against patch 5.0.16 ground truth (starcraft2.ai) for all 69 unit types; prints delta report with corrected entries on mismatch
-- `CrossSourceConsistencyTest` — cross-validates SC2 data across independent sources: observation extractor LIGHT/ARMORED sets vs SC2Data, supply costs JSON vs SC2Data, CPT variable names vs detector catalog
-- `ReplayValidationReportTest` — runs `ReplayValidationHarness` against the default AI Arena binary replay; prints full economic divergence report to stdout
-- `IEM10MultiGameValidationTest` — runs `ReplayValidationHarness` across all 30 IEM10 JSON games; prints per-matchup aggregate divergence stats (PvT/PvZ/PvP)
-- `StrippedReplayValidationTest` — compares Java StrippedReplayFeatureExtractor output against 118 Docker-restored oracle replays; prints per-type UnitBorn/UnitInit/Upgrade divergence
-- `DivergenceBaselineReportTest` — runs `ReplayValidationHarness` against oracle (118) + HSC XXVII (61) replays; prints per-matchup divergence at 1-min intervals (minerals, vespene, units, buildings)
-- `OracleAccuracyBaselineTest` — consolidated per-category accuracy report: units, buildings, upgrades, economy (PlayerStats MAPE) against 118 oracle replays; writes docs/benchmarks/oracle-accuracy-baseline.md
-- `TrackerVsStrippedComparisonTest` — compares TrackerEventFeatureExtractor (ground truth) vs StrippedReplayFeatureExtractor (CmdEvent-based) output across 118 oracle replays; prints per-type UnitBorn deltas
-- `EmulatedGameAccuracyBaselineTest` — per-type EmulatedGame accuracy (units, buildings, upgrades, economy) against 118 oracle replays at 1/3/5/7 min checkpoints; writes docs/benchmarks/emulated-game-accuracy-baseline.md; also runs `tournamentAccuracyBaseline` against 2025-2026 tournament datasets (20 replays per dataset, recursive walk); writes docs/benchmarks/tournament-accuracy-baseline.md
-- `DivergenceRegressionTest` — tracker-driven (100% input coverage) regression test; asserts per-matchup unit and building deltas at 5-min checkpoint stay within baseline + 10% margin (oracle dataset); per-category accuracy thresholds for all 4 categories (units ≥70%, buildings ≥95%, upgrades ≥0%, economy MAPE ≤150%); cross-patch regression against tournament datasets (AI Arena, IEM, ASUS ROG) with per-dataset baselines
-- `ReconstitutionExportTest` — runs ReplayFeatureExtractor (auto-detects tracker events for ground truth, falls back to CmdEvent reconstruction) across all replay datasets; writes reconstituted JSON with metadata to quarkmind-classifier/data/reconstituted/
-- `DroolsCoarseLabelExportTest` — classifies reconstituted replays via heuristic archetype rules at 3min/5min; writes .label.json sidecars
-- `UpgradeMappingGeneratorTest` — verifies quarkmind-classifier/src/upgrade_mapping.py matches Java UpgradeType enum (generated at build time by UpgradeMappingGenerator)
-- `TrackerExtractorConsistencyTest` — verifies TrackerEventFeatureExtractor output is tautologically identical to raw Scelight tracker events across 118 oracle replays; asserts zero mismatches
-- `ReconstitutionDeltaReportTest` — compares old reconstituted JSON (StrippedReplayFeatureExtractor) against fresh TrackerEventFeatureExtractor output for 118 oracle replays; reports per-category training data delta
-- `RestorationFidelityTest` — compares Docker-restored replay tracker events against original full replays (AI Arena); guarded: only runs when `aiarena_protoss_restored/` exists
-- `CrossPatchExtractionTest` — validates TrackerEventFeatureExtractor across tournament replays from different baseBuild versions (4.1→5.0); asserts ≥2 distinct patch versions
-- `RestorationCoverageAuditTest` — scans all replay datasets (152K+ replays), reports per-dataset tracker vs stripped fallback coverage; writes docs/benchmarks/restoration-coverage.md
-- `TrackerDrivenAccuracyBaselineTest` — tracker-event-driven EmulatedGame accuracy (units, buildings, upgrades, economy) against 118 oracle replays at 1/3/5/7 min checkpoints; asserts >99.7% unit accuracy at 5-min; writes docs/benchmarks/tracker-driven-accuracy-baseline.md
-- `StandaloneEmulatedGameBaselineTest` — standalone EmulatedGame accuracy with ALL economy GT syncs disabled (buildings still injected); measures per-field economy error at 1/3/5/7 min checkpoints; writes docs/benchmarks/standalone-emulated-game-baseline.md
-- `ContextResponsePriorExportTest` — processes reconstituted replays at 3-min and 5-min checkpoints; extracts game state context (economy/army/tech); learns context-dependent response CPTs with hierarchical smoothing (α=10.0); writes response-cpts-context-vs_*.json
-- `StrategyTransitionExportTest` — processes reconstituted replays at 5 checkpoints (1,3,5,7,10 min); learns P(strategy_t|strategy_{t-1}) transition CPTs per matchup with hierarchical smoothing (α=10.0); taxonomy transitions boosted by 50 pseudo-observations; discovery threshold 5%; writes transition-cpts-vs_*.json
-- `StructureLearningExportTest` — extracts per-phase per-matchup tabular data from reconstituted replays (observation variables) and CPT observation files (detector variables, collapsed to 2-state HIGH/LOW); runs PC algorithm and hill-climbing BIC structure learning on the combined variable set against hand-specified star baseline; compares using BIC model selection; exports winning topology as NetworkSpec JSON with drools_evidence augmentation and TopologyProvenance metadata to classifier/learned-topology-{phase}-vs-{race}.json
-- `ReplayDivergenceScannerTest` — scans all oracle replays for Terran players, reports per-replay per-unit-type deltas at 1/3/5/7min checkpoints; identifies worst divergences for each unit type
-- Run with: `mvn test -pl quarkmind-sc2 -Preport`
-
-**Diagnostic tests** (`@Tag("diagnostic")`, excluded from default surefire run):
-- `ReplayDivergenceTracerTest` — finds worst-divergence replay for a configurable unit type, re-runs with IntentExecutionListener to produce per-tick causal timeline of intent outcomes; configure TRACE_UNIT_TYPE to target different units
-- `RejectionReasonDiagnosticTest` — per-unit-type rejection reason breakdown across all oracle replays; counts wrong_building_type, building_not_found, production_blocked, insufficient_resources, queue_full, defer_overflow per unit type
-- `IEM10AbilityDiscoveryTest` — prints abilLink→unit correlation table across all 30 IEM10 games using narrow-window modal matching; documents how IEM10 2016 constants in `IEM10CommandExtractor` were derived
-- `WarpInDiagnosticTest` — counts oracle UnitInit gateway events vs abilLink=214 CmdEvents and CmdUpdateTargetPointEvents across 118 oracle replays; validates warp-in coverage pipeline
-- `AbilityMappingCoverageDiagnosticTest` — per-unit oracle vs java coverage across 118 oracle replays; used to identify abilCmdIndex mapping gaps
-- `UnmappedAbilCmdIndexDiagnosticTest` — scans 500 ladder replays for abilLink+abilCmdIndex combinations not in AbilityMapping; discovered Thor, Ghost, VoidRay, Tempest, Sentry, DarkTemplar, Disruptor, Viper mappings
-- `ZergSelectionDiagnosticTest` — counts Zerg Larva/Queen CmdEvents, Hatchery BuildCommands, and Probe production diagnostics across 118 oracle replays; validates selection-based multiplication
-- `TrackerCorruptionDiagnosticTest` — traces SelectionDelta events showing tracker state accumulation from `removeMask=None` + addSubgroups pattern
-- `ExpansionTransferDiagnosticTest` — expansion transfer mechanism analysis: isolation test (transfer delay=9 ticks at 31.1u), full playbook comparison EM vs SC2 baseline
-- `AbilityDiscoveryCalibrationTest.discoverMorphAbilLinks` — discovers morph abilLinks via UnitTypeChangeEvent correlation; found Baneling=73, Ravager=309, BroodLord=194, Lurker=522, Overseer=221
-- `AbilityDiscoveryCalibrationTest.discoverBuildingMorphAbilLinks` — tight-window building morph abilLink discovery (low confidence — bot replays don't emit building morph CmdEvents)
-- `AbilityDiscoveryCalibrationTest.discoverMorphSourceUnitLinks` — discovers unitLink values for morph source units from UnitBorn tracker events
-- `BarracksUnitLinkDiscoveryTest`, `UnitLinkDiscoveryTest` — discovers unitLink values for production buildings from SelectionDelta subgroups
-- `MarineMultiplicationDiagnosticTest` — traces per-replay Marine over-counting from selection-based multiplication; validates multiplication cap
-- `MuleAbilLinkDiscoveryTest` — discovers MULE calldown abilLink by correlating CmdEvents with oracle UnitBorn("MULE") events; feeds ABIL_MULE_CALLDOWN constant in AbilityMapping
-- `AbilLinkGapDiscoveryTest` — correlates oracle UnitInit/UnitBorn events with CmdEvents to discover abilLinks for Baneling morph, CreepTumor spread, SupplyDepot/Pylon/MissileTurret builds; confirmed all building abilLinks correct, Baneling morph abilLink 73 wrong for V4_9_3
-- `CmdEventGapDiagnosticTest` — counts CmdEvents vs oracle UnitBorn events across 118 replays; confirmed Blizzard API replays contain only ~43% of production CmdEvents; compares full (AI Arena) vs restored replay detection rates
-- `QueenExtractionDiagnosticTest` — counts Queen TrainIntents vs oracle Queen counts across 118 replays; confirmed 37% CmdEvent capture × 44% intent acceptance = 17% effective Queen production rate
-- `AutoSpawnCalibrationTest` — calibrates Larva spawn interval, Interceptor build time, and Inject Larva abilLink from oracle replays; feeds SC2Data.LARVA_SPAWN_INTERVAL and INTERCEPTOR_BUILD_TIME constants
-- `AbilityDiscoveryCalibrationTest.dumpAllCmdEventsNearMissedUpgrades` — per-replay CmdEvent dump (including null-abilLink) within 5000 loops of each missed upgrade; discovered abilLinks 191 (HydraliskDen), 608 (DarkShrine), 69 (FleetBeacon) that standard correlation missed due to noise
-- `TrackerTrainDiagnosticTest` — per-unit-type tracker-driven train intent rejection breakdown across 118 oracle replays; identifies building resolution failures and queue rejections
-- `TrainDiagnosticTest` — train intent funnel diagnostic: counts intents created, accepted, rejected per unit type with rejection reasons
-- `BuildingExpansionDiagnosticTest` — per-replay CC/Hatchery/Nexus building count comparison (GT vs EM) at all checkpoints; traces CC-related intents for worst-deficit replay
-- `HellionDeficitDiagnosticTest` — per-replay Hellion deficit analysis: compares tracker-driven EmulatedGame Hellion count vs oracle at 5-min checkpoint
-- `HellionTickTraceDiagnosticTest` — per-tick Hellion production trace: shows exact loop each Hellion intent enters queue, starts training, and completes
-- `ReactorStateAtIntentTest` — traces Reactor detection state at each Factory/Starport train intent; validates per-building Reactor tag assignment
-- `ReactorTagTraceDiagnosticTest` — per-replay Reactor UnitInit→building correlation trace; validates findNearestProductionBuilding matching
-- `TickTimingDiagnosticTest` — per-tick timing diagnostic: shows intent arrival, queue entry, and completion loops for Factory/Starport units
-- `ChronoBoostAbilLinkDiscoveryTest` — discovers Chrono Boost abilLink from game events across 65 Protoss oracle replays; found abilLink=716 (444 occurrences)
-- `VespeneSpendingDiagnosticTest` — per-replay vespene spending breakdown (army + technology); correlates GT InProgress/Current/Lost with EM spending; identifies structural floor from PlayerStatsEvent update cadence
-- `GasIncomeDiagnosticTest` — per-replay, per-race gas income variance; compares GT vespeneCollectionRate and vespeneCurrent against simulation; tracks gas slot count, gas worker count, cumulative gas income
-- `GasBuildingExtractionDiagnosticTest` — four methods: `compareTrackerEventsVsExtractedIntents` (validates TrackerIntentExtractor gas building extraction completeness), `traceGasBuildingsThroughEmulatedGame` (traces gas buildings through EmulatedGame pipeline comparing GT/EM counts at 1/3/5/7-min checkpoints), `measureGeyserDistancesPerBase` (measures inter-geyser distances per base across oracle replays), `surveyGeyserAnglesAcrossMaps` (surveys geyser angular separation from TH across 51 maps — walk path separation analysis for cross-geyser collision feasibility)
-- `EconomyDivergenceDiagnosticTest` — per-replay mineralsCurrent and vespeneCurrent divergence at 5/7-min checkpoints; top-20 worst replays with mineral/gas rates, workers, supply; per-race MAPE breakdown; error direction (over vs under)
-- `MiningEfficiencyCalibrationTest` — sweeps per-race mineral mining efficiency factors (0.85–1.00) against 118 oracle replays; uses linear approximation from cumulative mineral income to find MAPE-minimising factor at 5/7-min checkpoints; calibrated values: Protoss=0.92, Zerg=0.95, Terran=1.0
-- `OverheadAbsorptionSweepTest` — 3D sweep of deposit × mining × gas duration constants against oracle replays; measures mineral/vespene balance and rate MAPE at 5/7-min checkpoints; ranks top-10 triples and compares with current defaults (0, 12, 22)
-- `RateAlgorithmAnalysisTest` — reverse-engineers SC2's rate computation algorithm from oracle replay PlayerStatsEvents; computes income from delta(totalMined), tests simple window vs EMA (11 alpha values) fit against reported mineralsCollectionRate/vespeneCollectionRate; includes per-interval trace for first 3 replays
-- `GasWorkerCycleDiagnosticTest` — instruments gas workers through full harvest cycles measuring actual loop counts per phase (walk-to-geyser, wait-at-entry, inside-geyser, walk-to-TH, deposit); runs 3w single-geyser and 6w dual-geyser configurations; includes per-tick state trace
-- `MineralPatchGeometryDiagnosticTest` — per-replay mineral patch center-to-center and edge-to-edge distances vs EM seeded constants (6.7/7.5); runs standalone baseline with replay vs seeded positions; reports per-checkpoint mineral rate MAPE delta; writes docs/benchmarks/mineral-patch-geometry.md
-- `WorkerStartupTimingDiagnosticTest` — per-worker first mineral delivery timing: controlled 12w calibration (stagger vs no-stagger paths) compared against SC2 baseline; standalone oracle first-10-tick EM vs GT mineral balance; uses WorkerPhaseListener to track delivery loops
-- `NavMeshVsAStarEconomyTest` — compares NavMesh funnel paths vs tile A* paths for worker economy routes on TorchesAIE; measures economy impact of NavMesh pathfinder on mineral income (12w, 16w baselines); documents walk distance deltas and NavMesh triangle failures
-- `AStarPathSnapDiagnosticTest` — proves zero obstacle tiles at radius 0.3 for integer-x patch positions on TorchesAIE; measures tile-center walk distance discrepancy between 64×64 flat and 160×208 real grids
-- Run with: `mvn test -pl quarkmind-sc2 -Pdiagnostic`
-
-**Never use `@QuarkusTest` for tests that can be plain JUnit** — boot cost is significant.
+- **Never use `@QuarkusTest` for tests that can be plain JUnit** — boot cost is significant.
 
 ## Native Quarkus — Policy
 
@@ -553,28 +446,6 @@ Six benchmark tests run via `mvn test -pl quarkmind-sc2 -Pbenchmark`:
 - **CaseFile key namespaces:** `game.*` for SC2 observation state, `agent.*` for plugin-written reasoning state.
 - **Commit attribution:** Do not add `Co-Authored-By` trailers to commits.
 
-## Blog Resources
-
-### SC2 Image Index
-`docs/sc2-image-index.md` is a living index of SC2 image URLs and assets. **Check it before searching the web for any SC2 image.** Contains Liquipedia URLs for all Protoss units and buildings, race icons, wallpaper collection links, and already-downloaded assets in `docs/blog/assets/`.
-
-### Replay Index
-`replays/replay-index.md` is a living index of SC2 replay datasets. Multiple datasets available: IEM10, AI Arena, IEM PyeongChang, ASUS ROG, DreamHack Dallas, Esports World Cup, FEL Cracow.
-
-### SC2 Replay Data Sources
-| Source | URL | What it has | Access |
-|---|---|---|---|
-| **Spawning Tool** | `https://lotv.spawningtool.com/replays/` | 3,400+ pages of replays with matchup/map/date filters; tournament replay packs on Google Drive | Browse free, API needs auth, replay packs free |
-| **Spawning Tool Replay Packs** | `https://lotv.spawningtool.com/replaypacks/` | Curated tournament packs (HSC, DreamHack, IEM, etc.) 2015–2026 | Free download via Google Drive |
-| **Liquipedia SC2** | `https://liquipedia.net/starcraft2/Main_Page` | Tournament brackets, player pages, VOD links, replay pack links | Free |
-| **SC2EGSet (Zenodo)** | `https://zenodo.org/records/14963484` | 17,930 pre-processed tournament replays (JSON) | Free (CC BY 4.0) |
-| **AI Arena** | `https://aiarena.net` | Bot vs bot ladder replays | Account required |
-| **Blizzard API** | Developer portal | Bulk ladder replay metadata + download | API key required (available) |
-| **sc2replaystats** | `https://sc2replaystats.com` | Ladder replays, player stats | Account + 10 1v1 ladder replays to unlock |
-| **drop.sc** | `https://drop.sc` | Individual replay hosting | Free, low volume |
-
-**Check Spawning Tool replay packs first** before searching for SC2 replay data — they curate every major tournament pack.
-
 ## Project Artifacts
 
 | Path | What it is |
@@ -595,3 +466,27 @@ Six benchmark tests run via `mvn test -pl quarkmind-sc2 -Pbenchmark`:
 - **Before writing any code** — check if an issue exists. If not, draft one and assess epic placement before starting.
 - **Before any commit** — run issue-workflow Phase 3 to confirm issue linkage.
 - **All commits should reference an issue** — `Refs #N` (ongoing) or `Closes #N` (done). If the user explicitly says to skip, ask once to confirm before proceeding.
+
+---
+
+## Reference Only — Lookup When Needed
+
+### Blog Resources
+
+**SC2 Image Index:** `docs/sc2-image-index.md` — Liquipedia URLs for all Protoss units/buildings, race icons, assets in `docs/blog/assets/`. Check before searching the web.
+
+**Replay Index:** `replays/replay-index.md` — IEM10, AI Arena, IEM PyeongChang, ASUS ROG, DreamHack Dallas, Esports World Cup, FEL Cracow datasets.
+
+### SC2 Replay Data Sources
+| Source | URL | What it has | Access |
+|---|---|---|---|
+| **Spawning Tool** | `https://lotv.spawningtool.com/replays/` | 3,400+ pages with filters; tournament packs on Google Drive | Free |
+| **Spawning Tool Replay Packs** | `https://lotv.spawningtool.com/replaypacks/` | Curated tournament packs 2015–2026 | Free (Google Drive) |
+| **Liquipedia SC2** | `https://liquipedia.net/starcraft2/Main_Page` | Brackets, players, VODs, replay pack links | Free |
+| **SC2EGSet (Zenodo)** | `https://zenodo.org/records/14963484` | 17,930 pre-processed tournament replays (JSON) | Free (CC BY 4.0) |
+| **AI Arena** | `https://aiarena.net` | Bot vs bot ladder replays | Account required |
+| **Blizzard API** | Developer portal | Bulk ladder replay metadata + download | API key required (available) |
+| **sc2replaystats** | `https://sc2replaystats.com` | Ladder replays, player stats | Account + 10 1v1 games |
+| **drop.sc** | `https://drop.sc` | Individual replay hosting | Free, low volume |
+
+**Check Spawning Tool replay packs first** before searching for SC2 replay data.

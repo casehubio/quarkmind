@@ -3,6 +3,27 @@
 Living reference for every physics constant in QuarkMind's EmulatedGame simulation.
 Each entry documents value, source, and confidence level.
 
+**READ THIS DOC BEFORE DIAGNOSING ANY ECONOMY ACCURACY ISSUE.** Many problems have already been investigated, root-caused, and fixed. Check the index below before re-investigating.
+
+## Resolved Issues — Quick Scan
+
+| Symptom | Root cause | Fix | Section |
+|---|---|---|---|
+| EM charges minerals for initial 12 workers | TrackerIntentExtractor recorded cost for game-setup spawns | `completesAtLoop > 0` guard in EmulatedGame (#751) | §8 |
+| Acceleration scaling wrong (×1.4 not ×1.96) | Per-second² quantities need game-speed² | Corrected to ×1.96 (#585, #768) | §1 |
+| Deceleration oscillation near targets | Continuous stopping distance v²/(2a) has boundary instability | Discrete stopping distance in SimulatedWorker (#827) | §2 |
+| Gas entry at 39% instead of 60% | onFinalApproach used isAtFinalTarget (requires ARRIVAL_THRESHOLD) | Changed to waypoint-emptiness check (#827) | §4 |
+| Worker pathing uses flat grid | Missing real terrain data | TorchesAIE pathing grid + NavMeshPathfinder (#733+) | §2b |
+| Tick-quantized phase transitions mask bugs | Sub-tick remainder lost at phase boundaries | Sub-tick chaining pattern | §14 |
+| Rectangular footprints treated as radii | Buildings/resources use tile footprints, not radii | SC2Data.buildingFootprint() (#733) | §13 |
+
+## Current Accuracy (DualRunCalibrationTest, post-#827)
+
+| Playbook | SC2 | EM | Error |
+|---|---|---|---|
+| Gas 3w (100 ticks) | 552 | 676 | +22.5% |
+| Gas 6w (100 ticks) | 1204 | 1316 | +9.3% |
+
 **Confidence levels:**
 - **Calibrated** — validated against oracle replays, real SC2 API measurement, or dual-run comparison
 - **Published** — from authoritative community source (Liquipedia, LotV balance data) but not independently validated
