@@ -1,37 +1,37 @@
-# Handoff — issue-827-discrete-decel-oscilla
+# Handoff — quarkmind
 
 ## Branch state
 
-On `issue-827-discrete-decel-oscilla`. Three issues completed on this branch (#827, #789, #825), all waiting for `work end` to land. Active item is #828 (return-leg empiricalShape undershoot at 2.0 w/p), not yet started. Three pre-existing test failures: ArmyPathAroundBuildingTest, EmulatedGameTest.incompleteBuildingDoesNotBlockMovement, ArmyPositionDualRunTest.zealotNavMeshTorchesAIE.
+On `main`. All work landed and pushed. No active branch.
 
 ## What was built this session
 
-1. **#789 — Return-leg walker steering.** Extended `applyApproachSteering()` to steer RETURNING_MINERALS workers. Repulsion sources: all mineral workers at the same base. K_return=0.02 calibrated against SC2 profiler data: +0.21u at 3.0 w/p (SC2 +0.19u), +0.40u at 4.5 w/p (SC2 +0.37u). Added `walkToBaseAccum` accumulator and `onWalkToBaseComplete` listener callback.
+1. **#828 — Return-leg shape function.** Added `returnShape(w/p)` — piecewise linear from SC2 return-leg profiler data (#772). Monotonically increasing (unlike peaked `empiricalShape`). K_return recalibrated 0.02→0.10 via 7-value sweep. Effective force at 2.0 w/p doubled (kEff 0.011→0.020).
 
-2. **#825 — Baseline walk distance fix.** MINERAL_PATCH_RADIUS increased from 1.0 to 1.5. Workers start mining animation ~0.5u before the physical patch edge. Walk distance at 1.0 w/p dropped from 3.44u to 3.00u (+2.7% vs SC2's 2.92u). CLOSE_PATCH_DISTANCE adjusted 6.7→7.0 and application.properties synced.
+2. **#829 — Approach K revalidation.** K_base revalidated 0.1→0.5 after MINERAL_PATCH_RADIUS 1.0→1.5 (#825). Full-saturation sweep confirms K=0.5 as best fit: combined error 3.7% (was 4.2%), 2.0 w/p error 0.9% (was 4.7%).
 
-3. **Review fixes.** Config defaults synchronised (PhysicsConfig, application.properties). Two new tests: walkToBaseComplete fires, return steering zero-deflection at 1.0 w/p.
+## Filed
 
-## Issues filed
+- **#830** — Return-leg 2.0 w/p residual gap. EM extension +0.08u vs SC2 +0.20u. Shape function is correct but the repulsive steering model can't produce enough extension at moderate saturation — may need path-occupancy repulsion or SC2 per-loop position recording at 2.0 w/p.
 
-- **#828** — Return-leg empiricalShape function undershoots at 2.0 w/p (S/Med)
-- **#829** — Revalidate approach steering K after MINERAL_PATCH_RADIUS change (S/Low)
-- **#781** — Closed as obsolete (replaced by #784 physics-based geyser entry)
-- Comment on **#826** — reroute cascade worsened from +46% to +89% after radius change
+## Queue (calibration-first order)
 
-## Key decisions
+1. **#826** — Reroute cascade at 4.5 w/p (+75%, M/High) — biggest remaining mineral gap
+2. **#830** — Return-leg 2.0 w/p residual (S/Med) — steering physics limitation
+3. **#782** — Record gas walk at multiple distances (M/Med) — gas calibration
 
-- MINERAL_PATCH_RADIUS=1.5 is the mining interaction distance, not the physical patch half-width. Calibrated from real TorchesAIE positions: edge-to-edge walk = 2.97u vs SC2 2.92u.
-- Return-leg K_return may need recalibration after the radius change — filed as #829.
-- empiricalShape is shared between approach and return steering. The return-leg extension shape is monotonically increasing (not peak-at-3.0 like approach). Refinement is #828.
+## Calibration state
 
-## Queue state
+| Domain | Saturation | Error | Status |
+|--------|-----------|-------|--------|
+| Mineral approach | 1.0-3.0 w/p | ±6% | Converged |
+| Mineral approach | 4.5 w/p | +75% | #826 reroute cascade |
+| Mineral return | 2.0 w/p | -6.4% | #830 steering limitation |
+| Mineral return | 3.0-4.5 w/p | ±5% | Converged |
+| Gas | 3w | +22.5% | #782 distance recording needed |
 
-Done items waiting for landing: #827, #789, #825.
-Active (not started): #828 — Return-leg empiricalShape undershoot at 2.0 w/p.
-Queue order: #828 → #829 → #826 → #782.
+## Notes
 
-## Important for next session
-
-- **Re-verify return steering calibration** after the MINERAL_PATCH_RADIUS change. The K_return=0.02 was calibrated at R=1.0, then R was changed to 1.5. The diagnostic at the new radius showed correct walk distances, but the return-leg walk distance diagnostic should be re-run to confirm.
-- The 4.5 w/p reroute cascade (#826) got worse (+46%→+89%) because shorter baseline walks leave more cycles for the cascade to compound. This is the remaining large gap.
+- 3 pre-existing test failures (army pathfinding: #822/#823/#824)
+- Diagnostic sweep tests added: `returnLegKSweep`, `approachKSweep_allSaturations`
+- The work pipeline's base tracking got confused by a manual rebase — use the pipeline's native stacking in future
