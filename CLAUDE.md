@@ -58,7 +58,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 ## Current Priority: Foundational Tick-Alignment (#617)
 
-**Status:** Mineral walk distance calibration is converging — 1.0-3.0 w/p all within ±7% of SC2. One open gap remains: reroute cascade at 4.5 w/p (+89%, #826). Return-leg shape fixed (#828) — dedicated `returnShape` function, K_return 0.02→0.10. Approach steering K=0.1 may need revalidation after MINERAL_PATCH_RADIUS change (#825). Gas 3w still over-produces by 22.5%.
+**Status:** Mineral walk distance calibration is converging — 1.0-3.0 w/p all within ±6% of SC2. One open gap remains: reroute cascade at 4.5 w/p (+75%, #826). Return-leg shape fixed (#828), approach K revalidated (#829, 0.1→0.5). Gas 3w still over-produces by 22.5%.
 
 **Fix path:**
 1. ~~Instrument SC2 observation for per-worker delivery events (orders, buffs, cargo)~~ Done (#621)
@@ -67,7 +67,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 4. ~~Return-leg walker steering~~ Fixed (#789) — K_return=0.02, calibrated at 3.0 and 4.5 w/p (within ±0.03u of SC2)
 5. ~~Baseline walk distance~~ Fixed (#825) — MINERAL_PATCH_RADIUS 1.0→1.5, gap 18%→2.7%
 6. ~~Return-leg shape at 2.0 w/p~~ Fixed (#828) — dedicated `returnShape` function, K_return 0.02→0.10, 2.0 w/p extension +0.08u (was +0.05u)
-7. Revalidate approach steering K after radius change — pending issue
+7. ~~Revalidate approach steering K after radius change~~ Fixed (#829) — K_base 0.1→0.5, combined error 4.2%→3.7%, 2.0 w/p 4.7%→0.9%
 8. Reroute cascade at 4.5 w/p — #826 (walk distance +89%, architectural)
 9. Fix EM delivery timing to match SC2 per-tick cadence — #620 (mining cycle decomposition)
 10. Record per-tick SC2 gas worker positions — #777 (needed to pinpoint gas cycle phase timing gap)

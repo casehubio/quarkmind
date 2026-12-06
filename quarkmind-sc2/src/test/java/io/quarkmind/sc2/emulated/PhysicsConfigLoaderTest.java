@@ -49,7 +49,7 @@ class PhysicsConfigLoaderTest {
         assertEquals(4, config.worker().minMineralWorkersBeforeGas());
         assertEquals(4, config.worker().maxTransferPerExpansion());
 
-        assertEquals(0.1, config.steering().forceConstant());
+        assertEquals(0.5, config.steering().forceConstant());
         assertEquals(0.1, config.steering().returnForceConstant());
         assertEquals(2.0, config.steering().interactionRadius());
         assertEquals(1.0, config.steering().collisionSpeedFactor());

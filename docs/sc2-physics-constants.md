@@ -318,27 +318,27 @@ SC2's approach-leg steering routes workers around occupied patches — the exten
 | 24w | 3.0 | -8.6% | +1.51u (peak) |
 | 36w | 4.5 | -4.7% | +0.47u |
 
-**EM walk distance validation (#786→#787→#825, per-loop instrumentation, K=0.1, R=2.0, MINERAL_PATCH_RADIUS=1.5):**
+**EM walk distance validation (#786→#787→#825→#829, per-loop instrumentation, K=0.5, R=2.0, MINERAL_PATCH_RADIUS=1.5):**
 
 | w/p | SC2 (u) | EM mean(u) | Delta | Status |
 |-----|---------|-----------|-------|--------|
-| 1.0 | 2.92 | 3.00 | +0.08u (+2.7%) | ✓ **Fixed** #825 (was +18%) |
-| 1.5 | 2.99 | 3.14 | +0.15u (+5.0%) | ✓ within ±10% |
-| 2.0 | 3.48 | 3.31 | -0.17u (-4.9%) | ✓ within ±5% |
-| 3.0 | 4.43 | 4.25 | -0.18u (-4.1%) | ✓ within ±5% |
-| 4.5 | 3.39 | 6.42 | +3.03u (+89%) | #826 — reroute cascade |
+| 1.0 | 2.92 | 3.00 | +0.08u (+2.8%) | ✓ **Fixed** #825 (was +18%) |
+| 1.5 | 2.99 | 3.15 | +0.16u (+5.5%) | ✓ within ±6% |
+| 2.0 | 3.48 | 3.45 | -0.03u (-0.9%) | ✓ **Improved** #829 (was -4.9%) |
+| 3.0 | 4.43 | 4.19 | -0.24u (-5.5%) | ✓ within ±6% |
+| 4.5 | 3.39 | 5.94 | +2.55u (+75%) | #826 — reroute cascade |
 
 **Baseline geometry fix (#825):** MINERAL_PATCH_RADIUS increased from 1.0 to 1.5. Workers start the mining animation ~0.5u before the physical patch edge, so the effective edgePoint radius is 1.5. Verified against real TorchesAIE positions (avg 7.08u center-to-center): EM walk = 2.97u vs SC2 = 2.92u (+1.7%). CLOSE_PATCH_DISTANCE adjusted from 6.7 to 7.0 to keep synthetic layout consistent.
 
 **Previous values (K=1.5, R=6.0, MINERAL_PATCH_RADIUS=1.0):** 1.0 w/p +18%, 1.5 w/p +50%, 2.0 w/p +98%, 3.0 w/p +550%, 4.5 w/p +1093%. Four distinct problems: baseline geometry error at 1.0 w/p (#825 — mining interaction radius, now fixed), steering overdrive at 1.5-2.0 w/p (#787 — K_base/R tuning, fixed), return-leg extension (#789 — K_return, fixed), and reroute cascade at 4.5 w/p (#826 — architectural).
 
-**Steering parameter sweep (#787, K×R grid, 40 combinations, 200-tick measurement):** Best fit K=0.10, R=2.0 (combined error 7.6%). The winning parameters are at the low end of the grid — the previous K=1.5 was 15× too strong. The reduced interaction radius (2.0 vs 6.0) limits repulsion to immediate neighbors, preventing the cascade where distant sources compound deflections. **Note:** K=0.1 was calibrated at MINERAL_PATCH_RADIUS=1.0. After #825 increased the radius to 1.5, the mining target is 0.5u closer to the base — the geometry relative to repulsion sources (miners at the patch) has changed. Walk distances at 1.5 and 2.0 w/p still pass within ±10%, but a revalidation sweep is warranted.
+**Steering parameter sweep (#787→#829, K sweep, R=2.0 fixed, MINERAL_PATCH_RADIUS=1.5):** Revalidated (#829) after #825 increased MINERAL_PATCH_RADIUS from 1.0 to 1.5. Best fit K=0.50, R=2.0 (combined error 3.7% across 1.0-3.0 w/p). 2.0 w/p error improved from 4.7% to 0.9%. The larger patch radius shortens the total walk (mining target 0.5u closer to base), so stronger K compensates by producing more deflection per loop. At K=1.0, 3.0 w/p explodes to 24.6% — K=0.5 is the last safe value before the nonlinearity causes runaway extension. Original #787 sweep (40-combination K×R grid at RADIUS=1.0) found K=0.10, R=2.0 (combined error 7.6%).
 
 **Steering avoidance model (#769):** Replaced the lateral dodge collision model (#634→#768) with per-loop steering forces. SC2 uses navmesh A* + local steering behaviors (GDC 2011, James Anhalt), not flow fields. The EM's steering layer deflects approaching mineral workers around occupied patches via repulsive forces from active miners and waiters. Saturation-aware K via `empiricalShape()` preserves the nonlinear SC2 profiler curve (peak at 3.0 w/p, drop at 4.5 w/p). Economy impact: 0% at 1 w/p, -2.8% at 2 w/p, -8.6% at 3 w/p, -4.7% at 4.5 w/p. A* pre-routing via `markActiveMinersAsObstacles()` retained for global path planning.
 
 | Constant | Value | Source | Confidence | Config property |
 |----------|-------|--------|------------|-----------------|
-| Steering force constant (K_base) | 0.1 | Walk distance sweep calibration (#787): 40-combination K×R grid, minimising combined error at 1.5 and 2.0 w/p | **Calibrated** — #787 (was 1.5, #769) | `starcraft.physics.steering.force-constant` |
+| Steering force constant (K_base) | 0.5 | Revalidated (#829) after MINERAL_PATCH_RADIUS 1.0→1.5: 7-value K sweep across all saturations. Combined error 3.7% (was 4.2% at K=0.1). 2.0 w/p error 0.9% (was 4.7%). All saturations within ±6% | **Calibrated** — #829 (was 0.1, #787) | `starcraft.physics.steering.force-constant` |
 | Return steering force constant (K_return) | 0.10 | Calibrated (#828): K sweep over 7 values, minimising combined walk-to-base error across all saturations. kEff at 2.0 w/p doubled (0.011→0.020) vs old K=0.02. Best combined error 0.661. Repulsion sources: all mineral workers at the base (broader than approach miners/waiters only) | **Calibrated** — #828 (was 0.02, #789) | `starcraft.physics.steering.return-force-constant` |
 | Steering interaction radius (R) | 2.0 | Walk distance sweep calibration (#787): limits repulsion to immediate neighbors. Shared by approach and return steering | **Calibrated** — #787 (was 6.0, #769) | `starcraft.physics.steering.interaction-radius` |
 | Max displacement per loop | 0.5u | Prevents oscillation | **Calibrated** — #769 | (compile-time) |

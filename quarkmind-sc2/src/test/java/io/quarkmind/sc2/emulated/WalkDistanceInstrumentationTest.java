@@ -251,6 +251,40 @@ class WalkDistanceInstrumentationTest {
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
+    void approachKSweep_allSaturations() {
+        double[] kValues      = {0.05, 0.10, 0.20, 0.30, 0.50, 0.75, 1.0};
+        int[]    workerCounts = {8, 12, 16, 24, 36};
+        double[] sc2Targets   = {2.92, 2.99, 3.48, 4.43, 3.39};
+        String[] wpLabels     = {"1.0", "1.5", "2.0", "3.0", "4.5"};
+
+        double originalK = SimulatedWorker.STEERING_FORCE_CONSTANT;
+        try {
+            System.out.println("=== Approach K Sweep — All Saturations ===");
+            System.out.printf("%-6s", "K");
+            for (String wp : wpLabels) {System.out.printf(" | %-12s", wp + " w/p");}
+            System.out.println(" | Err(1-3)");
+            System.out.println("-".repeat(100));
+
+            for (double k : kValues) {
+                SimulatedWorker.STEERING_FORCE_CONSTANT = k;
+                System.out.printf("%-6.2f", k);
+                double errSum = 0;
+                for (int idx = 0; idx < workerCounts.length; idx++) {
+                    double em    = meanWalkDistance(workerCounts[idx]);
+                    double delta = em - sc2Targets[idx];
+                    System.out.printf(" | %+6.2fu %4.1f%%", delta, Math.abs(delta) / sc2Targets[idx] * 100);
+                    if (idx < 4) {errSum += Math.abs(delta) / sc2Targets[idx];}
+                }
+                System.out.printf(" | %5.1f%%%n", errSum / 4 * 100);
+            }
+        } finally {
+            SimulatedWorker.STEERING_FORCE_CONSTANT = originalK;
+        }
+    }
+
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
     void baselineGeometryDiagnostic_8workers() {
         var sim = new WorkerSimulation();
         sim.onTownHallCompleted(BASE_TAG, BASE_POS);
