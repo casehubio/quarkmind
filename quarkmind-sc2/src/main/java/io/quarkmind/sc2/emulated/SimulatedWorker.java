@@ -26,6 +26,7 @@ class SimulatedWorker implements PhysicsBody {
 
     static double STEERING_FORCE_CONSTANT   ;
     static double STEERING_INTERACTION_RADIUS;
+    static double RETURN_STEERING_FORCE_CONSTANT;
 
 
     static void setGasHarvestDurationLoops(double loops) {
@@ -76,8 +77,9 @@ class SimulatedWorker implements PhysicsBody {
         GAS_HARVEST_DURATION_LOOPS    = config.gas().harvestDurationLoops();
         GAS_APPROACH_DOCKING_LOOPS    = config.gas().approachDockingLoops();
         GAS_ENTRY_SPEED_FRACTION      = config.gas().entrySpeedFraction();
-        STEERING_FORCE_CONSTANT       = config.steering().forceConstant();
-        STEERING_INTERACTION_RADIUS   = config.steering().interactionRadius();
+        STEERING_FORCE_CONSTANT        = config.steering().forceConstant();
+        RETURN_STEERING_FORCE_CONSTANT = config.steering().returnForceConstant();
+        STEERING_INTERACTION_RADIUS    = config.steering().interactionRadius();
         ARRIVAL_THRESHOLD             = config.worker().arrivalThreshold();
         ACCELERATION                  = config.worker().acceleration();
         DECELERATION                  = config.worker().deceleration();

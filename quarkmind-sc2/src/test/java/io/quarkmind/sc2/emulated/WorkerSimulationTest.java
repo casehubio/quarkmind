@@ -1147,10 +1147,9 @@ class WorkerSimulationTest {
     }
 
     @Test
-    void steeringDoesNotExtendReturnLeg() {
-        // Compare per-worker income at 16w with and without steering.
-        // If return leg were extended, income drop would be larger than approach-only explains.
-        double savedK = SimulatedWorker.STEERING_FORCE_CONSTANT;
+    void steeringIncomeDropModerateAtTwoWorkersPerPatch() {
+        double savedK       = SimulatedWorker.STEERING_FORCE_CONSTANT;
+        double savedReturnK = SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT;
 
         sim = new WorkerSimulation();
         sim.onTownHallCompleted(BASE_TAG, BASE_POS);
@@ -1159,21 +1158,51 @@ class WorkerSimulationTest {
         double incomeWith = 0;
         for (int t = 0; t < 200; t++) {incomeWith += tick().mineralIncome();}
 
-        SimulatedWorker.STEERING_FORCE_CONSTANT = 0;
-        sim                                     = new WorkerSimulation();
+        SimulatedWorker.STEERING_FORCE_CONSTANT        = 0;
+        SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = 0;
+        sim                                            = new WorkerSimulation();
         sim.onTownHallCompleted(BASE_TAG, BASE_POS);
         sim.onInitialWorkers(IntStream.rangeClosed(1, 16).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
         tickCount = 0;
         double incomeWithout = 0;
         for (int t = 0; t < 200; t++) {incomeWithout += tick().mineralIncome();}
-        SimulatedWorker.STEERING_FORCE_CONSTANT = savedK;
+        SimulatedWorker.STEERING_FORCE_CONSTANT        = savedK;
+        SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = savedReturnK;
 
         double dropPct = (incomeWithout - incomeWith) / incomeWithout * 100;
-        // Steering should reduce income by <5% at 2 w/p (approach extension only)
-        // If return leg were also extended, the drop would be much larger
         assertTrue(dropPct < 10,
-                   "Income drop from steering at 2 w/p should be <10% (approach-only): " + dropPct + "%");
+                   "Income drop from steering at 2 w/p should be <10%: " + dropPct + "%");
     }
+
+    @Test
+    void returnLegSteeringReducesIncomeAtHighSaturation() {
+        // At 4.5 w/p, SC2 shows +0.37u return-leg extension from walker-vs-walker avoidance.
+        // With return-leg steering enabled (K_return > 0), income should be lower than with K_return = 0.
+        double savedReturnK = SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT;
+
+        // Run with return steering enabled (default K_return)
+        sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.onInitialWorkers(IntStream.rangeClosed(1, 36).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+        tickCount = 0;
+        double incomeWithReturn = 0;
+        for (int t = 0; t < 200; t++) {incomeWithReturn += tick().mineralIncome();}
+
+        // Run with return steering disabled (K_return = 0, approach-only)
+        SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = 0;
+        sim                                            = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.onInitialWorkers(IntStream.rangeClosed(1, 36).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
+        tickCount = 0;
+        double incomeApproachOnly = 0;
+        for (int t = 0; t < 200; t++) {incomeApproachOnly += tick().mineralIncome();}
+        SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = savedReturnK;
+
+        double returnDelta = (incomeApproachOnly - incomeWithReturn) / incomeApproachOnly * 100;
+        assertTrue(returnDelta > 0.5,
+                   "Return-leg steering should reduce income by >0.5% at 4.5 w/p: " + returnDelta + "%");
+    }
+
 
     @Test
     void hardCollisionPreventsOverlap() {
@@ -1212,7 +1241,6 @@ class WorkerSimulationTest {
         System.out.println("-".repeat(65));
 
         for (int targetW : workerCounts) {
-            // With steering
             sim = new WorkerSimulation();
             sim.onTownHallCompleted(BASE_TAG, BASE_POS);
             sim.onInitialWorkers(IntStream.rangeClosed(1, targetW).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
@@ -1220,23 +1248,26 @@ class WorkerSimulationTest {
             double incomeWithSteering = 0;
             for (int t = 0; t < 200; t++) {incomeWithSteering += tick().mineralIncome();}
 
-            // Without steering (K=0)
-            double savedK = SimulatedWorker.STEERING_FORCE_CONSTANT;
-            SimulatedWorker.STEERING_FORCE_CONSTANT = 0;
-            sim                                     = new WorkerSimulation();
+            double savedK       = SimulatedWorker.STEERING_FORCE_CONSTANT;
+            double savedReturnK = SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT;
+            SimulatedWorker.STEERING_FORCE_CONSTANT        = 0;
+            SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = 0;
+            sim                                            = new WorkerSimulation();
             sim.onTownHallCompleted(BASE_TAG, BASE_POS);
             sim.onInitialWorkers(IntStream.rangeClosed(1, targetW).mapToObj(i -> "w-" + i).toList(), BASE_POS, BASE_TAG);
             tickCount = 0;
             double incomeWithout = 0;
             for (int t = 0; t < 200; t++) {incomeWithout += tick().mineralIncome();}
-            SimulatedWorker.STEERING_FORCE_CONSTANT = savedK;
+            SimulatedWorker.STEERING_FORCE_CONSTANT        = savedK;
+            SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT = savedReturnK;
 
             double delta  = (incomeWithSteering - incomeWithout) / incomeWithout * 100;
             double wpatch = (double) targetW / 8;
             System.out.printf("%-8d | %-6.1f | %12.0f | %12.0f | %+6.1f%%%n",
                               targetW, wpatch, incomeWithSteering, incomeWithout, delta);
         }
-        System.out.println("\nK_base=" + SimulatedWorker.STEERING_FORCE_CONSTANT
+        System.out.println("\nK_approach=" + SimulatedWorker.STEERING_FORCE_CONSTANT
+                           + ", K_return=" + SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT
                            + ", R=" + SimulatedWorker.STEERING_INTERACTION_RADIUS);
     }
 

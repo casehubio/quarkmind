@@ -325,10 +325,11 @@ SC2's steering layer routes workers around occupied patches on APPROACH only —
 | Constant | Value | Source | Confidence | Config property |
 |----------|-------|--------|------------|-----------------|
 | Steering force constant (K_base) | 0.1 | Walk distance sweep calibration (#787): 40-combination K×R grid, minimising combined error at 1.5 and 2.0 w/p | **Calibrated** — #787 (was 1.5, #769) | `starcraft.physics.steering.force-constant` |
-| Steering interaction radius (R) | 2.0 | Walk distance sweep calibration (#787): limits repulsion to immediate neighbors | **Calibrated** — #787 (was 6.0, #769) | `starcraft.physics.steering.interaction-radius` |
+| Return steering force constant (K_return) | 0.5 | Initial value (#789): return-leg repulsion from all mineral workers at the same base. Sources are broader than approach (all active mineral workers vs miners/waiters only), so higher K compensates for transient interactions | **Initial** — #789 (needs calibration sweep) | `starcraft.physics.steering.return-force-constant` |
+| Steering interaction radius (R) | 2.0 | Walk distance sweep calibration (#787): limits repulsion to immediate neighbors. Shared by approach and return steering | **Calibrated** — #787 (was 6.0, #769) | `starcraft.physics.steering.interaction-radius` |
 | Max displacement per loop | 0.5u | Prevents oscillation | **Calibrated** — #769 | (compile-time) |
 
-**Known gap:** Return-leg walk distance at 4.5 w/p is ~11% short (SC2 shows +0.37u from walker-vs-walker avoidance; the EM's approach-only steering doesn't model this).
+**Return-leg steering (#789):** Extends `applyApproachSteering()` to also steer `RETURNING_MINERALS` workers. Repulsion sources are all mineral workers at the same base (mining, waiting, returning, approaching, depositing — excluding idle/scouting/building/transferring). Uses separate K_return constant with the same empiricalShape(w/p) scaling. At 4.5 w/p, produces measurable income reduction compared to approach-only. Needs calibration sweep against SC2 return-leg walk distances to tune K_return.
 
 **Collision radius (#634):** 0.75 (diameter 1.5). PySC2 docs confirm SC2 unit size is ~0.75 game units. Used by the hard-collision clamp in `applyApproachSteering()` to prevent approaching-worker overlap.
 

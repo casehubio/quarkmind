@@ -130,6 +130,10 @@ public interface PhysicsConfig {
         @WithDefault("0.1")
         double forceConstant();
 
+        @WithDefault("0.5")
+        double returnForceConstant();
+
+
         @WithDefault("2.0")
         double interactionRadius();
 
