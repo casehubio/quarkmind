@@ -276,6 +276,91 @@ class WalkDistanceInstrumentationTest {
         }
     }
 
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void emTraces_torchesAIE_24w() throws Exception {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        // Record per-loop observations in SC2 profiler format
+        List<java.util.Map<String, Object>> observations       = new ArrayList<>();
+        double                              stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+
+        sim.setPerLoopCallback((gameLoop, workerTag, position, speed, task, target) -> {
+            if (gameLoop < stabilisationLoops) {return;}
+            if (task != WorkerTask.MINING_MINERALS && task != WorkerTask.RETURNING_MINERALS
+                && task != WorkerTask.DEPOSITING_MINERALS) {return;}
+            var m = new java.util.LinkedHashMap<String, Object>();
+            m.put("gameLoop", (int) gameLoop);
+            m.put("tag", workerTag);
+            m.put("x", (double) position.x());
+            m.put("y", (double) position.y());
+            m.put("speed", speed);
+            m.put("task", task.name());
+            if (target != null) {
+                m.put("targetX", (double) target.x());
+                m.put("targetY", (double) target.y());
+            }
+            observations.add(m);
+        });
+
+        // Also track which patch each worker has as home
+        List<java.util.Map<String, Object>> assignments = new ArrayList<>();
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(j -> "w-" + j).toList(),
+                torchesBase, "nexus");
+
+        // Record initial assignments
+        for (var w : sim.allWorkers()) {
+            var a = new java.util.LinkedHashMap<String, Object>();
+            a.put("tag", w.tag);
+            a.put("homePatch", w.homePatch != null ? w.homePatch.position.toString() : "null");
+            a.put("assignedPatch", w.assignedPatch != null ? w.assignedPatch.position.toString() : "null");
+            assignments.add(a);
+        }
+
+        for (int t = 0; t < 300; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = new java.util.LinkedHashMap<String, Object>();
+        output.put("scenario", "em-traces-24w-torchesaie");
+        output.put("workers", 24);
+        output.put("reroutes", sim.rerouteCount);
+        output.put("assignments", assignments);
+
+        // Patch positions in same format as SC2 profiler
+        var patchMap = new java.util.LinkedHashMap<String, float[]>();
+        var patches  = sim.bases().get(0).patches();
+        for (int i = 0; i < patches.size(); i++) {
+            patchMap.put("p-" + i, new float[]{(float) patches.get(i).position.x(), (float) patches.get(i).position.y()});
+        }
+        output.put("patchPositions", patchMap);
+        output.put("thPositions", java.util.Map.of("nexus", new float[]{124.5f, 159.5f}));
+        output.put("observations", observations);
+
+        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
+                                                       .resolve("src/test/resources/profiler/em-traces-24w-torchesaie.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), output);
+        System.out.printf("[EM-TRACE] Wrote %d observations, %d reroutes to %s%n",
+                          observations.size(), sim.rerouteCount, outPath);
+    }
+
 
     @Test
     void walkDistance_matchesSC2ProfilerAt1_5and2_0wp() {
