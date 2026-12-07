@@ -60,7 +60,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 ## Current Priority: Walk Distance Contention (#831)
 
-**Status:** SC2 auto-mining mechanism verified via per-loop trace comparison. `homePatch` + arrival-time reroute + timing-aware from-base check implemented. **3.0 w/p walk distance improved from -33.4% to +10.1%.** Anti-cascade confirmed at 4.5 w/p. Remaining gap at 1.5-2.0 w/p (+32%) likely from initial distribution differences. See `docs/sc2-physics-constants.md` §15b for the full investigation state.
+**Status:** SC2 auto-mining mechanism verified via per-loop trace comparison. Saturation-based reroute suppression implemented: `REROUTE_MIN_COWORKERS=2` gates all three reroute paths by `countHomeWorkers`. **1.5 w/p fixed from +31.8% to +0.0%. 2.0 w/p fixed from +32.8% to +1.1%. 3.0 w/p improved to +5.6%.** Anti-cascade confirmed at 4.5 w/p. Remaining gap at 4.5 w/p (-15%) from weighted initial assignment. See `docs/sc2-physics-constants.md` §15b for the full investigation state.
 
 ### Methodology — MANDATORY for this work
 
@@ -73,9 +73,9 @@ The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand 
 | w/p | SC2 | EM | Delta | Status |
 |-----|-----|-----|-------|--------|
 | 1.0 | 2.92u | 2.90u | **-0.7%** | Converged |
-| 1.5 | 2.99u | 3.94u | +31.8% | Too high — analyse 12w SC2 data |
-| 2.0 | 3.48u | 4.62u | +32.8% | Too high — initial distribution |
-| 3.0 | 4.43u | 4.88u | **+10.1%** | From -33.4% — mechanism working |
+| 1.5 | 2.99u | 2.99u | **+0.0%** | Fixed — saturation guard |
+| 2.0 | 3.48u | 3.52u | **+1.1%** | Fixed — saturation guard |
+| 3.0 | 4.43u | 4.68u | **+5.6%** | Improved from +10.1% |
 | 4.5 | 3.39u | 2.89u | -14.7% | Anti-cascade working |
 
 ### What's implemented
@@ -85,6 +85,7 @@ The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand 
 - **Arrival-time reroute** — on arrival at occupied home (`miners` not empty), immediately reroute to nearest available; only reroute FROM home (not alternatives), preventing cascade
 - **Secondary wait reroute** — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for alternatives (matches SC2 bimodal wait: 1-loop instant or 58-93 loop wait)
 - **Deposit-time count rebalancing removed** — `returnToPatchOrReassign` no longer evens out distribution
+- **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS=2`: all three reroute paths gated by `countHomeWorkers >= 2` (3+ workers sharing home patch). At ≤2 workers per patch, workers wait (SC2: 0% switch at 1.5 w/p). Uses `homePatch` count not `assignedPatch` to avoid negative feedback loop
 
 ### SC2 experiments completed
 
@@ -97,7 +98,7 @@ The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand 
 
 | # | Issue | Scale | What |
 |---|-------|-------|------|
-| 1 | **#831** | M/High | Tune 1.5-2.0 w/p overshoot — analyse 12w SC2 data for distribution |
+| 1 | **#831** | S/Med | 4.5 w/p undershoot (-15%) — weighted assignment concentrates workers on nearest patches |
 | 2 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
 | 3 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
 | 4 | **#620** | M/Med | Fix EM delivery timing to match SC2 per-tick cadence |

@@ -2,11 +2,13 @@
 
 ## Last Session
 
-Ran SC2 experiments (#835, #836, #837) and analysed the auto-mining mechanism from per-loop profiler data. Discovered SC2 uses per-trip patch selection with three reroute types: 70% at-patch arrival, 17% mid-walk, 13% from-base direct. Implemented `homePatch` + arrival-time reroute + timing-aware from-base check. Walk distance at 3.0 w/p went from -33.4% to +10.1%. Trace comparison methodology revealed that matching aggregate statistics (rate, mean) can hide geometric routing differences (V-shape vs direct paths).
+Analysed `mineral-12w-run1.json` — confirmed SC2 has **0% switch rate at 1.5 w/p** (distribution [2,2,2,2,2,1,1]). Root-caused the +32% overshoot: EM's reroute checks fired whenever ANY miner was present, regardless of per-patch saturation. At 2 workers per patch, cycle timing naturally staggers workers and rerouting is unnecessary.
+
+Implemented `REROUTE_MIN_COWORKERS=2` guard using `countHomeWorkers` (not `countAssignedWorkers` — avoids negative feedback). All three reroute paths now only fire at 3+ workers per home patch. Results: 1.5 w/p +31.8%→+0.0%, 2.0 w/p +32.8%→+1.1%, 3.0 w/p +10.1%→+5.6%.
 
 ## Immediate Next Step
 
-Analyse `mineral-12w-run1.json` — SC2 distribution and reroute rate at 1.5 w/p. The 1.5-2.0 w/p range still overshoots (+32%). Record EM traces at 12w, compare path geometry to SC2 traces, identify whether the gap is from initial distribution or reroute mechanism.
+Remaining gap: 4.5 w/p undershoot (-14.7%). Weighted initial assignment concentrates workers on nearest patches, producing shorter walks than SC2. Investigate 36w distribution and compare to SC2 profiler data. Also consider whether the 3.0 w/p +5.6% overshoot can be tuned further.
 
 ## References
 
