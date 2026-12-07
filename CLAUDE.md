@@ -60,41 +60,60 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 ## Current Priority: Foundational Tick-Alignment (#617)
 
-**Status:** Reroute cascade fixed (#826). Steering model removed — SC2 workers walk straight lines. Mining/deposit targets now use rectangular footprint edge-points. Walk distance gap at 8w: EM 2.63u vs SC2 2.92u (-9.9%), with per-patch axis-aligned accuracy ±2%. Remaining gap from mineral patch orientation and patch assignment differences.
+**Status:** Mineral walk distance calibration converged at 1.0 w/p (EM 2.91u vs SC2 2.92u = **-0.2%**). Steering model removed (#826) — SC2 workers walk straight lines. Mining targets use Minkowski rectangular footprints. Reroute cascade eliminated. Remaining gaps at 1.5-4.5 w/p from SC2 auto-mining patch selection creating uneven distribution (#831). Gas 3w still over-produces by 22.5%.
 
-**Completed (#826 — this session):**
-- **Reroute cascade fixed:** `findBetterPatch` required strictly fewer workers; was cascading on equal-count patches at 4.5 w/p (1467 reroutes→0, 5.88u→3.01u)
-- **Rectangular footprint model:** mining/deposit targets use `rectEdgePoint` (rect boundary + 0.375u offset). Nexus 5×5 (hw=2.5), mineral patch 2×1 (hw=1.0, hh=0.5). Per-patch validation: ±2% for axis-aligned approaches
-- **Rally spawn:** `onInitialWorkers` spawns at Nexus edge toward mineral centroid (matches EmulatedGame)
-- **Clean SC2 baselines:** 8w debug-created (no survivor bias), enemies killed. 4w/8w re-recorded
-- **Root cause identified:** SC2 mining/deposit positions are on rectangular building boundaries + geometric collision radius (0.375u), not at constant circular radii
+**Completed (#826):**
+- **Reroute cascade fixed:** `findBetterPatch` required strictly fewer workers; equal-count distance tiebreak caused cascading (1467 reroutes→0 at 4.5 w/p, 5.88u→3.01u)
+- **Steering model removed:** `applyApproachSteering()`, `empiricalShape()`, `returnShape()`, K/R constants, `cumulativeDeflection`, `markActiveMinersAsObstacles()`, worker-worker collision — all removed. SC2 profiler confirmed workers walk straight lines with zero collision
+- **Minkowski rectangular mining targets:** `rectEdgePoint` uses enlarged half-extents (patch_hw + worker_radius, patch_hh + worker_radius) = (1.375, 0.875) for 2×1 mineral patches. Worker center stops at the patch rectangle boundary inflated by the worker's physical radius (0.375u)
+- **Circular deposit targets:** `edgePoint(base, patch, TH_RADIUS=2.75)` — Nexus uses circular API radius for deposits (rectangular overshoots at diagonal approaches)
+- **Rally spawn:** `onInitialWorkers` spawns at Nexus edge toward mineral centroid
+- **Idle-patch rerouting:** `findBetterPatch` also considers patches with no active miner (idle). With even assignment this rarely fires — needs assignment imbalance from #831
+- **SC2 recordings:** clean 8w and 24w (debug-created, enemies killed), 4w re-recorded, patch geometry (facing + radius for all 154 TorchesAIE patches), probe routing experiment around Nexus
 
-**Key findings from SC2 profiler data:**
+**SC2 API collision radii (recorded from live SC2):**
 
-| Finding | Evidence |
-|---------|----------|
-| Mining stop distance varies 0.86-1.45u from patch center | Per-worker SC2 observation, clean 8w |
-| Distance depends on approach angle + rectangular patch geometry | Axis-aligned: ±2% with rect model; diagonal: ±15% (orientation unknown) |
-| Deposit position varies 2.86-3.03u from TH center | Rectangular Nexus (5×5) + 0.375u offset |
-| Walk physics is straight (+0.4% deceleration overhead) | Per-loop trajectory tracing |
+| Unit | API radius | Source |
+|------|-----------|--------|
+| Probe | 0.375u | `getRadius()` |
+| Nexus | 2.750u | `getRadius()` = TH_RADIUS |
+| Mineral patch | 1.125u | `getRadius()` |
+| Probe + Mineral | 1.500u | = old MINERAL_PATCH_RADIUS |
+| All TorchesAIE patches facing | 4.7124 rad (270°) | `getFacing()` — uniform orientation |
 
-**Open gaps:**
+**SC2 interaction distance rules (#834):**
 
-| Gap | Root cause | Fix path |
-|-----|-----------|----------|
-| Mineral patch orientation | Fixed 2×1 (hw=1.0,hh=0.5) wrong for diagonal patches | Record patch facing from SC2 API |
-| Contention walk extension (1.5-3.0 w/p) | No mechanism for walk extension without steering | #831 — patch selection dynamics |
-| Gas 3w overproduction (+22.5%) | Gas cycle phase timing | #777 — record per-tick gas positions |
+| Interaction | Model | Evidence |
+|---|---|---|
+| Pathfinding | Rectangular tile footprint + unit radius | Probe routes around Nexus at 2.816u ≈ tile_edge(2.5) + probe(0.375) |
+| Mining stop | Rectangular mineral patch (2×1) + worker radius | Pickup varies 0.856–1.453u by approach angle, matches Minkowski rect ±3% |
+| Deposit stop | Circular Nexus API radius (2.75u) | Deposits at 2.86–3.03u, circular model matches |
 
-**SC2 walk distance on TorchesAIE (rect footprint model):**
+**SC2 auto-mining distribution (clean 24w, #831):**
+- 24 probes created simultaneously → distribution **[6, 5, 3, 3, 3, 2, 2]** on 7/8 patches
+- SC2 does NOT produce even distribution — workers pile up at nearest patches
+- EM's `assignToNearestPatch` produces **[3, 3, 3, 3, 3, 3, 3, 3]** — too balanced
+- Nearest-first assignment tested: produced correct rerouting but broke synthetic tests — needs targeted fix for bulk assignment only
 
-| w/p | SC2 | EM | Delta | Note |
-|-----|-----|-----|-------|------|
-| 1.0 | 2.92u | 2.63u | -9.9% | Rect model ±2% per axis-aligned patch; mean gap from assignment + orientation |
-| 1.5 | 2.99u | 2.52u | -15.6% | No contention extension without steering |
-| 2.0 | 3.48u | 2.65u | -23.9% | Needs #831 patch selection |
-| 3.0 | 4.43u | 2.67u | -39.8% | Needs #831 patch selection |
-| 4.5 | 3.39u | 2.68u | -20.9% | Reroute cascade fixed; walk flat without contention model |
+**Fix path:**
+1. **#831** (M/High) — SC2 auto-mining patch selection: uneven assignment creates idle patches → rerouting → walk extension at 1.5-3.0 w/p
+2. **#832** (S/Med) — Approach animation walk measurement: SC2 workers move during 20-loop approach, EM pauses
+3. **#833** (S/Low) — Record mineral patch facing per map (TorchesAIE all 270°, other maps may differ)
+4. **#834** (S/Low) — Validate interaction distance rules on other building types (CC, Hatchery)
+5. **#782** (M/Med) — Record gas walk at multiple distances (gas 3w +22.5%)
+6. **#620** (M/Med) — Fix EM delivery timing to match SC2 per-tick cadence
+
+**SC2 walk distance on TorchesAIE (Minkowski rect + circular deposit):**
+
+| w/p | SC2 | EM | Delta | Blocker |
+|-----|-----|-----|-------|---------|
+| 1.0 | 2.92u | 2.91u | **-0.2%** | — (converged) |
+| 1.5 | 2.99u | 2.80u | -6.3% | #831 (uneven assignment) |
+| 2.0 | 3.48u | 2.93u | -15.8% | #831 (contention walk extension) |
+| 3.0 | 4.43u | 2.95u | -33.4% | #831 (contention walk extension) |
+| 4.5 | 3.39u | 2.96u | -12.7% | #831 (mostly waiting, not walking) |
+
+**Closed this session:** #830 (return-leg 2.0 w/p residual — invalid after steering removal)
 
 ---
 

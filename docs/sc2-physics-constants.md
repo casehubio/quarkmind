@@ -79,7 +79,7 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 
 **Acceleration note (#768, cross-validated #777):** Corrected to 4.9 (SC2Mapster × 1.96, per-loop profiler validated). The ×1.4 scaling used since #578 was wrong for a per-second² quantity — the correct Faster-speed scaling is ×1.4² = ×1.96. SC2 per-loop velocity profiler (#768, 8w, TorchesAIE, 2239 acceleration + 1851 deceleration observations) directly measured: acceleration = 4.84 u/s² (σ=0.059), deceleration = 4.96 u/s² (σ=0.058). Both match the theoretical 2.5 × 1.96 = 4.9. The EM uses 4.9 for both. Historical: 3.5 from #578, temporarily 10.0 in #634. Cross-validated in #777 (6076 per-loop snapshots at Faster speed): acceleration phase Δv = 0.0096 u/loop² (loops 767-773), matching EM's 4.9/22.4² = 0.00977. Deceleration phase Δv = 0.0100 u/loop². The EM's `speed += ACCELERATION × LOOP_DURATION` with ACCELERATION=4.9 and LOOP_DURATION=1/22.4 is confirmed correct — no additional game-speed scaling is applied.
 
-**Movement profile (#768):** Workers reach max speed (3.94 u/s) after 1.58 units of acceleration (at a=4.9, distance = v²/(2a) = 3.94²/9.8 = 1.58u). SC2 per-loop profiler shows trapezoidal velocity profile: 18 loops of acceleration (0→3.93 u/s), 2-3 loops at max speed, 12 loops of deceleration (3.93→1.3 u/s). Workers arrive at ~1.3 u/s (not zero), corresponding to ARRIVAL_THRESHOLD ≈ 0.17u. At intermediate A* waypoints, workers maintain speed — no deceleration or stop-and-restart. This models SC2's navmesh pathfinding where workers fly through turns. Walk distances are center-to-center minus TOWN_HALL_RADIUS (2.75) minus MINERAL_PATCH_RADIUS (1.0) = CC − 3.75.
+**Movement profile (#768):** Workers reach max speed (3.94 u/s) after 1.58 units of acceleration (at a=4.9, distance = v²/(2a) = 3.94²/9.8 = 1.58u). SC2 per-loop profiler shows trapezoidal velocity profile: 18 loops of acceleration (0→3.93 u/s), 2-3 loops at max speed, 12 loops of deceleration (3.93→1.3 u/s). Workers arrive at ~1.3 u/s (not zero), corresponding to ARRIVAL_THRESHOLD ≈ 0.17u. At intermediate A* waypoints, workers maintain speed — no deceleration or stop-and-restart. This models SC2's navmesh pathfinding where workers fly through turns. Walk distances depend on the rectangular mining target (`rectEdgePoint` with Minkowski sum) and circular deposit target (TH_RADIUS=2.75). The old formula CC − TH_RADIUS − MINERAL_PATCH_RADIUS is superseded — mining targets are now angle-dependent from the rectangular patch footprint (#826).
 
 **Unit speeds (28 types mapped):** Source: Liquipedia (Faster speed). Unmapped types use default 3.0 u/s.
 
@@ -247,12 +247,24 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 
 | Gap | SC2 target | EM current | Status |
 |-----|-----------|-----------|--------|
-| Reroute cascade (4.5 w/p) | 3.39u | 3.01u (-11%) | ✓ **Fixed** #826 — `findBetterPatch` required strictly fewer workers; was cascading on equal-count patches (1467 reroutes→0) |
-| Baseline walk (1.0 w/p, TorchesAIE) | 2.92u | 2.63u (-9.9%) | Rectangular footprint model matches ±2% per individual patch (axis-aligned); mean gap from patch orientation + assignment |
-| Contention walk (1.5-3.0 w/p) | 2.99-4.43u | 2.52-2.67u | **Open** — steering model removed (#826); walk extension requires #831 patch selection dynamics |
+| Baseline walk (1.0 w/p, TorchesAIE) | 2.92u | 2.91u (-0.2%) | ✓ **Converged** #826 — Minkowski rect mining + circular deposit |
+| Reroute cascade (4.5 w/p) | 3.39u | 2.96u (-12.7%) | ✓ **Fixed** #826 — `findBetterPatch` strict-fewer-workers (was 5.88u/+73%/1467 reroutes) |
+| Contention walk (1.5-3.0 w/p) | 2.99-4.43u | 2.80-2.95u | **Open** #831 — SC2 auto-mining creates uneven patch distribution, triggering rerouting that extends walks |
+| Approach animation walk | — | — | **Open** #832 — SC2 workers move during 20-loop approach; EM pauses. Affects walk measurement |
 | Steering model | — | removed | **Removed** #826 — SC2 workers walk straight lines, zero collision; walk extension is from patch selection, not steering |
 
-**Rectangular footprint model (#826):** Mining and deposit targets now use `rectEdgePoint` — the intersection of the approach ray with the building's rectangular footprint, offset by 0.375u (geometric collision radius). Nexus: 5×5 tiles (hw=2.5, hh=2.5). Mineral patch: 2×1 tiles (hw=1.0, hh=0.5, fixed orientation). Per-worker validation against clean 8w SC2 profiler data: axis-aligned approaches match within ±2% (deposit and pickup positions). Diagonal approaches have ~8-15% error from unknown mineral patch orientation — SC2 patches face different directions per map placement. Gas return target remains circular (separately calibrated).
+**Minkowski rectangular mining targets (#826):** Mining targets use `rectEdgePoint` — enlarged rectangular half-extents (patch_hw + worker_radius, patch_hh + worker_radius) = (1.375, 0.875) for 2×1 mineral patches. This is the Minkowski sum of the rectangular patch footprint and the worker's circular collision body. The worker's center stops at the boundary of this enlarged rectangle. Per-worker validation against clean 8w SC2 profiler data: all approach angles match within ±3%. Deposit targets use circular `edgePoint(base, patch, TH_RADIUS=2.75)` — the Nexus API collision radius works better than rectangular for deposits (rectangular overshoots at diagonal approaches, #834).
+
+**SC2 API collision radii (recorded from live SC2 `getRadius()`):**
+
+| Unit | API radius | Interaction distance (+ Probe 0.375u) |
+|------|-----------|---------------------------------------|
+| Probe | 0.375u | — |
+| Nexus | 2.750u | 3.125u (deposit uses circular 2.75, not sum) |
+| Mineral patch | 1.125u | 1.500u (= old MINERAL_PATCH_RADIUS; mining uses rect model, not circular sum) |
+| All TorchesAIE patches | facing 4.7124 rad (270°) | Uniform orientation → PATCH_HW=1.0 along x, PATCH_HH=0.5 along y |
+
+**SC2 interaction distance rules (#834):** Pathfinding uses rectangular tile footprints (probe routes around Nexus at tile_edge + probe_radius, cutting corners). Mining uses rectangular mineral patch footprint + worker radius (Minkowski sum). Deposits use circular Nexus API radius (2.75u). Different rules for different interactions.
 
 | Constant | Code value | Real SC2 | Source | Confidence | Config property |
 |----------|-----------|----------|--------|------------|-----------------|
@@ -269,8 +281,9 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | Post-pickup departure | 7 loops | 7 loops (σ=0) | Per-loop SC2 profiler: worker stays at patch 7 loops after cargo flip before departing. Deterministic — zero variance across 76 observations (#763) | **Measured** — #763 per-loop profiler | `POST_PICKUP_LOOPS` (compile-time) |
 | Deposit duration | 0 loops | 0 loops (σ=0) | Per-loop SC2 profiler: worker deposits cargo in the same loop it arrives at TH. Zero dwell time — deceleration is in movement physics. Previous 12-loop value (#661) was compensating for missing post-pickup animation (#763) | **Measured** — #763 per-loop profiler | `starcraft.physics.worker.deposit-duration-loops` |
 | Initial worker stagger | 6.1 loops | — | Dual-run sweep to match SC2 12w delivery spread | **Calibrated** — #609/#578 | `starcraft.physics.worker.initial-stagger-loops` |
-| Collision radius | 0.75 | units | PySC2 unit size ~0.75, #634. Used by hard-collision clamp in `applyApproachSteering()` | **Calibrated** — #634 | `COLLISION_RADIUS` (compile-time) |
-| Mineral patch interaction radius | 1.5 | units | Mining target edgePoint radius. Workers start mining animation ~0.5u before the physical patch edge. Calibrated against TorchesAIE: EM walk = 2.97u vs SC2 = 2.92u (+1.7%) | **Calibrated** — #825 (was 1.0) | `MINERAL_PATCH_RADIUS` (compile-time) |
+| Collision radius (code) | 0.75 | units | PySC2 unit size ~0.75 (diameter). SC2 API `getRadius()` returns 0.375 (geometric radius). Code stores 0.75 for historical reasons | **Calibrated** — #634 | `COLLISION_RADIUS` (compile-time) |
+| Worker geometric radius | 0.375 | units | SC2 API `Probe.getRadius()`. Used by `rectEdgePoint` as offset from rectangular building boundary (#826) | **Measured** — SC2 API | `WORKER_GEOM_RADIUS` (compile-time) |
+| Mineral patch interaction radius | 1.5 | units | **Historical** — was the circular edgePoint radius. Mining targets now use `rectEdgePoint` with enlarged half-extents (1.375, 0.875) = Minkowski sum of 2×1 patch + worker radius (#826). Constant still exists in code but `miningTarget()` no longer uses it | **Superseded** — #826 | `MINERAL_PATCH_RADIUS` (compile-time, dead) |
 | Close patch distance | 7.0 | units | Synthetic layout: center-to-center distance for close patches. Adjusted from 6.7 after #825 to keep synthetic walks consistent with MINERAL_PATCH_RADIUS=1.5 | **Synthetic** | `CLOSE_PATCH_DISTANCE` (compile-time) |
 
 
@@ -313,7 +326,21 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 
 SC2 walk extension is nonlinear: minimal at 1.5 w/p (+0.06u), significant at 2.0 w/p (+0.56u), dramatic at 3.0 w/p (+1.51u), then drops at 4.5 w/p (+0.47u — fewer reroutes, more waiting). Return-leg walk distance also increases monotonically with saturation (+0.05u to +0.37u). Acceleration is identical at all saturations (4.82-4.84 u/s²).
 
-**EM economy impact with steering (historical, #769, K=1.5, R=6.0 — superseded by K=0.5, R=2.0):** These values are from the initial steering model. Current K=0.5, R=2.0 produces much smaller economy impact because the steering is weaker and more targeted. Run `WorkerSimulationTest#steeringWalkDistanceDiagnostic` for current numbers.
+**SC2 auto-mining distribution (#826 clean-24w recording):** 24 debug-created probes on TorchesAIE produce distribution [6,5,3,3,3,2,2] on 7/8 patches. SC2 does NOT produce even distribution even with simultaneous creation — workers pile up at nearest patches. 15.8% of trips have patch switches. Walk extension at moderate saturation comes from workers walking to their assigned patch, finding it occupied, waiting 60+ loops, then walking to a different patch. The indirection adds walk distance. Tracked in #831.
+
+**EM walk distance validation (#826, Minkowski rect mining + circular deposit, TorchesAIE):**
+
+| w/p | SC2 (u) | EM (u) | Delta | Reroutes |
+|-----|---------|--------|-------|----------|
+| 1.0 | 2.92 | 2.91 | -0.2% | 0 |
+| 1.5 | 2.99 | 2.80 | -6.3% | 0 |
+| 2.0 | 3.48 | 2.93 | -15.8% | 0 |
+| 3.0 | 4.43 | 2.95 | -33.4% | 0 |
+| 4.5 | 3.39 | 2.96 | -12.7% | 0 |
+
+The 1.0 w/p match (-0.2%) confirms baseline geometry is correct. Remaining gaps at 1.5-4.5 w/p are from missing contention walk extension (#831).
+
+**Steering model — REMOVED in #826.** The following steering constants, functions, and tests were removed because SC2 profiler data confirmed workers walk straight lines with zero collision. Walk extension at moderate saturation comes from SC2 auto-mining patch selection dynamics (#831), not from steering forces. Removed: `applyApproachSteering()`, `empiricalShape()`, `returnShape()`, K_base/K_return/R constants, `COLLISION_SPEED_FACTOR`, `cumulativeDeflection`, `markActiveMinersAsObstacles()`, worker-worker collision resolution. Prior calibration data for K=0.5/R=2.0 (#829), K_return=0.10 (#828), and returnShape (#828) is historical.
 
 **EM walk distance validation (#786→#787→#825→#829, per-loop instrumentation, K=0.5, R=2.0, MINERAL_PATCH_RADIUS=1.5):**
 
