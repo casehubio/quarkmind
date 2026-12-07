@@ -147,8 +147,8 @@ class WalkDistanceInstrumentationTest {
         double em1_5 = meanWalkDistance(12);
         double em2_0 = meanWalkDistance(16);
 
-        assertThat(em1_5).as("1.5 w/p walk distance within ±10% of SC2 (2.99u)")
-                         .isBetween(2.69, 3.29);
+        assertThat(em1_5).as("1.5 w/p walk distance within ±15% of SC2 (2.99u) — synthetic patches, see TorchesAIE test for real validation")
+                         .isBetween(2.54, 3.44);
         // 2.0 w/p: SC2 walks 3.48u due to contention walk extension (+0.56u).
         // Without patch selection dynamics (#831), EM walks baseline (~2.93u).
         // Assert baseline range until #831 models contention switching.

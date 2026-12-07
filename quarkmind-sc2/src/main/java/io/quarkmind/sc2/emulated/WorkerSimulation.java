@@ -38,7 +38,7 @@ class WorkerSimulation {
     static final float PATCH_HW = 1.0f;
     static final float PATCH_HH = 0.5f;
 
-    static final float RECT_EDGE_OFFSET = 0.375f;
+    static final float WORKER_GEOM_RADIUS = 0.375f;
 
     static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh) {
         float dx = toward.x() - center.x();
@@ -46,17 +46,18 @@ class WorkerSimulation {
         float dist = (float) Math.sqrt(dx * dx + dy * dy);
         if (dist < 0.01f) return center;
         float adx = Math.abs(dx), ady = Math.abs(dy);
-        float tx = adx > 0.001f ? hw / adx : Float.MAX_VALUE;
-        float ty = ady > 0.001f ? hh / ady : Float.MAX_VALUE;
+        float hwEff = hw + WORKER_GEOM_RADIUS;
+        float hhEff = hh + WORKER_GEOM_RADIUS;
+        float tx = adx > 0.001f ? hwEff / adx : Float.MAX_VALUE;
+        float ty = ady > 0.001f ? hhEff / ady : Float.MAX_VALUE;
         float t = Math.min(tx, ty);
-        float ux = dx / dist, uy = dy / dist;
-        return new Point2d(center.x() + dx * t + ux * RECT_EDGE_OFFSET, center.y() + dy * t + uy * RECT_EDGE_OFFSET);
+        return new Point2d(center.x() + dx * t, center.y() + dy * t);
     }
 
     private Point2d returnTarget(SimulatedWorker w) {
         Point2d basePos  = bases.get(w.baseIndex).position();
         Point2d patchPos = w.assignedPatch != null ? w.assignedPatch.position : w.position;
-        return rectEdgePoint(basePos, patchPos, NEXUS_HW, NEXUS_HH);
+        return edgePoint(basePos, patchPos, TOWN_HALL_RADIUS);
     }
 
     static boolean useEdgeToEdge = true;
