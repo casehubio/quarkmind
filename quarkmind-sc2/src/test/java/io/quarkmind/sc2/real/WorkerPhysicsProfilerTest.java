@@ -174,6 +174,118 @@ class WorkerPhysicsProfilerTest {
         System.out.printf("[REROUTE] Wrote %d observations to %s%n", loopData.size(), outPath);
     }
 
+    @Test
+    void profileRebalance_killOneWorkerFromFour() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<LoopMineralObs> loopData      = new ArrayList<>();
+        Map<Long, float[]>   patchPos      = new LinkedHashMap<>();
+        Map<Long, float[]>   thPos         = new LinkedHashMap<>();
+        int[]                tickRef       = {0};
+        boolean[]            initialKilled = {false};
+        boolean[]            targetKilled  = {false};
+        long[]               killedTag     = {0};
+
+        PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(transport,
+                                                            "playbooks/cal-mineral-baseline-4w.yaml");
+
+        SC2FrameCallback profiler = new SC2FrameCallback() {
+            @Override
+            public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo gi) {
+                adapter.onGameStart(gi);
+            }
+
+            @Override
+            public void onStep(com.github.ocraft.s2client.protocol.observation.Observation obs) throws InterruptedException {
+                adapter.onStep(obs);
+                com.github.ocraft.s2client.protocol.observation.raw.ObservationRaw raw      = obs.getRaw().orElseThrow();
+                int                                                                tick     = tickRef[0]++;
+                int                                                                gameLoop = obs.getGameLoop();
+
+                List<com.github.ocraft.s2client.protocol.unit.Tag> probeTags = new ArrayList<>();
+                for (var u : raw.getUnits()) {
+                    if (!(u.getType() instanceof Units type)) {continue;}
+                    if (u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_PROBE) {
+                        probeTags.add(u.getTag());
+                    }
+                    if (u.getAlliance() == Alliance.SELF && TOWN_HALLS.contains(type)) {
+                        thPos.putIfAbsent(u.getTag().getValue(), new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                    }
+                    if (u.getAlliance() != Alliance.SELF && MINERAL_FIELDS.contains(type)) {
+                        patchPos.putIfAbsent(u.getTag().getValue(), new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                    }
+                }
+
+                // Tick 80: 4 workers are stable. Kill one.
+                if (tick == 80 && !targetKilled[0] && probeTags.size() == 4) {
+                    targetKilled[0] = true;
+                    var victim = probeTags.get(0);
+                    killedTag[0] = victim.getValue();
+                    System.out.printf("[REBALANCE] tick %d: killing worker %d. 3 remain on 8 patches.%n",
+                                      tick, victim.getValue() % 10000);
+                    try {
+                        var killReq = SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                         .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                    .setKillUnit(SC2APIProtocol.Debug.DebugKillUnit.newBuilder()
+                                                                                                                                                   .addTag(victim.getValue()).build()).build()).build();
+                        transport.sendDebug(killReq);
+                    } catch (Exception e) {
+                        System.err.println("Kill failed: " + e.getMessage());
+                    }
+                }
+
+                // Record from tick 70 onwards (before and after kill)
+                if (tick >= 70) {
+                    for (var u : raw.getUnits()) {
+                        if (u.getAlliance() != Alliance.SELF) {continue;}
+                        if (!(u.getType() instanceof Units ut) || ut != Units.PROTOSS_PROBE) {continue;}
+                        boolean carrying = u.getBuffs().stream().anyMatch(b -> b.toString().contains("CARRY"));
+                        loopData.add(new LoopMineralObs(gameLoop, u.getTag().getValue(),
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                    }
+                }
+            }
+
+            @Override
+            public void onGameEnd(io.quarkmind.sc2.GameResult result) {
+                adapter.onGameEnd(result);
+            }
+        };
+
+        transport.runGameLoop(profiler);
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(loopData.isEmpty(), "Should have recorded data");
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = Map.of(
+                "scenario", "rebalance-kill1of4",
+                "killedWorkerTag", killedTag[0],
+                "observations", loopData,
+                "patchPositions", patchPos,
+                "thPositions", thPos);
+        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
+                                                       .resolve("src/test/resources/profiler/rebalance-kill1of4-run1.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), output);
+        System.out.printf("[REBALANCE] Wrote %d observations to %s%n", loopData.size(), outPath);
+    }
+
 
     @Test
     void profileMineralWorkers8w() throws Exception {
