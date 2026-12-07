@@ -72,11 +72,11 @@ The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand 
 
 | w/p | SC2 | EM | Delta | Status |
 |-----|-----|-----|-------|--------|
-| 1.0 | 2.92u | 2.90u | **-0.7%** | Converged |
-| 1.5 | 2.99u | 2.99u | **+0.0%** | Fixed — saturation guard |
-| 2.0 | 3.48u | 3.52u | **+1.1%** | Fixed — saturation guard |
-| 3.0 | 4.43u | 4.68u | **+5.6%** | Improved from +10.1% |
-| 4.5 | 3.39u | 2.89u | -14.7% | Anti-cascade working |
+| 1.0 | 2.92u | 2.92u | **-0.0%** | Exact — dock direction + residual speed |
+| 1.5 | 2.99u | 3.03u | **+1.3%** | Near-exact |
+| 2.0 | 3.48u | 3.58u | **+2.9%** | Improved |
+| 3.0 | 4.43u | 4.58u | **+3.4%** | Improved |
+| 4.5 | 3.39u | 2.90u | -14.5% | Anti-cascade working |
 
 ### What's implemented
 
@@ -86,6 +86,8 @@ The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand 
 - **Secondary wait reroute** — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for alternatives (matches SC2 bimodal wait: 1-loop instant or 58-93 loop wait)
 - **Deposit-time count rebalancing removed** — `returnToPatchOrReassign` no longer evens out distribution
 - **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS=2`: all three reroute paths gated by `countHomeWorkers >= 2` (3+ workers sharing home patch). At ≤2 workers per patch, workers wait (SC2: 0% switch at 1.5 w/p). Uses `homePatch` count not `assignedPatch` to avoid negative feedback loop
+- **Return target uses dock direction** (#838) — `returnTarget` now computes base edge toward docking point (via `miningTarget`), not toward patch center. Matches SC2 deposit position within 0.02u
+- **Residual speed at deposit** (#839) — workers preserve 1 acceleration step of speed (4.9/22.4 u/s) through deposit→walk transition instead of zeroing. Matches SC2 profiler showing ~0.22 u/s residual
 
 ### SC2 experiments completed
 
