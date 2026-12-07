@@ -981,6 +981,97 @@ SC2 workers route around buildings, mineral patches, and walls — but NOT other
 
 ---
 
+## 15b. Auto-Mining Patch Selection — Investigation State (#831)
+
+**This is the active investigation. Read this section before working on walk distance gaps.**
+
+### What we know
+
+Walk extension at moderate saturation comes from rerouting: worker walks to home patch → occupied → waits 62+ loops → walks to alternative patch. The indirection adds walk distance. The nonlinear curve (peaks at 3.0 w/p, drops at 4.5 w/p) comes from rerouting OPPORTUNITY: at moderate saturation some patches have alternatives, at high saturation all patches are equally full.
+
+**SC2 pickup positions (#832 investigation, confirmed stationary):** Workers decelerate to a complete stop at the Minkowski rect boundary, then sit motionless for ~46 loops (approach+mining+post-pickup). Zero movement during approach animation. Per-loop data:
+- Narrow-side approach: stops at 0.856u from patch center (Minkowski predicts 0.875u, Δ=2.2%)
+- Wide-side approach: stops at 1.452u from patch center (Minkowski predicts 1.375u, Δ=5.6%)
+
+**Patch facing (#833 investigation):** Player-side TorchesAIE patches face 0° (146/154), opponent's 8 face 270° (y-mirror). EM's fixed PATCH_HW=1.0 along x, PATCH_HH=0.5 along y is correct for 0° facing. Multi-map recording tests added for AcropolisLE, TritonLE — requires SC2 client.
+
+### What we've built
+
+**Weighted initial assignment (k=0.3):** `onInitialWorkers` uses phased assignment — balanced for the first round (1 per patch via `assignToNearestPatch`), then `score = distance + 0.3 × assigned_count` for excess workers via `assignWeightedPatch`. Constant: `ASSIGNMENT_DISTANCE_WEIGHT = 0.3`.
+
+| Workers | EM distribution (sorted) | SC2 target | Rank MSE |
+|---------|-------------------------|------------|----------|
+| 8 | [1,1,1,1,1,1,1,1] | [1,1,1,1,1,1,1,1] | 0.0 |
+| 24 | [6,5,4,3,2,2,1,1] | [6,5,4,3,3,2,1,0] | 0.2 |
+| 36 | [8,7,5,4,3,3,3,3] | unknown | — |
+
+### What we tried and why it failed
+
+**Temporary per-trip rerouting:** Changed `findBetterPatch` to only change walk target without updating `assignedPatch` (home patch stays fixed). Workers always return to home patch, reroute each time it's occupied. Combined with removing count-based deposit rebalancing in `returnToPatchOrReassign`.
+
+**Result:** Walk distance exploded at 4.5 w/p (7.51u vs SC2 3.39u). Workers on crowded home patches (6-8 workers in weighted distribution) rerouted every trip. The reroute walk (home→wait→alternative) adds ~4u per trip.
+
+**Root cause:** The weighted initial distribution at 36w produces [8,7,5,4,3,3,3,3]. Workers assigned to the 8-worker patch reroute 7 out of 8 trips. Without deposit rebalancing, the uneven distribution persists forever. With deposit rebalancing, the distribution evens out within 1-2 cycles, eliminating the walk extension.
+
+### The core tension
+
+| Mechanism | Walk extension | Cascade risk |
+|-----------|---------------|--------------|
+| Uneven initial + no rebalancing | High (rerouting every trip) | **Cascades** at 4.5 w/p |
+| Uneven initial + deposit rebalancing | None (evens out in 1-2 cycles) | Safe |
+| Even initial + no rebalancing | None (no rerouting trigger) | Safe |
+
+SC2 produces 27% reroute rate at 3.0 w/p and 0% at 4.5 w/p. The EM needs a mechanism that creates per-trip walk extension without cascading. Neither permanent assignment nor temporary rerouting alone achieves this.
+
+### Investigation methodology — NEXT SESSION
+
+**Use minimum workers. Trace angles. Focus on routing geometry, not aggregate statistics.**
+
+The mistake of prior sessions was calibrating from aggregate data (mean walk distance across 24-36 workers). The breakthrough of #826 was a single-worker trace. Apply the same principle.
+
+**Experiment 1 — Single worker routing around a mineral patch (1 worker, 1 obstacle):**
+Place one probe on one side of a mineral patch. Right-click to a target on the other side. Record per-loop position. Measure:
+- Walk path: does the worker follow the rectangular edge or curve around it?
+- Direction changes: at what distance does the worker start turning? How sharp is the angle change?
+- Deceleration into the turn: does the worker slow down at direction changes?
+- Acceleration out: does it re-accelerate after the turn?
+- Compare gather leg vs return leg: same routing or different?
+
+**Experiment 2 — Single worker routing around the Nexus (1 worker):**
+Place one probe mining a patch that requires walking around the Nexus on the return leg. Trace per-loop position through multiple cycles. Measure the same angle/speed profile around the Nexus as around the mineral patch. The Nexus is 5×5 tiles vs mineral 2×1 — does the routing geometry scale?
+
+**Experiment 3 — Two workers, one patch (2 workers, 1 patch):**
+Create 2 workers, right-click both to the SAME mineral patch. Observe:
+- Does one wait at the patch while the other mines?
+- After the miner finishes, does the waiter immediately start mining?
+- Does the waiting worker walk to an alternative, or stay put?
+- If it reroutes: does it keep its home assignment or switch permanently?
+- Track across 10+ cycles: what is the per-trip reroute rate?
+
+**Experiment 4 — Three workers, one patch (3 workers, 1 patch):**
+Same as above but with 3 workers. The third worker creates maximum contention. This isolates the rerouting decision:
+- Worker 1 mines. Workers 2 and 3 wait.
+- Worker 1 finishes. Who gets the patch — worker 2 or 3?
+- Does the other reroute or continue waiting?
+- What is the wait threshold before rerouting?
+- Measure: wait time before reroute, distance walked to alternative, angle of departure.
+
+**Experiment 5 — Walk angle measurement around obstacles:**
+For experiments 1-4, extract the ANGLE (heading direction in radians) at every game loop. Plot angle vs distance-to-obstacle. This reveals:
+- How far from the obstacle does SC2 start the direction change?
+- Is the turn sharp (immediate angle change) or gradual (smooth curve)?
+- Does the turn profile match A* recalculation (sharp, per-cell changes) or smooth steering?
+- Does the turn profile differ by obstacle type (mineral vs building)?
+- Does approach speed at turn entry affect the turn radius?
+
+The angle profile is the key signal the EM needs to match. Walk distance is a consequence of routing geometry — getting the angle right automatically produces correct walk distances.
+
+**Recording infrastructure:** `WorkerPhysicsProfilerTest` has parameterized `recordScenario()` and `recordPatchGeometry()`. Add `recordWorkerRouting(mapName, workerCount, patchTag)` for single-worker/few-worker routing experiments.
+
+**Analysis pattern:** Per-loop JSON files in `src/test/resources/profiler/`. Python analysis (like this session's pickup distance analysis) in `/tmp/` scripts. Store the finding in this doc, not in analysis scripts.
+
+---
+
 ## 16. Not Yet Modeled
 
 Explicit gaps between the simulation and real SC2. Each gap's impact on economy accuracy is noted.
