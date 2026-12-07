@@ -1041,4 +1041,584 @@ class WorkerPhysicsProfilerTest {
                           loopData.size(), targetWorkers,
                           measurementTicks * SC2Data.LOOPS_PER_TICK, outPath);
     }
+
+    /**
+     * Refs #835 — 1 worker routing around a mineral patch obstacle.
+     * Creates one probe, moves it back and forth across a mineral patch,
+     * recording per-loop position for heading/speed analysis.
+     */
+    @Test
+    void traceWorkerAroundMineral() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<Map<String, Object>> positions     = new ArrayList<>();
+        Map<Long, float[]>        patchPos      = new LinkedHashMap<>();
+        float[]                   nexusPos      = new float[2];
+        float[]                   obstaclePatch = new float[2];
+        int[]                     loopRef       = {0};
+        long[]                    probeTag      = {0};
+        boolean[]                 enemiesKilled = {false};
+        boolean[]                 probesKilled  = {false};
+        boolean[]                 probeCreated  = {false};
+        int[]                     transitCount  = {0};
+        int[]                     lastMoveLoop  = {0};
+        List<Map<String, Object>> transits      = new ArrayList<>();
+
+        SC2FrameCallback callback = new SC2FrameCallback() {
+            @Override
+            public void onGameStart(ResponseGameInfo gi) {}
+
+            @Override
+            public void onStep(Observation obs) throws InterruptedException {
+                var raw      = obs.getRaw().orElseThrow();
+                int loop     = loopRef[0]++;
+                int gameLoop = obs.getGameLoop();
+
+                List<Long>                                         enemyTags = new ArrayList<>();
+                List<com.github.ocraft.s2client.protocol.unit.Tag> probeTags = new ArrayList<>();
+
+                for (var u : raw.getUnits()) {
+                    if (!(u.getType() instanceof Units type)) {continue;}
+                    if (u.getAlliance() == Alliance.SELF) {
+                        if (TOWN_HALLS.contains(type)) {
+                            nexusPos[0] = u.getPosition().getX();
+                            nexusPos[1] = u.getPosition().getY();
+                        }
+                        if (type == Units.PROTOSS_PROBE) {probeTags.add(u.getTag());}
+                    } else {
+                        if (MINERAL_FIELDS.contains(type)) {
+                            patchPos.putIfAbsent(u.getTag().getValue(),
+                                                 new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                        }
+                        if (u.getAlliance() == Alliance.ENEMY) {enemyTags.add(u.getTag().getValue());}
+                    }
+                }
+
+                if (loop == 0 && !enemyTags.isEmpty()) {
+                    var kill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    enemyTags.forEach(kill::addTag);
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setKillUnit(kill.build()).build()).build());
+                    enemiesKilled[0] = true;
+                }
+
+                if (loop >= 22 && !probesKilled[0] && !probeTags.isEmpty()) {
+                    var kill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    for (var pt : probeTags) {kill.addTag(pt.getValue());}
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setKillUnit(kill.build()).build()).build());
+                    probesKilled[0] = true;
+                }
+
+                // Pick the rightmost mineral patch near the Nexus (end of line = most isolated)
+                if (loop >= 66 && !probeCreated[0] && probesKilled[0]) {
+                    float maxX = Float.NEGATIVE_INFINITY;
+                    for (var entry : patchPos.entrySet()) {
+                        float[] pos = entry.getValue();
+                        float d = (float) Math.sqrt(
+                                (pos[0] - nexusPos[0]) * (pos[0] - nexusPos[0]) +
+                                (pos[1] - nexusPos[1]) * (pos[1] - nexusPos[1]));
+                        if (d < 12 && pos[0] > maxX) {
+                            maxX             = pos[0];
+                            obstaclePatch[0] = pos[0];
+                            obstaclePatch[1] = pos[1];
+                        }
+                    }
+                    float startX = obstaclePatch[0];
+                    float startY = obstaclePatch[1] - 3.0f;
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
+                                                                                                                                                                        .setUnitType(84).setOwner(1).setQuantity(1)
+                                                                                                                                                                        .setPos(SC2APIProtocol.Common.Point2D.newBuilder()
+                                                                                                                                                                                                             .setX(startX).setY(startY).build())
+                                                                                                                                                                        .build()).build()).build());
+                    probeCreated[0] = true;
+                    System.out.printf("[MINERAL-ROUTE] Created probe at (%.1f, %.1f), obstacle patch at (%.1f, %.1f)%n",
+                                      startX, startY, obstaclePatch[0], obstaclePatch[1]);
+                }
+
+                if (loop == 110 && probeCreated[0] && !probeTags.isEmpty()) {
+                    probeTag[0] = probeTags.get(0).getValue();
+                    float targetY = obstaclePatch[1] + 3.0f;
+                    transport.sendActions(List.of(new ResolvedCommand(probeTags.get(0),
+                                                                      com.github.ocraft.s2client.protocol.data.Abilities.MOVE,
+                                                                      java.util.Optional.of(com.github.ocraft.s2client.protocol.spatial.Point2d.of(
+                                                                              obstaclePatch[0], targetY)))));
+                    transitCount[0]++;
+                    lastMoveLoop[0] = loop;
+                    var t = new LinkedHashMap<String, Object>();
+                    t.put("loop", loop);
+                    t.put("direction", "north");
+                    t.put("targetX", (double) obstaclePatch[0]);
+                    t.put("targetY", (double) targetY);
+                    transits.add(t);
+                    System.out.printf("[MINERAL-ROUTE] Transit %d → north (%.1f, %.1f)%n",
+                                      transitCount[0], obstaclePatch[0], targetY);
+                }
+
+                if (loop > 110 && probeTag[0] != 0 && (loop - 110) % 80 == 0 && transitCount[0] < 10) {
+                    boolean goNorth = transitCount[0] % 2 == 0;
+                    float   targetY = goNorth ? obstaclePatch[1] + 3.0f : obstaclePatch[1] - 3.0f;
+                    for (var u : raw.getUnits()) {
+                        if (u.getTag().getValue() == probeTag[0]) {
+                            transport.sendActions(List.of(new ResolvedCommand(u.getTag(),
+                                                                              com.github.ocraft.s2client.protocol.data.Abilities.MOVE,
+                                                                              java.util.Optional.of(com.github.ocraft.s2client.protocol.spatial.Point2d.of(
+                                                                                      obstaclePatch[0], targetY)))));
+                            transitCount[0]++;
+                            lastMoveLoop[0] = loop;
+                            var t = new LinkedHashMap<String, Object>();
+                            t.put("loop", loop);
+                            t.put("direction", goNorth ? "north" : "south");
+                            t.put("targetX", (double) obstaclePatch[0]);
+                            t.put("targetY", (double) targetY);
+                            transits.add(t);
+                            System.out.printf("[MINERAL-ROUTE] Transit %d → %s (%.1f, %.1f)%n",
+                                              transitCount[0], goNorth ? "north" : "south", obstaclePatch[0], targetY);
+                            break;
+                        }
+                    }
+                }
+
+                if (loop >= 100 && probeTag[0] != 0) {
+                    for (var u : raw.getUnits()) {
+                        if (u.getTag().getValue() == probeTag[0]) {
+                            var m = new LinkedHashMap<String, Object>();
+                            m.put("gameLoop", gameLoop);
+                            m.put("x", (double) u.getPosition().getX());
+                            m.put("y", (double) u.getPosition().getY());
+                            positions.add(m);
+                        }
+                    }
+                }
+
+                if (transitCount[0] >= 10 && loop > lastMoveLoop[0] + 80) {
+                    transport.quit();
+                }
+            }
+
+            @Override
+            public void onGameEnd(GameResult result) {}
+        };
+
+        transport.runGameLoop(callback);
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(positions.isEmpty(), "Should have recorded positions");
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = new LinkedHashMap<String, Object>();
+        output.put("scenario", "mineral-obstacle-routing");
+        output.put("map", "TorchesAIE_v4");
+        output.put("obstaclePatch", Map.of("x", (double) obstaclePatch[0], "y", (double) obstaclePatch[1]));
+        output.put("nexusPosition", Map.of("x", (double) nexusPos[0], "y", (double) nexusPos[1]));
+        output.put("transits", transits);
+        output.put("allPatches", patchPos);
+        output.put("positions", positions);
+        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
+                                                       .resolve("src/test/resources/profiler/mineral-obstacle-routing-run1.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), output);
+        System.out.printf("[MINERAL-ROUTE] Wrote %d positions, %d transits to %s%n",
+                          positions.size(), transits.size(), outPath);
+    }
+
+    /**
+     * Refs #836 — 1 worker routing around the Nexus (5×5 building).
+     * Multiple back-and-forth transits with JSON output for heading/speed analysis.
+     */
+    @Test
+    void traceWorkerAroundNexus() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<Map<String, Object>> positions     = new ArrayList<>();
+        float[]                   nexusPos      = new float[2];
+        int[]                     loopRef       = {0};
+        long[]                    probeTag      = {0};
+        boolean[]                 enemiesKilled = {false};
+        boolean[]                 probesKilled  = {false};
+        boolean[]                 probeCreated  = {false};
+        int[]                     transitCount  = {0};
+        int[]                     lastMoveLoop  = {0};
+        List<Map<String, Object>> transits      = new ArrayList<>();
+
+        SC2FrameCallback callback = new SC2FrameCallback() {
+            @Override
+            public void onGameStart(ResponseGameInfo gi) {}
+
+            @Override
+            public void onStep(Observation obs) throws InterruptedException {
+                var raw      = obs.getRaw().orElseThrow();
+                int loop     = loopRef[0]++;
+                int gameLoop = obs.getGameLoop();
+
+                List<Long>                                         enemyTags = new ArrayList<>();
+                List<com.github.ocraft.s2client.protocol.unit.Tag> probeTags = new ArrayList<>();
+
+                for (var u : raw.getUnits()) {
+                    if (!(u.getType() instanceof Units type)) {continue;}
+                    if (u.getAlliance() == Alliance.SELF) {
+                        if (TOWN_HALLS.contains(type)) {
+                            nexusPos[0] = u.getPosition().getX();
+                            nexusPos[1] = u.getPosition().getY();
+                        }
+                        if (type == Units.PROTOSS_PROBE) {probeTags.add(u.getTag());}
+                    } else if (u.getAlliance() == Alliance.ENEMY) {
+                        enemyTags.add(u.getTag().getValue());
+                    }
+                }
+
+                if (loop == 0 && !enemyTags.isEmpty()) {
+                    var kill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    enemyTags.forEach(kill::addTag);
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setKillUnit(kill.build()).build()).build());
+                    enemiesKilled[0] = true;
+                }
+
+                if (loop >= 22 && !probesKilled[0] && !probeTags.isEmpty()) {
+                    var kill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    for (var pt : probeTags) {kill.addTag(pt.getValue());}
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setKillUnit(kill.build()).build()).build());
+                    probesKilled[0] = true;
+                }
+
+                // Create probe 6u left of the Nexus center (outside the 2.5u half-width)
+                if (loop >= 66 && !probeCreated[0] && probesKilled[0]) {
+                    float startX = nexusPos[0] - 6.0f;
+                    float startY = nexusPos[1];
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
+                                                                                                                                                                        .setUnitType(84).setOwner(1).setQuantity(1)
+                                                                                                                                                                        .setPos(SC2APIProtocol.Common.Point2D.newBuilder()
+                                                                                                                                                                                                             .setX(startX).setY(startY).build())
+                                                                                                                                                                        .build()).build()).build());
+                    probeCreated[0] = true;
+                    System.out.printf("[NEXUS-ROUTE] Created probe at (%.1f, %.1f), Nexus at (%.1f, %.1f)%n",
+                                      startX, startY, nexusPos[0], nexusPos[1]);
+                }
+
+                if (loop == 110 && probeCreated[0] && !probeTags.isEmpty()) {
+                    probeTag[0] = probeTags.get(0).getValue();
+                    float targetX = nexusPos[0] + 6.0f;
+                    transport.sendActions(List.of(new ResolvedCommand(probeTags.get(0),
+                                                                      com.github.ocraft.s2client.protocol.data.Abilities.MOVE,
+                                                                      java.util.Optional.of(com.github.ocraft.s2client.protocol.spatial.Point2d.of(
+                                                                              targetX, nexusPos[1])))));
+                    transitCount[0]++;
+                    lastMoveLoop[0] = loop;
+                    var t = new LinkedHashMap<String, Object>();
+                    t.put("loop", loop);
+                    t.put("direction", "right");
+                    t.put("targetX", (double) targetX);
+                    t.put("targetY", (double) nexusPos[1]);
+                    transits.add(t);
+                    System.out.printf("[NEXUS-ROUTE] Transit %d → right (%.1f, %.1f)%n",
+                                      transitCount[0], targetX, nexusPos[1]);
+                }
+
+                // 100-loop intervals (Nexus is 5×5, path is longer than around a 2×1 patch)
+                if (loop > 110 && probeTag[0] != 0 && (loop - 110) % 100 == 0 && transitCount[0] < 8) {
+                    boolean goRight = transitCount[0] % 2 == 0;
+                    float   targetX = goRight ? nexusPos[0] + 6.0f : nexusPos[0] - 6.0f;
+                    for (var u : raw.getUnits()) {
+                        if (u.getTag().getValue() == probeTag[0]) {
+                            transport.sendActions(List.of(new ResolvedCommand(u.getTag(),
+                                                                              com.github.ocraft.s2client.protocol.data.Abilities.MOVE,
+                                                                              java.util.Optional.of(com.github.ocraft.s2client.protocol.spatial.Point2d.of(
+                                                                                      targetX, nexusPos[1])))));
+                            transitCount[0]++;
+                            lastMoveLoop[0] = loop;
+                            var t = new LinkedHashMap<String, Object>();
+                            t.put("loop", loop);
+                            t.put("direction", goRight ? "right" : "left");
+                            t.put("targetX", (double) targetX);
+                            t.put("targetY", (double) nexusPos[1]);
+                            transits.add(t);
+                            System.out.printf("[NEXUS-ROUTE] Transit %d → %s (%.1f, %.1f)%n",
+                                              transitCount[0], goRight ? "right" : "left", targetX, nexusPos[1]);
+                            break;
+                        }
+                    }
+                }
+
+                if (loop >= 100 && probeTag[0] != 0) {
+                    for (var u : raw.getUnits()) {
+                        if (u.getTag().getValue() == probeTag[0]) {
+                            var m = new LinkedHashMap<String, Object>();
+                            m.put("gameLoop", gameLoop);
+                            m.put("x", (double) u.getPosition().getX());
+                            m.put("y", (double) u.getPosition().getY());
+                            positions.add(m);
+                        }
+                    }
+                }
+
+                if (transitCount[0] >= 8 && loop > lastMoveLoop[0] + 100) {
+                    transport.quit();
+                }
+            }
+
+            @Override
+            public void onGameEnd(GameResult result) {}
+        };
+
+        transport.runGameLoop(callback);
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(positions.isEmpty(), "Should have recorded positions");
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = new LinkedHashMap<String, Object>();
+        output.put("scenario", "nexus-obstacle-routing");
+        output.put("map", "TorchesAIE_v4");
+        output.put("nexusPosition", Map.of("x", (double) nexusPos[0], "y", (double) nexusPos[1]));
+        output.put("transits", transits);
+        output.put("positions", positions);
+        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
+                                                       .resolve("src/test/resources/profiler/nexus-obstacle-routing-run1.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), output);
+        System.out.printf("[NEXUS-ROUTE] Wrote %d positions, %d transits to %s%n",
+                          positions.size(), transits.size(), outPath);
+    }
+
+    /**
+     * Refs #837 — 2 workers gathering from the same mineral patch.
+     * Isolates contention behavior: who mines, who waits, does the waiter reroute.
+     */
+    @Test
+    void profileContention_2workers1patch() throws Exception {
+        profileContention(2, "contention-2w1p");
+    }
+
+    /**
+     * Refs #837 — 3 workers gathering from the same mineral patch.
+     * Maximum single-patch contention: reroute trigger, wait threshold, assignment persistence.
+     */
+    @Test
+    void profileContention_3workers1patch() throws Exception {
+        profileContention(3, "contention-3w1p");
+    }
+
+    private void profileContention(int workerCount, String scenarioName) throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<LoopMineralObs> loopData         = new ArrayList<>();
+        Map<Long, float[]>   patchPos         = new LinkedHashMap<>();
+        Map<Long, float[]>   thPos            = new LinkedHashMap<>();
+        int[]                loopRef          = {0};
+        boolean[]            enemiesKilled    = {false};
+        boolean[]            probesKilled     = {false};
+        boolean[]            probesCreated    = {false};
+        boolean[]            gathering        = {false};
+        long[]               targetMineralTag = {0};
+        int[]                measureStart     = {-1};
+
+        SC2FrameCallback callback = new SC2FrameCallback() {
+            @Override
+            public void onGameStart(ResponseGameInfo gi) {}
+
+            @Override
+            public void onStep(Observation obs) throws InterruptedException {
+                var raw      = obs.getRaw().orElseThrow();
+                int loop     = loopRef[0]++;
+                int gameLoop = obs.getGameLoop();
+
+                List<Long>                                         enemyTags = new ArrayList<>();
+                List<com.github.ocraft.s2client.protocol.unit.Tag> probeTags = new ArrayList<>();
+
+                for (var u : raw.getUnits()) {
+                    if (!(u.getType() instanceof Units type)) {continue;}
+                    if (u.getAlliance() == Alliance.SELF) {
+                        if (TOWN_HALLS.contains(type)) {
+                            thPos.putIfAbsent(u.getTag().getValue(),
+                                              new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                        }
+                        if (type == Units.PROTOSS_PROBE) {probeTags.add(u.getTag());}
+                    } else {
+                        if (MINERAL_FIELDS.contains(type)) {
+                            patchPos.putIfAbsent(u.getTag().getValue(),
+                                                 new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                        }
+                        if (u.getAlliance() == Alliance.ENEMY) {enemyTags.add(u.getTag().getValue());}
+                    }
+                }
+
+                if (loop == 0 && !enemyTags.isEmpty()) {
+                    var kill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    enemyTags.forEach(kill::addTag);
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setKillUnit(kill.build()).build()).build());
+                    enemiesKilled[0] = true;
+                }
+
+                if (loop >= 22 && !probesKilled[0] && !probeTags.isEmpty()) {
+                    var kill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    for (var pt : probeTags) {kill.addTag(pt.getValue());}
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setKillUnit(kill.build()).build()).build());
+                    probesKilled[0] = true;
+                }
+
+                if (loop >= 66 && !probesCreated[0] && probesKilled[0] && !thPos.isEmpty()) {
+                    float[] th        = thPos.values().iterator().next();
+                    float   centX     = 0, centY = 0;
+                    int     nearCount = 0;
+                    for (var pos : patchPos.values()) {
+                        double d = Math.sqrt((pos[0] - th[0]) * (pos[0] - th[0]) + (pos[1] - th[1]) * (pos[1] - th[1]));
+                        if (d < 12) {
+                            centX += pos[0];
+                            centY += pos[1];
+                            nearCount++;
+                        }
+                    }
+                    centX /= nearCount;
+                    centY /= nearCount;
+                    double dx     = centX - th[0], dy = centY - th[1];
+                    double dist   = Math.sqrt(dx * dx + dy * dy);
+                    float  rallyX = (float) (th[0] + dx / dist * 2.75);
+                    float  rallyY = (float) (th[1] + dy / dist * 2.75);
+
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
+                                                                                                                                                                        .setUnitType(84).setOwner(1).setQuantity(workerCount)
+                                                                                                                                                                        .setPos(SC2APIProtocol.Common.Point2D.newBuilder()
+                                                                                                                                                                                                             .setX(rallyX).setY(rallyY).build())
+                                                                                                                                                                        .build()).build()).build());
+                    probesCreated[0] = true;
+                    System.out.printf("[CONTENTION-%dw] Created %d probes at rally (%.1f, %.1f)%n",
+                                      workerCount, workerCount, rallyX, rallyY);
+                }
+
+                if (loop >= 110 && !gathering[0] && probesCreated[0] && probeTags.size() >= workerCount) {
+                    float[] th       = thPos.values().iterator().next();
+                    double  bestDist = Double.MAX_VALUE;
+                    for (var entry : patchPos.entrySet()) {
+                        float[] pos = entry.getValue();
+                        double  d   = Math.sqrt((pos[0] - th[0]) * (pos[0] - th[0]) + (pos[1] - th[1]) * (pos[1] - th[1]));
+                        if (d < 12 && d < bestDist) {
+                            bestDist            = d;
+                            targetMineralTag[0] = entry.getKey();
+                        }
+                    }
+                    float[]               targetP = patchPos.get(targetMineralTag[0]);
+                    List<ResolvedCommand> cmds    = new ArrayList<>();
+                    for (var pt : probeTags) {
+                        cmds.add(ResolvedCommand.targetUnit(pt,
+                                                            com.github.ocraft.s2client.protocol.data.Abilities.HARVEST_GATHER_PROBE,
+                                                            targetMineralTag[0]));
+                    }
+                    transport.sendActions(cmds);
+                    gathering[0] = true;
+                    System.out.printf("[CONTENTION-%dw] Sent %d probes to mineral at (%.1f, %.1f)%n",
+                                      workerCount, probeTags.size(), targetP[0], targetP[1]);
+                }
+
+                // Measurement after 100 ticks of stabilization
+                if (gathering[0] && measureStart[0] < 0 && loop >= 2200) {
+                    measureStart[0] = loop;
+                    System.out.printf("[CONTENTION-%dw] Measurement starts at loop %d%n", workerCount, loop);
+                }
+
+                if (measureStart[0] >= 0 && loop < measureStart[0] + 100 * SC2Data.LOOPS_PER_TICK) {
+                    for (var u : raw.getUnits()) {
+                        if (u.getAlliance() != Alliance.SELF) {continue;}
+                        if (!(u.getType() instanceof Units ut) || ut != Units.PROTOSS_PROBE) {continue;}
+                        boolean carrying = u.getBuffs().stream()
+                                            .anyMatch(b -> b.toString().contains("CARRY"));
+                        loopData.add(new LoopMineralObs(gameLoop, u.getTag().getValue(),
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                    }
+                }
+
+                if (measureStart[0] >= 0 && loop >= measureStart[0] + 105 * SC2Data.LOOPS_PER_TICK) {
+                    transport.quit();
+                }
+            }
+
+            @Override
+            public void onGameEnd(GameResult result) {}
+        };
+
+        transport.runGameLoop(callback);
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = new LinkedHashMap<String, Object>();
+        output.put("scenario", scenarioName);
+        output.put("map", "TorchesAIE_v4");
+        output.put("targetWorkers", workerCount);
+        output.put("targetMineralTag", targetMineralTag[0]);
+        output.put("measurementStartLoop", measureStart[0]);
+        output.put("totalObservations", loopData.size());
+        output.put("observations", loopData);
+        output.put("patchPositions", patchPos);
+        output.put("thPositions", thPos);
+        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
+                                                       .resolve("src/test/resources/profiler/" + scenarioName + "-run1.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), output);
+        System.out.printf("[CONTENTION-%dw] Wrote %d observations to %s%n",
+                          workerCount, loopData.size(), outPath);
+    }
+
+
 }
