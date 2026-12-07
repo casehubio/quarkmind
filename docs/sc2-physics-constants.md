@@ -253,7 +253,7 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | Baseline walk (1.0 w/p, TorchesAIE) | 2.92u | 2.91u (-0.2%) | ✓ **Converged** #826 — Minkowski rect mining + circular deposit |
 | Reroute cascade (4.5 w/p) | 3.39u | 2.96u (-12.7%) | ✓ **Fixed** #826 — `findBetterPatch` strict-fewer-workers (was 5.88u/+73%/1467 reroutes) |
 | Contention walk (1.5-3.0 w/p) | 2.99-4.43u | 2.80-2.95u | **Open** #831 — SC2 auto-mining creates uneven patch distribution, triggering rerouting that extends walks |
-| Approach animation walk | — | — | **Open** #832 — SC2 workers move during 20-loop approach; EM pauses. Affects walk measurement |
+| Approach animation walk | — | — | ✓ **Closed** #832 — SC2 workers do NOT move during approach. Per-loop data: worker stops at Minkowski boundary, sits motionless 46 loops (approach+mining+post-pickup), then picks up. EM model is correct |
 | Steering model | — | removed | **Removed** #826 — SC2 workers walk straight lines, zero collision; walk extension is from patch selection, not steering |
 
 **Minkowski rectangular mining targets (#826):** Mining targets use `rectEdgePoint` — enlarged rectangular half-extents (patch_hw + worker_radius, patch_hh + worker_radius) = (1.375, 0.875) for 2×1 mineral patches. This is the Minkowski sum of the rectangular patch footprint and the worker's circular collision body. The worker's center stops at the boundary of this enlarged rectangle. Per-worker validation against clean 8w SC2 profiler data: all approach angles match within ±3%. Deposit targets use circular `edgePoint(base, patch, TH_RADIUS=2.75)` — the Nexus API collision radius works better than rectangular for deposits (rectangular overshoots at diagonal approaches, #834).

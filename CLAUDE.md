@@ -97,8 +97,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 **Fix path:**
 1. **#831** (M/High) — SC2 auto-mining patch selection: uneven assignment creates idle patches → rerouting → walk extension at 1.5-3.0 w/p
-2. **#832** (S/Med) — Approach animation walk measurement: SC2 workers move during 20-loop approach, EM pauses
-3. **#833** (S/Low) — Record mineral patch facing per map (TorchesAIE all 270°, other maps may differ)
+2. **#833** (S/Low) — Record mineral patch facing per map (TorchesAIE all 270°, other maps may differ)
 4. **#834** (S/Low) — Validate interaction distance rules on other building types (CC, Hatchery)
 5. **#782** (M/Med) — Record gas walk at multiple distances (gas 3w +22.5%)
 6. **#620** (M/Med) — Fix EM delivery timing to match SC2 per-tick cadence
@@ -113,7 +112,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 | 3.0 | 4.43u | 2.95u | -33.4% | #831 (contention walk extension) |
 | 4.5 | 3.39u | 2.96u | -12.7% | #831 (mostly waiting, not walking) |
 
-**Closed this session:** #830 (return-leg 2.0 w/p residual — invalid after steering removal)
+**Closed this session:** #830 (return-leg 2.0 w/p residual — invalid after steering removal), #832 (approach animation — per-loop data proves workers do NOT move during approach; EM model is correct)
 
 ---
 
