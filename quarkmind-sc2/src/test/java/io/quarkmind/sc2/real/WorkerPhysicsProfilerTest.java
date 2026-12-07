@@ -643,7 +643,7 @@ class WorkerPhysicsProfilerTest {
                                     .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
                                             .setUnitType(84) // Probe
                                             .setOwner(1)
-                                            .setQuantity(8)
+                                            .setQuantity(24)
                                             .setPos(SC2APIProtocol.Common.Point2D.newBuilder()
                                                     .setX(rallyPos[0]).setY(rallyPos[1]).build())
                                             .build()).build()).build());
@@ -653,7 +653,7 @@ class WorkerPhysicsProfilerTest {
                 }
 
                 // Tick 5: send all probes to gather minerals
-                if (loop >= 110 && !gathering[0] && probsCreated[0] && probeTags.size() >= 8) {
+                if (loop >= 110 && !gathering[0] && probsCreated[0] && probeTags.size() >= 24) {
                     float[] th = thPositions.values().iterator().next();
                     long nearestMineral = 0;
                     double bestDist = Double.MAX_VALUE;
@@ -712,7 +712,7 @@ class WorkerPhysicsProfilerTest {
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
                 .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = Map.of(
-                "scenario", "clean-8w",
+                "scenario", "clean-24w",
                 "map", "TorchesAIE_v4",
                 "targetWorkers", 8,
                 "measurementStartLoop", measureStart[0],
@@ -723,7 +723,7 @@ class WorkerPhysicsProfilerTest {
                 "patchPositions", patchPositions,
                 "thPositions", thPositions);
         java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                .resolve("src/test/resources/profiler/clean-8w-run1.json");
+                .resolve("src/test/resources/profiler/clean-24w-run1.json");
         java.nio.file.Files.createDirectories(outPath.getParent());
         mapper.writeValue(outPath.toFile(), output);
         System.out.printf("[Clean8w] Wrote %d observations to %s%n", loopData.size(), outPath);

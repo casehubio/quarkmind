@@ -768,14 +768,27 @@ class WorkerSimulation {
         BaseEntry    base       = bases.get(w.baseIndex);
         int          myAssigned = countAssignedWorkers(w.assignedPatch, w);
         MineralPatch best         = null;
-        int          bestAssigned = Integer.MAX_VALUE;
         double       bestDist     = Double.MAX_VALUE;
+        boolean      bestIdle     = false;
+        int          bestAssigned = Integer.MAX_VALUE;
         for (MineralPatch p : base.patches()) {
             if (p == w.assignedPatch || p.isDepleted()) {continue;}
-            int assigned = countAssignedWorkers(p, w);
-            if (assigned >= myAssigned) {continue;}
-            double dist = w.position.distanceTo(miningTarget(p, w.baseIndex));
-            if (assigned < bestAssigned || (assigned == bestAssigned && dist < bestDist)) {
+            int     assigned = countAssignedWorkers(p, w);
+            boolean idle     = p.miners.isEmpty() && currentLoop >= p.lockEndLoop;
+            double  dist     = w.position.distanceTo(miningTarget(p, w.baseIndex));
+            if (assigned < myAssigned) {
+                if (assigned < bestAssigned || (assigned == bestAssigned && dist < bestDist)) {
+                    bestAssigned = assigned;
+                    bestDist     = dist;
+                    bestIdle     = idle;
+                    best         = p;
+                }
+            } else if (idle && !bestIdle && bestAssigned >= myAssigned) {
+                bestAssigned = assigned;
+                bestDist     = dist;
+                bestIdle     = true;
+                best         = p;
+            } else if (idle && bestIdle && dist < bestDist && bestAssigned >= myAssigned) {
                 bestAssigned = assigned;
                 bestDist     = dist;
                 best         = p;

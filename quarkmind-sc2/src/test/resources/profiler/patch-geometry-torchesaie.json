@@ -1,143 +1,877 @@
 {
-  "map" : "TorchesAIE_v4",
   "thPositions" : {
-    "4353949697" : [ 124.5, 159.5 ]
+    "4353949697" : [ 124.5, 48.5 ]
   },
   "mineralPatches" : [ {
-    "tag" : 8712355843,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 115.0,
-    "y" : 68.5,
+    "tag" : 8727232513,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 65.0,
+    "y" : 42.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8734834689,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 97.0,
+    "tag" : 8744665089,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 131.0,
     "y" : 72.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8725856257,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 96.0,
-    "y" : 137.5,
+    "tag" : 8736604161,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 115.0,
+    "y" : 138.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8726446081,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 102.0,
-    "y" : 161.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8734310401,
+    "tag" : 8739291137,
     "type" : "NEUTRAL_RICH_MINERAL_FIELD",
     "x" : 107.0,
-    "y" : 134.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8724283393,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 25.0,
-    "y" : 162.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8738766849,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 131.0,
-    "y" : 76.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8734048257,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 30.0,
-    "y" : 127.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 4337696769,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 125.0,
-    "y" : 165.5,
-    "facing" : 4.712389,
-    "radius" : 1.125
-  }, {
-    "tag" : 8728150017,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 97.0,
-    "y" : 131.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8732737537,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 101.0,
-    "y" : 45.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8730902529,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 131.0,
-    "y" : 44.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8734703617,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 109.0,
     "y" : 71.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8739946497,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 113.0,
-    "y" : 137.5,
+    "tag" : 8730116097,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 129.0,
+    "y" : 165.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8734179329,
+    "tag" : 8695250948,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 96.0,
+    "y" : 70.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8735883265,
     "type" : "NEUTRAL_MINERAL_FIELD",
     "x" : 69.0,
     "y" : 163.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8724414465,
+    "tag" : 8726839297,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 113.0,
+    "y" : 68.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8745385985,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 97.0,
+    "y" : 135.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8738111489,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 107.0,
+    "y" : 73.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8725790721,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 25.0,
+    "y" : 162.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8725266433,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
+    "x" : 56.0,
+    "y" : 104.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8736473089,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 25.0,
+    "y" : 47.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8727756801,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 111.0,
+    "y" : 138.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8738504705,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 96.0,
+    "y" : 164.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8712224771,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 68.0,
+    "y" : 164.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8720875522,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 109.0,
+    "y" : 70.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8734572545,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
+    "x" : 123.0,
+    "y" : 103.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8741847041,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 107.0,
+    "y" : 72.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8728150017,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 129.0,
+    "y" : 70.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8742371329,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 98.0,
+    "y" : 134.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8722382850,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 130.0,
+    "y" : 164.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 4332978177,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 132.0,
+    "y" : 47.5,
+    "facing" : 4.712389,
+    "radius" : 1.125
+  }, {
+    "tag" : 8738373633,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 28.0,
+    "y" : 78.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8739946497,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 113.0,
+    "y" : 69.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8733982721,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 98.0,
+    "y" : 163.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8742961153,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 27.0,
+    "y" : 75.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8728805377,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 64.0,
+    "y" : 166.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8729329665,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 109.0,
+    "y" : 136.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 4329832449,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 131.0,
+    "y" : 46.5,
+    "facing" : 4.712389,
+    "radius" : 1.125
+  }, {
+    "tag" : 8733065217,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 95.0,
+    "y" : 163.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8698658819,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 29.0,
+    "y" : 128.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8704950275,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 27.0,
+    "y" : 166.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8722120706,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 111.0,
+    "y" : 137.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 4300996609,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 126.0,
+    "y" : 41.5,
+    "facing" : 4.712389,
+    "radius" : 1.125
+  }, {
+    "tag" : 8728281089,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 111.0,
+    "y" : 69.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8718254082,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 102.0,
+    "y" : 159.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8725921793,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 34.0,
+    "y" : 80.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8731164673,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 103.0,
+    "y" : 49.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8742502401,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 33.0,
+    "y" : 126.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8730247169,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
+    "x" : 128.0,
+    "y" : 103.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8736276481,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 125.0,
+    "y" : 165.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8727625729,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 96.0,
+    "y" : 137.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8733851649,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 28.0,
+    "y" : 74.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8739684353,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 26.0,
+    "y" : 42.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8726183937,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 57.0,
+    "y" : 43.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8701018115,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 26.0,
+    "y" : 165.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8729722881,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 24.0,
+    "y" : 46.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8737193985,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 98.0,
+    "y" : 73.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8731688961,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 111.0,
+    "y" : 70.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8745254913,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 126.0,
+    "y" : 138.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8713142275,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 115.0,
+    "y" : 68.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8743092225,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 132.0,
+    "y" : 132.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8744402945,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 109.0,
+    "y" : 72.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8716877826,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 130.0,
+    "y" : 104.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8740929537,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 98.0,
+    "y" : 132.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8725397505,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 69.0,
+    "y" : 44.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8725528577,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 30.0,
+    "y" : 40.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8737325057,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 25.0,
+    "y" : 43.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8735752193,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 53.0,
+    "y" : 104.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8734703617,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 56.0,
+    "y" : 44.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8739160065,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 65.0,
+    "y" : 165.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8716091394,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 130.0,
+    "y" : 136.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8715698178,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 28.0,
+    "y" : 76.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8735358977,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 30.0,
+    "y" : 80.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8717860866,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 25.0,
+    "y" : 160.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8745123841,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 126.0,
+    "y" : 69.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8740077569,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 64.0,
+    "y" : 41.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8732344321,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 107.0,
+    "y" : 134.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8732737537,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 30.0,
+    "y" : 127.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8734965761,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 105.0,
+    "y" : 135.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8730378241,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 95.0,
+    "y" : 44.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8737587201,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 113.0,
+    "y" : 139.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8727101441,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
+    "x" : 124.0,
+    "y" : 104.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8732082177,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 109.0,
+    "y" : 71.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8729591809,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 95.0,
+    "y" : 69.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8737456129,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 113.0,
+    "y" : 138.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8726708225,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 25.0,
+    "y" : 164.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8734113793,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 121.0,
+    "y" : 104.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8737980417,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 96.0,
+    "y" : 43.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8729985025,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 31.0,
+    "y" : 41.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8729067521,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 57.0,
+    "y" : 164.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8742764545,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
+    "x" : 61.0,
+    "y" : 104.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8740339713,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 131.0,
+    "y" : 159.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8736735233,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 33.0,
+    "y" : 81.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8733589505,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 24.0,
+    "y" : 161.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 4315938817,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 129.0,
+    "y" : 42.5,
+    "facing" : 4.712389,
+    "radius" : 1.125
+  }, {
+    "tag" : 4339007489,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 131.0,
+    "y" : 44.5,
+    "facing" : 4.712389,
+    "radius" : 1.125
+  }, {
+    "tag" : 8735227905,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 102.0,
+    "y" : 157.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8728674305,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 102.0,
+    "y" : 161.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8738635777,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 97.0,
+    "y" : 131.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8736931841,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 60.0,
+    "y" : 165.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8744140801,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 30.0,
+    "y" : 167.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8703639555,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 113.0,
+    "y" : 70.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8733720577,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 131.0,
+    "y" : 74.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8740798465,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 60.0,
+    "y" : 42.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8743223297,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 68.0,
+    "y" : 43.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8725659649,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 102.0,
+    "y" : 46.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8730509313,
     "type" : "NEUTRAL_MINERAL_FIELD",
     "x" : 91.0,
-    "y" : 69.5,
+    "y" : 138.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8742109185,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 131.0,
+    "y" : 161.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8737849345,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 29.0,
+    "y" : 79.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8709865475,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 97.0,
+    "y" : 76.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8734244865,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 107.0,
+    "y" : 136.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
     "tag" : 8728018945,
     "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 125.0,
-    "y" : 137.5,
+    "x" : 34.0,
+    "y" : 127.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8741453825,
+    "tag" : 8721727490,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 92.0,
+    "y" : 68.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8707702787,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 25.0,
+    "y" : 45.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8734834689,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 111.0,
+    "y" : 71.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8742633473,
     "type" : "NEUTRAL_MINERAL_FIELD750",
     "x" : 98.0,
     "y" : 44.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8725069825,
+    "tag" : 8730771457,
     "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 129.0,
-    "y" : 42.5,
+    "x" : 61.0,
+    "y" : 166.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8737325057,
+    "tag" : 8731033601,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 102.0,
+    "y" : 50.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8702197763,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 126.0,
+    "y" : 166.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8744796161,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 27.0,
+    "y" : 41.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8738766849,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 125.0,
+    "y" : 137.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8731820033,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 131.0,
+    "y" : 135.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8744009729,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 105.0,
+    "y" : 72.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8731557889,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 97.0,
+    "y" : 72.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8739422209,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 109.0,
+    "y" : 135.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8726052865,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 91.0,
+    "y" : 69.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8732868609,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 101.0,
+    "y" : 162.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8730640385,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 27.0,
+    "y" : 132.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8738897921,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 131.0,
+    "y" : 163.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 4301783041,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 125.0,
+    "y" : 42.5,
+    "facing" : 4.712389,
+    "radius" : 1.125
+  }, {
+    "tag" : 8729853953,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 107.0,
+    "y" : 135.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8722776066,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 63.0,
+    "y" : 103.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8739553281,
     "type" : "NEUTRAL_MINERAL_FIELD",
     "x" : 131.0,
     "y" : 131.5,
@@ -145,941 +879,207 @@
     "radius" : 1.125
   }, {
     "tag" : 8728543233,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 95.0,
-    "y" : 44.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8739422209,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 115.0,
-    "y" : 69.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8737193985,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 107.0,
-    "y" : 71.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8727101441,
     "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 132.0,
+    "x" : 98.0,
     "y" : 75.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8735621121,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 98.0,
-    "y" : 73.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8724545537,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 57.0,
-    "y" : 43.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8729460737,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 103.0,
-    "y" : 49.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8743616513,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 102.0,
-    "y" : 48.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8736407553,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 131.0,
-    "y" : 46.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 4323278849,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 132.0,
-    "y" : 160.5,
-    "facing" : 4.712389,
-    "radius" : 1.125
-  }, {
-    "tag" : 8705146883,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 26.0,
-    "y" : 165.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8716550146,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 25.0,
-    "y" : 160.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8744075265,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 113.0,
-    "y" : 70.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8743223297,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 109.0,
-    "y" : 72.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8739160065,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 98.0,
-    "y" : 132.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8741322753,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 98.0,
-    "y" : 134.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8720220162,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 109.0,
-    "y" : 70.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8744599553,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 31.0,
-    "y" : 166.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8725200897,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 25.0,
-    "y" : 164.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8728412161,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 28.0,
-    "y" : 78.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8730050561,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 25.0,
-    "y" : 47.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8733392897,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 28.0,
-    "y" : 74.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8743485441,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 68.0,
-    "y" : 164.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8736538625,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
-    "x" : 128.0,
-    "y" : 103.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8729788417,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 115.0,
-    "y" : 138.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8707375107,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 25.0,
-    "y" : 45.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8720678914,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 56.0,
-    "y" : 163.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8736800769,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 65.0,
-    "y" : 165.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8739028993,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 60.0,
-    "y" : 42.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8703770627,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 29.0,
-    "y" : 128.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8726970369,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 109.0,
-    "y" : 135.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8729329665,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 132.0,
-    "y" : 47.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8741191681,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 92.0,
-    "y" : 68.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8737718273,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 113.0,
-    "y" : 69.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8742436865,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 130.0,
-    "y" : 43.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8726249473,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 34.0,
-    "y" : 127.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8737456129,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 26.0,
-    "y" : 42.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8731557889,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 102.0,
-    "y" : 157.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8738504705,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 111.0,
-    "y" : 69.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8711045123,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 27.0,
-    "y" : 41.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8731754497,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 105.0,
-    "y" : 135.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8728674305,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 91.0,
-    "y" : 138.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8731033601,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 53.0,
-    "y" : 104.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8742830081,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 30.0,
-    "y" : 167.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8724938753,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 129.0,
-    "y" : 137.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8742961153,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 28.0,
-    "y" : 76.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8729919489,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 111.0,
-    "y" : 70.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 4328521729,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 129.0,
-    "y" : 165.5,
-    "facing" : 4.712389,
-    "radius" : 1.125
-  }, {
-    "tag" : 8714911746,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 105.0,
-    "y" : 72.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8741847041,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
-    "x" : 61.0,
-    "y" : 104.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8742174721,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 102.0,
-    "y" : 159.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8725331969,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
-    "x" : 124.0,
-    "y" : 104.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8724021249,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 107.0,
-    "y" : 72.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8733523969,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 131.0,
-    "y" : 74.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8699772932,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 126.0,
-    "y" : 138.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 4310958081,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 130.0,
-    "y" : 164.5,
-    "facing" : 4.712389,
-    "radius" : 1.125
-  }, {
-    "tag" : 8731885569,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 56.0,
-    "y" : 44.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8733130753,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 121.0,
-    "y" : 104.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8714387459,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 131.0,
-    "y" : 48.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8724152321,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
-    "x" : 60.0,
-    "y" : 103.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8718516226,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 27.0,
-    "y" : 75.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 4297064449,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 126.0,
-    "y" : 166.5,
-    "facing" : 4.712389,
-    "radius" : 1.125
-  }, {
-    "tag" : 8740339713,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 30.0,
-    "y" : 40.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8725463041,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 130.0,
-    "y" : 71.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8726577153,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 64.0,
-    "y" : 166.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 4310433793,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 131.0,
-    "y" : 161.5,
-    "facing" : 4.712389,
-    "radius" : 1.125
-  }, {
-    "tag" : 8711831555,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 131.0,
-    "y" : 72.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8742699009,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 130.0,
-    "y" : 136.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8735883265,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 25.0,
-    "y" : 43.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8736145409,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 96.0,
-    "y" : 43.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8744468481,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 61.0,
-    "y" : 41.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8725987329,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 111.0,
-    "y" : 138.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8740208641,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 102.0,
-    "y" : 46.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8728936449,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 29.0,
-    "y" : 79.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8743092225,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 125.0,
-    "y" : 42.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8709603331,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 97.0,
-    "y" : 76.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8740470785,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 69.0,
-    "y" : 44.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8742043649,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 132.0,
-    "y" : 132.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8735227905,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 60.0,
-    "y" : 165.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8732999681,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 24.0,
-    "y" : 161.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8742567937,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 130.0,
-    "y" : 104.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8714649602,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 28.0,
-    "y" : 133.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8721727490,
+    "tag" : 8741978113,
     "type" : "NEUTRAL_RICH_MINERAL_FIELD",
     "x" : 115.0,
     "y" : 139.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8731164673,
+    "tag" : 8741060609,
     "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 131.0,
-    "y" : 133.5,
+    "x" : 130.0,
+    "y" : 71.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8734965761,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 33.0,
-    "y" : 81.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8735490049,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 102.0,
-    "y" : 50.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8740077569,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 34.0,
-    "y" : 80.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8732409857,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 125.0,
-    "y" : 70.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8727494657,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 24.0,
-    "y" : 46.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8736931841,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 107.0,
-    "y" : 135.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8727625729,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 92.0,
-    "y" : 139.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8740601857,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
-    "x" : 56.0,
-    "y" : 104.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8732147713,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 95.0,
-    "y" : 163.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8729067521,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 28.0,
-    "y" : 129.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8742305793,
+    "tag" : 8717336578,
     "type" : "NEUTRAL_RICH_MINERAL_FIELD",
     "x" : 109.0,
     "y" : 137.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 4327473153,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 131.0,
-    "y" : 163.5,
-    "facing" : 4.712389,
-    "radius" : 1.125
-  }, {
-    "tag" : 8739291137,
+    "tag" : 8744927233,
     "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 65.0,
-    "y" : 42.5,
+    "x" : 102.0,
+    "y" : 48.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8733655041,
+    "tag" : 8741453825,
     "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 111.0,
-    "y" : 71.5,
+    "x" : 113.0,
+    "y" : 137.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8740798465,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 63.0,
-    "y" : 103.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8733917185,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 101.0,
-    "y" : 162.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8732606465,
+    "tag" : 8734375937,
     "type" : "NEUTRAL_RICH_MINERAL_FIELD",
     "x" : 54.0,
     "y" : 103.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8736014337,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 113.0,
-    "y" : 138.5,
+    "tag" : 8741322753,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 129.0,
+    "y" : 137.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8732278785,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "tag" : 8737718273,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 28.0,
+    "y" : 129.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8739815425,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 132.0,
+    "y" : 160.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8716353538,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 28.0,
+    "y" : 133.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8727887873,
+    "type" : "NEUTRAL_MINERAL_FIELD",
     "x" : 131.0,
+    "y" : 76.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8741715969,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
+    "x" : 60.0,
     "y" : 103.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8694857732,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 97.0,
-    "y" : 135.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8728281089,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 96.0,
-    "y" : 164.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8741584897,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 95.0,
-    "y" : 138.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8732868609,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 107.0,
-    "y" : 136.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8719826946,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 33.0,
-    "y" : 126.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8730771457,
+    "tag" : 8732475393,
     "type" : "NEUTRAL_MINERAL_FIELD750",
     "x" : 103.0,
     "y" : 158.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8727887873,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 31.0,
-    "y" : 41.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8737980417,
+    "tag" : 8729198593,
     "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 98.0,
+    "x" : 132.0,
     "y" : 75.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8738635777,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 129.0,
-    "y" : 70.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8702459907,
-    "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 96.0,
-    "y" : 70.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8730181633,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 131.0,
-    "y" : 135.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8737062913,
+    "tag" : 8720220162,
     "type" : "NEUTRAL_MINERAL_FIELD750",
     "x" : 95.0,
+    "y" : 138.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8726970369,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 115.0,
     "y" : 69.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8729198593,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 113.0,
-    "y" : 139.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8737849345,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 64.0,
-    "y" : 41.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8706457603,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 126.0,
-    "y" : 69.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8739684353,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 113.0,
-    "y" : 68.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8732016641,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD750",
-    "x" : 123.0,
-    "y" : 103.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8743354369,
+    "tag" : 8714190851,
     "type" : "NEUTRAL_MINERAL_FIELD",
     "x" : 28.0,
     "y" : 131.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8713142275,
+    "tag" : 8745648129,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 31.0,
+    "y" : 166.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8733458433,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 101.0,
+    "y" : 45.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8733196289,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 131.0,
+    "y" : 103.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 4301520897,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 131.0,
+    "y" : 48.5,
+    "facing" : 4.712389,
+    "radius" : 1.125
+  }, {
+    "tag" : 8708816899,
+    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
+    "x" : 111.0,
+    "y" : 136.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8735621121,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 131.0,
+    "y" : 133.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8739028993,
     "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 126.0,
+    "x" : 92.0,
+    "y" : 139.5,
+    "facing" : 0.0,
+    "radius" : 1.125
+  }, {
+    "tag" : 8745517057,
+    "type" : "NEUTRAL_MINERAL_FIELD750",
+    "x" : 61.0,
     "y" : 41.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8728805377,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 107.0,
-    "y" : 73.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8726839297,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 57.0,
-    "y" : 164.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8740929537,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 111.0,
-    "y" : 137.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8717991938,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 68.0,
-    "y" : 43.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8735752193,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 61.0,
-    "y" : 166.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8727232513,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 109.0,
-    "y" : 136.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8743747585,
-    "type" : "NEUTRAL_RICH_MINERAL_FIELD",
-    "x" : 111.0,
-    "y" : 136.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8731426817,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 30.0,
-    "y" : 80.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  }, {
-    "tag" : 8733261825,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 98.0,
+    "tag" : 8721268738,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 56.0,
     "y" : 163.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 8736276481,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 27.0,
-    "y" : 132.5,
+    "tag" : 8733327361,
+    "type" : "NEUTRAL_MINERAL_FIELD",
+    "x" : 125.0,
+    "y" : 70.5,
     "facing" : 0.0,
     "radius" : 1.125
   }, {
-    "tag" : 4321705985,
+    "tag" : 4303880193,
     "type" : "NEUTRAL_MINERAL_FIELD",
-    "x" : 131.0,
-    "y" : 159.5,
+    "x" : 130.0,
+    "y" : 43.5,
     "facing" : 4.712389,
     "radius" : 1.125
-  }, {
-    "tag" : 8743944193,
-    "type" : "NEUTRAL_MINERAL_FIELD750",
-    "x" : 27.0,
-    "y" : 166.5,
-    "facing" : 0.0,
-    "radius" : 1.125
-  } ]
+  } ],
+  "map" : "TorchesAIE_v4"
 }
