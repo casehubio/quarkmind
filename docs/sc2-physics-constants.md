@@ -563,7 +563,7 @@ Previously (pre-#655): 12w +0.6%, 16w −20.2%, 24w −13.4%. The compound colli
 | Walk to base | 31.2 (σ=8.2) | 31 | Symmetric with walk to patch |
 | **Total cycle** | **110** | **110** | **Exact match** |
 
-At 12w (1.5 w/p): walk(34)+wait(8)+mine(49)+walk_back(36)=127 loops. Walks are 4-5 loops longer from steering deflection (#769). SC2 profiler shows identical acceleration at all saturations — the difference is walk DISTANCE (from local steering behaviors routing around occupied patches), not speed.
+At 12w (1.5 w/p): walk(34)+wait(8)+mine(49)+walk_back(36)=127 loops. SC2 profiler shows identical acceleration at all saturations — the difference is walk DISTANCE (from SC2 auto-mining patch selection creating uneven distribution and rerouting, #831), not speed. Steering model (#769) was removed in #826.
 
 ### Saturation curve (SC2 dual-run, Protoss, TorchesAIE_v4)
 
@@ -575,7 +575,7 @@ At 12w (1.5 w/p): walk(34)+wait(8)+mine(49)+walk_back(36)=127 loops. Walks are 4
 | 24 | 3.0 | 46.8 | 82.1% |
 | 30 | 3.8 | 37.5 | 65.7% |
 
-**Saturation model calibrated** — SC2-measured acceleration (4.9 u/s², #768), intermediate waypoint fly-through (#768), arrival threshold (0.17u, #768), approach animation (20 loops), post-pickup departure (7 loops), deposit (0 loops), patch docking overhead (22 loops), reroute threshold (30 loops, #768), per-loop steering avoidance (K=1.5, R=6.0, #769), lockout bypass for waiting workers (#655), and obstacle-aware A* pathfinding (#707).
+**Saturation model calibrated** — SC2-measured acceleration (4.9 u/s², #768), intermediate waypoint fly-through (#768), arrival threshold (0.17u, #768), approach animation (20 loops), post-pickup departure (7 loops), deposit (0 loops), patch docking overhead (22 loops), reroute threshold (30 loops, #768), lockout bypass for waiting workers (#655), obstacle-aware A* pathfinding (#707), and Minkowski rectangular mining targets (#826). Steering avoidance model (K/R, #769) was removed in #826 — walk extension comes from SC2 auto-mining patch selection (#831), not worker-worker collision.
 
 **Low-saturation boundary validation (#721→#727):** SC2 dual-run at 4w/6w/10w exposed a data error: the #721 finding had SC2/EM columns swapped. The EM actually *over*-produces at low saturation (EM walks straight lines, SC2 curves). The flat bonus was correct in direction (adding overhead) but wrong in shape (uniform across all densities ≤1 w/p). Fixed in #727 with inverse-density scaling. Post-#727 deltas: 4w +3.6% (was +10.7%), 6w +2.7% (was +5.3%), 8w −0.2%, 10w +1.8%, 12w −0.3%.
 
@@ -814,7 +814,7 @@ Sub-tick chaining (implemented in #578 for movement, #583 for mining, #584 for g
 
 ### Cumulative drift
 
-Small per-cycle rate errors compound through production feedback loops. The pinned single-base test (12→36 worker ramp) shows -29.9% at tick 304 (#768). The gap accumulates during the 20-28 worker range (2.5-3.5 w/p) where the EM's per-worker rate diverges from SC2 due to steering-induced walk extensions (#769). SC2's local steering behaviors add walk distance (+1.51u at 3 w/p, peak) by routing workers around occupied patches. The EM's steering model (#769) produces the right qualitative curve (-8.6% at 3 w/p). Per-loop walk distance instrumentation (#786) revealed the EM's walk distances diverge dramatically at high saturation: 3.44u at 1.0 w/p (+18% vs SC2), 28.83u at 3.0 w/p (+550%), 40.44u at 4.5 w/p (+1093%). Three distinct fix paths: baseline geometry (#825), K_base/R tuning (#787), reroute cascade (#826). See §3 and §16.
+Small per-cycle rate errors compound through production feedback loops. The pinned single-base test (12→36 worker ramp) shows -29.9% at tick 304 (#768). The gap accumulates during the 20-28 worker range (2.5-3.5 w/p) where the EM's per-worker rate diverges from SC2 due to missing contention walk extension. SC2's auto-mining patch selection (#831) adds walk distance (+1.51u at 3 w/p, peak) by routing workers to less-saturated patches after waiting at occupied ones. The steering model (#769) was removed in #826 — SC2 workers walk straight lines with zero collision (§15). Per-loop walk distance instrumentation (#786) revealed three distinct gaps, all now resolved or re-attributed: baseline geometry (#825 — fixed, 1.0 w/p -0.2%), reroute cascade (#826 — fixed, 1467→0 reroutes), and contention walk extension (#831 — open, from auto-mining patch selection). See §3 and §15.
 
 ### Per-race efficiency factors — removed
 
@@ -1210,8 +1210,8 @@ starcraft.physics.gas.approach-docking-loops=11.5   # gas geyser entry overhead 
 starcraft.physics.worker.deposit-duration-loops=0           # Per-loop profiler: instantaneous (#763)
 starcraft.physics.steering.approach-animation-loops=20.0     # approach animation overhead (#679, #707)
 starcraft.physics.minerals.obstacle-radius=0.5  # A* pathing grid obstacle radius for mineral patches; 0.3→0.5 in #766
-starcraft.physics.steering.force-constant=1.5       # per-loop steering repulsion magnitude (#769)
-starcraft.physics.steering.interaction-radius=6.0   # full approach walk coverage (#769)
+# starcraft.physics.steering.force-constant — REMOVED in #826 (steering model invalidated by SC2 profiler)
+# starcraft.physics.steering.interaction-radius — REMOVED in #826
 starcraft.physics.worker.acceleration=4.9                  # SC2Mapster × 1.96 — per-loop profiler validated (#768)
 starcraft.physics.worker.deceleration=4.9                  # SC2Mapster × 1.96 — per-loop profiler validated (#768)
 starcraft.physics.minerals.patch-docking-overhead-loops=22.0
@@ -1220,7 +1220,7 @@ starcraft.physics.worker.post-pickup-loops=7.0                # post-cargo-flip 
 starcraft.physics.worker.initial-stagger-loops=6.1
 starcraft.physics.worker.initial-walk-delay-loops=40.0  # spawn-to-walk gap; calibrated #619
 starcraft.physics.steering.reroute-threshold-loops=30.0
-starcraft.physics.steering.collision-speed-factor=1.0   # disabled — transition loop cost handles cycle timing (#661)
+# starcraft.physics.steering.collision-speed-factor — REMOVED in #826
 starcraft.physics.gas.interaction-radius=5.0            # legacy — replaced by entry-speed-fraction (#784)
 starcraft.physics.gas.entry-speed-fraction=0.6           # deceleration-aware geyser entry (#784)
 starcraft.physics.minerals.patch-radius=1.0             # mineral patch radius for edge-point calculation
