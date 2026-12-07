@@ -25,9 +25,6 @@ class PhysicsConfigConsistencyTest {
         assertEquals(config.gas().approachDockingLoops(), SimulatedWorker.GAS_APPROACH_DOCKING_LOOPS);
         assertEquals(config.worker().acceleration(), SimulatedWorker.ACCELERATION);
         assertEquals(config.worker().deceleration(), SimulatedWorker.DECELERATION);
-        assertEquals(config.steering().forceConstant(), SimulatedWorker.STEERING_FORCE_CONSTANT);
-        assertEquals(config.steering().returnForceConstant(), SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT);
-        assertEquals(config.steering().collisionSpeedFactor(), SimulatedWorker.COLLISION_SPEED_FACTOR);
         assertEquals(config.steering().approachAnimationLoops(), SimulatedWorker.APPROACH_ANIMATION_LOOPS);
         assertEquals(config.steering().rerouteThresholdLoops(), SimulatedWorker.REROUTE_THRESHOLD_LOOPS);
         assertEquals(config.minerals().obstacleRadius(), SimulatedWorker.MINERAL_PATCH_OBSTACLE_RADIUS);

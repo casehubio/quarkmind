@@ -124,7 +124,6 @@ class ApproachDockingSweepTest {
         for (double[] c : configs) {
             SimulatedWorker.APPROACH_ANIMATION_LOOPS       = c[0];
             SimulatedWorker.DEPOSIT_DURATION_LOOPS       = c[1];
-            SimulatedWorker.COLLISION_SPEED_FACTOR       = c[2];
             SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS = 22.0;
 
             int e8  = runPlaybook("playbooks/cal-mineral-baseline-8w.yaml", Race.PROTOSS, sc2_8w);
@@ -165,7 +164,6 @@ class ApproachDockingSweepTest {
                 for (double deposit = 9.0; deposit <= 12.0; deposit += 1.0) {
                 SimulatedWorker.APPROACH_ANIMATION_LOOPS       = approach;
                 SimulatedWorker.DEPOSIT_DURATION_LOOPS       = deposit;
-                SimulatedWorker.COLLISION_SPEED_FACTOR       = collision;
                 SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS = 22.0;
 
                 int em8  = runPlaybook("playbooks/cal-mineral-baseline-8w.yaml", Race.PROTOSS, sc2_8w);
@@ -197,7 +195,6 @@ class ApproachDockingSweepTest {
                           bestA, bestD, bestC, bestCombined);
         SimulatedWorker.APPROACH_ANIMATION_LOOPS = bestA;
         SimulatedWorker.DEPOSIT_DURATION_LOOPS = bestD;
-        SimulatedWorker.COLLISION_SPEED_FACTOR = bestC;
         int em8  = runPlaybook("playbooks/cal-mineral-baseline-8w.yaml", Race.PROTOSS, sc2_8w);
         int em12 = runPlaybook("playbooks/cal-mineral-baseline-12w.yaml", Race.PROTOSS, sc2_12w);
         int em16 = runPlaybook("playbooks/cal-mineral-saturated-16w.yaml", Race.PROTOSS, sc2_16w);
@@ -258,8 +255,6 @@ class ApproachDockingSweepTest {
 
         SimulatedWorker.APPROACH_ANIMATION_LOOPS = 24.0;
         SimulatedWorker.DEPOSIT_DURATION_LOOPS = 10.0;
-        SimulatedWorker.COLLISION_SPEED_FACTOR = 0.99;
-
         EmulatedGame game = new EmulatedGame();
         game.setPlayerRaceModel(RaceModelFactory.forRace(Race.PROTOSS));
         if (sc2_8w.basePosition() != null && sc2_8w.mineralPatches() != null) {
@@ -283,7 +278,6 @@ class ApproachDockingSweepTest {
 
         System.out.printf("APPROACH_ANIMATION_LOOPS static: %.1f%n", SimulatedWorker.APPROACH_ANIMATION_LOOPS);
         System.out.printf("DEPOSIT_DURATION_LOOPS: %.1f%n", SimulatedWorker.DEPOSIT_DURATION_LOOPS);
-        System.out.printf("COLLISION_SPEED_FACTOR: %.3f%n", SimulatedWorker.COLLISION_SPEED_FACTOR);
         for (SimulatedWorker w : game.workerSimulation().allWorkers()) {
             if (w.assignedPatch != null) {
                 System.out.printf("Worker %s patch approach=%.1f%n", w.tag, w.assignedPatch.approachDockingLoops);

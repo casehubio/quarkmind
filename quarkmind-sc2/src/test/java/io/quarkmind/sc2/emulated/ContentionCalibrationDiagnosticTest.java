@@ -137,34 +137,6 @@ class ContentionCalibrationDiagnosticTest {
         }
     }
 
-    @Test
-    void sweepInteractionRadiusAtHighSaturation() throws Exception {
-        float[] rValues = {1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 4.0f, 5.0f, 6.0f};
-        System.out.println("=== Steering Interaction Radius Sweep (pinned single-base) ===");
-        System.out.println("K_base stays at " + SimulatedWorker.STEERING_FORCE_CONSTANT);
-        System.out.println("Swept value: interaction radius R");
-        System.out.printf("%-12s | %-18s | %-18s%n",
-                          "R", "tick 150 (24w)", "tick 304 (36w)");
-        System.out.println("-".repeat(55));
-
-        com.fasterxml.jackson.databind.ObjectMapper mapper      = new com.fasterxml.jackson.databind.ObjectMapper();
-        double                                      savedLowSat = SimulatedWorker.STEERING_FORCE_CONSTANT;
-
-        for (float r : rValues) {
-            SimulatedWorker.STEERING_INTERACTION_RADIUS = r;
-            try {
-                int[]  result = runPinnedCalibration(mapper);
-                double pct304 = pctDelta(new int[]{result[0], result[1]});
-                double pct150 = pctDelta(new int[]{result[2], result[3]});
-                System.out.printf("%-12.1f | %+6.1f%% (EM=%4d) | %+6.1f%% (EM=%4d)%n",
-                                  r, pct150, result[2], pct304, result[0]);
-            } finally {
-                SimulatedWorker.STEERING_INTERACTION_RADIUS = PhysicsConfigLoader.load().steering().interactionRadius();
-                SimulatedWorker.STEERING_FORCE_CONSTANT  = savedLowSat;
-            }
-        }
-    }
-
 
     private static double pctDelta(int[] result) {
         return result[1] > 0 ? (result[0] - result[1]) * 100.0 / result[1] : 0;
@@ -317,34 +289,6 @@ class ContentionCalibrationDiagnosticTest {
     }
 
     @Test
-    void sweepCombinedAbsorptionAndSteering() throws Exception {
-        double[] thresholds = {10, 15, 20};
-        float[] rValues = {1.0f, 1.5f, 2.0f, 3.0f, 4.0f};
-        System.out.println("=== Combined Sweep: absorption threshold x steering radius ===");
-        System.out.printf("%-10s | %-10s | %-18s | %-18s%n", "Threshold", "R", "tick 150 (24w)", "tick 304 (36w)");
-        System.out.println("-".repeat(65));
-        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        for (double threshold : thresholds) {
-            for (float r : rValues) {
-                WorkerSimulation.WAIT_ABSORPTION_THRESHOLD = threshold;
-                SimulatedWorker.STEERING_INTERACTION_RADIUS = r;
-                try {
-                    int[] result = runPinnedCalibration(mapper);
-                    double pct304 = pctDelta(new int[]{result[0], result[1]});
-                    double pct150 = pctDelta(new int[]{result[2], result[3]});
-                    System.out.printf("%-10.0f | %-10.1f | %+6.1f%% (EM=%4d) | %+6.1f%% (EM=%4d)%n",
-                        threshold, r, pct150, result[2], pct304, result[0]);
-                } finally {
-                    WorkerSimulation.WAIT_ABSORPTION_THRESHOLD = Double.MAX_VALUE;
-                    SimulatedWorker.STEERING_INTERACTION_RADIUS = PhysicsConfigLoader.load().steering().interactionRadius();
-                }
-            }
-            System.out.println("-".repeat(65));
-        }
-        System.out.println("Current (K=" + SimulatedWorker.STEERING_FORCE_CONSTANT + ", R=" + PhysicsConfigLoader.load().steering().interactionRadius() + ")");
-    }
-
-    @Test
     void sweepApproachAnimationWithAbsorption() throws Exception {
         double[] approaches = {20, 22, 24, 26, 28};
         double[] thresholds = {Double.MAX_VALUE, 15, 10};
@@ -445,49 +389,6 @@ class ContentionCalibrationDiagnosticTest {
                     targetW, targetW / 8.0, ratePerTick, perWorker, vsBaseline);
             }
         }
-        System.out.println();
-        System.out.println("--- Steering DISABLED (K=0) ---");
-        SimulatedWorker.STEERING_FORCE_CONSTANT = 0;
-        baseline8wRate = 0;
-        for (int targetW : workerCounts) {
-            try (java.io.InputStream is = getClass().getClassLoader()
-                    .getResourceAsStream("calibration/cal-single-base-probes.json")) {
-                io.quarkmind.sc2.playbook.CalibrationBaseline bl =
-                    mapper.readValue(is, io.quarkmind.sc2.playbook.CalibrationBaseline.class);
-                EmulatedGame game = new EmulatedGame();
-                game.setPlayerRaceModel(RaceModelFactory.forRace(io.quarkmind.domain.Race.PROTOSS));
-                var cachedTerrain = io.quarkmind.sc2.replay.MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid");
-                if (cachedTerrain.isPresent()) {
-                    game.setTerrainGrid(cachedTerrain.get());
-                    game.setInitialBasePosition(new io.quarkmind.domain.Point2d(bl.basePosition()[0], bl.basePosition()[1]));
-                }
-                if (bl.mineralPatches() != null) {
-                    game.setMineralPatchResources(bl.mineralPatches().stream()
-                        .map(p -> new io.quarkmind.domain.Resource("cal-" + bl.mineralPatches().indexOf(p),
-                            new io.quarkmind.domain.Point2d(p.x(), p.y()), p.amount(), p.rich()))
-                        .toList());
-                }
-                game.setAutoTransferEnabled(false);
-                game.reset();
-                for (int i = 0; i < Math.max(0, targetW - 12); i++) {
-                    game.injectWorkerForPinnedCalibration();
-                }
-                int warmup = 100;
-                for (int t = 0; t < warmup; t++) game.tick();
-                int startMinerals = game.snapshot().minerals();
-                int measure = 100;
-                for (int t = 0; t < measure; t++) game.tick();
-                int endMinerals = game.snapshot().minerals();
-                double income = endMinerals - startMinerals;
-                double ratePerTick = income / (double) measure;
-                double perWorker = ratePerTick / targetW;
-                if (targetW == workerCounts[0]) baseline8wRate = perWorker;
-                double vsBaseline = baseline8wRate > 0 ? perWorker / baseline8wRate * 100 : 100;
-                System.out.printf("%-8d | %-8.1f | %-14.1f | %-14.3f | %-10.1f%%%n",
-                    targetW, targetW / 8.0, ratePerTick, perWorker, vsBaseline);
-            }
-        }
-        SimulatedWorker.STEERING_FORCE_CONSTANT = PhysicsConfigLoader.load().steering().forceConstant();
         System.out.println();
         System.out.println("SC2 reference (dual-run baselines, TorchesAIE):");
         System.out.println("  8w:  0.96/worker/tick (100%)");
@@ -1145,33 +1046,6 @@ class ContentionCalibrationDiagnosticTest {
                 double wpatch = workers / 8.0;
                 double pct = sc2 > 0 ? (em - sc2) * 100.0 / sc2 : 0;
                 System.out.printf("%-6s | %-7.1f | %-8d | %-8d | %+6.1f%%%n", bl.name, wpatch, sc2, em, pct);
-            }
-        }
-    }
-
-    @Test
-    void sweepSteeringForceConstant() throws Exception {
-        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        float[] scales = {0.0f, 0.02f, 0.05f, 0.08f, 0.10f, 0.15f, 0.20f, 0.30f, 0.50f};
-        System.out.println("=== Steering Force Constant Sweep (R=" + SimulatedWorker.STEERING_INTERACTION_RADIUS + ") ===");
-        System.out.println("SC2 targets: 8w=2335, 12w=3415");
-        System.out.printf("%-10s | %-8s %-8s | %-8s %-8s | %-10s%n",
-            "K_base", "8w EM", "8w Δ%", "12w EM", "12w Δ%", "Combined");
-        System.out.println("-".repeat(70));
-
-        double saved = SimulatedWorker.STEERING_FORCE_CONSTANT;
-        for (float scale : scales) {
-            SimulatedWorker.STEERING_FORCE_CONSTANT = scale;
-            try {
-                int em8w = run8wBaseline(mapper);
-                int em12w = run12wBaseline(mapper);
-                double pct8w = (em8w - 2335) * 100.0 / 2335;
-                double pct12w = (em12w - 3415) * 100.0 / 3415;
-                double combined = Math.abs(pct8w) + Math.abs(pct12w);
-                System.out.printf("%-10.2f | %-8d %+6.1f%% | %-8d %+6.1f%% | %-10.1f%n",
-                    scale, em8w, pct8w, em12w, pct12w, combined);
-            } finally {
-                SimulatedWorker.STEERING_FORCE_CONSTANT = saved;
             }
         }
     }
