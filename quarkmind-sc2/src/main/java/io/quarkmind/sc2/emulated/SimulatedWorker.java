@@ -24,10 +24,6 @@ class SimulatedWorker implements PhysicsBody {
     static double GAS_APPROACH_DOCKING_LOOPS;
     static double GAS_ENTRY_SPEED_FRACTION;
 
-    static double STEERING_FORCE_CONSTANT   ;
-    static double STEERING_INTERACTION_RADIUS;
-    static double RETURN_STEERING_FORCE_CONSTANT;
-
 
     static void setGasHarvestDurationLoops(double loops) {
         GAS_HARVEST_DURATION_LOOPS = loops;
@@ -51,9 +47,8 @@ class SimulatedWorker implements PhysicsBody {
     static double DECELERATION           ;
     static double PATCH_DOCKING_OVERHEAD_LOOPS;
     static double INITIAL_WORKER_STAGGER_LOOPS;
-    static double COLLISION_SPEED_FACTOR      ;
-    static double APPROACH_ANIMATION_LOOPS     ;
     static double POST_PICKUP_LOOPS;
+    static double APPROACH_ANIMATION_LOOPS     ;
 
 
     static double REROUTE_THRESHOLD_LOOPS      ;
@@ -77,16 +72,12 @@ class SimulatedWorker implements PhysicsBody {
         GAS_HARVEST_DURATION_LOOPS    = config.gas().harvestDurationLoops();
         GAS_APPROACH_DOCKING_LOOPS    = config.gas().approachDockingLoops();
         GAS_ENTRY_SPEED_FRACTION      = config.gas().entrySpeedFraction();
-        STEERING_FORCE_CONSTANT        = config.steering().forceConstant();
-        RETURN_STEERING_FORCE_CONSTANT = config.steering().returnForceConstant();
-        STEERING_INTERACTION_RADIUS    = config.steering().interactionRadius();
         ARRIVAL_THRESHOLD             = config.worker().arrivalThreshold();
         ACCELERATION                  = config.worker().acceleration();
         DECELERATION                  = config.worker().deceleration();
         DEPOSIT_DURATION_LOOPS        = config.worker().depositDurationLoops();
         PATCH_DOCKING_OVERHEAD_LOOPS  = config.minerals().patchDockingOverheadLoops();
         INITIAL_WORKER_STAGGER_LOOPS  = config.worker().initialStaggerLoops();
-        COLLISION_SPEED_FACTOR        = config.steering().collisionSpeedFactor();
         APPROACH_ANIMATION_LOOPS      = config.steering().approachAnimationLoops();
         POST_PICKUP_LOOPS             = config.worker().postPickupLoops();
         REROUTE_THRESHOLD_LOOPS       = config.steering().rerouteThresholdLoops();
@@ -119,7 +110,6 @@ class SimulatedWorker implements PhysicsBody {
     double waitingSinceLoop;
     double geyserWaitStartLoop = -1;
     Point2d gasEntryPosition;
-    double cumulativeDeflection;
     double walkToPatchAccum;
     double walkToBaseAccum;
 
@@ -142,7 +132,6 @@ class SimulatedWorker implements PhysicsBody {
     @Override
     public void setWaypoints(java.util.Deque<io.quarkmind.domain.Point2d> waypoints) {
         this.waypoints = waypoints;
-        this.cumulativeDeflection = 0;
         if (waypoints != null && !waypoints.isEmpty()) {
             this.targetPosition = waypoints.poll();
             this.currentSpeed   = 0;

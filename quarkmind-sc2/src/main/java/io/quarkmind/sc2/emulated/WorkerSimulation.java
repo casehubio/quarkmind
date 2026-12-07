@@ -155,73 +155,18 @@ class WorkerSimulation {
     }
 
     private void setTargetWithPath(SimulatedWorker w, Point2d target) {
-        setTargetWithPath(w, target, false, false);
-    }
-
-    private void setTargetWithPath(SimulatedWorker w, Point2d target, boolean approachWalk) {
-        setTargetWithPath(w, target, false, approachWalk);
-    }
-
-    private void setTargetWithPath(SimulatedWorker w, Point2d target, boolean routeAroundMiners, boolean approachWalk) {
         if (pathfinder == null || terrainGrid == null) {
             w.targetPosition = target;
             w.clearWaypoints();
             return;
         }
-        List<int[]> tempObstacles = java.util.Collections.emptyList();
-        if (routeAroundMiners) {
-            tempObstacles = markActiveMinersAsObstacles(w);
+        java.util.List<Point2d> path = pathfinder.findPath(w.position, target);
+        if (path.isEmpty()) {
+            w.targetPosition = target;
+            w.clearWaypoints();
+        } else {
+            w.setWaypoints(new java.util.ArrayDeque<>(path));
         }
-        try {
-            java.util.List<Point2d> path = pathfinder.findPath(w.position, target);
-            if (path.isEmpty()) {
-                w.targetPosition = target;
-                w.clearWaypoints();
-            } else {
-                w.setWaypoints(new java.util.ArrayDeque<>(path));
-            }
-        } finally {
-            for (int[] tile : tempObstacles) {
-                terrainGrid.clearObstacle(tile[0], tile[1]);
-            }
-        }
-    }
-
-    static float MINER_OBSTACLE_RADIUS = 0.3f;
-
-    private List<int[]> markActiveMinersAsObstacles(SimulatedWorker exclude) {
-        if (MINER_OBSTACLE_RADIUS <= 0) return java.util.Collections.emptyList();
-        List<int[]> marked = new java.util.ArrayList<>();
-        for (SimulatedWorker other : workers.values()) {
-            if (other == exclude) continue;
-            if (other.assignedGasSlot != null) continue;
-            if (other.task != WorkerTask.MINING_MINERALS) continue;
-            if (other.assignedPatch == null || !other.assignedPatch.miners.contains(other)) continue;
-            float cx = other.position.x(), cy = other.position.y();
-            int minX = Math.max(0, (int)(cx - MINER_OBSTACLE_RADIUS));
-            int maxX = Math.min(terrainGrid.width()-1, (int)(cx + MINER_OBSTACLE_RADIUS));
-            int minY = Math.max(0, (int)(cy - MINER_OBSTACLE_RADIUS));
-            int maxY = Math.min(terrainGrid.height()-1, (int)(cy + MINER_OBSTACLE_RADIUS));
-            for (int x = minX; x <= maxX; x++) {
-                for (int y = minY; y <= maxY; y++) {
-                    float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
-                    if (dx*dx + dy*dy <= MINER_OBSTACLE_RADIUS * MINER_OBSTACLE_RADIUS) {
-                        terrainGrid.markObstacle(x, y);
-                        marked.add(new int[]{x, y});
-                    }
-                }
-            }
-        }
-        return marked;
-    }
-
-
-    static double empiricalShape(double workersPerPatch) {
-        return io.quarkmind.sc2.emulated.steering.ApproachSteeringReference.empiricalShape(workersPerPatch);
-    }
-
-    static double returnShape(double workersPerPatch) {
-        return io.quarkmind.sc2.emulated.steering.ApproachSteeringReference.returnShape(workersPerPatch);
     }
 
 
@@ -563,8 +508,6 @@ class WorkerSimulation {
                 gasIncome += stepOneGasLoop(w, currentLoop);
             }
 
-            applyApproachSteering();
-
             if (perLoopCallback != null) {
                 for (SimulatedWorker w : mineralWorkers) {
                     perLoopCallback.onLoop(currentLoop, w.tag, w.position, w.currentSpeed, w.task, w.targetPosition);
@@ -641,7 +584,6 @@ class WorkerSimulation {
             physGasIncome += stepOneGasLoop(w, currentLoop);
         }
 
-        applyApproachSteering();
     }
 
     TickIncome finishPhysicsTick() {
@@ -710,7 +652,7 @@ class WorkerSimulation {
                         MineralPatch better = findBetterPatch(w, currentLoop);
                         if (better != null) {
                             w.assignedPatch = better;
-                            setTargetWithPath(w, miningTarget(better, w.baseIndex), true);
+                            setTargetWithPath(w, miningTarget(better, w.baseIndex));
                             w.waitingSinceLoop = 0;
                             continue;
                         }
@@ -780,219 +722,6 @@ class WorkerSimulation {
         }
         return income;
     }
-
-
-    private void applyApproachSteering() {
-        double R = SimulatedWorker.STEERING_INTERACTION_RADIUS;
-        if (R <= 0) {return;}
-
-        List<SimulatedWorker> approaching = new ArrayList<>();
-        List<SimulatedWorker> returning   = new ArrayList<>();
-
-        for (SimulatedWorker w : workers.values()) {
-            if (w.assignedGasSlot != null) {continue;}
-            if (w.targetPosition == null || w.isAtFinalTarget()) {continue;}
-            if (w.position.distanceTo(w.targetPosition) <= SimulatedWorker.ARRIVAL_THRESHOLD * 3) {continue;}
-            if (w.task == WorkerTask.MINING_MINERALS) {
-                approaching.add(w);
-            } else if (w.task == WorkerTask.RETURNING_MINERALS) {
-                returning.add(w);
-            }
-        }
-        if (approaching.isEmpty() && returning.isEmpty()) {return;}
-
-        // Collect repulsion sources per base: active miners and waiters, de-duplicated per patch
-        java.util.Map<Integer, List<Point2d>> sourcesByBase = new java.util.HashMap<>();
-        for (SimulatedWorker w : workers.values()) {
-            if (w.assignedGasSlot != null) {continue;}
-            if (w.assignedPatch == null) {continue;}
-            boolean isMining  = w.assignedPatch.miners.contains(w);
-            boolean isWaiting = w.waitingSinceLoop > 0;
-            if (!isMining && !isWaiting) {continue;}
-
-            List<Point2d> baseSources = sourcesByBase.computeIfAbsent(w.baseIndex, k -> new ArrayList<>());
-            boolean       tooClose    = false;
-            for (Point2d existing : baseSources) {
-                if (w.position.distanceTo(existing) < 0.5) {
-                    tooClose = true;
-                    break;
-                }
-            }
-            if (!tooClose) {
-                baseSources.add(w.position);
-            }
-        }
-        if (sourcesByBase.isEmpty()) {return;}
-
-        // === Approach steering ===
-        if (!approaching.isEmpty()) {
-            Point2d[] snapshots     = new Point2d[approaching.size()];
-            float[][] displacements = new float[approaching.size()][2];
-            for (int i = 0; i < approaching.size(); i++) {
-                snapshots[i] = approaching.get(i).position;
-            }
-
-            for (int i = 0; i < approaching.size(); i++) {
-                SimulatedWorker w   = approaching.get(i);
-                Point2d         pos = snapshots[i];
-
-                int baseIdx = w.baseIndex;
-                if (baseIdx < 0 || baseIdx >= bases.size()) {continue;}
-                int mineralWorkers = countMineralWorkersAtBase(baseIdx);
-                int patches        = bases.get(baseIdx).patches().size();
-                if (patches == 0) {continue;}
-                double wpatch = (double) mineralWorkers / patches;
-                double kEff   = SimulatedWorker.STEERING_FORCE_CONSTANT * empiricalShape(wpatch);
-                if (kEff < 1e-6) {continue;}
-
-                List<Point2d> baseSources = sourcesByBase.get(baseIdx);
-                if (baseSources == null || baseSources.isEmpty()) {continue;}
-                float totalFx = 0, totalFy = 0;
-                for (Point2d src : baseSources) {
-                    double d = pos.distanceTo(src);
-                    if (d >= R || d < 0.001) {continue;}
-                    double mag  = kEff * (R - d) / R;
-                    float  dx   = pos.x() - src.x();
-                    float  dy   = pos.y() - src.y();
-                    float  invD = (float) (1.0 / d);
-                    totalFx += dx * invD * (float) mag;
-                    totalFy += dy * invD * (float) mag;
-                }
-                if (totalFx == 0 && totalFy == 0) {continue;}
-
-                float headX   = w.targetPosition.x() - pos.x();
-                float headY   = w.targetPosition.y() - pos.y();
-                float headLen = (float) Math.sqrt(headX * headX + headY * headY);
-                if (headLen < 0.001f) {continue;}
-                headX /= headLen;
-                headY /= headLen;
-
-                float perpX      = -headY;
-                float perpY      = headX;
-                float lateralMag = totalFx * perpX + totalFy * perpY;
-
-                float maxDisplacement = 0.5f;
-                float disp            = Math.max(-maxDisplacement, Math.min(maxDisplacement, lateralMag));
-                displacements[i][0] = perpX * disp;
-                displacements[i][1] = perpY * disp;
-            }
-
-            for (int i = 0; i < approaching.size(); i++) {
-                if (displacements[i][0] == 0 && displacements[i][1] == 0) {continue;}
-                SimulatedWorker w = approaching.get(i);
-                w.position = new Point2d(w.position.x() + displacements[i][0], w.position.y() + displacements[i][1]);
-                double disp = Math.sqrt(displacements[i][0] * displacements[i][0] + displacements[i][1] * displacements[i][1]);
-                w.cumulativeDeflection += disp;
-                w.walkToPatchAccum += disp;
-                int baseIdx = w.baseIndex;
-                int patches = (baseIdx >= 0 && baseIdx < bases.size()) ? bases.get(baseIdx).patches().size() : 0;
-                double wpatch = patches > 0 ? (double) countMineralWorkersAtBase(baseIdx) / patches : 0;
-                if (wpatch < 3.0 && w.cumulativeDeflection > 0.5 && w.targetPosition != null) {
-                    setTargetWithPath(w, w.targetPosition);
-                    w.cumulativeDeflection = 0;
-                }
-            }
-
-            if (!physicsHandlesMovement) {
-                for (int i = 0; i < approaching.size(); i++) {
-                    SimulatedWorker a = approaching.get(i);
-                    for (int j = i + 1; j < approaching.size(); j++) {
-                        SimulatedWorker b = approaching.get(j);
-                        double          d = a.position.distanceTo(b.position);
-                        if (d >= SimulatedWorker.COLLISION_DIAMETER || d < 0.001) {continue;}
-                        float  dx       = b.position.x() - a.position.x();
-                        float  dy       = b.position.y() - a.position.y();
-                        float  push     = (float) ((SimulatedWorker.COLLISION_DIAMETER - d) * 0.5 / d);
-                        double pushDist = (SimulatedWorker.COLLISION_DIAMETER - d) * 0.5;
-                        a.position = new Point2d(a.position.x() - dx * push, a.position.y() - dy * push);
-                        b.position = new Point2d(b.position.x() + dx * push, b.position.y() + dy * push);
-                        a.walkToPatchAccum += pushDist;
-                        b.walkToPatchAccum += pushDist;
-                    }
-                }
-            }
-        }
-
-        // === Return steering: returning workers repelled by all nearby mineral workers ===
-        double returnK = SimulatedWorker.RETURN_STEERING_FORCE_CONSTANT;
-        if (returnK > 0 && !returning.isEmpty()) {
-            java.util.Map<Integer, List<Point2d>> returnSourcesByBase = new java.util.HashMap<>();
-            for (SimulatedWorker w : workers.values()) {
-                if (w.assignedGasSlot != null) {continue;}
-                if (w.task == WorkerTask.IDLE || w.task == WorkerTask.SCOUTING || w.task == WorkerTask.TRANSFERRING || w.task == WorkerTask.BUILDING) {continue;}
-                returnSourcesByBase.computeIfAbsent(w.baseIndex, k -> new ArrayList<>()).add(w.position);
-            }
-
-            Point2d[] retSnapshots     = new Point2d[returning.size()];
-            float[][] retDisplacements = new float[returning.size()][2];
-            for (int i = 0; i < returning.size(); i++) {
-                retSnapshots[i] = returning.get(i).position;
-            }
-
-            for (int i = 0; i < returning.size(); i++) {
-                SimulatedWorker w   = returning.get(i);
-                Point2d         pos = retSnapshots[i];
-
-                int baseIdx = w.baseIndex;
-                if (baseIdx < 0 || baseIdx >= bases.size()) {continue;}
-                int mineralWorkers = countMineralWorkersAtBase(baseIdx);
-                int patches        = bases.get(baseIdx).patches().size();
-                if (patches == 0) {continue;}
-                double wpatch = (double) mineralWorkers / patches;
-                double kEff   = returnK * returnShape(wpatch);
-                if (kEff < 1e-6) {continue;}
-
-                List<Point2d> baseSources = returnSourcesByBase.get(baseIdx);
-                if (baseSources == null || baseSources.isEmpty()) {continue;}
-                float totalFx = 0, totalFy = 0;
-                for (Point2d src : baseSources) {
-                    double d = pos.distanceTo(src);
-                    if (d >= R || d < 0.001) {continue;}
-                    double mag  = kEff * (R - d) / R;
-                    float  dx   = pos.x() - src.x();
-                    float  dy   = pos.y() - src.y();
-                    float  invD = (float) (1.0 / d);
-                    totalFx += dx * invD * (float) mag;
-                    totalFy += dy * invD * (float) mag;
-                }
-                if (totalFx == 0 && totalFy == 0) {continue;}
-
-                float headX   = w.targetPosition.x() - pos.x();
-                float headY   = w.targetPosition.y() - pos.y();
-                float headLen = (float) Math.sqrt(headX * headX + headY * headY);
-                if (headLen < 0.001f) {continue;}
-                headX /= headLen;
-                headY /= headLen;
-
-                float perpX      = -headY;
-                float perpY      = headX;
-                float lateralMag = totalFx * perpX + totalFy * perpY;
-
-                float maxDisplacement = 0.5f;
-                float disp            = Math.max(-maxDisplacement, Math.min(maxDisplacement, lateralMag));
-                retDisplacements[i][0] = perpX * disp;
-                retDisplacements[i][1] = perpY * disp;
-            }
-
-            for (int i = 0; i < returning.size(); i++) {
-                if (retDisplacements[i][0] == 0 && retDisplacements[i][1] == 0) {continue;}
-                SimulatedWorker w = returning.get(i);
-                w.position = new Point2d(w.position.x() + retDisplacements[i][0], w.position.y() + retDisplacements[i][1]);
-                double disp = Math.sqrt(retDisplacements[i][0] * retDisplacements[i][0] + retDisplacements[i][1] * retDisplacements[i][1]);
-                w.cumulativeDeflection += disp;
-                w.walkToBaseAccum += disp;
-                int retBaseIdx = w.baseIndex;
-                int retPatches = (retBaseIdx >= 0 && retBaseIdx < bases.size()) ? bases.get(retBaseIdx).patches().size() : 0;
-                double retWpatch = retPatches > 0 ? (double) countMineralWorkersAtBase(retBaseIdx) / retPatches : 0;
-                if (retWpatch < 3.0 && w.cumulativeDeflection > 0.5 && w.targetPosition != null) {
-                    setTargetWithPath(w, w.targetPosition);
-                    w.cumulativeDeflection = 0;
-                }
-            }
-        }
-    }
-
-
 
 
     private void tryStartMining(SimulatedWorker w, double currentLoop) {
@@ -1137,7 +866,7 @@ class WorkerSimulation {
     private void returnToPatchOrReassign(SimulatedWorker w, double currentLoop) {
         w.walkToPatchAccum = 0;
         if (w.assignedPatch != null && !w.assignedPatch.isDepleted()) {
-            setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex), true);
+            setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex));
             w.task = WorkerTask.MINING_MINERALS;
             return;
         }
@@ -1173,7 +902,7 @@ class WorkerSimulation {
 
         w.assignedPatch = nearest;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(nearest, w.baseIndex), true);
+        setTargetWithPath(w, miningTarget(nearest, w.baseIndex));
         w.task = WorkerTask.MINING_MINERALS;
         if (w.isAtFinalTarget()) {
             if (nearest.miners.size() < MineralPatch.MAX_MINERS || nearest.miners.contains(w)) {
@@ -1510,7 +1239,7 @@ class WorkerSimulation {
             return;
         }
         w.assignedPatch = nearest;
-        setTargetWithPath(w, miningTarget(nearest, w.baseIndex), true);
+        setTargetWithPath(w, miningTarget(nearest, w.baseIndex));
         w.task         = WorkerTask.MINING_MINERALS;
         w.phaseEndLoop = -1;
     }
@@ -1576,7 +1305,7 @@ class WorkerSimulation {
 
     private void returnMuleToPath(SimulatedWorker w) {
         if (w.assignedPatch != null && !w.assignedPatch.isDepleted()) {
-            setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex), true);
+            setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex));
             w.task         = WorkerTask.MINING_MINERALS;
             w.phaseEndLoop = -1;
         } else {

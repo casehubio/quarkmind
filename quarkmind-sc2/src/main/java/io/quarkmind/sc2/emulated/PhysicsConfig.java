@@ -127,19 +127,6 @@ public interface PhysicsConfig {
     }
 
     interface Steering {
-        @WithDefault("0.5")
-        double forceConstant();
-
-        @WithDefault("0.1")
-        double returnForceConstant();
-
-
-        @WithDefault("2.0")
-        double interactionRadius();
-
-        @WithDefault("1.0")
-        double collisionSpeedFactor();
-
         @WithDefault("30.0")
         double rerouteThresholdLoops();
 
