@@ -753,6 +753,23 @@ class WorkerSimulation {
         return best;
     }
 
+    private MineralPatch findIdlePatch(SimulatedWorker w, double currentLoop) {
+        BaseEntry    base     = bases.get(w.baseIndex);
+        MineralPatch best     = null;
+        double       bestDist = Double.MAX_VALUE;
+        for (MineralPatch p : base.patches()) {
+            if (p == w.assignedPatch || p.isDepleted()) {continue;}
+            if (!p.isIdle(currentLoop)) {continue;}
+            double dist = w.position.distanceTo(miningTarget(p, w.baseIndex));
+            if (dist < bestDist) {
+                bestDist = dist;
+                best     = p;
+            }
+        }
+        return best;
+    }
+
+
     private double estimatedWait(MineralPatch patch, double currentLoop) {
         if (!patch.miners.isEmpty()) {
             SimulatedWorker activeMiner = patch.miners.get(0);
