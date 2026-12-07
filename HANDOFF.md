@@ -2,57 +2,69 @@
 
 ## Branch state
 
-On `issue-826-reroute-cascade-high-saturation`. 9 commits ahead of main. All committed, nothing staged.
+On `issue-826-reroute-cascade-high-saturation`. 21 commits ahead of main. All committed, nothing staged.
 
 ## What was built this session
 
-**#826 — Reroute cascade at high saturation — Investigation complete, fundamental model gap found.**
+**#826 — Remove worker collision model: DONE. #831 — SC2 auto-mining patch selection: CREATED.**
 
-### Key finding: SC2 mining workers do NOT collide with other workers
+### Steering model removed (production + tests)
 
-SC2 per-loop recording confirmed: a miner passes within 0.131u of a stationary obstacle probe (collision diameter = 0.75u), 10 consecutive cycles, both gather and return legs. Zero avoidance.
+- Removed `applyApproachSteering()` (209 lines), `empiricalShape()`, `returnShape()`, `markActiveMinersAsObstacles()`, K/R/COLLISION_SPEED_FACTOR constants, `cumulativeDeflection` field, worker-worker collision resolution — 307 lines production, 714 lines tests
+- Removed steering config from `PhysicsConfig.Steering` (kept `rerouteThresholdLoops`, `approachAnimationLoops`)
+- Removed steering properties from `application.properties`
+- Deleted `SteeringForceSweepTest.java` entirely
+- Production compiles and 10/12 walk distance tests pass (2 fail on expected walk extension that steering was providing)
 
-This invalidates the entire approach steering model (`applyApproachSteering`, `empiricalShape`, `returnShape`, K/R constants). The walk extension at moderate saturation (2.0-3.0 w/p) comes from **patch saturation cascade** — workers arriving at full patches rerouting to idle ones — not worker-worker collision.
+### SC2 experiments — 5 recordings from real SC2
 
-### Diagnostic infrastructure built
+1. **4w profiler** (`mineral-4w-run1.json`) — 4 workers, 50 ticks, TorchesAIE. Mean walk 3.11u. Zero patch changes.
+2. **7w profiler** (`mineral-7w-run1.json`) — 7 workers, 50 ticks. Mean walk 3.02u. Zero patch changes.
+3. **4-workers-1-patch** (`reroute-4w1p-run1.json`) — all 4 sent to same mineral via HARVEST_GATHER. SC2 immediately distributed to 4 different patches. Zero subsequent changes.
+4. **Kill-1-of-4** (`rebalance-kill1of4-run1.json`) — killed 1 at tick 80. 3 survivors stayed on exact same patches. Empty patch stayed empty. SC2 does NOT actively rebalance.
+5. **24w patch-switch timing analysis** (from existing `mineral-24w-run1.json`) — 27% of trips have patch switches, every switch has 62+ loops of stops (waiting at occupied patch before switching).
 
-1. `PerLoopCallback` on `WorkerSimulation` — per-game-loop position tracing
-2. `singleWorkerTrajectory_oneCompleteCycle` — baseline single-worker mining cycle
-3. `singleWorkerWithStationaryObstacle_pathDiagnostic` — EM walks through obstacle (no physics)
-4. `physicsEngine_singleWorkerWithObstacle_trajectory` — EM with physics: reactive sliding around obstacle
-5. `fourWorkersOnePatch_saturationCascade` — 4 workers assigned to 1 patch
-6. `recordWorkerCollisionObstacle` — SC2 recording: miner + stationary obstacle (ground truth)
-7. `recordWorkerRoutingAroundBuilding` — SC2 recording: miner + Pylon blocking path (needs spawn fix)
+### Key findings — walk extension mechanism
 
-### Steering code preserved
+| Finding | Source | Implication |
+|---------|--------|-------------|
+| Workers walk straight lines | 12w: 0 direction changes, 24w: 6/137 trips | No mid-walk rerouting |
+| Workers are patch-loyal | Kill experiment: 0 rebalancing | No active redistribution |
+| 27% patch switches at 3.0 w/p | 24w profiler: 31/113 trips | Workers switch after waiting at occupied patch |
+| 0% switches at 1.5 and 4.5 w/p | 12w, 36w profiler | Stagger prevents contention (1.5), nowhere to go (4.5) |
+| SC2 auto-distributes on assignment | 4w1p experiment | Least-saturated patch selection |
+| EM produces 0 reroutes at all saturations | Diagnostic test | Even initial distribution → no imbalance → no switches |
 
-`steering/ApproachSteeringReference.java` — SC2 calibration data (empiricalShape, returnShape) and constants (K_base=0.5, K_return=0.10, R=2.0). Validation targets for any replacement model.
+### Implementation attempts (reverted or in progress)
 
-### Documentation updated
+- Mid-walk reroute: cascading bouncing at all saturations — reverted
+- Immediate reroute on arrival: cascading at 1.5 w/p — reverted
+- `findBetterPatch` with worker-count comparison: works at 4.5 w/p (triggers rerouting) but cascades; at 1.0-3.0 w/p no effect because even distribution
+- `returnToPatchOrReassign` now calls `assignToNearestPatch` when patch is over-saturated — but even distribution means no patch is ever over-saturated
 
-- CLAUDE.md: new Current Priority section with ordered fix path, design rules for worker collision and minimum-data debugging
-- docs/sc2-physics-constants.md: new §15 Worker-Worker Collision — DOES NOT EXIST, resolved-issues entries, §3 reinterpretation warning
+## What's next (#831)
 
-## Fix path (next session, in order)
+The EM's even initial distribution (all workers at once) prevents rerouting. SC2's 27% reroute rate at 3.0 w/p comes from uneven distribution created by staggered worker production.
 
-1. **Remove `applyApproachSteering()` and worker-worker collision** from WorkerSimulation — disable steering and collision code between workers
-2. **Verify walk distances at all saturations** without steering — the patch rerouting cascade (`findBetterPatch`) should produce the walk extension naturally
-3. **If walks don't match SC2**, the gap is in patch assignment/rerouting logic
-4. **Fix building routing SC2 test** — spawn detection needed (current test places Pylon at y=48.5 but worker spawns at y≈164 on some TorchesAIE spawns)
-5. **Record SC2 building routing** — verify per-loop A* recalculation vs pre-planned routing
-6. **Remove return-leg steering** (#830 is now invalid)
-7. **Re-measure gas overproduction** (#777) — may be affected by collision removal
-8. **Fix EM delivery timing** — #620
+**To proceed:**
+1. Run SC2 experiments for open questions: nearest-least-saturated selection? Mid-mining or after cycle? Cargo kept?
+2. Model staggered worker arrival in the walk distance test (inject workers one at a time, not all at once)
+3. Implement auto-mining patch selection: on deposit, assign to least-saturated patch
+4. Validate incrementally: 4w, 7w, 8w, 12w, 16w, 24w, 36w vs SC2 profiler data
+5. The existing `findBetterPatch` with worker-count comparison is close to correct — the trigger condition needs tuning (currently only fires at 4.5 w/p where it shouldn't, and doesn't fire at 3.0 w/p where it should)
 
-## Critical context for next session
+## Critical context
 
-- The empiricalShape/returnShape data points ARE real SC2 measurements — the walk extension at moderate saturation is real. But the CAUSE is patch rerouting cascade, not worker collision. Any model must still match those walk distances.
-- The building routing SC2 test captured data but the Pylon was at the wrong spawn position. Need to detect base position from initial observation and place Pylon relative to it.
-- 36w profiler data (`mineral-36w-run1.json`) shows direction changes in worker trajectories consistent with per-loop A* recalculation around terrain obstacles (mineral patches). Workers decelerate at direction changes, re-accelerate in new direction.
-- The existing `findBetterPatch` mechanism in WorkerSimulation handles patch rerouting (workers at full patches search for idle patches after 30 loops). This is the mechanism that should produce the walk extension.
+- `findBetterPatch` now compares assigned worker counts (not idle check). Reroutes to patches with fewer assigned workers.
+- `returnToPatchOrReassign` calls `assignToNearestPatch` when current patch has more workers than least-saturated. At even distribution, never triggers.
+- `countAssignedWorkers` uses static assignment count (all workers with `assignedPatch == p`). Dynamic counting (excluding returning workers) caused cascading at 1.5 w/p.
+- `rerouteCount` field on `WorkerSimulation` tracks reroutes for diagnostics.
+- `findIdlePatch` method added (nearest idle patch by distance) — currently unused but available.
+- The 7w playbook (`cal-mineral-baseline-7w.yaml`) was created this session.
 
 ## Queue
 
-1. **#826** — Reroute cascade (M/High) ← active, investigation complete, implementation next
-2. **#830** — Return-leg 2.0 w/p residual (S/Med) — now invalid, was steering limitation
-3. **#782** — Record gas walk multiple distances (M/Med)
+1. **#826** — Reroute cascade (M/High) ← active, steering removed, auto-mining gap identified (#831)
+2. **#831** — SC2 auto-mining patch selection (M/High) ← new, fix path documented
+3. **#830** — Return-leg 2.0 w/p residual (S/Med) — now invalid, was steering limitation
+4. **#782** — Record gas walk multiple distances (M/Med)
