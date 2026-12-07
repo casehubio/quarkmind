@@ -1023,52 +1023,89 @@ Walk extension at moderate saturation comes from rerouting: worker walks to home
 
 SC2 produces 27% reroute rate at 3.0 w/p and 0% at 4.5 w/p. The EM needs a mechanism that creates per-trip walk extension without cascading. Neither permanent assignment nor temporary rerouting alone achieves this.
 
-### Investigation methodology — NEXT SESSION
+### Experiment results — obstacle routing (#835, #836)
 
-**Use minimum workers. Trace angles. Focus on routing geometry, not aggregate statistics.**
+**Routing geometry is smooth curves with no deceleration.** SC2 workers maintain constant speed (0.1757 u/loop = 3.94 u/s at Faster) through direction changes around both mineral patches and the Nexus. No speed penalty at turns.
 
-The mistake of prior sessions was calibrating from aggregate data (mean walk distance across 24-36 workers). The breakthrough of #826 was a single-worker trace. Apply the same principle.
+**Mineral patch routing (#835):** 10 back-and-forth transits across the rightmost patch at (132.0, 47.5). Probe starts at (132.0, 44.5), targets (132.0, 50.5) — crossing the patch's y-extent.
 
-**Experiment 1 — Single worker routing around a mineral patch (1 worker, 1 obstacle):**
-Place one probe on one side of a mineral patch. Right-click to a target on the other side. Record per-loop position. Measure:
-- Walk path: does the worker follow the rectangular edge or curve around it?
-- Direction changes: at what distance does the worker start turning? How sharp is the angle change?
-- Deceleration into the turn: does the worker slow down at direction changes?
-- Acceleration out: does it re-accelerate after the turn?
-- Compare gather leg vs return leg: same routing or different?
+| Metric | Value |
+|--------|-------|
+| Min distance to patch center | 1.34u (expected Minkowski: 1.0 + 0.375 = 1.375, Δ=2.5%) |
+| Max lateral deviation (x) | 1.34u |
+| Routing side | Always RIGHT (positive x, away from Nexus) |
+| Path/straight ratio | 1.133 (13.3% extension) |
+| Speed through turns | Constant 0.1757 u/loop |
+| Turn profile | Heading changes 2-12° per loop over ~18 loops — gradual arc |
+| Determinism | All 10 transits produce identical paths |
 
-**Experiment 2 — Single worker routing around the Nexus (1 worker):**
-Place one probe mining a patch that requires walking around the Nexus on the return leg. Trace per-loop position through multiple cycles. Measure the same angle/speed profile around the Nexus as around the mineral patch. The Nexus is 5×5 tiles vs mineral 2×1 — does the routing geometry scale?
+**Nexus routing (#836):** 8 back-and-forth transits from (118.5, 48.5) to (130.5, 48.5) across the Nexus at (124.5, 48.5).
 
-**Experiment 3 — Two workers, one patch (2 workers, 1 patch):**
-Create 2 workers, right-click both to the SAME mineral patch. Observe:
-- Does one wait at the patch while the other mines?
-- After the miner finishes, does the waiter immediately start mining?
-- Does the waiting worker walk to an alternative, or stay put?
-- If it reroutes: does it keep its home assignment or switch permanently?
-- Track across 10+ cycles: what is the per-trip reroute rate?
+| Metric | Value |
+|--------|-------|
+| Min distance to Nexus center | 2.843u (expected: 2.5 + 0.375 = 2.875, Δ=1.1%) |
+| Max lateral deviation (y) | 2.85u |
+| Routing side | Below (rightward transits), Above (leftward transits) |
+| Path/straight ratio | 1.152 (15.2% extension) |
+| Speed through turns | Constant 0.1757 u/loop |
+| Determinism | All transits produce identical paths per direction |
 
-**Experiment 4 — Three workers, one patch (3 workers, 1 patch):**
-Same as above but with 3 workers. The third worker creates maximum contention. This isolates the rerouting decision:
-- Worker 1 mines. Workers 2 and 3 wait.
-- Worker 1 finishes. Who gets the patch — worker 2 or 3?
-- Does the other reroute or continue waiting?
-- What is the wait threshold before rerouting?
-- Measure: wait time before reroute, distance walked to alternative, angle of departure.
+**Comparison — same mechanism, scales with obstacle size:**
 
-**Experiment 5 — Walk angle measurement around obstacles:**
-For experiments 1-4, extract the ANGLE (heading direction in radians) at every game loop. Plot angle vs distance-to-obstacle. This reveals:
-- How far from the obstacle does SC2 start the direction change?
-- Is the turn sharp (immediate angle change) or gradual (smooth curve)?
-- Does the turn profile match A* recalculation (sharp, per-cell changes) or smooth steering?
-- Does the turn profile differ by obstacle type (mineral vs building)?
-- Does approach speed at turn entry affect the turn radius?
+| Metric | Mineral (2×1) | Nexus (5×5) |
+|--------|--------------|-------------|
+| Min dist to center | 1.34u | 2.84u |
+| Expected (half-extent + 0.375) | 1.375u | 2.875u |
+| Delta | -2.5% | -1.1% |
+| Path extension | 13.3% | 15.2% |
 
-The angle profile is the key signal the EM needs to match. Walk distance is a consequence of routing geometry — getting the angle right automatically produces correct walk distances.
+**EM implications:**
+1. **No deceleration at turns.** Workers maintain full speed around obstacles. The EM should not model speed reduction during direction changes.
+2. **Clearance distance = half-extent + ~0.34u** (slightly less than probe radius 0.375). The routing uses a collision boundary slightly smaller than the full probe radius.
+3. **Path extension is 13-15%.** The EM's existing A* obstacle routing should handle this correctly if obstacle sizes are right.
+4. **SC2 chooses the side with more open space.** Always routes right (away from Nexus) for mineral patches.
 
-**Recording infrastructure:** `WorkerPhysicsProfilerTest` has parameterized `recordScenario()` and `recordPatchGeometry()`. Add `recordWorkerRouting(mapName, workerCount, patchTag)` for single-worker/few-worker routing experiments.
+Data: `profiler/mineral-obstacle-routing-run1.json`, `profiler/nexus-obstacle-routing-run1.json`.
 
-**Analysis pattern:** Per-loop JSON files in `src/test/resources/profiler/`. Python analysis (like this session's pickup distance analysis) in `/tmp/` scripts. Store the finding in this doc, not in analysis scripts.
+### Experiment results — patch contention (#837)
+
+**SC2 auto-mining is assignment-time distribution, not reactive rerouting.** When multiple workers target the same patch, SC2 immediately distributes them to nearby alternatives. The assignment is **permanent** — workers never change patch across 20+ cycles.
+
+**2 workers, 1 patch:**
+
+| Worker | Assigned patch | Reroute rate | Avg cycle |
+|--------|---------------|-------------|-----------|
+| 3986 | Target (125.0, 165.5) | 0% | 105.0 loops (4.7t) |
+| 1138 | Neighbor (1.41u away) | 100% permanent | 121.4 loops (5.4t) |
+
+**3 workers, 1 patch:**
+
+| Worker | Assigned patch | Reroute rate | Avg cycle |
+|--------|---------------|-------------|-----------|
+| 2562 | Target (125.0, 165.5) | 0% | 105.0 loops (4.7t) |
+| 418 | Neighbor (1.41u away) | 100% permanent | 121.4 loops (5.4t) |
+| 4706 | Next-nearest (4.00u away) | 100% permanent | 119.0 loops (5.3t) |
+
+**Key findings:**
+1. **Only 1 worker per patch.** SC2 assigns exactly 1 worker to the target. All excess workers are redirected to the nearest available alternatives.
+2. **Assignment is permanent.** Workers always mine from the same patch across all observed cycles. No worker ever changes assignment.
+3. **This is NOT wait-then-reroute.** Workers don't approach the occupied patch, wait, then leave. The redistribution happens on the initial `HARVEST_GATHER` command — SC2 internally selects the optimal patch.
+4. **Rerouted workers have longer cycles** — 121 vs 105 loops (+15%). The extra time comes from walking to a farther patch.
+
+**EM implication — the `findBetterPatch` mechanism is wrong.** SC2's auto-mining selects the best available patch at assignment time, distributing workers across patches to minimize contention. The EM's current wait-then-reroute approach (wait 30 loops, then walk to alternative) does not match SC2 behavior. The fix path is **assignment-time distribution**: when a gather command is issued (or a new worker is produced), assign it to the best available patch considering current assignments — similar to how `assignWeightedPatch` already works for initial workers.
+
+**Remaining question:** The experiments tested explicit `HARVEST_GATHER` commands to a single patch. In normal gameplay, newly produced workers auto-gather and SC2 assigns them optimally. Does the assignment mechanism differ between explicit gather and auto-mining? The aggregate profiler data at 3.0 w/p showing 27% "reroute rate" may actually be measuring workers assigned to non-nearest patches, not reactive mid-trip rerouting.
+
+Data: `profiler/contention-2w1p-run1.json`, `profiler/contention-3w1p-run1.json`.
+
+### Updated fix path
+
+The original fix path assumed reactive rerouting (wait-then-switch). The contention experiments invalidate that model. Updated approach:
+
+1. **Assignment-time patch selection** — when a new worker starts mining, assign to the optimal patch considering current worker counts (like `assignWeightedPatch`). Do NOT use `findBetterPatch` wait-then-reroute.
+2. **Permanent assignment** — once assigned, workers always mine from that patch. Remove deposit-time rebalancing (`returnToPatchOrReassign` count-based reassignment).
+3. **Walk distance from assignment** — the walk distance gap at 1.5-3.0 w/p comes from workers walking to farther patches, not from rerouting detours. Workers assigned to patches 1.4-4.0u farther away have 15% longer cycles.
+4. **Still needed:** incremental saturation experiment (4w, 8w, 12w, 16w, 24w) to validate that assignment-time distribution produces the correct per-saturation walk distance curve.
 
 ---
 
