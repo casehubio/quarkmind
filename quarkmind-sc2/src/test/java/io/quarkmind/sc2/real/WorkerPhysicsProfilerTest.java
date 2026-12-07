@@ -53,6 +53,146 @@ class WorkerPhysicsProfilerTest {
     }
 
     @Test
+    void traceProbeAroundBuilding() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<float[]> positions = new ArrayList<>();
+        int[] loopRef = {0};
+        boolean[] setupDone = {false};
+        boolean[] moveSent = {false};
+        long[] probeTag = {0};
+        float[] nexusPos = new float[2];
+        float[] nearestPatch = new float[2];
+
+        SC2FrameCallback callback = new SC2FrameCallback() {
+            @Override public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo gi) {}
+
+            @Override
+            public void onStep(com.github.ocraft.s2client.protocol.observation.Observation obs) throws InterruptedException {
+                var raw = obs.getRaw().orElseThrow();
+                int loop = loopRef[0]++;
+
+                // Tick 0: kill all enemies, kill 11 of 12 probes
+                if (loop == 0) {
+                    var enemyKill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    var probeKill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    boolean firstProbe = true;
+                    for (var u : raw.getUnits()) {
+                        if (!(u.getType() instanceof Units type)) continue;
+                        if (u.getAlliance() == Alliance.ENEMY) {
+                            enemyKill.addTag(u.getTag().getValue());
+                        }
+                        if (u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_PROBE) {
+                            if (firstProbe) {
+                                probeTag[0] = u.getTag().getValue();
+                                firstProbe = false;
+                            } else {
+                                probeKill.addTag(u.getTag().getValue());
+                            }
+                        }
+                        if (u.getAlliance() == Alliance.SELF && TOWN_HALLS.contains(type)) {
+                            nexusPos[0] = u.getPosition().getX();
+                            nexusPos[1] = u.getPosition().getY();
+                        }
+                        if (u.getAlliance() != Alliance.SELF && MINERAL_FIELDS.contains(type)) {
+                            float dx = u.getPosition().getX() - nexusPos[0];
+                            float dy = u.getPosition().getY() - nexusPos[1];
+                            float d = (float) Math.sqrt(dx * dx + dy * dy);
+                            if (d < 12 && (nearestPatch[0] == 0 || d < Math.sqrt(
+                                    (nearestPatch[0] - nexusPos[0]) * (nearestPatch[0] - nexusPos[0]) +
+                                    (nearestPatch[1] - nexusPos[1]) * (nearestPatch[1] - nexusPos[1])))) {
+                                nearestPatch[0] = u.getPosition().getX();
+                                nearestPatch[1] = u.getPosition().getY();
+                            }
+                        }
+                    }
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                            .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder().setKillUnit(enemyKill.build()).build())
+                            .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder().setKillUnit(probeKill.build()).build())
+                            .build());
+                    setupDone[0] = true;
+                    System.out.printf("[TRACE] Nexus at (%.1f, %.1f), nearest patch at (%.1f, %.1f)%n",
+                                      nexusPos[0], nexusPos[1], nearestPatch[0], nearestPatch[1]);
+                }
+
+                // Tick 3: move probe to the far side of the Nexus
+                if (loop == 66 && !moveSent[0] && setupDone[0]) {
+                    // Send probe to opposite side of Nexus from its current position
+                    for (var u : raw.getUnits()) {
+                        if (u.getTag().getValue() == probeTag[0]) {
+                            float px = u.getPosition().getX();
+                            float py = u.getPosition().getY();
+                            // Target: opposite side of Nexus
+                            float dx = nexusPos[0] - px;
+                            float dy = nexusPos[1] - py;
+                            float dist = (float) Math.sqrt(dx * dx + dy * dy);
+                            float targetX = nexusPos[0] + dx / dist * 5.0f;
+                            float targetY = nexusPos[1] + dy / dist * 5.0f;
+                            System.out.printf("[TRACE] Probe at (%.1f, %.1f), sending to (%.1f, %.1f) — opposite side of Nexus%n",
+                                              px, py, targetX, targetY);
+                            List<ResolvedCommand> cmds = new ArrayList<>();
+                            cmds.add(new ResolvedCommand(u.getTag(),
+                                    com.github.ocraft.s2client.protocol.data.Abilities.MOVE,
+                                    java.util.Optional.of(com.github.ocraft.s2client.protocol.spatial.Point2d.of(targetX, targetY))));
+                            transport.sendActions(cmds);
+                            moveSent[0] = true;
+                        }
+                    }
+                }
+
+                // Record probe positions from tick 2 onwards
+                if (loop >= 44 && probeTag[0] != 0) {
+                    for (var u : raw.getUnits()) {
+                        if (u.getTag().getValue() == probeTag[0]) {
+                            float distToNexus = (float) Math.sqrt(
+                                    (u.getPosition().getX() - nexusPos[0]) * (u.getPosition().getX() - nexusPos[0]) +
+                                    (u.getPosition().getY() - nexusPos[1]) * (u.getPosition().getY() - nexusPos[1]));
+                            positions.add(new float[]{u.getPosition().getX(), u.getPosition().getY(), distToNexus});
+                        }
+                    }
+                }
+
+                if (loop >= 300) {
+                    transport.quit();
+                }
+            }
+
+            @Override public void onGameEnd(GameResult result) {}
+        };
+
+        transport.runGameLoop(callback);
+        while (!transport.isRunning()) Thread.sleep(50);
+        while (transport.isRunning()) Thread.sleep(100);
+
+        System.out.println("\n=== Probe path around Nexus ===");
+        System.out.printf("Nexus at (%.1f, %.1f), radius=2.750%n", nexusPos[0], nexusPos[1]);
+        System.out.printf("%-6s | %-18s | %-8s%n", "Loop", "Position", "NexDist");
+        System.out.println("-".repeat(40));
+        float minDist = Float.MAX_VALUE;
+        for (int i = 0; i < positions.size(); i++) {
+            float[] p = positions.get(i);
+            if (p[2] < minDist) minDist = p[2];
+            if (i < 20 || (i > 0 && Math.abs(p[2] - positions.get(i - 1)[2]) > 0.01) || i == positions.size() - 1) {
+                System.out.printf("%-6d | (%7.3f, %7.3f) | %6.3f%n", i, p[0], p[1], p[2]);
+            }
+        }
+        System.out.printf("\nMinimum distance to Nexus center: %.3f (Nexus radius=2.750, probe radius=0.375, sum=3.125)%n", minDist);
+    }
+
+    @Test
     void recordMineralPatchGeometry() throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available(),
                    "StarCraft II not installed — skipping live SC2 test");
@@ -95,6 +235,10 @@ class WorkerPhysicsProfilerTest {
                         m.put("facing", u.getFacing());
                         m.put("radius", u.getRadius());
                         patchData.add(m);
+                    }
+                    if (u.getAlliance() == Alliance.SELF && (TOWN_HALLS.contains(type) || type == Units.PROTOSS_PROBE)) {
+                        System.out.printf("[SELF] %s radius=%.3f at (%.1f, %.1f)%n",
+                                type.name(), u.getRadius(), u.getPosition().getX(), u.getPosition().getY());
                     }
                 }
                 if (!thPos.isEmpty() && !patchData.isEmpty()) {
