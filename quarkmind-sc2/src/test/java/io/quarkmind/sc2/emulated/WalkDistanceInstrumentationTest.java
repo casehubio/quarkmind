@@ -475,6 +475,79 @@ class WalkDistanceInstrumentationTest {
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
+    void singleWorker_torchesAIE_perLoopTrace() {
+        // SC2 reference: worker on patch (125.0, 42.5), TH (124.5, 48.5) on TorchesAIE
+        // SC2 cycle: 123 loops, deposit at (125.47, 45.62), dock at (126.32, 42.35)
+        // Walk to patch: 3.407u at heading -72.3° (straight), curves to -91° in final 8 loops
+        Point2d torchesBase  = new Point2d(124.5f, 48.5f);
+        var     nearestPatch = new io.quarkmind.domain.Resource("p-nearest", new Point2d(125.0f, 42.5f), 1500, false);
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, List.of(nearestPatch));
+        sim.onInitialWorkers(List.of("probe-1"), torchesBase, "nexus");
+
+        var worker = sim.worker("probe-1");
+        System.out.println("=== EM Single Worker Trace — TorchesAIE nearest patch ===");
+        System.out.printf("Base:  (%.1f, %.1f)%n", torchesBase.x(), torchesBase.y());
+        System.out.printf("Patch: (%.1f, %.1f)%n", nearestPatch.position().x(), nearestPatch.position().y());
+        System.out.printf("Assigned: (%s)%n", worker.assignedPatch != null ? worker.assignedPatch.position : "null");
+        System.out.printf("Target:   (%s)%n", worker.targetPosition);
+        System.out.printf("Start:    (%s)%n", worker.position);
+
+        List<String> lines = new ArrayList<>();
+        sim.setPerLoopCallback((gameLoop, tag, pos, speed, task, target) -> {
+            if (!"probe-1".equals(tag)) {return;}
+            double distPatch = pos.distanceTo(new Point2d(125.0f, 42.5f));
+            double distTH    = pos.distanceTo(torchesBase);
+            double heading   = 0;
+            if (!lines.isEmpty()) {
+                String prev = lines.get(lines.size() - 1);
+                if (!prev.startsWith("  >>>")) {
+                    // extract prev pos from formatted line
+                }
+            }
+            lines.add(String.format("%6.0f %8.3f %8.3f %7.4f %6.2f %6.2f %-12s",
+                                    gameLoop, pos.x(), pos.y(), speed, distPatch, distTH, task.name()));
+        });
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {
+                lines.add(String.format("  >>> %s → %s at loop %.0f", f, to, l));
+            }
+
+            @Override
+            public void onDelivery(String t, double m, double l) {
+                lines.add(String.format("  >>> DELIVERY %.0f minerals at loop %.0f", m, l));
+            }
+
+            @Override
+            public void onWalkToPatchComplete(String t, double distance, double l) {
+                lines.add(String.format("  >>> WALK_TO_PATCH complete: %.3fu at loop %.0f", distance, l));
+            }
+
+            @Override
+            public void onWalkToBaseComplete(String t, double distance, double l) {
+                lines.add(String.format("  >>> WALK_TO_BASE complete: %.3fu at loop %.0f", distance, l));
+            }
+        });
+
+        // Run 15 ticks (~150 loops = ~1.2 cycles for comparison)
+        for (int t = 0; t < 15; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.printf("%n%-6s %8s %8s %7s %6s %6s %-12s%n",
+                          "Loop", "X", "Y", "Speed", "DistP", "DistTH", "Task");
+        System.out.println("-".repeat(70));
+        for (String line : lines) {
+            System.out.println(line);
+        }
+    }
+
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
     void singleWorkerWithStationaryObstacle_pathDiagnostic() {
         var sim = new WorkerSimulation();
         sim.onTownHallCompleted(BASE_TAG, BASE_POS);
