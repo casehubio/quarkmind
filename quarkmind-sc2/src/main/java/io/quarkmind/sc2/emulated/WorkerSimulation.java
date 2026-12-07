@@ -274,12 +274,19 @@ class WorkerSimulation {
 
     void onInitialWorkers(List<String> tags, Point2d basePosition, String baseTag) {
         int baseIdx = findBaseIndex(baseTag);
+        Point2d spawnPos = rallySpawnPos(basePosition);
         for (int i = 0; i < tags.size(); i++) {
-            SimulatedWorker w = new SimulatedWorker(tags.get(i), basePosition, baseIdx);
+            SimulatedWorker w = new SimulatedWorker(tags.get(i), spawnPos, baseIdx);
             w.walkStartLoop = INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
             workers.put(tags.get(i), w);
             assignToNearestPatch(w, currentTickStartLoop);
         }
+    }
+
+    private Point2d rallySpawnPos(Point2d basePos) {
+        Point2d centroid = mineralCentroidForBase(basePos);
+        if (centroid == null) return basePos;
+        return edgePoint(basePos, centroid, TOWN_HALL_RADIUS);
     }
 
     void onWorkerProduced(String tag, Point2d position) {
@@ -738,15 +745,16 @@ class WorkerSimulation {
     }
 
     private MineralPatch findBetterPatch(SimulatedWorker w, double currentLoop) {
-        BaseEntry    base         = bases.get(w.baseIndex);
-        int          myAssigned   = countAssignedWorkers(w.assignedPatch, w);
+        BaseEntry    base       = bases.get(w.baseIndex);
+        int          myAssigned = countAssignedWorkers(w.assignedPatch, w);
         MineralPatch best         = null;
-        int          bestAssigned = myAssigned;
+        int          bestAssigned = Integer.MAX_VALUE;
         double       bestDist     = Double.MAX_VALUE;
         for (MineralPatch p : base.patches()) {
             if (p == w.assignedPatch || p.isDepleted()) {continue;}
-            int    assigned = countAssignedWorkers(p, w);
-            double dist     = w.position.distanceTo(miningTarget(p, w.baseIndex));
+            int assigned = countAssignedWorkers(p, w);
+            if (assigned >= myAssigned) {continue;}
+            double dist = w.position.distanceTo(miningTarget(p, w.baseIndex));
             if (assigned < bestAssigned || (assigned == bestAssigned && dist < bestDist)) {
                 bestAssigned = assigned;
                 bestDist     = dist;
