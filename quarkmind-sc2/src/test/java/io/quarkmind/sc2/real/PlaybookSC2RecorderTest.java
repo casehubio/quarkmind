@@ -492,6 +492,158 @@ class PlaybookSC2RecorderTest {
                           coeffVar > 1.0 ? "VARIANCE — target the mean" : "CONSISTENT — map-specific floor");
     }
 
+    @Test
+    void recordWorkerCollisionObstacle() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        record LoopSnapshot(int loop, String tag, float x, float y, String action) {}
+        java.util.List<LoopSnapshot> snapshots   = new java.util.ArrayList<>();
+        int[]              loopCounter = {0};
+        boolean[]          setupDone   = {false};
+        long[]             minerTag    = {-1};
+        long[]             obstacleTag = {-1};
+
+        transport.runGameLoop(new SC2FrameCallback() {
+            @Override
+            public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo info) {
+                System.out.println("[Collision] Game started on " + info.getMapName());
+            }
+
+            @Override
+            public void onStep(com.github.ocraft.s2client.protocol.observation.Observation obs) throws InterruptedException {
+                int loop = loopCounter[0]++;
+
+                var allUnits = obs.getRaw().orElseThrow().getUnits();
+                var probes = allUnits.stream()
+                                     .filter(u -> u.getAlliance() == com.github.ocraft.s2client.protocol.unit.Alliance.SELF)
+                                     .filter(u -> {
+                                         var t = u.getType();
+                                         return t instanceof com.github.ocraft.s2client.protocol.data.Units e &&
+                                                e == com.github.ocraft.s2client.protocol.data.Units.PROTOSS_PROBE;
+                                     })
+                                     .toList();
+
+                if (!setupDone[0] && loop >= 22) {
+                    if (probes.size() > 1) {
+                        minerTag[0] = probes.get(0).getTag().getValue();
+                        var debugKill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                        for (int i = 1; i < probes.size(); i++) {
+                            debugKill.addTag(probes.get(i).getTag().getValue());
+                        }
+                        transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                              .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                         .setKillUnit(debugKill.build()).build())
+                                                                              .build());
+
+                        float minerX = probes.get(0).getPosition().getX();
+                        float minerY = probes.get(0).getPosition().getY();
+                        System.out.printf("[Collision] loop %d: kept miner tag=%d at (%.1f, %.1f), killed %d others%n",
+                                          loop, minerTag[0], minerX, minerY, probes.size() - 1);
+                    }
+                    setupDone[0] = true;
+                }
+
+                if (setupDone[0] && obstacleTag[0] < 0 && loop >= 200) {
+                    float obstX = 127.0f;
+                    float obstY = 162.0f;
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
+                                                                                                                                                                        .setUnitType(84) // Probe
+                                                                                                                                                                        .setOwner(1)
+                                                                                                                                                                        .setQuantity(1)
+                                                                                                                                                                        .setPos(SC2APIProtocol.Common.Point2D.newBuilder().setX(obstX).setY(obstY).build())
+                                                                                                                                                                        .build())
+                                                                                                                     .build())
+                                                                          .build());
+                    obstacleTag[0] = 0;
+                    System.out.printf("[Collision] loop %d: spawned obstacle probe at (%.1f, %.1f)%n", loop, obstX, obstY);
+                }
+
+                if (setupDone[0] && obstacleTag[0] == 0 && probes.size() >= 2) {
+                    for (var p : probes) {
+                        if (p.getTag().getValue() != minerTag[0]) {
+                            obstacleTag[0] = p.getTag().getValue();
+                            try {
+                                transport.sendActions(java.util.List.of(new ResolvedCommand(
+                                        com.github.ocraft.s2client.protocol.unit.Tag.of(obstacleTag[0]),
+                                        com.github.ocraft.s2client.protocol.data.Abilities.HOLD_POSITION,
+                                        java.util.Optional.empty())));
+                            } catch (Exception e) {
+                                transport.sendActions(java.util.List.of(new ResolvedCommand(
+                                        com.github.ocraft.s2client.protocol.unit.Tag.of(obstacleTag[0]),
+                                        com.github.ocraft.s2client.protocol.data.Abilities.STOP,
+                                        java.util.Optional.empty())));
+                            }
+                            System.out.printf("[Collision] loop %d: obstacle probe tag=%d, issued hold position%n",
+                                              loop, obstacleTag[0]);
+                            break;
+                        }
+                    }
+                }
+
+                if (loop >= 200) {
+                    for (var p : probes) {
+                        String action = p.getOrders().isEmpty() ? "IDLE" :
+                                        p.getOrders().get(0).getAbility().toString();
+                        snapshots.add(new LoopSnapshot(loop, String.valueOf(p.getTag().getValue()),
+                                                       p.getPosition().getX(), p.getPosition().getY(), action));
+                    }
+                }
+
+                if (loop > 1500) {
+                    throw new InterruptedException("Done recording");
+                }
+            }
+
+            @Override
+            public void onGameEnd(io.quarkmind.sc2.GameResult result) {
+                System.out.printf("[Collision] Game ended: %s, %d snapshots%n", result, snapshots.size());
+            }
+        });
+
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        System.out.println("\n=== SC2 Worker Collision Obstacle — Per-Loop Positions ===");
+        System.out.printf("%-6s | %-10s | %-18s | %-20s%n", "Loop", "Tag", "Position", "Action");
+        System.out.println("-".repeat(70));
+
+        String minerTagStr = String.valueOf(minerTag[0]);
+        String obstTagStr  = String.valueOf(obstacleTag[0]);
+
+        for (var snap : snapshots) {
+            String role = snap.tag().equals(minerTagStr) ? " [MINER]" :
+                          snap.tag().equals(obstTagStr) ? " [OBSTACLE]" : "";
+            System.out.printf("%-6d | %-10s | (%7.2f, %7.2f) | %-20s%s%n",
+                              snap.loop(), snap.tag(), snap.x(), snap.y(), snap.action(), role);
+        }
+
+        Path output = Path.of("src/test/resources/calibration/cal-worker-collision-obstacle.json");
+        Files.createDirectories(output.getParent());
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        Files.writeString(output, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(
+                java.util.Map.of("minerTag", minerTag[0], "obstacleTag", obstacleTag[0],
+                                 "obstaclePosition", java.util.Map.of("x", 127.0, "y", 162.0),
+                                 "snapshots", snapshots.stream().map(s ->
+                                                                             java.util.Map.of("loop", s.loop(), "tag", s.tag(),
+                                                                                              "x", s.x(), "y", s.y(), "action", s.action())
+                                                                    ).toList())));
+        System.out.printf("\n[Collision] Data written to %s (%d snapshots)%n", output, snapshots.size());
+    }
+
 
     private void recordPlaybook(String race, String playbookResource, String outputPath) throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available(),

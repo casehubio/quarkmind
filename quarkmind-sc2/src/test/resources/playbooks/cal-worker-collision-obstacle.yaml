@@ -1,0 +1,15 @@
+playbook: cal-worker-collision-obstacle
+schema: sc2
+meta:
+  race: PROTOSS
+  duration: 50 ticks
+  purpose: "Observe SC2 worker routing around a stationary obstacle. Kill 11 of 12 workers, spawn a stationary Probe in the mining path. Record per-loop positions of both workers to see how the miner navigates around the obstacle. Issue #826."
+
+steps:
+  - kill: "11"
+    at: 1 ticks
+
+  - spawn: Probe
+    at: 3 ticks
+    position: [127.0, 162.0]
+    count: 1
