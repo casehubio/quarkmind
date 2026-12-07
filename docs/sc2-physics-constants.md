@@ -909,21 +909,36 @@ Estimates gas worker count from GT vespeneCollectionRate: `round(gtRate / 34.0)`
 
 **SC2 mining workers do not collide with other workers.** Per-loop SC2 recording (`cal-worker-collision-obstacle.json`, #826): one miner and one stationary obstacle probe at (127, 162). The miner passes within 0.131-0.177u of the obstacle every cycle (collision diameter = 0.75u), on BOTH gather and return legs, 10 consecutive cycles. Zero avoidance, zero deflection, zero routing around the obstacle.
 
-This invalidates the EM's approach steering model:
+All steering code has been removed from production (#826):
 
-| Component | Status | Disposition |
-|-----------|--------|-------------|
-| `applyApproachSteering()` | **Invalid** — modeled non-existent worker-worker collision | Remove from `WorkerSimulation`. Preserved in `steering/ApproachSteeringReference.java` |
-| `empiricalShape(w/p)` | **Reinterpreted** — the SC2 walk extension data is real, but the CAUSE is patch rerouting cascade, not worker collision | Keep data in `ApproachSteeringReference` as validation targets |
-| `returnShape(w/p)` | **Invalid** — same as above | Keep data, remove steering |
-| K_base, K_return, R constants | **Invalid** — tuning parameters for a non-existent effect | Remove |
-| Cumulative deflection + reroute | **Invalid** — cascade was artifact of the steering model | Remove |
-| Collision resolution (lines 886-902) | **Invalid** — pushing approaching workers apart | Remove worker-worker collision |
-| `markActiveMinersAsObstacles()` | **Dead code** — `routeAroundMiners` was never `true` from any call site | Remove |
+| Component | Disposition |
+|-----------|-------------|
+| `applyApproachSteering()` | **Removed** — 209 lines of steering + collision code |
+| `empiricalShape(w/p)`, `returnShape(w/p)` | **Removed** — data preserved in `steering/ApproachSteeringReference.java` |
+| K_base, K_return, R, COLLISION_SPEED_FACTOR | **Removed** from SimulatedWorker and PhysicsConfig |
+| `cumulativeDeflection` field | **Removed** |
+| Worker-worker collision resolution | **Removed** |
+| `markActiveMinersAsObstacles()` | **Removed** |
+| Config: `force-constant`, `interaction-radius`, `collision-speed-factor` | **Removed** from application.properties |
 
-**What actually causes walk extension at moderate saturation:**
+**What actually causes walk extension at moderate saturation — SC2 auto-mining patch selection (#831):**
 
-Patch saturation cascade — workers arriving at a full mineral patch reroute to the next idle patch via `findBetterPatch`. This creates progressively longer walks at 2.0-3.0 w/p as more workers compete for limited patches. At 4.5 w/p, ALL patches are always occupied, so there's nowhere to reroute to — workers just wait at their assigned patch. This explains the SC2 data: walk distance peaks at 3.0 w/p (+1.51u) then drops at 4.5 w/p (+0.47u).
+SC2's auto-mining distributes workers dynamically. Workers arriving at an occupied patch wait (~62 loops), then switch to a less-saturated patch. This rerouting adds walk distance. Confirmed by per-loop SC2 profiler data:
+
+| w/p | Workers | Patch switches | Rate | Mechanism |
+|-----|---------|---------------|------|-----------|
+| 1.0 | 8 | 0/~85 | 0% | 1 worker per patch, no contention |
+| 1.5 | 12 | 0/~110 | 0% | Stagger prevents overlap |
+| 3.0 | 24 | 31/113 | 27% | Workers wait at occupied patch, switch to less-saturated |
+| 4.5 | 36 | 0/37 | 0% | All patches equally full, nowhere to switch |
+
+SC2 auto-mining experiments (all confirmed):
+- **Workers walk straight lines** — zero direction changes at all saturations (0, 0, 6, 2 out of hundreds of trips)
+- **Workers are patch-loyal** — killing 1 of 4 workers: 3 survivors stay on exact same patches, empty patch stays empty
+- **SC2 auto-distributes on initial assignment** — 4 workers right-clicked to 1 patch → immediately distributed to 4 different patches
+- **Patch switches have 62+ loops of stops** — worker arrives, waits at occupied patch, then walks to alternative
+
+**EM gap:** `returnToPatchOrReassign` always sends worker to same `assignedPatch`. With even initial distribution, all patches have equal worker counts → zero reroutes. The walk extension requires modelling the uneven distribution from staggered worker production. See #831.
 
 **SC2 worker routing around terrain obstacles:**
 

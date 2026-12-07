@@ -53,43 +53,56 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 - Per-tick delivery deltas must be exact multiples of 5 (mineral cargo). Non-5-multiples indicate a compensation factor artifact.
 - SC2 randomises event processing order per game loop ([PySC2 docs](https://github.com/google-deepmind/pysc2/blob/master/docs/environment.md#determinism-and-randomness)). The EM shuffles worker processing order per loop via `Random(42)` in `WorkerSimulation` (#634) — three shuffle points: mineral worker step, patch acquisition, collision resolution. See `docs/sc2-physics-constants.md` §1b.
 - **Rectangular footprints, not radii.** SC2 buildings and resources have rectangular tile footprints on the pathing grid — never radii. Use radii only where SC2 genuinely uses radii (unit-unit collision). For pathing grid obstacles, building collision (`enforceWall`), and edge-point calculations, use rectangular tile footprints from `SC2Data.buildingFootprint()`. See #733.
-- **Mining workers do NOT collide with other workers.** SC2 per-loop recording (#826) confirmed: workers walk straight through other workers (0.131u closest approach vs 0.75u collision diameter, 10 consecutive cycles, both gather and return legs). The walk extension at moderate saturation (2.0-3.0 w/p) is from patch saturation cascade (workers arriving at full patches rerouting to idle ones), not worker-worker avoidance. Workers route around terrain obstacles (buildings, mineral patches, walls) only. The `applyApproachSteering` code and all shape function calibration was modeling a non-existent effect — preserved in `steering/ApproachSteeringReference.java` for reference but must be removed from production. See §15 in `docs/sc2-physics-constants.md`.
+- **Mining workers do NOT collide with other workers.** SC2 per-loop recording (#826) confirmed: workers walk straight through other workers (0.131u closest approach vs 0.75u collision diameter, 10 consecutive cycles, both gather and return legs). Walk extension at moderate saturation (2.0-3.0 w/p) is from SC2 auto-mining patch selection — workers that arrive at occupied patches wait then switch to less-saturated patches, adding walk distance. Workers route around terrain obstacles (buildings, mineral patches, walls) only. All steering code (`applyApproachSteering`, `empiricalShape`, `returnShape`, K/R constants) has been removed (#826). See §15 in `docs/sc2-physics-constants.md`.
 - **Isolate to minimum data before calibrating.** Always start physics debugging from one worker, no obstacles, per-loop trace. Add complexity incrementally: one obstacle, then two workers, then full saturation. Never calibrate aggregate statistics (mean walk distance across 36 workers) without first understanding single-worker behavior. Shape-function calibration from aggregate data wasted weeks — a single-worker-plus-obstacle trace revealed the fundamental model gap in minutes.
 
 ---
 
-## Current Priority: Remove Worker Collision Model (#826)
+## Current Priority: SC2 Auto-Mining Patch Selection (#831)
 
-**Status:** SC2 per-loop recording confirmed mining workers walk straight through other workers (0.131u closest approach, 10 cycles). The approach steering model (`applyApproachSteering`, `empiricalShape`, `returnShape`, K/R constants) was modeling a non-existent effect. Walk extension at moderate saturation comes from patch saturation cascade (rerouting at full patches), not worker-worker avoidance. The steering code is preserved in `steering/ApproachSteeringReference.java`.
+**Status:** Steering model removed (#826). Walk distances are now flat across all saturations (2.85-3.01u). The walk extension at moderate saturation (+1.51u at 3.0 w/p) comes from SC2 auto-mining patch selection, not worker collision or steering forces.
 
-**Fix path (in order):**
-1. Remove `applyApproachSteering()` and worker-worker collision from `WorkerSimulation` — disable steering and collision code between workers
-2. Verify walk distances at all saturations (1.0-4.5 w/p) WITHOUT steering — the patch rerouting cascade (`findBetterPatch`) should produce the walk extension naturally
-3. If walk distances don't match SC2, the gap is in patch assignment/rerouting logic, NOT in worker collision
-4. Fix building routing SC2 test — spawn detection needed (current test places Pylon at wrong spawn position)
-5. Record SC2 worker routing around a building — verify whether SC2 pre-plans A* route or reroutes on contact. Prediction: per-loop A* recalculation, producing edge-following not curves
-6. Remove return-leg steering (#830 is now invalid — was a steering physics limitation, not a real gap)
-7. Re-measure gas overproduction (#777) — may be affected by the collision model removal
-8. Fix EM delivery timing to match SC2 per-tick cadence — #620
+**Completed (#826):**
+- Removed `applyApproachSteering()`, `empiricalShape()`, `returnShape()`, K/R constants, `COLLISION_SPEED_FACTOR`, `cumulativeDeflection`, `markActiveMinersAsObstacles()`, worker-worker collision resolution — 307 lines of production code, 714 lines of tests
+- Recorded SC2 baselines at 4w, 7w (new) and analysed existing 8w, 12w, 24w, 36w profiler data
+- Confirmed: workers walk straight lines (zero direction changes), are patch-loyal (zero rebalancing after kill), switch patches 27% of trips at 3.0 w/p (after waiting ~62 loops at occupied patch)
 
-**Key SC2 findings (#826 session):**
+**SC2 auto-mining findings (confirmed by experiments):**
 
 | Finding | Evidence | Impact |
 |---------|----------|--------|
-| Workers walk through workers | 0.131u closest approach, 10 cycles, both legs | Remove all worker-worker collision/steering |
-| Walk extension = patch rerouting | Workers at full patches reroute to idle ones | Keep `findBetterPatch`, remove steering |
-| 4.5 w/p walks DROP vs 3.0 | All patches full → no rerouting → workers wait | Reroute cascade was an EM artifact |
-| SC2 routing is per-loop A* | Decel/accel at direction changes in profiler data | Workers recalculate path each loop for terrain obstacles |
+| Workers walk straight to assigned patch | Zero direction changes at all saturations | No mid-walk rerouting model needed |
+| Workers are patch-loyal | Kill 1 of 4 → 3 survivors stay on same patches | No active rebalancing between patches |
+| 27% patch switches at 3.0 w/p | 31/113 trips go to different patch, 62+ loops of stops before switch | Workers wait at occupied patch, then switch to less-saturated |
+| Zero switches at 1.5 and 4.5 w/p | 1.5: stagger prevents contention. 4.5: all patches equally full | Switch only at moderate saturation where imbalance exists |
+| SC2 auto-distributes on assignment | 4 workers right-clicked to 1 patch → distributed to 4 patches | Auto-mining selects least-saturated patch |
+| EM produces zero reroutes | Even initial distribution → all patches equal → no switch trigger | Need to model uneven distribution from staggered production |
 
-**SC2 calibration data (per-loop profiler, #772 — these are validation targets):**
+**Fix path (#831):**
+1. Model SC2 auto-mining: on deposit, assign worker to least-saturated patch
+2. When worker arrives at occupied patch with long wait, switch to nearest less-saturated patch
+3. Model staggered arrival that creates uneven distribution at moderate saturation
+4. Validate walk distances incrementally: 4w, 7w, 8w, 12w, 16w, 24w, 36w vs SC2 profiler data
+5. Open SC2 experiments: nearest-least-saturated vs just least-saturated? Mid-mining or after cycle? Cargo kept or dropped?
 
-| w/p | SC2 walk→patch | SC2 walk→base |
-|-----|---------------|--------------|
-| 1.0 | 2.92u | 2.94u |
-| 1.5 | 2.99u | 2.99u |
-| 2.0 | 3.48u | 3.14u |
-| 3.0 | 4.43u | 3.13u |
-| 4.5 | 3.39u | 3.31u |
+**Remaining #826 items (not blocked on #831):**
+- Fix building routing SC2 test — spawn detection needed
+- Record SC2 building routing — per-loop A* vs pre-planned
+- Remove return-leg steering (#830 now invalid)
+- Re-measure gas overproduction (#777)
+- Fix EM delivery timing (#620)
+
+**SC2 walk distance validation targets (per-loop profiler, #772):**
+
+| w/p | SC2 walk→patch | SC2 walk→base | EM current (no steering) |
+|-----|---------------|--------------|--------------------------|
+| 0.5 | 3.11u (new) | — | 2.68u |
+| 0.9 | 3.02u (new) | — | 2.89u |
+| 1.0 | 2.92u | 2.94u | 2.93u (+0.01) |
+| 1.5 | 2.99u | 2.99u | 2.85u (-0.14) |
+| 2.0 | 3.48u | 3.14u | 2.93u (-0.55) |
+| 3.0 | 4.43u | 3.13u | 2.97u (-1.46) |
+| 4.5 | 3.39u | 3.31u | 3.01u (-0.38) |
 
 ---
 
