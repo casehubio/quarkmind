@@ -362,6 +362,65 @@ class WalkDistanceInstrumentationTest {
                           miner.walkToPatchAccum, miner.walkToBaseAccum);
     }
 
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void fourWorkersOnePatch_saturationCascade() {
+        var sim = new WorkerSimulation();
+
+        var patch = new Point2d(57f, 57f);
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS,
+                                java.util.List.of(new io.quarkmind.domain.Resource("p-0", patch, 1500, false)));
+
+        sim.onInitialWorkers(java.util.List.of("w-1", "w-2", "w-3", "w-4"), BASE_POS, BASE_TAG);
+
+        System.out.println("=== 4 Workers, 1 Patch — Saturation Cascade ===");
+        System.out.printf("Base: (%.1f, %.1f)  Patch: (%.1f, %.1f)%n", BASE_POS.x(), BASE_POS.y(), patch.x(), patch.y());
+        System.out.println();
+
+        java.util.List<String> lines = new java.util.ArrayList<>();
+
+        sim.setPerLoopCallback((gameLoop, tag, pos, speed, task, target) -> {
+            double distPatch = pos.distanceTo(patch);
+            lines.add(String.format("%-6.0f | %-4s | (%7.3f, %7.3f) | %6.3f | %-8s | %6.3f",
+                                    gameLoop, tag, pos.x(), pos.y(), speed,
+                                    task.name().length() > 8 ? task.name().substring(0, 8) : task.name(),
+                                    distPatch));
+        });
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {
+                lines.add(String.format("  >>> %s %s → %s at loop %.0f", t, f, to, l));
+            }
+
+            @Override
+            public void onDelivery(String t, double m, double l) {
+                lines.add(String.format("  >>> %s DELIVERY at loop %.0f", t, l));
+            }
+
+            @Override
+            public void onWalkToPatchComplete(String t, double distance, double l) {
+                lines.add(String.format("  >>> %s WALK_TO_PATCH: %.3fu at loop %.0f", t, distance, l));
+            }
+
+            @Override
+            public void onWalkToBaseComplete(String t, double distance, double l) {}
+        });
+
+        int tickCount = 0;
+        for (int t = 0; t < 30; t++) {
+            sim.tick(tickCount * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+            tickCount++;
+        }
+
+        System.out.printf("%-6s | %-4s | %-18s | %-6s | %-8s | %-6s%n",
+                          "Loop", "Tag", "Position", "Speed", "Task", "DistP");
+        System.out.println("-".repeat(65));
+        for (String line : lines) {
+            System.out.println(line);
+        }
+    }
+
 
     @Test
     void walkDistance_matchesSC2_realTorchesAIEPositions_8workers() {
