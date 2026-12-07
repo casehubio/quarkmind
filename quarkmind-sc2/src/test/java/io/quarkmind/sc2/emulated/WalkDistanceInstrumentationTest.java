@@ -283,6 +283,85 @@ class WalkDistanceInstrumentationTest {
         }
     }
 
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void physicsEngine_singleWorkerWithObstacle_trajectory() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.onInitialWorkers(List.of("miner"), BASE_POS, BASE_TAG);
+
+        var     miner       = sim.worker("miner");
+        Point2d patchTarget = miner.targetPosition;
+
+        var obstacle = new StaticBody("obstacle", new Point2d(52.6f, 53.2f), SimulatedWorker.COLLISION_RADIUS);
+
+        var collisionGrid = new CollisionGrid(2.0);
+        var physicsEngine = new PhysicsEngine(collisionGrid, null, 3);
+
+        System.out.println("=== Physics Engine: Single Worker + Static Obstacle ===");
+        System.out.printf("Base: (%.1f, %.1f)  Mining target: (%.1f, %.1f)%n",
+                          BASE_POS.x(), BASE_POS.y(),
+                          patchTarget != null ? patchTarget.x() : 0, patchTarget != null ? patchTarget.y() : 0);
+        System.out.printf("Obstacle at: (%.1f, %.1f) radius=%.3f%n",
+                          obstacle.position().x(), obstacle.position().y(), obstacle.collisionRadius());
+        System.out.printf("Miner collision radius=%.3f  COLLISION_DIAMETER=%.3f%n",
+                          miner.collisionRadius(), SimulatedWorker.COLLISION_DIAMETER);
+        System.out.println();
+        System.out.printf("%-6s | %-18s | %-8s | %-8s | %-8s | %-8s%n",
+                          "Loop", "Position", "Speed", "Task", "DistTgt", "DistObs");
+        System.out.println("-".repeat(75));
+
+        List<String> lines = new ArrayList<>();
+
+        sim.preparePhysicsTick(0);
+
+        List<PhysicsBody> bodies = new ArrayList<>();
+        for (SimulatedWorker w : sim.allWorkers()) {
+            bodies.add(w);
+        }
+        bodies.add(obstacle);
+
+        physicsEngine.stepAllLoops(bodies, io.quarkmind.domain.SC2Data.LOOPS_PER_TICK, 0, currentLoop -> {
+            sim.stepOneLoop(currentLoop);
+            double distToTarget   = miner.target() != null ? miner.position().distanceTo(miner.target()) : -1;
+            double distToObstacle = miner.position().distanceTo(obstacle.position());
+            lines.add(String.format("%-6.0f | (%7.3f, %7.3f) | %6.3f  | %-8s | %6.3f | %6.3f",
+                                    currentLoop, miner.position().x(), miner.position().y(), miner.currentSpeed(),
+                                    miner.task.name().length() > 8 ? miner.task.name().substring(0, 8) : miner.task.name(),
+                                    distToTarget, distToObstacle));
+        });
+        sim.finishPhysicsTick();
+
+        for (int tick = 1; tick < 15; tick++) {
+            double tickStart = tick * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+            sim.preparePhysicsTick(tickStart);
+
+            bodies.clear();
+            for (SimulatedWorker w : sim.allWorkers()) {
+                bodies.add(w);
+            }
+            bodies.add(obstacle);
+
+            physicsEngine.stepAllLoops(bodies, io.quarkmind.domain.SC2Data.LOOPS_PER_TICK, tickStart, currentLoop -> {
+                sim.stepOneLoop(currentLoop);
+                double distToTarget   = miner.target() != null ? miner.position().distanceTo(miner.target()) : -1;
+                double distToObstacle = miner.position().distanceTo(obstacle.position());
+                lines.add(String.format("%-6.0f | (%7.3f, %7.3f) | %6.3f  | %-8s | %6.3f | %6.3f",
+                                        currentLoop, miner.position().x(), miner.position().y(), miner.currentSpeed(),
+                                        miner.task.name().length() > 8 ? miner.task.name().substring(0, 8) : miner.task.name(),
+                                        distToTarget, distToObstacle));
+            });
+            sim.finishPhysicsTick();
+        }
+
+        for (String line : lines) {
+            System.out.println(line);
+        }
+
+        System.out.printf("%nwalkToPatchAccum=%.3f  walkToBaseAccum=%.3f%n",
+                          miner.walkToPatchAccum, miner.walkToBaseAccum);
+    }
+
 
     @Test
     void walkDistance_matchesSC2_realTorchesAIEPositions_8workers() {
