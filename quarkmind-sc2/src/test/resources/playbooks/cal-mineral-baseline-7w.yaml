@@ -1,0 +1,22 @@
+playbook: cal-mineral-baseline-7w
+schema: sc2
+meta:
+  race: PROTOSS
+  duration: 305 ticks
+  purpose: Sub-saturation mineral rate — 7 workers (0.875 per patch), validates no-contention walk distances
+
+steps:
+  - kill: 5
+    at: 0 ticks
+
+  - assert: tick-61
+    at: 61 ticks
+    expect:
+      units:
+        PROBE: { min: 7, max: 7 }
+
+  - assert: tick-305
+    at: 305 ticks
+    expect:
+      units:
+        PROBE: { min: 7, max: 7 }
