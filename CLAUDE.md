@@ -58,51 +58,43 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 ---
 
-## Current Priority: SC2 Auto-Mining Patch Selection (#831)
+## Current Priority: Foundational Tick-Alignment (#617)
 
-**Status:** Steering model removed (#826). Walk distances are now flat across all saturations (2.85-3.01u). The walk extension at moderate saturation (+1.51u at 3.0 w/p) comes from SC2 auto-mining patch selection, not worker collision or steering forces.
+**Status:** Reroute cascade fixed (#826). Steering model removed — SC2 workers walk straight lines. Mining/deposit targets now use rectangular footprint edge-points. Walk distance gap at 8w: EM 2.63u vs SC2 2.92u (-9.9%), with per-patch axis-aligned accuracy ±2%. Remaining gap from mineral patch orientation and patch assignment differences.
 
-**Completed (#826):**
-- Removed `applyApproachSteering()`, `empiricalShape()`, `returnShape()`, K/R constants, `COLLISION_SPEED_FACTOR`, `cumulativeDeflection`, `markActiveMinersAsObstacles()`, worker-worker collision resolution — 307 lines of production code, 714 lines of tests
-- Recorded SC2 baselines at 4w, 7w (new) and analysed existing 8w, 12w, 24w, 36w profiler data
-- Confirmed: workers walk straight lines (zero direction changes), are patch-loyal (zero rebalancing after kill), switch patches 27% of trips at 3.0 w/p (after waiting ~62 loops at occupied patch)
+**Completed (#826 — this session):**
+- **Reroute cascade fixed:** `findBetterPatch` required strictly fewer workers; was cascading on equal-count patches at 4.5 w/p (1467 reroutes→0, 5.88u→3.01u)
+- **Rectangular footprint model:** mining/deposit targets use `rectEdgePoint` (rect boundary + 0.375u offset). Nexus 5×5 (hw=2.5), mineral patch 2×1 (hw=1.0, hh=0.5). Per-patch validation: ±2% for axis-aligned approaches
+- **Rally spawn:** `onInitialWorkers` spawns at Nexus edge toward mineral centroid (matches EmulatedGame)
+- **Clean SC2 baselines:** 8w debug-created (no survivor bias), enemies killed. 4w/8w re-recorded
+- **Root cause identified:** SC2 mining/deposit positions are on rectangular building boundaries + geometric collision radius (0.375u), not at constant circular radii
 
-**SC2 auto-mining findings (confirmed by experiments):**
+**Key findings from SC2 profiler data:**
 
-| Finding | Evidence | Impact |
-|---------|----------|--------|
-| Workers walk straight to assigned patch | Zero direction changes at all saturations | No mid-walk rerouting model needed |
-| Workers are patch-loyal | Kill 1 of 4 → 3 survivors stay on same patches | No active rebalancing between patches |
-| 27% patch switches at 3.0 w/p | 31/113 trips go to different patch, 62+ loops of stops before switch | Workers wait at occupied patch, then switch to less-saturated |
-| Zero switches at 1.5 and 4.5 w/p | 1.5: stagger prevents contention. 4.5: all patches equally full | Switch only at moderate saturation where imbalance exists |
-| SC2 auto-distributes on assignment | 4 workers right-clicked to 1 patch → distributed to 4 patches | Auto-mining selects least-saturated patch |
-| EM produces zero reroutes | Even initial distribution → all patches equal → no switch trigger | Need to model uneven distribution from staggered production |
+| Finding | Evidence |
+|---------|----------|
+| Mining stop distance varies 0.86-1.45u from patch center | Per-worker SC2 observation, clean 8w |
+| Distance depends on approach angle + rectangular patch geometry | Axis-aligned: ±2% with rect model; diagonal: ±15% (orientation unknown) |
+| Deposit position varies 2.86-3.03u from TH center | Rectangular Nexus (5×5) + 0.375u offset |
+| Walk physics is straight (+0.4% deceleration overhead) | Per-loop trajectory tracing |
 
-**Fix path (#831):**
-1. Model SC2 auto-mining: on deposit, assign worker to least-saturated patch
-2. When worker arrives at occupied patch with long wait, switch to nearest less-saturated patch
-3. Model staggered arrival that creates uneven distribution at moderate saturation
-4. Validate walk distances incrementally: 4w, 7w, 8w, 12w, 16w, 24w, 36w vs SC2 profiler data
-5. Open SC2 experiments: nearest-least-saturated vs just least-saturated? Mid-mining or after cycle? Cargo kept or dropped?
+**Open gaps:**
 
-**Remaining #826 items (not blocked on #831):**
-- Fix building routing SC2 test — spawn detection needed
-- Record SC2 building routing — per-loop A* vs pre-planned
-- Remove return-leg steering (#830 now invalid)
-- Re-measure gas overproduction (#777)
-- Fix EM delivery timing (#620)
+| Gap | Root cause | Fix path |
+|-----|-----------|----------|
+| Mineral patch orientation | Fixed 2×1 (hw=1.0,hh=0.5) wrong for diagonal patches | Record patch facing from SC2 API |
+| Contention walk extension (1.5-3.0 w/p) | No mechanism for walk extension without steering | #831 — patch selection dynamics |
+| Gas 3w overproduction (+22.5%) | Gas cycle phase timing | #777 — record per-tick gas positions |
 
-**SC2 walk distance validation targets (per-loop profiler, #772):**
+**SC2 walk distance on TorchesAIE (rect footprint model):**
 
-| w/p | SC2 walk→patch | SC2 walk→base | EM current (no steering) |
-|-----|---------------|--------------|--------------------------|
-| 0.5 | 3.11u (new) | — | 2.68u |
-| 0.9 | 3.02u (new) | — | 2.89u |
-| 1.0 | 2.92u | 2.94u | 2.93u (+0.01) |
-| 1.5 | 2.99u | 2.99u | 2.85u (-0.14) |
-| 2.0 | 3.48u | 3.14u | 2.93u (-0.55) |
-| 3.0 | 4.43u | 3.13u | 2.97u (-1.46) |
-| 4.5 | 3.39u | 3.31u | 3.01u (-0.38) |
+| w/p | SC2 | EM | Delta | Note |
+|-----|-----|-----|-------|------|
+| 1.0 | 2.92u | 2.63u | -9.9% | Rect model ±2% per axis-aligned patch; mean gap from assignment + orientation |
+| 1.5 | 2.99u | 2.52u | -15.6% | No contention extension without steering |
+| 2.0 | 3.48u | 2.65u | -23.9% | Needs #831 patch selection |
+| 3.0 | 4.43u | 2.67u | -39.8% | Needs #831 patch selection |
+| 4.5 | 3.39u | 2.68u | -20.9% | Reroute cascade fixed; walk flat without contention model |
 
 ---
 

@@ -243,15 +243,16 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 
 ## 3. Mineral Mining
 
-**Calibration gap status (post-#825):**
+**Calibration gap status (post-#826):**
 
 | Gap | SC2 target | EM current | Status |
 |-----|-----------|-----------|--------|
-| Baseline walk (1.0 w/p) | 2.92u | 3.00u (+2.7%) | ✓ **Closed** #825 — MINERAL_PATCH_RADIUS 1.0→1.5 |
-| Approach walk (1.5-3.0 w/p) | ±10% | within ±5% | ✓ **Closed** #787 — K=0.1, R=2.0. **Caution:** K calibrated at MINERAL_PATCH_RADIUS=1.0, may need revalidation |
-| Return walk (3.0-4.5 w/p) | +0.19-0.37u | +0.21-0.40u | ✓ **Closed** #789 — K_return=0.02 |
-| Return walk (2.0 w/p) | +0.20u | +0.05u | **Open** #828 — empiricalShape undershoot |
-| Reroute cascade (4.5 w/p) | 3.39u | 6.42u (+89%) | **Open** #826 — architectural, worsened from +46% after #825 |
+| Reroute cascade (4.5 w/p) | 3.39u | 3.01u (-11%) | ✓ **Fixed** #826 — `findBetterPatch` required strictly fewer workers; was cascading on equal-count patches (1467 reroutes→0) |
+| Baseline walk (1.0 w/p, TorchesAIE) | 2.92u | 2.63u (-9.9%) | Rectangular footprint model matches ±2% per individual patch (axis-aligned); mean gap from patch orientation + assignment |
+| Contention walk (1.5-3.0 w/p) | 2.99-4.43u | 2.52-2.67u | **Open** — steering model removed (#826); walk extension requires #831 patch selection dynamics |
+| Steering model | — | removed | **Removed** #826 — SC2 workers walk straight lines, zero collision; walk extension is from patch selection, not steering |
+
+**Rectangular footprint model (#826):** Mining and deposit targets now use `rectEdgePoint` — the intersection of the approach ray with the building's rectangular footprint, offset by 0.375u (geometric collision radius). Nexus: 5×5 tiles (hw=2.5, hh=2.5). Mineral patch: 2×1 tiles (hw=1.0, hh=0.5, fixed orientation). Per-worker validation against clean 8w SC2 profiler data: axis-aligned approaches match within ±2% (deposit and pickup positions). Diagonal approaches have ~8-15% error from unknown mineral patch orientation — SC2 patches face different directions per map placement. Gas return target remains circular (separately calibrated).
 
 | Constant | Code value | Real SC2 | Source | Confidence | Config property |
 |----------|-----------|----------|--------|------------|-----------------|
