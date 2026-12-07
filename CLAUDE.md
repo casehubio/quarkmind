@@ -79,7 +79,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 | Nexus | 2.750u | `getRadius()` = TH_RADIUS |
 | Mineral patch | 1.125u | `getRadius()` |
 | Probe + Mineral | 1.500u | = old MINERAL_PATCH_RADIUS |
-| All TorchesAIE patches facing | 4.7124 rad (270°) | `getFacing()` — uniform orientation |
+| Player-side TorchesAIE patches facing | 0.0 rad (0°) | `getFacing()` — 146/154 patches; opponent's 8 face 270° (y-mirror) |
 
 **SC2 interaction distance rules (#834):**
 

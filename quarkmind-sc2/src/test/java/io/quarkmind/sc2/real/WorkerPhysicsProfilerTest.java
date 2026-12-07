@@ -194,12 +194,26 @@ class WorkerPhysicsProfilerTest {
 
     @Test
     void recordMineralPatchGeometry() throws Exception {
+        recordPatchGeometry("TorchesAIE_v4", "patch-geometry-torchesaie.json");
+    }
+
+    @Test
+    void recordMineralPatchGeometry_Acropolis() throws Exception {
+        recordPatchGeometry("AcropolisLE", "patch-geometry-acropolis.json");
+    }
+
+    @Test
+    void recordMineralPatchGeometry_Triton() throws Exception {
+        recordPatchGeometry("TritonLE", "patch-geometry-triton.json");
+    }
+
+    private void recordPatchGeometry(String mapName, String outputFile) throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available(),
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
         transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
+        transport.mapName                = mapName;
         transport.difficultyStr          = "VERY_EASY";
         transport.aiRaceStr              = "RANDOM";
         transport.botRaceStr             = "PROTOSS";
@@ -214,17 +228,18 @@ class WorkerPhysicsProfilerTest {
         boolean[]                 done      = {false};
 
         SC2FrameCallback callback = new SC2FrameCallback() {
-            @Override public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo gi) {}
+            @Override
+            public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo gi) {}
 
             @Override
             public void onStep(com.github.ocraft.s2client.protocol.observation.Observation obs) throws InterruptedException {
-                if (done[0]) return;
+                if (done[0]) {return;}
                 var raw = obs.getRaw().orElseThrow();
                 for (var u : raw.getUnits()) {
-                    if (!(u.getType() instanceof Units type)) continue;
+                    if (!(u.getType() instanceof Units type)) {continue;}
                     if (u.getAlliance() == Alliance.SELF && TOWN_HALLS.contains(type)) {
                         thPos.putIfAbsent(u.getTag().getValue(),
-                                new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                                          new float[]{u.getPosition().getX(), u.getPosition().getY()});
                     }
                     if (u.getAlliance() != Alliance.SELF && MINERAL_FIELDS.contains(type)) {
                         var m = new LinkedHashMap<String, Object>();
@@ -236,10 +251,6 @@ class WorkerPhysicsProfilerTest {
                         m.put("radius", u.getRadius());
                         patchData.add(m);
                     }
-                    if (u.getAlliance() == Alliance.SELF && (TOWN_HALLS.contains(type) || type == Units.PROTOSS_PROBE)) {
-                        System.out.printf("[SELF] %s radius=%.3f at (%.1f, %.1f)%n",
-                                type.name(), u.getRadius(), u.getPosition().getX(), u.getPosition().getY());
-                    }
                 }
                 if (!thPos.isEmpty() && !patchData.isEmpty()) {
                     done[0] = true;
@@ -247,54 +258,61 @@ class WorkerPhysicsProfilerTest {
                 }
             }
 
-            @Override public void onGameEnd(GameResult result) {}
+            @Override
+            public void onGameEnd(GameResult result) {}
         };
 
         transport.runGameLoop(callback);
-        while (!transport.isRunning()) Thread.sleep(50);
-        while (transport.isRunning()) Thread.sleep(100);
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(patchData.isEmpty(), "Should have recorded mineral patches");
 
         float[] th = thPos.values().iterator().next();
-        System.out.println("=== Mineral Patch Geometry (TorchesAIE) ===");
+        System.out.printf("=== Mineral Patch Geometry (%s) ===%n", mapName);
         System.out.printf("TH: (%.1f, %.1f)%n%n", th[0], th[1]);
+
+        long facing0     = patchData.stream().filter(m -> Math.abs(((Number) m.get("facing")).floatValue()) < 0.01).count();
+        long facingOther = patchData.size() - facing0;
+        System.out.printf("Facing distribution: %d at 0°, %d at other angles (total %d)%n%n", facing0, facingOther, patchData.size());
+
         System.out.printf("%-20s | %-8s | %-8s | %-8s | %-8s | %-6s%n",
                           "Type", "X", "Y", "Facing", "Radius", "THdist");
         System.out.println("-".repeat(70));
 
         patchData.stream()
-                .filter(m -> {
-                    float px = ((Number) m.get("x")).floatValue();
-                    float py = ((Number) m.get("y")).floatValue();
-                    double d = Math.sqrt((px - th[0]) * (px - th[0]) + (py - th[1]) * (py - th[1]));
-                    return d < 12;
-                })
-                .sorted((a, b) -> {
-                    double da = Math.sqrt(Math.pow(((Number) a.get("x")).floatValue() - th[0], 2) +
-                                          Math.pow(((Number) a.get("y")).floatValue() - th[1], 2));
-                    double db = Math.sqrt(Math.pow(((Number) b.get("x")).floatValue() - th[0], 2) +
-                                          Math.pow(((Number) b.get("y")).floatValue() - th[1], 2));
-                    return Double.compare(da, db);
-                })
-                .forEach(m -> {
-                    float px = ((Number) m.get("x")).floatValue();
-                    float py = ((Number) m.get("y")).floatValue();
-                    double d = Math.sqrt((px - th[0]) * (px - th[0]) + (py - th[1]) * (py - th[1]));
-                    System.out.printf("%-20s | %8.1f | %8.1f | %8.4f | %8.3f | %6.2f%n",
-                                      m.get("type"), px, py, ((Number) m.get("facing")).floatValue(),
-                                      ((Number) m.get("radius")).floatValue(), d);
-                });
+                 .filter(m -> {
+                     float  px = ((Number) m.get("x")).floatValue();
+                     float  py = ((Number) m.get("y")).floatValue();
+                     double d  = Math.sqrt((px - th[0]) * (px - th[0]) + (py - th[1]) * (py - th[1]));
+                     return d < 12;
+                 })
+                 .sorted((a, b) -> {
+                     double da = Math.sqrt(Math.pow(((Number) a.get("x")).floatValue() - th[0], 2) +
+                                           Math.pow(((Number) a.get("y")).floatValue() - th[1], 2));
+                     double db = Math.sqrt(Math.pow(((Number) b.get("x")).floatValue() - th[0], 2) +
+                                           Math.pow(((Number) b.get("y")).floatValue() - th[1], 2));
+                     return Double.compare(da, db);
+                 })
+                 .forEach(m -> {
+                     float  px = ((Number) m.get("x")).floatValue();
+                     float  py = ((Number) m.get("y")).floatValue();
+                     double d  = Math.sqrt((px - th[0]) * (px - th[0]) + (py - th[1]) * (py - th[1]));
+                     System.out.printf("%-20s | %8.1f | %8.1f | %8.4f | %8.3f | %6.2f%n",
+                                       m.get("type"), px, py, ((Number) m.get("facing")).floatValue(),
+                                       ((Number) m.get("radius")).floatValue(), d);
+                 });
 
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
-        var output = Map.of("map", "TorchesAIE_v4", "thPositions", thPos, "mineralPatches", patchData);
+                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = Map.of("map", mapName, "thPositions", thPos, "mineralPatches", patchData);
         var outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                .resolve("src/test/resources/profiler/patch-geometry-torchesaie.json");
+                                        .resolve("src/test/resources/profiler/" + outputFile);
         java.nio.file.Files.createDirectories(outPath.getParent());
         mapper.writeValue(outPath.toFile(), output);
         System.out.printf("%n[GEOMETRY] Wrote %d patches to %s%n", patchData.size(), outPath);
     }
+
 
     @Test
     void profileReroute_4workersOnePatch() throws Exception {

@@ -265,7 +265,7 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | Probe | 0.375u | — |
 | Nexus | 2.750u | 3.125u (deposit uses circular 2.75, not sum) |
 | Mineral patch | 1.125u | 1.500u (= old MINERAL_PATCH_RADIUS; mining uses rect model, not circular sum) |
-| All TorchesAIE patches | facing 4.7124 rad (270°) | Uniform orientation → PATCH_HW=1.0 along x, PATCH_HH=0.5 along y |
+| Player-side TorchesAIE patches | facing 0.0 rad (0°) | 146/154 patches face 0° → PATCH_HW=1.0 along x, PATCH_HH=0.5 along y. Opponent's 8 patches face 4.7124 (270°) — y-mirror of player's base. EM only simulates player economy, so 0° is the operative facing |
 
 **SC2 interaction distance rules (#834):** Pathfinding uses rectangular tile footprints (probe routes around Nexus at tile_edge + probe_radius, cutting corners). Mining uses rectangular mineral patch footprint + worker radius (Minkowski sum). Deposits use circular Nexus API radius (2.75u). Different rules for different interactions.
 
