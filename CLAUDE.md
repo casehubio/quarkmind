@@ -60,59 +60,49 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 ## Current Priority: Walk Distance Contention (#831)
 
-**Status:** Baseline geometry converged at 1.0 w/p (-0.2%). Steering removed (#826). Approach animation confirmed stationary (#832). Patch facing corrected (#833). Weighted initial assignment implemented (k=0.3). **The remaining gap is walk extension at 1.5-4.5 w/p from SC2 auto-mining patch selection dynamics.** See `docs/sc2-physics-constants.md` §15b for the full investigation state.
+**Status:** SC2 auto-mining mechanism verified via per-loop trace comparison. `homePatch` + arrival-time reroute + timing-aware from-base check implemented. **3.0 w/p walk distance improved from -33.4% to +10.1%.** Anti-cascade confirmed at 4.5 w/p. Remaining gap at 1.5-2.0 w/p (+32%) likely from initial distribution differences. See `docs/sc2-physics-constants.md` §15b for the full investigation state.
 
 ### Methodology — MANDATORY for this work
 
-**Use minimum workers. Trace angles. Focus on routing geometry, not aggregate statistics.**
+**Trace routes and angles, not just aggregate statistics.** Per-loop position traces from both EM and SC2 reveal geometric differences that aggregate metrics hide. This session proved: matching reroute rate (29% vs 28%) and home walk distance (3.15u vs 3.48u) while the away walk geometry was fundamentally wrong (V-shape 7.03u vs direct 4.88u).
 
 The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand the mechanism → add complexity. The pattern that wastes weeks: 24+ workers → aggregate mean → calibrate a shape function → wrong model.
 
-Before running any experiment with >4 workers, you MUST have per-loop traces for 1-worker and 2-worker cases that you understand completely. If you can't explain the single-worker path at every game loop, adding more workers adds noise, not signal.
+### Walk distance gaps (TorchesAIE, current)
 
-### SC2 experiments needed (in order, each builds on the last)
-
-1. **1 worker, 1 mineral obstacle** (S) — Place probe beside a mineral patch, right-click to other side. Per-loop trace: walk path, direction angles, speed at turns, deceleration into turns, re-acceleration out. Does the worker edge-follow the rectangle or curve around?
-2. **1 worker, Nexus obstacle** (S) — Same as above but routing around the 5×5 Nexus. Compare angle/speed profile to mineral routing. Does routing scale with obstacle size?
-3. **2 workers, 1 patch** (S) — Both right-clicked to same patch. Does the waiter reroute? After how many loops? Does it keep its home assignment or switch permanently? Track 10+ cycles.
-4. **3 workers, 1 patch** (S) — Maximum contention on a single patch. Who gets the patch after the miner finishes? Does the loser reroute? What's the wait threshold? Measure departure angle to alternative.
-5. **Incremental saturation** (M) — After understanding 1-3 worker behavior, test 4w, 8w, 12w, 16w, 24w and compare reroute rates to existing profiler data.
-
-Each experiment produces a JSON file in `profiler/` and a finding documented in §15b.
+| w/p | SC2 | EM | Delta | Status |
+|-----|-----|-----|-------|--------|
+| 1.0 | 2.92u | 2.90u | **-0.7%** | Converged |
+| 1.5 | 2.99u | 3.94u | +31.8% | Too high — analyse 12w SC2 data |
+| 2.0 | 3.48u | 4.62u | +32.8% | Too high — initial distribution |
+| 3.0 | 4.43u | 4.88u | **+10.1%** | From -33.4% — mechanism working |
+| 4.5 | 3.39u | 2.89u | -14.7% | Anti-cascade working |
 
 ### What's implemented
 
-- **Weighted initial assignment:** `onInitialWorkers` uses `assignWeightedPatch` (k=0.3) for excess workers beyond 1 per patch. Produces uneven distribution matching SC2 at 24w. All 78 economy tests pass.
-- **Deposit rebalancing:** `returnToPatchOrReassign` checks count imbalance and reassigns when `myCount > minCount`. This prevents cascade but also prevents persistent unevenness.
-- **Wait-then-reroute:** `findBetterPatch` fires after 30 loops of waiting. Permanent reassignment (`w.assignedPatch = better`).
+- **`homePatch`** on `SimulatedWorker` — stable home assignment, set at initial assignment, unchanged by per-trip rerouting
+- **Timing-aware from-base reroute** in `returnToPatchOrReassign` — if home miner will still be mining on arrival (`miner.phaseEndLoop > currentLoop + walkLoops`), walk directly to nearest available alternative
+- **Arrival-time reroute** — on arrival at occupied home (`miners` not empty), immediately reroute to nearest available; only reroute FROM home (not alternatives), preventing cascade
+- **Secondary wait reroute** — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for alternatives (matches SC2 bimodal wait: 1-loop instant or 58-93 loop wait)
+- **Deposit-time count rebalancing removed** — `returnToPatchOrReassign` no longer evens out distribution
 
-### What was tried and failed
+### SC2 experiments completed
 
-Temporary per-trip rerouting (keep home patch, only change walk target) cascaded at 4.5 w/p — workers on 6+ worker patches rerouted every trip (7.51u vs SC2 3.39u). See §15b for the full analysis.
+- **#835** (closed) — Mineral obstacle routing: smooth curves, no deceleration, clearance = half-extent + 0.34u, path extension 13.3%
+- **#836** (closed) — Nexus obstacle routing: same mechanism, scales with obstacle size, path extension 15.2%
+- **#837** (closed) — Patch contention: initial assignment is permanent for explicit HARVEST_GATHER; sustained mining uses per-trip selection (29% switch rate at 3.0 w/p)
+- **Reroute mechanism** — 70% at-patch arrival, 17% mid-walk, 13% from-base. Bimodal wait at patch: 1 loop or 58-93 loops
 
-### Walk distance gaps
-
-| w/p | SC2 | EM | Delta | Understanding |
-|-----|-----|-----|-------|---------------|
-| 1.0 | 2.92u | 2.91u | **-0.2%** | Converged — Minkowski rect validated per-loop |
-| 1.5 | 2.99u | 2.80u | -6.3% | Early contention. EM has 0 reroutes at even distribution |
-| 2.0 | 3.48u | 2.93u | -15.8% | SC2: workers reroute at occupied patches, adding ~0.5u per rerouted trip |
-| 3.0 | 4.43u | 2.95u | -33.4% | SC2: 27% trip reroute rate. Reroute adds ~1.5u. EM: 2 reroutes total |
-| 4.5 | 3.39u | 2.96u | -12.7% | SC2: 0% reroutes — all patches equally full. Walk drops back |
-
-### Fix path
+### Remaining fix path
 
 | # | Issue | Scale | What |
 |---|-------|-------|------|
-| 1 | **#831** | M/High | Auto-mining patch selection — the main gap. SC2 experiments needed |
-| 2 | **#835** | S/Low | 1-worker mineral obstacle routing — angle/speed profile around 2×1 patch |
-| 3 | **#836** | S/Low | 1-worker Nexus obstacle routing — angle/speed profile around 5×5 building |
-| 4 | **#837** | S/Med | 2-3 worker patch contention — reroute trigger, home assignment persistence |
-| 5 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
-| 6 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
-| 7 | **#620** | M/Med | Fix EM delivery timing to match SC2 per-tick cadence |
+| 1 | **#831** | M/High | Tune 1.5-2.0 w/p overshoot — analyse 12w SC2 data for distribution |
+| 2 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
+| 3 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
+| 4 | **#620** | M/Med | Fix EM delivery timing to match SC2 per-tick cadence |
 
-**Closed:** #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°)
+**Closed:** #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention)
 
 ---
 

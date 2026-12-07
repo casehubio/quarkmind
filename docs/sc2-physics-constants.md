@@ -1161,16 +1161,60 @@ SC2 uses **per-trip patch selection**, not permanent assignment:
 | 3.0 | 29% | 3.95u | 5.62u | 4.43u | 2/8 |
 | 4.5 | ~0% | ~3.4u | — | 3.39u | 0/8 |
 
-### Updated fix path
+### Reroute mechanism breakdown (per-loop trace analysis)
 
-The mechanism is **per-trip patch selection** — conceptually closer to the existing `findBetterPatch` than to permanent assignment. But the current implementation has the wrong trigger and wrong walk profile:
+Detailed per-loop heading analysis of 24w SC2 profiler data classified 23 rerouted trips:
 
-1. **Per-trip availability check** — when a worker returns from deposit, check if its home patch is currently occupied (another worker is mining). If occupied, walk to nearest available alternative. If not, mine from home patch.
-2. **No wait threshold** — SC2 doesn't wait 30 loops then reroute. The decision happens at trip start, not mid-walk. Remove the `REROUTE_THRESHOLD_LOOPS` wait.
-3. **Home patch stays fixed** — the worker always considers its home patch first. Alternative patches are visited per-trip, not permanently reassigned. Keep `assignedPatch` stable; only change the walk target for the current trip.
-4. **Walk-toward-home-then-detour** — some away trips show 8-14u walk distance, suggesting workers walk toward home, discover it occupied, then walk to an alternative. The EM should model this two-phase walk (home direction → course correction).
-5. **Uneven distribution** — 2 of 8 patches get zero workers at 2-3 w/p. The EM's even distribution (1 per patch at 8w) is too uniform. The weighted assignment already produces uneven distribution at 24w; validate it matches SC2's [6,6,5,5,5,3,0,0].
-6. **No cascade at 4.5 w/p** — at high saturation, all patches are equally full, so the reroute rate drops to ~0%. The per-trip availability check naturally produces this: if all patches have the same count, home is as good as any alternative.
+| Type | Count | % | Walk (u) | Mechanism |
+|------|-------|---|----------|-----------|
+| **at_patch** | 16 | 70% | 6.88u | Walk to home → occupied → check alternative → leave in 1 loop or wait 58-93 loops |
+| **mid_walk** | 4 | 17% | 3.12u | Redirect heading mid-walk (SC2 internal reassignment) |
+| **from_base** | 3 | 13% | 3.09u | Head directly toward alternative from deposit position |
+
+Wait distribution is **bimodal**: 8 trips depart in 1 loop (alternative available), 5 wait 58-93 loops (all patches busy). Mean wait 30.8 loops — close to `REROUTE_THRESHOLD_LOOPS = 30`.
+
+Data: per-loop heading analysis of `profiler/mineral-24w-run1.json`.
+
+### EM vs SC2 trace comparison
+
+Per-loop position traces recorded from both EM and SC2 at 24w on TorchesAIE (`profiler/em-traces-24w-torchesaie.json` vs `profiler/mineral-24w-run1.json`):
+
+| Metric | SC2 | EM |
+|--------|-----|-----|
+| Away rate | 28.3% | 31.2% |
+| Mean home walk | 3.48u | 3.15u |
+| **Mean away walk** | **4.88u** | **7.03u** |
+
+Reroute rate matches. Home walk matches. **Away walk is 44% too long** because EM sends 100% of reroutes via home (V-shaped path: base → home → alternative), while SC2 sends ~30% directly to the alternative (straight path: base → alternative). The from-base reroutes (3.1u instead of 7u) pull SC2's blended away walk from 7u down to 4.9u.
+
+### Implementation state
+
+**What's built:**
+- `homePatch` field on `SimulatedWorker` — stable home assignment, set at initial assignment
+- `returnToPatchOrReassign` — timing-aware from-base check: if `miner.phaseEndLoop > currentLoop + walkLoops`, reroute directly to nearest available alternative; otherwise walk to home
+- Arrival-time reroute — on arrival at occupied home (`miners` not empty), immediately check for nearest available alternative; only reroute FROM home (not from alternatives, preventing cascade)
+- Secondary wait reroute — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for available alternatives
+- Deposit-time count rebalancing removed
+
+**TorchesAIE walk distance profile (current):**
+
+| w/p | Workers | EM | SC2 | Delta | Error |
+|-----|---------|-----|-----|-------|-------|
+| 1.0 | 8 | 2.90u | 2.92u | -0.02 | -0.7% |
+| 1.5 | 12 | 3.94u | 2.99u | +0.95 | **+31.8%** |
+| 2.0 | 16 | 4.62u | 3.48u | +1.14 | **+32.8%** |
+| 3.0 | 24 | 4.88u | 4.43u | +0.45 | +10.1% |
+| 4.5 | 36 | 2.89u | 3.39u | -0.50 | -14.7% |
+
+3.0 w/p improved from -33.4% to +10.1%. Anti-cascade confirmed (4.5 < 3.0). TDD tests pass (moderate increase ≥35%, anti-cascade).
+
+### Remaining gaps
+
+| Gap | Magnitude | Likely cause |
+|-----|-----------|-------------|
+| 1.5-2.0 w/p overshoot (+32%) | Reroute rate too high at low saturation | Initial worker distribution difference — EM assigns workers more evenly than SC2 at 12-16w. Need to analyse `mineral-12w-run1.json` for SC2 distribution. |
+| 4.5 w/p undershoot (-15%) | Walk too short | Weighted assignment concentrates workers on nearest patches; workers walk shorter distances than SC2. Distribution at 36w needs investigation. |
+| Existing test thresholds | Various failures | Old thresholds calibrated for no-reroute behavior. Recalibrate after walk distance curve converges. |
 
 ---
 
