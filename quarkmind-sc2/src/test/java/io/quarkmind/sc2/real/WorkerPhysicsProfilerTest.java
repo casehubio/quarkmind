@@ -52,6 +52,128 @@ class WorkerPhysicsProfilerTest {
                        "mineral-7w", 100, 50);
     }
 
+    @Test
+    void profileReroute_4workersOnePatch() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<LoopMineralObs> loopData         = new ArrayList<>();
+        Map<Long, float[]>   patchPos         = new LinkedHashMap<>();
+        Map<Long, float[]>   thPos            = new LinkedHashMap<>();
+        int[]                tickRef          = {0};
+        boolean[]            killed           = {false};
+        boolean[]            gathered         = {false};
+        long[]               targetMineralTag = {0};
+
+        PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(transport,
+                                                            "playbooks/cal-mineral-baseline-4w.yaml");
+
+        SC2FrameCallback profiler = new SC2FrameCallback() {
+            @Override
+            public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo gi) {
+                adapter.onGameStart(gi);
+            }
+
+            @Override
+            public void onStep(com.github.ocraft.s2client.protocol.observation.Observation obs) throws InterruptedException {
+                adapter.onStep(obs);
+                com.github.ocraft.s2client.protocol.observation.raw.ObservationRaw raw      = obs.getRaw().orElseThrow();
+                int                                                                tick     = tickRef[0]++;
+                int                                                                gameLoop = obs.getGameLoop();
+
+                List<com.github.ocraft.s2client.protocol.unit.Tag> probeTags = new ArrayList<>();
+                for (var u : raw.getUnits()) {
+                    if (!(u.getType() instanceof Units type)) {continue;}
+                    if (u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_PROBE) {
+                        probeTags.add(u.getTag());
+                    }
+                    if (u.getAlliance() == Alliance.SELF && TOWN_HALLS.contains(type)) {
+                        thPos.putIfAbsent(u.getTag().getValue(),
+                                          new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                    }
+                    if (u.getAlliance() != Alliance.SELF && MINERAL_FIELDS.contains(type)) {
+                        patchPos.putIfAbsent(u.getTag().getValue(),
+                                             new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                    }
+                }
+
+                // Tick 50: send all 4 workers to gather from the nearest mineral
+                if (tick == 50 && !gathered[0] && probeTags.size() == 4) {
+                    gathered[0] = true;
+                    float[] th       = thPos.values().iterator().next();
+                    double  bestDist = Double.MAX_VALUE;
+                    for (var entry : patchPos.entrySet()) {
+                        float[] pos = entry.getValue();
+                        double  d   = Math.sqrt((pos[0] - th[0]) * (pos[0] - th[0]) + (pos[1] - th[1]) * (pos[1] - th[1]));
+                        if (d < 12 && d < bestDist) {
+                            bestDist            = d;
+                            targetMineralTag[0] = entry.getKey();
+                        }
+                    }
+                    float[] targetP = patchPos.get(targetMineralTag[0]);
+                    System.out.printf("[REROUTE] tick %d: sending all %d workers to mineral at (%.1f, %.1f)%n",
+                                      tick, probeTags.size(), targetP[0], targetP[1]);
+
+                    List<ResolvedCommand> cmds = new ArrayList<>();
+                    for (var probeTag : probeTags) {
+                        cmds.add(ResolvedCommand.targetUnit(probeTag,
+                                                            com.github.ocraft.s2client.protocol.data.Abilities.HARVEST_GATHER_PROBE,
+                                                            targetMineralTag[0]));
+                    }
+                    transport.sendActions(cmds);
+                }
+
+                // Record all worker positions from tick 45 onwards
+                if (tick >= 45) {
+                    for (var u : raw.getUnits()) {
+                        if (u.getAlliance() != Alliance.SELF) {continue;}
+                        if (!(u.getType() instanceof Units ut) || ut != Units.PROTOSS_PROBE) {continue;}
+                        boolean carrying = u.getBuffs().stream().anyMatch(b -> b.toString().contains("CARRY"));
+                        loopData.add(new LoopMineralObs(gameLoop, u.getTag().getValue(),
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                    }
+                }
+            }
+
+            @Override
+            public void onGameEnd(io.quarkmind.sc2.GameResult result) {
+                adapter.onGameEnd(result);
+            }
+        };
+
+        transport.runGameLoop(profiler);
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(loopData.isEmpty(), "Should have recorded data");
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = Map.of(
+                "scenario", "reroute-4w1p",
+                "targetMineralTag", targetMineralTag[0],
+                "observations", loopData,
+                "patchPositions", patchPos,
+                "thPositions", thPos);
+        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
+                                                       .resolve("src/test/resources/profiler/reroute-4w1p-run1.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), output);
+        System.out.printf("[REROUTE] Wrote %d observations to %s%n", loopData.size(), outPath);
+    }
+
 
     @Test
     void profileMineralWorkers8w() throws Exception {

@@ -884,12 +884,24 @@ class WorkerSimulation {
 
     private void returnToPatchOrReassign(SimulatedWorker w, double currentLoop) {
         w.walkToPatchAccum = 0;
-        if (w.assignedPatch != null && !w.assignedPatch.isDepleted()) {
-            setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex));
-            w.task = WorkerTask.MINING_MINERALS;
+        if (w.assignedPatch == null || w.assignedPatch.isDepleted()) {
+            assignToNearestPatch(w, currentLoop);
             return;
         }
-        assignToNearestPatch(w, currentLoop);
+        int       myCount  = countAssignedWorkers(w.assignedPatch, w);
+        BaseEntry base     = bases.get(w.baseIndex);
+        int       minCount = Integer.MAX_VALUE;
+        for (MineralPatch p : base.patches()) {
+            if (p.isDepleted()) {continue;}
+            int c = countAssignedWorkers(p, w);
+            if (c < minCount) {minCount = c;}
+        }
+        if (myCount > minCount) {
+            assignToNearestPatch(w, currentLoop);
+        } else {
+            setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex));
+            w.task = WorkerTask.MINING_MINERALS;
+        }
     }
 
     private void assignToNearestPatch(SimulatedWorker w, double currentLoop) {

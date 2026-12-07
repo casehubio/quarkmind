@@ -1,0 +1,16 @@
+playbook: cal-mineral-reroute-2w1p
+schema: sc2
+meta:
+  race: PROTOSS
+  duration: 150 ticks
+  purpose: "Reroute test: 2 workers on 8 patches (0.25 w/p). At this saturation, workers should never contend. Establishes baseline for no-contention walk behaviour."
+
+steps:
+  - kill: 10
+    at: 0 ticks
+
+  - assert: tick-30
+    at: 30 ticks
+    expect:
+      units:
+        PROBE: { min: 2, max: 2 }
