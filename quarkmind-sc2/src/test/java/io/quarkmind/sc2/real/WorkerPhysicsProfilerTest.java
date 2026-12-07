@@ -294,6 +294,198 @@ class WorkerPhysicsProfilerTest {
     }
 
     @Test
+    void profileClean8w_debugCreated() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<LoopMineralObs> loopData       = new ArrayList<>();
+        Map<Long, float[]>   patchPositions = new LinkedHashMap<>();
+        Map<Long, float[]>   thPositions    = new LinkedHashMap<>();
+        int[]                loopRef        = {0};
+        boolean[]            setupDone      = {false};
+        boolean[]            enemiesKilled  = {false};
+        boolean[]            probsKilled    = {false};
+        boolean[]            probsCreated   = {false};
+        boolean[]            gathering      = {false};
+        int[]                measureStart   = {-1};
+        float[]              rallyPos       = new float[2];
+
+        SC2FrameCallback profiler = new SC2FrameCallback() {
+            @Override
+            public void onGameStart(ResponseGameInfo gameInfo) {}
+
+            @Override
+            public void onStep(Observation obs) throws InterruptedException {
+                ObservationRaw raw = obs.getRaw().orElseThrow();
+                int loop = loopRef[0]++;
+                int gameLoop = obs.getGameLoop();
+
+                var allUnits = raw.getUnits();
+                List<com.github.ocraft.s2client.protocol.unit.Tag> probeTags = new ArrayList<>();
+                List<Long> enemyTags = new ArrayList<>();
+
+                for (var u : allUnits) {
+                    if (!(u.getType() instanceof Units type)) continue;
+                    if (u.getAlliance() == Alliance.SELF) {
+                        if (TOWN_HALLS.contains(type)) {
+                            thPositions.putIfAbsent(u.getTag().getValue(),
+                                    new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                        }
+                        if (type == Units.PROTOSS_PROBE) {
+                            probeTags.add(u.getTag());
+                        }
+                    } else {
+                        if (MINERAL_FIELDS.contains(type)) {
+                            patchPositions.putIfAbsent(u.getTag().getValue(),
+                                    new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                        }
+                        if (u.getAlliance() == Alliance.ENEMY) {
+                            enemyTags.add(u.getTag().getValue());
+                        }
+                    }
+                }
+
+                // Tick 0: kill all enemies
+                if (loop == 0 && !enemiesKilled[0] && !enemyTags.isEmpty()) {
+                    var kill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    enemyTags.forEach(kill::addTag);
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                            .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                    .setKillUnit(kill.build()).build()).build());
+                    enemiesKilled[0] = true;
+                    System.out.printf("[Clean8w] loop %d: killed %d enemy units%n", loop, enemyTags.size());
+                }
+
+                // Tick 1: kill all starting probes
+                if (loop >= 22 && !probsKilled[0] && !probeTags.isEmpty()) {
+                    var kill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    for (var pt : probeTags) kill.addTag(pt.getValue());
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                            .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                    .setKillUnit(kill.build()).build()).build());
+                    probsKilled[0] = true;
+                    System.out.printf("[Clean8w] loop %d: killed %d starting probes%n", loop, probeTags.size());
+                }
+
+                // Tick 3: create 8 fresh probes at the rally position
+                if (loop >= 66 && !probsCreated[0] && probsKilled[0]) {
+                    float[] th = thPositions.values().iterator().next();
+                    float centX = 0, centY = 0;
+                    int nearCount = 0;
+                    for (var pos : patchPositions.values()) {
+                        double d = Math.sqrt((pos[0]-th[0])*(pos[0]-th[0]) + (pos[1]-th[1])*(pos[1]-th[1]));
+                        if (d < 12) { centX += pos[0]; centY += pos[1]; nearCount++; }
+                    }
+                    centX /= nearCount; centY /= nearCount;
+                    double dx = centX - th[0], dy = centY - th[1];
+                    double dist = Math.sqrt(dx*dx + dy*dy);
+                    rallyPos[0] = (float)(th[0] + dx/dist * 2.75);
+                    rallyPos[1] = (float)(th[1] + dy/dist * 2.75);
+
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                            .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                    .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
+                                            .setUnitType(84) // Probe
+                                            .setOwner(1)
+                                            .setQuantity(8)
+                                            .setPos(SC2APIProtocol.Common.Point2D.newBuilder()
+                                                    .setX(rallyPos[0]).setY(rallyPos[1]).build())
+                                            .build()).build()).build());
+                    probsCreated[0] = true;
+                    System.out.printf("[Clean8w] loop %d: created 8 probes at rally (%.1f, %.1f)%n",
+                                      loop, rallyPos[0], rallyPos[1]);
+                }
+
+                // Tick 5: send all probes to gather minerals
+                if (loop >= 110 && !gathering[0] && probsCreated[0] && probeTags.size() >= 8) {
+                    float[] th = thPositions.values().iterator().next();
+                    long nearestMineral = 0;
+                    double bestDist = Double.MAX_VALUE;
+                    for (var entry : patchPositions.entrySet()) {
+                        float[] pos = entry.getValue();
+                        double d = Math.sqrt((pos[0]-th[0])*(pos[0]-th[0]) + (pos[1]-th[1])*(pos[1]-th[1]));
+                        if (d < 12 && d < bestDist) {
+                            bestDist = d;
+                            nearestMineral = entry.getKey();
+                        }
+                    }
+                    List<ResolvedCommand> cmds = new ArrayList<>();
+                    for (var pt : probeTags) {
+                        cmds.add(ResolvedCommand.targetUnit(pt,
+                                com.github.ocraft.s2client.protocol.data.Abilities.HARVEST_GATHER_PROBE,
+                                nearestMineral));
+                    }
+                    transport.sendActions(cmds);
+                    gathering[0] = true;
+                    System.out.printf("[Clean8w] loop %d: sent %d probes to gather%n", loop, probeTags.size());
+                }
+
+                // Measurement window: start after 100 ticks of stabilisation
+                if (gathering[0] && measureStart[0] < 0 && loop >= 2200) {
+                    measureStart[0] = loop;
+                    System.out.printf("[Clean8w] Measurement starts at loop %d%n", loop);
+                }
+
+                if (measureStart[0] >= 0 && loop < measureStart[0] + 50 * SC2Data.LOOPS_PER_TICK) {
+                    for (var u : allUnits) {
+                        if (u.getAlliance() != Alliance.SELF) continue;
+                        if (!(u.getType() instanceof Units ut) || ut != Units.PROTOSS_PROBE) continue;
+                        boolean carrying = u.getBuffs().stream()
+                                .anyMatch(b -> b.toString().contains("CARRY"));
+                        loopData.add(new LoopMineralObs(gameLoop, u.getTag().getValue(),
+                                u.getPosition().getX(), u.getPosition().getY(), carrying));
+                    }
+                }
+
+                // End after measurement complete
+                if (measureStart[0] >= 0 && loop >= measureStart[0] + 55 * SC2Data.LOOPS_PER_TICK) {
+                    transport.quit();
+                }
+            }
+
+            @Override
+            public void onGameEnd(GameResult result) {}
+        };
+
+        transport.runGameLoop(profiler);
+        while (!transport.isRunning()) Thread.sleep(50);
+        while (transport.isRunning()) Thread.sleep(100);
+
+        assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = Map.of(
+                "scenario", "clean-8w",
+                "map", "TorchesAIE_v4",
+                "targetWorkers", 8,
+                "measurementStartLoop", measureStart[0],
+                "measurementTicks", 50,
+                "totalObservations", loopData.size(),
+                "rallyPosition", new float[]{rallyPos[0], rallyPos[1]},
+                "observations", loopData,
+                "patchPositions", patchPositions,
+                "thPositions", thPositions);
+        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
+                .resolve("src/test/resources/profiler/clean-8w-run1.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), output);
+        System.out.printf("[Clean8w] Wrote %d observations to %s%n", loopData.size(), outPath);
+    }
+
+    @Test
     void profileMineralWorkers16w() throws Exception {
         recordScenario("playbooks/cal-mineral-saturated-16w.yaml", 16,
                        "mineral-16w", 150, 50);
