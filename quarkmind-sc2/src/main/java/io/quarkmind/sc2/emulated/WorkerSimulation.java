@@ -55,9 +55,11 @@ class WorkerSimulation {
     }
 
     private Point2d returnTarget(SimulatedWorker w) {
-        Point2d basePos  = bases.get(w.baseIndex).position();
-        Point2d patchPos = w.assignedPatch != null ? w.assignedPatch.position : w.position;
-        return edgePoint(basePos, patchPos, TOWN_HALL_RADIUS);
+        Point2d basePos = bases.get(w.baseIndex).position();
+        Point2d dockPos = w.assignedPatch != null
+                ? miningTarget(w.assignedPatch, w.baseIndex)
+                : w.position;
+        return edgePoint(basePos, dockPos, TOWN_HALL_RADIUS);
     }
 
     static boolean useEdgeToEdge = true;
@@ -750,6 +752,7 @@ class WorkerSimulation {
 
             if (w.task == WorkerTask.RETURNING_MINERALS) {
                 Point2d beforeReturn = w.position;
+                double preArrivalSpeed = w.currentSpeed;
                 boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
                 w.walkToBaseAccum += beforeReturn.distanceTo(w.position);
                 loopConsumed = true;
@@ -764,6 +767,8 @@ class WorkerSimulation {
                         if (SimulatedWorker.DEPOSIT_DURATION_LOOPS <= 0) {
                             notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.WALKING_TO_PATCH, currentLoop);
                             returnToPatchOrReassign(w, currentLoop);
+                            w.currentSpeed = Math.min(preArrivalSpeed,
+                                    SimulatedWorker.ACCELERATION * SimulatedWorker.LOOP_DURATION);
                             return income;
                         }
                         w.task         = WorkerTask.DEPOSITING_MINERALS;
