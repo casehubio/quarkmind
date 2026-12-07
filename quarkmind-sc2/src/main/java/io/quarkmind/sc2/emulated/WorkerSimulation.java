@@ -676,8 +676,10 @@ class WorkerSimulation {
                     continue;
                 }
                 if (!w.assignedPatch.miners.contains(w)) {
-                    if (w.waitingSinceLoop <= 0 && w.assignedPatch == w.homePatch && !w.assignedPatch.miners.isEmpty()) {
+                    if (w.waitingSinceLoop <= 0 && w.assignedPatch == w.homePatch && !w.assignedPatch.miners.isEmpty()
+                            && countHomeWorkers(w.homePatch, w) >= REROUTE_MIN_COWORKERS) {
                         // Arrival at HOME patch with active miner — reroute to nearest available
+                        // Only when 3+ workers share this patch; at ≤2, workers wait (SC2: 0% switch at 1.5 w/p)
                         BaseEntry rBase = bases.get(w.baseIndex);
                         MineralPatch available = null;
                         double bestDist = Double.MAX_VALUE;
@@ -700,7 +702,9 @@ class WorkerSimulation {
                         notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.WAITING_FOR_PATCH, currentLoop);
                     }
                     // Secondary reroute: if waiting at home and wait exceeds threshold, re-check
+                    // Same saturation guard — at ≤2 workers per patch, wait is short enough
                     if (w.waitingSinceLoop > 0 && w.assignedPatch == w.homePatch
+                            && countHomeWorkers(w.homePatch, w) >= REROUTE_MIN_COWORKERS
                             && currentLoop - w.waitingSinceLoop > SimulatedWorker.REROUTE_THRESHOLD_LOOPS) {
                         BaseEntry rBase2 = bases.get(w.baseIndex);
                         MineralPatch available2 = null;
@@ -931,6 +935,15 @@ class WorkerSimulation {
         return count;
     }
 
+    private int countHomeWorkers(MineralPatch p, SimulatedWorker exclude) {
+        int count = 0;
+        for (SimulatedWorker other : workers.values()) {
+            if (other != exclude && other.homePatch == p) {count++;}
+        }
+        return count;
+    }
+
+
     private void returnToPatchOrReassign(SimulatedWorker w, double currentLoop) {
         w.walkToPatchAccum = 0;
         if (w.homePatch == null || w.homePatch.isDepleted()) {
@@ -940,7 +953,8 @@ class WorkerSimulation {
         // From-base reroute: only if home miner will still be mining when this worker arrives.
         // Walk time ≈ distance / MAX_SPEED / LOOP_DURATION. Mining ends at miner.phaseEndLoop.
         // If miner finishes before worker arrives → go home (patch will be free).
-        if (!w.homePatch.miners.isEmpty()) {
+        // Saturation guard: at ≤2 workers per patch, workers wait — no switching (SC2: 0% at 1.5 w/p).
+        if (!w.homePatch.miners.isEmpty() && countHomeWorkers(w.homePatch, w) >= REROUTE_MIN_COWORKERS) {
             double walkLoops = w.position.distanceTo(miningTarget(w.homePatch, w.baseIndex))
                                / (SimulatedWorker.MAX_SPEED * SimulatedWorker.LOOP_DURATION);
             SimulatedWorker miner        = w.homePatch.miners.get(0);
@@ -1018,6 +1032,10 @@ class WorkerSimulation {
     }
 
     static final double ASSIGNMENT_DISTANCE_WEIGHT = 0.3;
+    // SC2 workers at ≤2 per patch wait rather than reroute (0% switch at 1.5 w/p).
+// Rerouting only begins at 3+ workers per patch (12.5% switch at 2.0 w/p).
+    static final int    REROUTE_MIN_COWORKERS      = 2;
+
 
     private void assignWeightedPatch(SimulatedWorker w, double currentLoop) {
         if (w.baseIndex < 0 || w.baseIndex >= bases.size()) {
