@@ -203,6 +203,86 @@ class WalkDistanceInstrumentationTest {
         }
     }
 
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void singleWorkerWithStationaryObstacle_pathDiagnostic() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+        sim.onInitialWorkers(List.of("miner", "obstacle"), BASE_POS, BASE_TAG);
+
+        var obstacle = sim.worker("obstacle");
+        if (obstacle.assignedPatch != null) {
+            obstacle.assignedPatch.miners.remove(obstacle);
+        }
+        obstacle.assignedPatch  = null;
+        obstacle.task           = WorkerTask.IDLE;
+        obstacle.targetPosition = null;
+        obstacle.clearWaypoints();
+        obstacle.currentSpeed = 0;
+        obstacle.position     = new Point2d(52.6f, 53.2f);
+
+        var     miner       = sim.worker("miner");
+        Point2d patchTarget = miner.targetPosition;
+        Point2d patchPos    = miner.assignedPatch.position;
+
+        System.out.println("=== Single Worker + Stationary Obstacle ===");
+        System.out.printf("Base: (%.1f, %.1f)  Mining target: (%.1f, %.1f)%n",
+                          BASE_POS.x(), BASE_POS.y(),
+                          patchTarget != null ? patchTarget.x() : 0, patchTarget != null ? patchTarget.y() : 0);
+        System.out.printf("Obstacle at: (%.1f, %.1f)%n", obstacle.position.x(), obstacle.position.y());
+        System.out.println();
+        System.out.printf("%-6s | %-18s | %-8s | %-8s | %-8s | %-8s%n",
+                          "Loop", "Position", "Speed", "Task", "DistTgt", "DistObs");
+        System.out.println("-".repeat(75));
+
+        List<String> lines = new ArrayList<>();
+        sim.setPerLoopCallback((gameLoop, tag, pos, speed, task, target) -> {
+            if (!"miner".equals(tag)) {return;}
+            double distToTarget   = target != null ? pos.distanceTo(target) : -1;
+            double distToObstacle = pos.distanceTo(obstacle.position);
+            lines.add(String.format("%-6.0f | (%7.3f, %7.3f) | %6.3f  | %-8s | %6.3f | %6.3f",
+                                    gameLoop, pos.x(), pos.y(), speed,
+                                    task.name().length() > 8 ? task.name().substring(0, 8) : task.name(),
+                                    distToTarget, distToObstacle));
+        });
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {
+                if ("miner".equals(t)) {lines.add(String.format("  >>> %s → %s at loop %.0f", f, to, l));}
+            }
+
+            @Override
+            public void onDelivery(String t, double m, double l) {
+                if ("miner".equals(t)) {lines.add(String.format("  >>> DELIVERY %.0f minerals at loop %.0f", m, l));}
+            }
+
+            @Override
+            public void onWalkToPatchComplete(String t, double distance, double l) {
+                if ("miner".equals(t)) {
+                    lines.add(String.format("  >>> WALK_TO_PATCH complete: %.3fu at loop %.0f", distance, l));
+                }
+            }
+
+            @Override
+            public void onWalkToBaseComplete(String t, double distance, double l) {
+                if ("miner".equals(t)) {
+                    lines.add(String.format("  >>> WALK_TO_BASE complete: %.3fu at loop %.0f", distance, l));
+                }
+            }
+        });
+
+        int tickCount = 0;
+        for (int t = 0; t < 15; t++) {
+            sim.tick(tickCount * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+            tickCount++;
+        }
+
+        for (String line : lines) {
+            System.out.println(line);
+        }
+    }
+
 
     @Test
     void walkDistance_matchesSC2_realTorchesAIEPositions_8workers() {
