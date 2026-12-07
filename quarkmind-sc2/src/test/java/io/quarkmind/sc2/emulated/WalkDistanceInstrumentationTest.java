@@ -95,6 +95,34 @@ class WalkDistanceInstrumentationTest {
                 .isGreaterThan(dist2wp);
     }
 
+    @Test
+    void initialDistribution_24workers_isUneven() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                BASE_POS, BASE_TAG);
+
+        var patches  = sim.bases().get(0).patches();
+        int[] counts = new int[patches.size()];
+        for (var w : sim.allWorkers()) {
+            for (int i = 0; i < patches.size(); i++) {
+                if (w.assignedPatch == patches.get(i)) {
+                    counts[i]++;
+                    break;
+                }
+            }
+        }
+        java.util.Arrays.sort(counts);
+        int max = counts[counts.length - 1];
+        int min = counts[0];
+
+        assertThat(max - min).as("24w distribution should be uneven (SC2 produces [6,5,4,3,3,2,1,0]), max-min=%d", max - min)
+                             .isGreaterThanOrEqualTo(3);
+    }
+
+
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void walkDistanceProfile_printsMeanPerSaturation() {

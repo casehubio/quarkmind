@@ -293,13 +293,18 @@ class WorkerSimulation {
     static final double INITIAL_WALK_DELAY_LOOPS = 40.0;
 
     void onInitialWorkers(List<String> tags, Point2d basePosition, String baseTag) {
-        int baseIdx = findBaseIndex(baseTag);
-        Point2d spawnPos = rallySpawnPos(basePosition);
+        int     baseIdx    = findBaseIndex(baseTag);
+        Point2d spawnPos   = rallySpawnPos(basePosition);
+        int     patchCount = baseIdx >= 0 && baseIdx < bases.size() ? bases.get(baseIdx).patches().size() : 0;
         for (int i = 0; i < tags.size(); i++) {
             SimulatedWorker w = new SimulatedWorker(tags.get(i), spawnPos, baseIdx);
             w.walkStartLoop = INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
             workers.put(tags.get(i), w);
-            assignToNearestPatch(w, currentTickStartLoop);
+            if (patchCount > 0 && i >= patchCount) {
+                assignWeightedPatch(w, currentTickStartLoop);
+            } else {
+                assignToNearestPatch(w, currentTickStartLoop);
+            }
         }
     }
 
@@ -960,6 +965,49 @@ class WorkerSimulation {
             }
         }
     }
+
+    static final double ASSIGNMENT_DISTANCE_WEIGHT = 0.3;
+
+    private void assignWeightedPatch(SimulatedWorker w, double currentLoop) {
+        if (w.baseIndex < 0 || w.baseIndex >= bases.size()) {
+            w.task = WorkerTask.IDLE;
+            return;
+        }
+        BaseEntry    base      = bases.get(w.baseIndex);
+        MineralPatch best      = null;
+        double       bestScore = Double.MAX_VALUE;
+
+        for (MineralPatch p : base.patches()) {
+            if (p.isDepleted()) {continue;}
+            int    assigned = countAssignedWorkers(p, w);
+            double d        = w.position.distanceTo(p.position);
+            double score    = d + ASSIGNMENT_DISTANCE_WEIGHT * assigned;
+            if (score < bestScore) {
+                bestScore = score;
+                best      = p;
+            }
+        }
+
+        if (best == null) {
+            w.task          = WorkerTask.IDLE;
+            w.assignedPatch = null;
+            return;
+        }
+
+        w.assignedPatch    = best;
+        w.walkToPatchAccum = 0;
+        setTargetWithPath(w, miningTarget(best, w.baseIndex));
+        w.task = WorkerTask.MINING_MINERALS;
+        if (w.isAtFinalTarget()) {
+            if (best.miners.size() < MineralPatch.MAX_MINERS || best.miners.contains(w)) {
+                if (!best.miners.contains(w)) {best.miners.add(w);}
+                w.phaseEndLoop     = currentLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
+                w.waitingSinceLoop = 0;
+                notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.MINING, currentLoop);
+            }
+        }
+    }
+
 
     int gasSlotCount() {
         return gasSlots.size();
