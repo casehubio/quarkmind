@@ -98,22 +98,47 @@ class WalkDistanceInstrumentationTest {
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void walkDistanceProfile_printsMeanPerSaturation() {
-        int[] workerCounts = {8, 12, 16, 24, 36};
-        double[] sc2Targets = {2.92, 2.99, 3.48, 4.43, 3.39};
-        String[] wpLabels = {"1.0", "1.5", "2.0", "3.0", "4.5"};
+        int[]    workerCounts = {4, 7, 8, 12, 16, 24, 36};
+        double[] sc2Targets   = {-1, -1, 2.92, 2.99, 3.48, 4.43, 3.39};
+        String[] wpLabels     = {"0.5", "0.9", "1.0", "1.5", "2.0", "3.0", "4.5"};
 
-        System.out.println("=== EM Walk-to-Patch Distance Profile ===");
-        System.out.printf("%-6s | %-8s | %-10s | %-10s | %-8s%n",
-                "w/p", "Workers", "EM mean(u)", "SC2 (u)", "Delta(u)");
-        System.out.println("-".repeat(55));
+        System.out.println("=== EM Walk-to-Patch Distance Profile (no steering) ===");
+        System.out.printf("%-6s | %-8s | %-10s | %-10s | %-8s | %-8s%n",
+                          "w/p", "Workers", "EM mean(u)", "SC2 (u)", "Delta(u)", "Reroutes");
+        System.out.println("-".repeat(65));
 
         for (int i = 0; i < workerCounts.length; i++) {
-            double emMean = meanWalkDistance(workerCounts[i]);
-            double delta = emMean - sc2Targets[i];
-            System.out.printf("%-6s | %-8d | %10.2f | %10.2f | %+8.2f%n",
-                    wpLabels[i], workerCounts[i], emMean, sc2Targets[i], delta);
-        }
+            var sim = new WorkerSimulation();
+            sim.onTownHallCompleted(BASE_TAG, BASE_POS);
 
+            List<WalkTrip> trips = new ArrayList<>();
+            sim.setPhaseListener(new WorkerPhaseListener() {
+                @Override
+                public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {}
+
+                @Override
+                public void onDelivery(String workerTag, double minerals, double gameLoop) {}
+
+                @Override
+                public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                    trips.add(new WalkTrip(workerTag, distance, gameLoop));
+                }
+            });
+
+            sim.onInitialWorkers(
+                    IntStream.rangeClosed(1, workerCounts[i]).mapToObj(j -> "w-" + j).toList(),
+                    BASE_POS, BASE_TAG);
+
+            for (int t = 0; t < 200; t++) {
+                sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+            }
+
+            double emMean   = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+            String sc2Str   = sc2Targets[i] > 0 ? String.format("%10.2f", sc2Targets[i]) : "       N/A";
+            String deltaStr = sc2Targets[i] > 0 ? String.format("%+8.2f", emMean - sc2Targets[i]) : "     N/A";
+            System.out.printf("%-6s | %-8d | %10.2f | %s | %s | %8d%n",
+                              wpLabels[i], workerCounts[i], emMean, sc2Str, deltaStr, sim.rerouteCount);
+        }
     }
 
 

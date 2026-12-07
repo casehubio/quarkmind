@@ -22,6 +22,7 @@ class WorkerSimulation {
 
     static       boolean WAYPOINT_SPEED_RESET = true;
     static       double  WAYPOINT_SPEED_FACTOR = 1.0;
+    int rerouteCount;
 
 
     static Point2d edgePoint(Point2d center, Point2d toward, float radius) {
@@ -654,6 +655,7 @@ class WorkerSimulation {
                             w.assignedPatch = better;
                             setTargetWithPath(w, miningTarget(better, w.baseIndex));
                             w.waitingSinceLoop = 0;
+                            rerouteCount++;
                             continue;
                         }
                     }
