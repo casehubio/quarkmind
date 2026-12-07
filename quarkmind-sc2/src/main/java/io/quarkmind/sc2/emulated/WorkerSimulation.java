@@ -738,18 +738,19 @@ class WorkerSimulation {
     }
 
     private MineralPatch findBetterPatch(SimulatedWorker w, double currentLoop) {
-        BaseEntry    base           = bases.get(w.baseIndex);
-        double       currentWait    = estimatedWait(w.assignedPatch, currentLoop);
-        MineralPatch best           = null;
-        double       bestTravelTime = currentWait;
+        BaseEntry    base         = bases.get(w.baseIndex);
+        int          myAssigned   = countAssignedWorkers(w.assignedPatch, w);
+        MineralPatch best         = null;
+        int          bestAssigned = myAssigned;
+        double       bestDist     = Double.MAX_VALUE;
         for (MineralPatch p : base.patches()) {
             if (p == w.assignedPatch || p.isDepleted()) {continue;}
-            if (!p.isIdle(currentLoop)) {continue;}
-            double dist        = w.position.distanceTo(miningTarget(p, w.baseIndex));
-            double travelLoops = dist / (SimulatedWorker.MAX_SPEED * SimulatedWorker.LOOP_DURATION);
-            if (travelLoops < bestTravelTime) {
-                bestTravelTime = travelLoops;
-                best           = p;
+            int    assigned = countAssignedWorkers(p, w);
+            double dist     = w.position.distanceTo(miningTarget(p, w.baseIndex));
+            if (assigned < bestAssigned || (assigned == bestAssigned && dist < bestDist)) {
+                bestAssigned = assigned;
+                bestDist     = dist;
+                best         = p;
             }
         }
         return best;
