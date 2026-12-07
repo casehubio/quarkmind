@@ -987,7 +987,7 @@ SC2 workers route around buildings, mineral patches, and walls — but NOT other
 
 ### What we know
 
-Walk extension at moderate saturation comes from rerouting: worker walks to home patch → occupied → waits 62+ loops → walks to alternative patch. The indirection adds walk distance. The nonlinear curve (peaks at 3.0 w/p, drops at 4.5 w/p) comes from rerouting OPPORTUNITY: at moderate saturation some patches have alternatives, at high saturation all patches are equally full.
+Walk extension at moderate saturation comes from **per-trip patch selection**: each return trip, SC2 re-evaluates which patch the worker should mine from. At moderate saturation (2-3 w/p), 12-29% of trips go to non-home patches, adding 32-42% walk distance on those trips. The nonlinear curve (peaks at 3.0 w/p, drops at 4.5 w/p) comes from rerouting OPPORTUNITY: at moderate saturation some patches are occupied and workers detour, at high saturation all patches are equally full so there's no better alternative.
 
 **SC2 pickup positions (#832 investigation, confirmed stationary):** Workers decelerate to a complete stop at the Minkowski rect boundary, then sit motionless for ~46 loops (approach+mining+post-pickup). Zero movement during approach animation. Per-loop data:
 - Narrow-side approach: stops at 0.856u from patch center (Minkowski predicts 0.875u, Δ=2.2%)
@@ -1067,45 +1067,110 @@ SC2 produces 27% reroute rate at 3.0 w/p and 0% at 4.5 w/p. The EM needs a mecha
 
 Data: `profiler/mineral-obstacle-routing-run1.json`, `profiler/nexus-obstacle-routing-run1.json`.
 
-### Experiment results — patch contention (#837)
+### Experiment results — initial assignment contention (#837)
 
-**SC2 auto-mining is assignment-time distribution, not reactive rerouting.** When multiple workers target the same patch, SC2 immediately distributes them to nearby alternatives. The assignment is **permanent** — workers never change patch across 20+ cycles.
+**When workers are explicitly sent to the same patch, SC2 immediately distributes them to alternatives.** This applies to explicit `HARVEST_GATHER` commands only — sustained mining behaves differently (see below).
 
 **2 workers, 1 patch:**
 
-| Worker | Assigned patch | Reroute rate | Avg cycle |
-|--------|---------------|-------------|-----------|
+| Worker | Assigned patch | Switch rate | Avg cycle |
+|--------|---------------|------------|-----------|
 | 3986 | Target (125.0, 165.5) | 0% | 105.0 loops (4.7t) |
-| 1138 | Neighbor (1.41u away) | 100% permanent | 121.4 loops (5.4t) |
+| 1138 | Neighbor (1.41u away) | 0% (permanent) | 121.4 loops (5.4t) |
 
 **3 workers, 1 patch:**
 
-| Worker | Assigned patch | Reroute rate | Avg cycle |
-|--------|---------------|-------------|-----------|
+| Worker | Assigned patch | Switch rate | Avg cycle |
+|--------|---------------|------------|-----------|
 | 2562 | Target (125.0, 165.5) | 0% | 105.0 loops (4.7t) |
-| 418 | Neighbor (1.41u away) | 100% permanent | 121.4 loops (5.4t) |
-| 4706 | Next-nearest (4.00u away) | 100% permanent | 119.0 loops (5.3t) |
+| 418 | Neighbor (1.41u away) | 0% (permanent) | 121.4 loops (5.4t) |
+| 4706 | Next-nearest (4.00u away) | 0% (permanent) | 119.0 loops (5.3t) |
 
-**Key findings:**
-1. **Only 1 worker per patch.** SC2 assigns exactly 1 worker to the target. All excess workers are redirected to the nearest available alternatives.
-2. **Assignment is permanent.** Workers always mine from the same patch across all observed cycles. No worker ever changes assignment.
-3. **This is NOT wait-then-reroute.** Workers don't approach the occupied patch, wait, then leave. The redistribution happens on the initial `HARVEST_GATHER` command — SC2 internally selects the optimal patch.
-4. **Rerouted workers have longer cycles** — 121 vs 105 loops (+15%). The extra time comes from walking to a farther patch.
-
-**EM implication — the `findBetterPatch` mechanism is wrong.** SC2's auto-mining selects the best available patch at assignment time, distributing workers across patches to minimize contention. The EM's current wait-then-reroute approach (wait 30 loops, then walk to alternative) does not match SC2 behavior. The fix path is **assignment-time distribution**: when a gather command is issued (or a new worker is produced), assign it to the best available patch considering current assignments — similar to how `assignWeightedPatch` already works for initial workers.
-
-**Remaining question:** The experiments tested explicit `HARVEST_GATHER` commands to a single patch. In normal gameplay, newly produced workers auto-gather and SC2 assigns them optimally. Does the assignment mechanism differ between explicit gather and auto-mining? The aggregate profiler data at 3.0 w/p showing 27% "reroute rate" may actually be measuring workers assigned to non-nearest patches, not reactive mid-trip rerouting.
+**Caveat:** This experiment used explicit `HARVEST_GATHER` to a single patch. The permanent assignment observed here is specific to this scenario. During sustained auto-mining at higher saturation, workers DO switch patches between cycles (see §Sustained mining analysis below).
 
 Data: `profiler/contention-2w1p-run1.json`, `profiler/contention-3w1p-run1.json`.
 
+### Sustained mining analysis (8w, 16w, 24w profiler data)
+
+**Workers switch patches during sustained mining. The assignment is NOT permanent at scale.** Analysis of existing profiler data at 1.0, 2.0, and 3.0 w/p reveals per-trip patch selection that scales with saturation.
+
+**8w — 1.0 w/p (baseline):**
+
+| Metric | Value |
+|--------|-------|
+| Workers / patches used | 8 / 7 (2 workers share nearest patch) |
+| Patch switch rate | **0%** — zero switches across 71 trips |
+| Mean walk distance | 2.92u (σ=0.53u across workers, 0.01u within-worker) |
+
+Baseline confirmed: at 1.0 w/p, workers permanently mine from one patch with deterministic walk distance.
+
+**16w — 2.0 w/p:**
+
+| Metric | Value |
+|--------|-------|
+| Workers that switch patches | 8 of 23 (35%) |
+| Trips to non-home patch | 22 of 183 (**12.0%**) |
+| Mean walk (home trips) | 3.33u |
+| Mean walk (away trips) | 4.41u (**+32%**) |
+| Distribution (sorted) | [5, 3, 3, 3, 3, 3, 3, 0] — 2 patches unused |
+
+Switching pattern: **alternating home/alternative** (A-B-A-B). Workers repeatedly return to home patch then visit an alternative. This is NOT permanent reassignment — it is cycle-to-cycle selection.
+
+**24w — 3.0 w/p:**
+
+| Metric | Value |
+|--------|-------|
+| Workers that switch patches | 21 of 30 (70%) |
+| Trips to non-home patch | 26 of 91 (**28.6%** — matches previously reported 27%) |
+| Mean walk (home trips) | 3.95u |
+| Mean walk (away trips) | 5.62u (**+43%**) |
+| Mean walk (all trips) | **4.43u** — matches SC2 measured 4.43u exactly |
+| Distribution (sorted) | [6, 6, 5, 5, 5, 3, 0, 0] — 2 patches unused |
+
+Walk distance is bimodal: mode at ~2.5u (direct-to-nearest) and ~3.5u (normal mining), with long tail from rerouted trips (some hitting 8-14u, suggesting walk-toward-home-then-detour).
+
+**Saturation scaling:**
+
+| w/p | Switch rate | Walk home | Walk away | Walk mean | Patches used |
+|-----|-----------|-----------|-----------|-----------|-------------|
+| 1.0 | 0% | 2.92u | — | 2.92u | 7/8 |
+| 2.0 | 12% | 3.33u | 4.41u (+32%) | 3.46u | 6/8 |
+| 3.0 | 29% | 3.95u | 5.62u (+43%) | 4.43u | 6/8 |
+| 4.5 | ~0% | ~3.4u | — | 3.39u | 8/8 (all equally full) |
+
+Data: `profiler/mineral-8w-run1.json`, `profiler/mineral-16w-run1.json`, `profiler/mineral-24w-run1.json`.
+
+### Synthesis — the SC2 auto-mining mechanism
+
+SC2 uses **per-trip patch selection**, not permanent assignment:
+
+1. Worker deposits at TH, turns to walk back toward its home patch
+2. If home patch is available → mines from it (walk distance = normal)
+3. If home patch is occupied → detours to nearest available alternative (walk distance = +32-43%)
+4. The alternative varies by cycle based on current occupancy
+5. Workers have a stable "home" patch they prefer, but deviate on 12-29% of trips depending on saturation
+
+**Why the contention experiment (#837) was misleading:** Explicit `HARVEST_GATHER` to a single patch triggers SC2's initial assignment logic (permanent distribution). During sustained mining, SC2's auto-mining uses a different mechanism — reactive per-trip selection based on current patch availability. Both mechanisms exist in SC2; the sustained mining one drives the walk distance gap.
+
+**Key calibration targets for the EM:**
+
+| w/p | Reroute rate | Home walk | Away walk | Mean walk | 2 patches unused |
+|-----|-------------|-----------|-----------|-----------|------------------|
+| 1.0 | 0% | 2.92u | — | 2.92u | 1/8 |
+| 2.0 | 12% | 3.33u | 4.41u | 3.46u | 2/8 |
+| 3.0 | 29% | 3.95u | 5.62u | 4.43u | 2/8 |
+| 4.5 | ~0% | ~3.4u | — | 3.39u | 0/8 |
+
 ### Updated fix path
 
-The original fix path assumed reactive rerouting (wait-then-switch). The contention experiments invalidate that model. Updated approach:
+The mechanism is **per-trip patch selection** — conceptually closer to the existing `findBetterPatch` than to permanent assignment. But the current implementation has the wrong trigger and wrong walk profile:
 
-1. **Assignment-time patch selection** — when a new worker starts mining, assign to the optimal patch considering current worker counts (like `assignWeightedPatch`). Do NOT use `findBetterPatch` wait-then-reroute.
-2. **Permanent assignment** — once assigned, workers always mine from that patch. Remove deposit-time rebalancing (`returnToPatchOrReassign` count-based reassignment).
-3. **Walk distance from assignment** — the walk distance gap at 1.5-3.0 w/p comes from workers walking to farther patches, not from rerouting detours. Workers assigned to patches 1.4-4.0u farther away have 15% longer cycles.
-4. **Still needed:** incremental saturation experiment (4w, 8w, 12w, 16w, 24w) to validate that assignment-time distribution produces the correct per-saturation walk distance curve.
+1. **Per-trip availability check** — when a worker returns from deposit, check if its home patch is currently occupied (another worker is mining). If occupied, walk to nearest available alternative. If not, mine from home patch.
+2. **No wait threshold** — SC2 doesn't wait 30 loops then reroute. The decision happens at trip start, not mid-walk. Remove the `REROUTE_THRESHOLD_LOOPS` wait.
+3. **Home patch stays fixed** — the worker always considers its home patch first. Alternative patches are visited per-trip, not permanently reassigned. Keep `assignedPatch` stable; only change the walk target for the current trip.
+4. **Walk-toward-home-then-detour** — some away trips show 8-14u walk distance, suggesting workers walk toward home, discover it occupied, then walk to an alternative. The EM should model this two-phase walk (home direction → course correction).
+5. **Uneven distribution** — 2 of 8 patches get zero workers at 2-3 w/p. The EM's even distribution (1 per patch at 8w) is too uniform. The weighted assignment already produces uneven distribution at 24w; validate it matches SC2's [6,6,5,5,5,3,0,0].
+6. **No cascade at 4.5 w/p** — at high saturation, all patches are equally full, so the reroute rate drops to ~0%. The per-trip availability check naturally produces this: if all patches have the same count, home is as good as any alternative.
 
 ---
 
