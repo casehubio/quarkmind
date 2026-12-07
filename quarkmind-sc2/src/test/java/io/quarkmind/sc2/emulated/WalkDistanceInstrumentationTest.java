@@ -191,6 +191,33 @@ class WalkDistanceInstrumentationTest {
                          .isBetween(2.71, 4.07);
     }
 
+    @Test
+    void perTripPatchSelection_walkDistanceIncreasesAtModerateSaturation() {
+        double em1wp = meanWalkDistance(8);
+        double em3wp = meanWalkDistance(24);
+
+        double ratio = em3wp / em1wp;
+
+        // SC2: 4.43/2.92 = 1.52x. Workers rerouting to non-home patches walk
+        // 32-43% farther on 29% of trips, producing a blended ~52% increase.
+        // Profiler data: mineral-24w-run1.json, home=3.95u, away=5.62u, mean=4.43u.
+        assertThat(ratio).as("3.0 w/p walk should increase ≥35%% over 1.0 w/p (SC2: +52%%), got %.2fx", ratio)
+                         .isGreaterThanOrEqualTo(1.35);
+    }
+
+    @Test
+    void perTripPatchSelection_walkDistanceDropsAtHighSaturation() {
+        double em3wp   = meanWalkDistance(24);
+        double em4_5wp = meanWalkDistance(36);
+
+        // SC2: walk drops from 4.43u at 3.0 w/p to 3.39u at 4.5 w/p.
+        // At high saturation all patches equally full — rerouting adds nothing.
+        // This is the anti-cascade requirement that prevented prior attempts.
+        assertThat(em4_5wp).as("4.5 w/p walk (%.2fu) should be less than 3.0 w/p (%.2fu) — anti-cascade", em4_5wp, em3wp)
+                           .isLessThan(em3wp);
+    }
+
+
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void singleWorkerTrajectory_oneCompleteCycle() {
