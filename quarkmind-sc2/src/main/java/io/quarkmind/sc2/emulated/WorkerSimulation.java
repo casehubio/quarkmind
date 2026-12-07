@@ -33,32 +33,51 @@ class WorkerSimulation {
         return new Point2d(center.x() + dx / dist * radius, center.y() + dy / dist * radius);
     }
 
+    static final float NEXUS_HW = 2.5f;
+    static final float NEXUS_HH = 2.5f;
+    static final float PATCH_HW = 1.0f;
+    static final float PATCH_HH = 0.5f;
+
+    static final float RECT_EDGE_OFFSET = 0.375f;
+
+    static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh) {
+        float dx = toward.x() - center.x();
+        float dy = toward.y() - center.y();
+        float dist = (float) Math.sqrt(dx * dx + dy * dy);
+        if (dist < 0.01f) return center;
+        float adx = Math.abs(dx), ady = Math.abs(dy);
+        float tx = adx > 0.001f ? hw / adx : Float.MAX_VALUE;
+        float ty = ady > 0.001f ? hh / ady : Float.MAX_VALUE;
+        float t = Math.min(tx, ty);
+        float ux = dx / dist, uy = dy / dist;
+        return new Point2d(center.x() + dx * t + ux * RECT_EDGE_OFFSET, center.y() + dy * t + uy * RECT_EDGE_OFFSET);
+    }
+
     private Point2d returnTarget(SimulatedWorker w) {
         Point2d basePos  = bases.get(w.baseIndex).position();
         Point2d patchPos = w.assignedPatch != null ? w.assignedPatch.position : w.position;
-        return edgePoint(basePos, patchPos, TOWN_HALL_RADIUS);
+        return rectEdgePoint(basePos, patchPos, NEXUS_HW, NEXUS_HH);
     }
 
     static boolean useEdgeToEdge = true;
 
     private Point2d miningTarget(MineralPatch patch, int baseIndex) {
-        if (!useEdgeToEdge) {return patch.position;}
-        return edgePoint(patch.position, bases.get(baseIndex).position(), MINERAL_PATCH_RADIUS);
+        if (!useEdgeToEdge) return patch.position;
+        return rectEdgePoint(patch.position, bases.get(baseIndex).position(), PATCH_HW, PATCH_HH);
     }
 
     private Point2d depositTarget(SimulatedWorker w) {
-        if (!useEdgeToEdge) {return bases.get(w.baseIndex).position();}
+        if (!useEdgeToEdge) return bases.get(w.baseIndex).position();
         return returnTarget(w);
     }
 
     private Point2d gasTarget(GasSlot slot) {
-        if (!useEdgeToEdge) {return slot.position;}
+        if (!useEdgeToEdge) return slot.position;
         return edgePoint(slot.position, bases.get(slot.baseIndex).position(), GAS_BUILDING_RADIUS - (float) SimulatedWorker.ARRIVAL_THRESHOLD);
     }
 
     private Point2d gasReturnTarget(GasSlot slot) {
-        if (!useEdgeToEdge) {return bases.get(slot.baseIndex).position();}
-        // Walk to the actual TH edge — use reduced radius so ARRIVAL_THRESHOLD lands the worker at the true edge
+        if (!useEdgeToEdge) return bases.get(slot.baseIndex).position();
         return edgePoint(bases.get(slot.baseIndex).position(), slot.position, TOWN_HALL_RADIUS - (float) SimulatedWorker.ARRIVAL_THRESHOLD);
     }
 
