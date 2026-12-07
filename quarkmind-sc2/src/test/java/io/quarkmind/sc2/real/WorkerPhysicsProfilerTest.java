@@ -39,6 +39,20 @@ class WorkerPhysicsProfilerTest {
 
     record LoopMineralObs(int gameLoop, long tag, float x, float y, boolean carrying) {}
 
+
+    @Test
+    void profileMineralWorkers4w() throws Exception {
+        recordScenario("playbooks/cal-mineral-baseline-4w.yaml", 4,
+                       "mineral-4w", 100, 50);
+    }
+
+    @Test
+    void profileMineralWorkers7w() throws Exception {
+        recordScenario("playbooks/cal-mineral-baseline-7w.yaml", 7,
+                       "mineral-7w", 100, 50);
+    }
+
+
     @Test
     void profileMineralWorkers8w() throws Exception {
         recordScenario("playbooks/cal-mineral-baseline-8w.yaml", 8,
