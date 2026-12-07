@@ -676,20 +676,28 @@ class WorkerSimulation {
                     continue;
                 }
                 if (!w.assignedPatch.miners.contains(w)) {
-                    if (w.waitingSinceLoop <= 0) {
-                        w.waitingSinceLoop = currentLoop;
-                        notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.WAITING_FOR_PATCH, currentLoop);
-                    }
-                    if (w.waitingSinceLoop > 0
-                        && currentLoop - w.waitingSinceLoop > SimulatedWorker.REROUTE_THRESHOLD_LOOPS) {
-                        MineralPatch better = findBetterPatch(w, currentLoop);
-                        if (better != null) {
-                            w.assignedPatch = better;
-                            setTargetWithPath(w, miningTarget(better, w.baseIndex));
-                            w.waitingSinceLoop = 0;
+                    if (w.waitingSinceLoop <= 0 && w.assignedPatch == w.homePatch) {
+                        // Arrival at HOME patch and it's occupied — reroute to nearest available
+                        BaseEntry rBase = bases.get(w.baseIndex);
+                        MineralPatch available = null;
+                        double bestDist = Double.MAX_VALUE;
+                        for (MineralPatch p : rBase.patches()) {
+                            if (p == w.assignedPatch || p.isDepleted()) continue;
+                            if (!p.miners.isEmpty() || currentLoop < p.lockEndLoop) continue;
+                            double d = w.position.distanceTo(p.position);
+                            if (d < bestDist) { bestDist = d; available = p; }
+                        }
+                        if (available != null) {
+                            w.assignedPatch = available;
+                            setTargetWithPath(w, miningTarget(available, w.baseIndex));
                             rerouteCount++;
                             continue;
                         }
+                    }
+                    if (w.waitingSinceLoop <= 0) {
+                        // At alternative or no available — wait
+                        w.waitingSinceLoop = currentLoop;
+                        notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.WAITING_FOR_PATCH, currentLoop);
                     }
                     if (w.waitingSinceLoop <= 0 && currentLoop < w.assignedPatch.lockEndLoop) {return income;}
                     tryStartMining(w, currentLoop);
@@ -905,24 +913,14 @@ class WorkerSimulation {
 
     private void returnToPatchOrReassign(SimulatedWorker w, double currentLoop) {
         w.walkToPatchAccum = 0;
-        if (w.assignedPatch == null || w.assignedPatch.isDepleted()) {
+        if (w.homePatch == null || w.homePatch.isDepleted()) {
             assignToNearestPatch(w, currentLoop);
             return;
         }
-        int       myCount  = countAssignedWorkers(w.assignedPatch, w);
-        BaseEntry base     = bases.get(w.baseIndex);
-        int       minCount = Integer.MAX_VALUE;
-        for (MineralPatch p : base.patches()) {
-            if (p.isDepleted()) {continue;}
-            int c = countAssignedWorkers(p, w);
-            if (c < minCount) {minCount = c;}
-        }
-        if (myCount > minCount) {
-            assignToNearestPatch(w, currentLoop);
-        } else {
-            setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex));
-            w.task = WorkerTask.MINING_MINERALS;
-        }
+        // Always return toward home patch — rerouting happens on arrival if occupied
+        w.assignedPatch = w.homePatch;
+        setTargetWithPath(w, miningTarget(w.homePatch, w.baseIndex));
+        w.task = WorkerTask.MINING_MINERALS;
     }
 
     private void assignToNearestPatch(SimulatedWorker w, double currentLoop) {
@@ -953,6 +951,9 @@ class WorkerSimulation {
         }
 
         w.assignedPatch = nearest;
+        if (w.homePatch == null || w.homePatch.isDepleted()) {
+            w.homePatch = nearest;
+        }
         w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(nearest, w.baseIndex));
         w.task = WorkerTask.MINING_MINERALS;
@@ -995,17 +996,10 @@ class WorkerSimulation {
         }
 
         w.assignedPatch    = best;
+        w.homePatch        = best;
         w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(best, w.baseIndex));
         w.task = WorkerTask.MINING_MINERALS;
-        if (w.isAtFinalTarget()) {
-            if (best.miners.size() < MineralPatch.MAX_MINERS || best.miners.contains(w)) {
-                if (!best.miners.contains(w)) {best.miners.add(w);}
-                w.phaseEndLoop     = currentLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
-                w.waitingSinceLoop = 0;
-                notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.MINING, currentLoop);
-            }
-        }
     }
 
 
