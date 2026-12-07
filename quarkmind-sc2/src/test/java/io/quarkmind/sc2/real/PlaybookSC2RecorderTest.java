@@ -644,6 +644,129 @@ class PlaybookSC2RecorderTest {
         System.out.printf("\n[Collision] Data written to %s (%d snapshots)%n", output, snapshots.size());
     }
 
+    @Test
+    void recordWorkerRoutingAroundBuilding() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        record LoopObs(int loop, long tag, float x, float y, boolean carrying) {}
+        java.util.List<LoopObs> snapshots   = new java.util.ArrayList<>();
+        int[]                   loopCounter = {0};
+        boolean[]               pylonBuilt  = {false};
+        boolean[]               setupDone   = {false};
+
+        transport.runGameLoop(new SC2FrameCallback() {
+            @Override
+            public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo info) {
+                System.out.println("[Building] Game started on " + info.getMapName());
+            }
+
+            @Override
+            public void onStep(com.github.ocraft.s2client.protocol.observation.Observation obs) throws InterruptedException {
+                int loop = loopCounter[0]++;
+
+                if (!pylonBuilt[0] && loop >= 22) {
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                     .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
+                                                                                                                                                                        .setUnitType(60) // Pylon
+                                                                                                                                                                        .setOwner(1)
+                                                                                                                                                                        .setQuantity(1)
+                                                                                                                                                                        .setPos(SC2APIProtocol.Common.Point2D.newBuilder().setX(128f).setY(48.5f).build())
+                                                                                                                                                                        .build())
+                                                                                                                     .build())
+                                                                          .build());
+                    pylonBuilt[0] = true;
+                    System.out.printf("[Building] loop %d: spawned Pylon at (128.0, 48.5) — blocking path to east patches%n", loop);
+                }
+
+                if (!setupDone[0] && loop >= 44) {
+                    var allUnits = obs.getRaw().orElseThrow().getUnits();
+                    var probes = allUnits.stream()
+                                         .filter(u -> u.getAlliance() == com.github.ocraft.s2client.protocol.unit.Alliance.SELF)
+                                         .filter(u -> u.getType() instanceof com.github.ocraft.s2client.protocol.data.Units e &&
+                                                      e == com.github.ocraft.s2client.protocol.data.Units.PROTOSS_PROBE)
+                                         .toList();
+                    if (probes.size() > 1) {
+                        var debugKill = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                        for (int i = 1; i < probes.size(); i++) {
+                            debugKill.addTag(probes.get(i).getTag().getValue());
+                        }
+                        transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                              .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                         .setKillUnit(debugKill.build()).build())
+                                                                              .build());
+                        System.out.printf("[Building] loop %d: kept 1 miner, killed %d others%n", loop, probes.size() - 1);
+                    }
+                    setupDone[0] = true;
+                }
+
+                if (loop >= 44) {
+                    var allUnits = obs.getRaw().orElseThrow().getUnits();
+                    for (var u : allUnits) {
+                        if (u.getAlliance() != com.github.ocraft.s2client.protocol.unit.Alliance.SELF) {continue;}
+                        if (!(u.getType() instanceof com.github.ocraft.s2client.protocol.data.Units e &&
+                              e == com.github.ocraft.s2client.protocol.data.Units.PROTOSS_PROBE)) {continue;}
+                        boolean carrying = u.getBuffs().stream().anyMatch(b -> b.toString().contains("CARRY"));
+                        snapshots.add(new LoopObs(loop, u.getTag().getValue(), u.getPosition().getX(), u.getPosition().getY(), carrying));
+                    }
+                }
+
+                if (loop > 2000) {
+                    throw new InterruptedException("Done recording");
+                }
+            }
+
+            @Override
+            public void onGameEnd(io.quarkmind.sc2.GameResult result) {
+                System.out.printf("[Building] Game ended: %s, %d snapshots%n", result, snapshots.size());
+            }
+        });
+
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        System.out.println("\n=== SC2 Worker Routing Around Building ===");
+        System.out.println("Pylon at (128.0, 48.5) — blocking direct path TH(124.5,48.5) → patch(131,48.5)");
+        System.out.printf("%-6s | %-18s | %-5s | %-6s%n", "Loop", "Position", "Carry", "Move");
+        System.out.println("-".repeat(50));
+
+        float prevX = 0, prevY = 0;
+        for (var snap : snapshots) {
+            float move = 0;
+            if (prevX != 0) {
+                move = (float) Math.sqrt((snap.x() - prevX) * (snap.x() - prevX) + (snap.y() - prevY) * (snap.y() - prevY));
+            }
+            String carry = snap.carrying() ? "CARRY" : "";
+            System.out.printf("%-6d | (%7.2f, %7.2f) | %-5s | %6.3f%n",
+                              snap.loop(), snap.x(), snap.y(), carry, move);
+            prevX = snap.x();
+            prevY = snap.y();
+        }
+
+        Path output = Path.of("src/test/resources/calibration/cal-worker-building-routing.json");
+        Files.createDirectories(output.getParent());
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        Files.writeString(output, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(
+                java.util.Map.of("pylonPosition", java.util.Map.of("x", 128.0, "y", 48.5),
+                                 "snapshots", snapshots.stream().map(s ->
+                                                                             java.util.Map.of("loop", s.loop(), "tag", s.tag(),
+                                                                                              "x", s.x(), "y", s.y(), "carrying", s.carrying())
+                                                                    ).toList())));
+        System.out.printf("\n[Building] Data written to %s (%d snapshots)%n", output, snapshots.size());
+    }
+
 
     private void recordPlaybook(String race, String playbookResource, String outputPath) throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available(),
