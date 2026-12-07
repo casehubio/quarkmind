@@ -217,21 +217,11 @@ class WorkerSimulation {
 
 
     static double empiricalShape(double workersPerPatch) {
-        if (workersPerPatch <= 1.0) return 0;
-        if (workersPerPatch <= 1.5) return 0.06 * (workersPerPatch - 1.0) / 0.5;
-        if (workersPerPatch <= 2.0) return 0.06 + (0.56 - 0.06) * (workersPerPatch - 1.5) / 0.5;
-        if (workersPerPatch <= 3.0) return 0.56 + (1.51 - 0.56) * (workersPerPatch - 2.0) / 1.0;
-        if (workersPerPatch <= 4.5) return 1.51 + (0.47 - 1.51) * (workersPerPatch - 3.0) / 1.5;
-        return 0.47;
+        return io.quarkmind.sc2.emulated.steering.ApproachSteeringReference.empiricalShape(workersPerPatch);
     }
 
     static double returnShape(double workersPerPatch) {
-        if (workersPerPatch <= 1.0) {return 0;}
-        if (workersPerPatch <= 1.5) {return 0.05 * (workersPerPatch - 1.0) / 0.5;}
-        if (workersPerPatch <= 2.0) {return 0.05 + (0.20 - 0.05) * (workersPerPatch - 1.5) / 0.5;}
-        if (workersPerPatch <= 3.0) {return 0.20 + (0.19 - 0.20) * (workersPerPatch - 2.0) / 1.0;}
-        if (workersPerPatch <= 4.5) {return 0.19 + (0.37 - 0.19) * (workersPerPatch - 3.0) / 1.5;}
-        return 0.37;
+        return io.quarkmind.sc2.emulated.steering.ApproachSteeringReference.returnShape(workersPerPatch);
     }
 
 
