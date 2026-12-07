@@ -937,7 +937,37 @@ class WorkerSimulation {
             assignToNearestPatch(w, currentLoop);
             return;
         }
-        // Always return toward home patch — rerouting happens on arrival if occupied
+        // From-base reroute: only if home miner will still be mining when this worker arrives.
+        // Walk time ≈ distance / MAX_SPEED / LOOP_DURATION. Mining ends at miner.phaseEndLoop.
+        // If miner finishes before worker arrives → go home (patch will be free).
+        if (!w.homePatch.miners.isEmpty()) {
+            double walkLoops = w.position.distanceTo(miningTarget(w.homePatch, w.baseIndex))
+                               / (SimulatedWorker.MAX_SPEED * SimulatedWorker.LOOP_DURATION);
+            SimulatedWorker miner        = w.homePatch.miners.get(0);
+            double          miningEndsAt = miner.phaseEndLoop;
+            if (miningEndsAt > currentLoop + walkLoops) {
+                // Miner will still be mining on arrival — go directly to nearest available
+                BaseEntry    base      = bases.get(w.baseIndex);
+                MineralPatch available = null;
+                double       bestDist  = Double.MAX_VALUE;
+                for (MineralPatch p : base.patches()) {
+                    if (p.isDepleted()) {continue;}
+                    if (!p.miners.isEmpty() || currentLoop < p.lockEndLoop) {continue;}
+                    double d = w.position.distanceTo(p.position);
+                    if (d < bestDist) {bestDist  = d;
+                                       available = p;
+                    }
+                }
+                if (available != null) {
+                    w.assignedPatch = available;
+                    setTargetWithPath(w, miningTarget(available, w.baseIndex));
+                    w.task = WorkerTask.MINING_MINERALS;
+                    rerouteCount++;
+                    return;
+                }
+            }
+        }
+        // Home will be free on arrival, or no alternative — go to home
         w.assignedPatch = w.homePatch;
         setTargetWithPath(w, miningTarget(w.homePatch, w.baseIndex));
         w.task = WorkerTask.MINING_MINERALS;
