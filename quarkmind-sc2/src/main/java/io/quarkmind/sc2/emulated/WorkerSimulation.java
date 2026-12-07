@@ -676,8 +676,8 @@ class WorkerSimulation {
                     continue;
                 }
                 if (!w.assignedPatch.miners.contains(w)) {
-                    if (w.waitingSinceLoop <= 0 && w.assignedPatch == w.homePatch) {
-                        // Arrival at HOME patch and it's occupied — reroute to nearest available
+                    if (w.waitingSinceLoop <= 0 && w.assignedPatch == w.homePatch && !w.assignedPatch.miners.isEmpty()) {
+                        // Arrival at HOME patch with active miner — reroute to nearest available
                         BaseEntry rBase = bases.get(w.baseIndex);
                         MineralPatch available = null;
                         double bestDist = Double.MAX_VALUE;
@@ -698,6 +698,26 @@ class WorkerSimulation {
                         // At alternative or no available — wait
                         w.waitingSinceLoop = currentLoop;
                         notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.WAITING_FOR_PATCH, currentLoop);
+                    }
+                    // Secondary reroute: if waiting at home and wait exceeds threshold, re-check
+                    if (w.waitingSinceLoop > 0 && w.assignedPatch == w.homePatch
+                            && currentLoop - w.waitingSinceLoop > SimulatedWorker.REROUTE_THRESHOLD_LOOPS) {
+                        BaseEntry rBase2 = bases.get(w.baseIndex);
+                        MineralPatch available2 = null;
+                        double bestDist2 = Double.MAX_VALUE;
+                        for (MineralPatch p : rBase2.patches()) {
+                            if (p == w.assignedPatch || p.isDepleted()) continue;
+                            if (!p.miners.isEmpty() || currentLoop < p.lockEndLoop) continue;
+                            double d = w.position.distanceTo(p.position);
+                            if (d < bestDist2) { bestDist2 = d; available2 = p; }
+                        }
+                        if (available2 != null) {
+                            w.assignedPatch = available2;
+                            setTargetWithPath(w, miningTarget(available2, w.baseIndex));
+                            w.waitingSinceLoop = 0;
+                            rerouteCount++;
+                            continue;
+                        }
                     }
                     if (w.waitingSinceLoop <= 0 && currentLoop < w.assignedPatch.lockEndLoop) {return income;}
                     tryStartMining(w, currentLoop);

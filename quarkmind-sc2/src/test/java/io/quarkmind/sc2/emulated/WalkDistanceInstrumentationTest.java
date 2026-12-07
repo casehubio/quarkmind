@@ -169,6 +169,113 @@ class WalkDistanceInstrumentationTest {
         }
     }
 
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void walkDistanceProfile_stabilized() {
+        int[]    workerCounts       = {8, 12, 16, 24, 36};
+        double[] sc2Targets         = {2.92, 2.99, 3.48, 4.43, 3.39};
+        String[] wpLabels           = {"1.0", "1.5", "2.0", "3.0", "4.5"};
+        double   stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+
+        System.out.println("=== Walk Distance Profile (stabilized — discard first 100 ticks) ===");
+        System.out.printf("%-6s | %-8s | %-10s | %-10s | %-8s | %-8s%n",
+                          "w/p", "Workers", "EM mean(u)", "SC2 (u)", "Delta", "Reroutes");
+        System.out.println("-".repeat(65));
+
+        for (int i = 0; i < workerCounts.length; i++) {
+            var sim = new WorkerSimulation();
+            sim.onTownHallCompleted(BASE_TAG, BASE_POS);
+
+            List<WalkTrip> trips = new ArrayList<>();
+            sim.setPhaseListener(new WorkerPhaseListener() {
+                @Override
+                public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+                @Override
+                public void onDelivery(String t, double m, double l) {}
+
+                @Override
+                public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                    if (gameLoop >= stabilisationLoops) {
+                        trips.add(new WalkTrip(workerTag, distance, gameLoop));
+                    }
+                }
+            });
+
+            sim.onInitialWorkers(
+                    IntStream.rangeClosed(1, workerCounts[i]).mapToObj(j -> "w-" + j).toList(),
+                    BASE_POS, BASE_TAG);
+
+            for (int t = 0; t < 400; t++) {
+                sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+            }
+
+            double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+            System.out.printf("%-6s | %-8d | %10.2f | %10.2f | %+8.2f | %8d%n",
+                              wpLabels[i], workerCounts[i], emMean, sc2Targets[i],
+                              emMean - sc2Targets[i], sim.rerouteCount);
+        }
+    }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void walkDistanceProfile_torchesAIE() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        int[]    workerCounts       = {8, 12, 16, 24, 36};
+        double[] sc2Targets         = {2.92, 2.99, 3.48, 4.43, 3.39};
+        String[] wpLabels           = {"1.0", "1.5", "2.0", "3.0", "4.5"};
+        double   stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+
+        System.out.println("=== Walk Distance Profile — TorchesAIE real positions ===");
+        System.out.printf("%-6s | %-8s | %-10s | %-10s | %-8s | %-8s%n",
+                          "w/p", "Workers", "EM mean(u)", "SC2 (u)", "Delta", "Reroutes");
+        System.out.println("-".repeat(65));
+
+        for (int i = 0; i < workerCounts.length; i++) {
+            var sim = new WorkerSimulation();
+            sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+            List<WalkTrip> trips = new ArrayList<>();
+            sim.setPhaseListener(new WorkerPhaseListener() {
+                @Override
+                public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+                @Override
+                public void onDelivery(String t, double m, double l)                         {}
+
+                @Override
+                public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                    if (gameLoop >= stabilisationLoops) {
+                        trips.add(new WalkTrip(workerTag, distance, gameLoop));
+                    }
+                }
+            });
+
+            sim.onInitialWorkers(
+                    IntStream.rangeClosed(1, workerCounts[i]).mapToObj(j -> "w-" + j).toList(),
+                    torchesBase, "nexus");
+
+            for (int t = 0; t < 400; t++) {
+                sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+            }
+
+            double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+            System.out.printf("%-6s | %-8d | %10.2f | %10.2f | %+8.2f | %8d%n",
+                              wpLabels[i], workerCounts[i], emMean, sc2Targets[i],
+                              emMean - sc2Targets[i], sim.rerouteCount);
+        }
+    }
+
 
     @Test
     void walkDistance_matchesSC2ProfilerAt1_5and2_0wp() {
