@@ -16,6 +16,8 @@ Each entry documents value, source, and confidence level.
 | Worker pathing uses flat grid | Missing real terrain data | TorchesAIE pathing grid + NavMeshPathfinder (#733+) | §2b |
 | Tick-quantized phase transitions mask bugs | Sub-tick remainder lost at phase boundaries | Sub-tick chaining pattern | §14 |
 | Rectangular footprints treated as radii | Buildings/resources use tile footprints, not radii | SC2Data.buildingFootprint() (#733) | §13 |
+| Walk extension modeled as worker-worker collision | SC2 workers walk through each other (0.131u, 10 cycles) | Remove applyApproachSteering entirely (#826) | §15 |
+| Reroute cascade at 4.5 w/p (+75%) | Steering code modeled non-existent worker collision | Walk extension is from patch rerouting cascade (#826) | §15 |
 
 ## Current Accuracy (DualRunCalibrationTest, post-#827)
 
@@ -306,7 +308,9 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | 3.0 | **4.43u** | **+1.51** | 3.13u | +0.19 | 4.83 |
 | 4.5 | 3.39u | +0.47 | 3.31u | +0.37 | 4.83 |
 
-SC2's approach-leg steering routes workers around occupied patches — the extension is nonlinear: minimal at 1.5 w/p (+0.06u), significant at 2.0 w/p (+0.56u), dramatic at 3.0 w/p (+1.51u), then drops at 4.5 w/p (fewer long walks, more waiting). Return-leg walk distance also increases monotonically with saturation (+0.05u to +0.37u) due to walker-vs-walker avoidance near the TH — modeled by return-leg steering (#789). Acceleration is identical at all saturations (4.82-4.84 u/s²).
+**⚠️ REINTERPRETATION (#826):** The walk extension data below is correct — SC2 walks ARE longer at moderate saturation. But the CAUSE is patch saturation cascade (rerouting at full patches via `findBetterPatch`), NOT worker-worker collision/steering. SC2 per-loop recording confirmed workers walk straight through other workers (§15). The approach steering model that used this data (`applyApproachSteering`, `empiricalShape`, `returnShape`) was invalidated. The extension data is preserved as validation targets for the patch rerouting model.
+
+SC2 walk extension is nonlinear: minimal at 1.5 w/p (+0.06u), significant at 2.0 w/p (+0.56u), dramatic at 3.0 w/p (+1.51u), then drops at 4.5 w/p (+0.47u — fewer reroutes, more waiting). Return-leg walk distance also increases monotonically with saturation (+0.05u to +0.37u). Acceleration is identical at all saturations (4.82-4.84 u/s²).
 
 **EM economy impact with steering (historical, #769, K=1.5, R=6.0 — superseded by K=0.5, R=2.0):** These values are from the initial steering model. Current K=0.5, R=2.0 produces much smaller economy impact because the steering is weaker and more targeted. Run `WorkerSimulationTest#steeringWalkDistanceDiagnostic` for current numbers.
 
@@ -901,7 +905,37 @@ Estimates gas worker count from GT vespeneCollectionRate: `round(gtRate / 34.0)`
 
 ---
 
-## 15. Not Yet Modeled
+## 15. Worker-Worker Collision — DOES NOT EXIST (#826)
+
+**SC2 mining workers do not collide with other workers.** Per-loop SC2 recording (`cal-worker-collision-obstacle.json`, #826): one miner and one stationary obstacle probe at (127, 162). The miner passes within 0.131-0.177u of the obstacle every cycle (collision diameter = 0.75u), on BOTH gather and return legs, 10 consecutive cycles. Zero avoidance, zero deflection, zero routing around the obstacle.
+
+This invalidates the EM's approach steering model:
+
+| Component | Status | Disposition |
+|-----------|--------|-------------|
+| `applyApproachSteering()` | **Invalid** — modeled non-existent worker-worker collision | Remove from `WorkerSimulation`. Preserved in `steering/ApproachSteeringReference.java` |
+| `empiricalShape(w/p)` | **Reinterpreted** — the SC2 walk extension data is real, but the CAUSE is patch rerouting cascade, not worker collision | Keep data in `ApproachSteeringReference` as validation targets |
+| `returnShape(w/p)` | **Invalid** — same as above | Keep data, remove steering |
+| K_base, K_return, R constants | **Invalid** — tuning parameters for a non-existent effect | Remove |
+| Cumulative deflection + reroute | **Invalid** — cascade was artifact of the steering model | Remove |
+| Collision resolution (lines 886-902) | **Invalid** — pushing approaching workers apart | Remove worker-worker collision |
+| `markActiveMinersAsObstacles()` | **Dead code** — `routeAroundMiners` was never `true` from any call site | Remove |
+
+**What actually causes walk extension at moderate saturation:**
+
+Patch saturation cascade — workers arriving at a full mineral patch reroute to the next idle patch via `findBetterPatch`. This creates progressively longer walks at 2.0-3.0 w/p as more workers compete for limited patches. At 4.5 w/p, ALL patches are always occupied, so there's nowhere to reroute to — workers just wait at their assigned patch. This explains the SC2 data: walk distance peaks at 3.0 w/p (+1.51u) then drops at 4.5 w/p (+0.47u).
+
+**SC2 worker routing around terrain obstacles:**
+
+SC2 workers route around buildings, mineral patches, and walls — but NOT other workers. The existing 36w profiler data (`mineral-36w-run1.json`) shows direction changes consistent with per-loop A* recalculation around terrain obstacles: decelerate at direction change → accelerate in new direction → decelerate at next turn. This is consistent with SC2's flow-field pathfinder (GDC 2011, James Anhalt) recalculating direction per game loop.
+
+**Open investigation — building routing:** Recording test `recordWorkerRoutingAroundBuilding` is set up but needs spawn-position detection fix. Prediction: workers will edge-follow the building (not curve around it), confirming per-loop A* recalculation. The edge-following signature distinguishes per-cell routing from smooth force-based steering.
+
+**Discovery methodology (#826):** Starting from aggregate walk distance statistics (mean across 36 workers) and calibrating shape functions against them wasted weeks. A single-worker per-loop trace with one stationary obstacle revealed the fundamental model gap in minutes. The rule: always isolate to the minimum case first.
+
+---
+
+## 16. Not Yet Modeled
 
 Explicit gaps between the simulation and real SC2. Each gap's impact on economy accuracy is noted.
 
@@ -949,7 +983,7 @@ Newly produced workers spawn at the **town hall edge toward the mineral centroid
 
 ---
 
-## 16. Economy Calibration
+## 17. Economy Calibration
 
 ### Standing rules
 

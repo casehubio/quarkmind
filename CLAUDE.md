@@ -53,43 +53,43 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 - Per-tick delivery deltas must be exact multiples of 5 (mineral cargo). Non-5-multiples indicate a compensation factor artifact.
 - SC2 randomises event processing order per game loop ([PySC2 docs](https://github.com/google-deepmind/pysc2/blob/master/docs/environment.md#determinism-and-randomness)). The EM shuffles worker processing order per loop via `Random(42)` in `WorkerSimulation` (#634) — three shuffle points: mineral worker step, patch acquisition, collision resolution. See `docs/sc2-physics-constants.md` §1b.
 - **Rectangular footprints, not radii.** SC2 buildings and resources have rectangular tile footprints on the pathing grid — never radii. Use radii only where SC2 genuinely uses radii (unit-unit collision). For pathing grid obstacles, building collision (`enforceWall`), and edge-point calculations, use rectangular tile footprints from `SC2Data.buildingFootprint()`. See #733.
+- **Mining workers do NOT collide with other workers.** SC2 per-loop recording (#826) confirmed: workers walk straight through other workers (0.131u closest approach vs 0.75u collision diameter, 10 consecutive cycles, both gather and return legs). The walk extension at moderate saturation (2.0-3.0 w/p) is from patch saturation cascade (workers arriving at full patches rerouting to idle ones), not worker-worker avoidance. Workers route around terrain obstacles (buildings, mineral patches, walls) only. The `applyApproachSteering` code and all shape function calibration was modeling a non-existent effect — preserved in `steering/ApproachSteeringReference.java` for reference but must be removed from production. See §15 in `docs/sc2-physics-constants.md`.
+- **Isolate to minimum data before calibrating.** Always start physics debugging from one worker, no obstacles, per-loop trace. Add complexity incrementally: one obstacle, then two workers, then full saturation. Never calibrate aggregate statistics (mean walk distance across 36 workers) without first understanding single-worker behavior. Shape-function calibration from aggregate data wasted weeks — a single-worker-plus-obstacle trace revealed the fundamental model gap in minutes.
 
 ---
 
-## Current Priority: Foundational Tick-Alignment (#617)
+## Current Priority: Remove Worker Collision Model (#826)
 
-**Status:** Mineral walk distance calibration is converging — 1.0-3.0 w/p all within ±6% of SC2. One open gap remains: reroute cascade at 4.5 w/p (+75%, #826). Return-leg shape fixed (#828), approach K revalidated (#829, 0.1→0.5). Gas 3w still over-produces by 22.5%.
+**Status:** SC2 per-loop recording confirmed mining workers walk straight through other workers (0.131u closest approach, 10 cycles). The approach steering model (`applyApproachSteering`, `empiricalShape`, `returnShape`, K/R constants) was modeling a non-existent effect. Walk extension at moderate saturation comes from patch saturation cascade (rerouting at full patches), not worker-worker avoidance. The steering code is preserved in `steering/ApproachSteeringReference.java`.
 
-**Fix path:**
-1. ~~Instrument SC2 observation for per-worker delivery events (orders, buffs, cargo)~~ Done (#621)
-2. ~~Record per-worker SC2 baseline (position + task at every tick)~~ Done (#622)
-3. ~~Discrete deceleration oscillation~~ Fixed (#827) — entry speed now 61% (was 39%)
-4. ~~Return-leg walker steering~~ Fixed (#789) — return-leg steering added; K_return recalibrated to 0.10 with dedicated `returnShape` in #828
-5. ~~Baseline walk distance~~ Fixed (#825) — MINERAL_PATCH_RADIUS 1.0→1.5, gap 18%→2.7%
-6. ~~Return-leg shape at 2.0 w/p~~ Fixed (#828) — dedicated `returnShape` function, K_return 0.02→0.10, 2.0 w/p extension +0.08u (was +0.05u)
-7. ~~Revalidate approach steering K after radius change~~ Fixed (#829) — K_base 0.1→0.5, combined error 4.2%→3.7%, 2.0 w/p 4.7%→0.9%
-8. Reroute cascade at 4.5 w/p — #826 (walk distance +75%, architectural, next to work)
-9. Return-leg 2.0 w/p residual gap — #830 (EM +0.08u vs SC2 +0.20u, steering physics limitation)
-10. Fix EM delivery timing to match SC2 per-tick cadence — #620 (mining cycle decomposition)
-11. Record per-tick SC2 gas worker positions — #777 (needed to pinpoint gas cycle phase timing gap)
+**Fix path (in order):**
+1. Remove `applyApproachSteering()` and worker-worker collision from `WorkerSimulation` — disable steering and collision code between workers
+2. Verify walk distances at all saturations (1.0-4.5 w/p) WITHOUT steering — the patch rerouting cascade (`findBetterPatch`) should produce the walk extension naturally
+3. If walk distances don't match SC2, the gap is in patch assignment/rerouting logic, NOT in worker collision
+4. Fix building routing SC2 test — spawn detection needed (current test places Pylon at wrong spawn position)
+5. Record SC2 worker routing around a building — verify whether SC2 pre-plans A* route or reroutes on contact. Prediction: per-loop A* recalculation, producing edge-following not curves
+6. Remove return-leg steering (#830 is now invalid — was a steering physics limitation, not a real gap)
+7. Re-measure gas overproduction (#777) — may be affected by the collision model removal
+8. Fix EM delivery timing to match SC2 per-tick cadence — #620
 
-**Remaining mineral calibration gaps (approach walk-to-patch, K=0.5, R=2.0):**
+**Key SC2 findings (#826 session):**
 
-| w/p | SC2 | EM | Error | Blocker |
-|-----|-----|-----|-------|---------|
-| 1.0 | 2.92u | 3.00u | +2.8% | — (baseline geometry, within tolerance) |
-| 1.5 | 2.99u | 3.15u | +5.5% | — (within ±6%) |
-| 2.0 | 3.48u | 3.45u | -0.9% | — (**closed**, was -4.9%) |
-| 3.0 | 4.43u | 4.19u | -5.5% | — (within ±6%) |
-| 4.5 | 3.39u | 5.94u | +75% | #826 reroute cascade |
+| Finding | Evidence | Impact |
+|---------|----------|--------|
+| Workers walk through workers | 0.131u closest approach, 10 cycles, both legs | Remove all worker-worker collision/steering |
+| Walk extension = patch rerouting | Workers at full patches reroute to idle ones | Keep `findBetterPatch`, remove steering |
+| 4.5 w/p walks DROP vs 3.0 | All patches full → no rerouting → workers wait | Reroute cascade was an EM artifact |
+| SC2 routing is per-loop A* | Decel/accel at direction changes in profiler data | Workers recalculate path each loop for terrain obstacles |
 
-**Remaining return-leg calibration gaps (K_return=0.10, returnShape):**
+**SC2 calibration data (per-loop profiler, #772 — these are validation targets):**
 
-| w/p | SC2 extension | EM extension | Blocker |
-|-----|--------------|-------------|---------|
-| 2.0 | +0.20u | +0.08u | #830 steering physics limitation |
-| 3.0 | +0.19u | +0.12u | — (within range) |
-| 4.5 | +0.37u | +0.49u | — (slight overshoot) |
+| w/p | SC2 walk→patch | SC2 walk→base |
+|-----|---------------|--------------|
+| 1.0 | 2.92u | 2.94u |
+| 1.5 | 2.99u | 2.99u |
+| 2.0 | 3.48u | 3.14u |
+| 3.0 | 4.43u | 3.13u |
+| 4.5 | 3.39u | 3.31u |
 
 ---
 
