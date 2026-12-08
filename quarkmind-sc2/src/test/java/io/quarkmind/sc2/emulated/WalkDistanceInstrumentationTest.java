@@ -894,10 +894,12 @@ class WalkDistanceInstrumentationTest {
                 BASE_POS, BASE_TAG);
 
         int tickCount = 0;
-        for (int t = 0; t < 200; t++) {
+        double stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+        for (int t = 0; t < 400; t++) {
             sim.tick(tickCount++ * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
         }
 
-        return trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+        return trips.stream().filter(trip -> trip.gameLoop() >= stabilisationLoops)
+                .mapToDouble(WalkTrip::distance).average().orElse(0);
     }
 }
