@@ -1596,8 +1596,8 @@ Methodology: isolate 1 unit, record per-loop SC2 traces, generate matching EM tr
 
 **Remaining 5-loop gap — root causes:**
 
-1. **Dock/deposit position error (4 loops):** SC2 dock at (124.927, 43.353), EM dock target at (124.927, 43.375). SC2's worker-to-patch interaction distance = 0.853u (PATCH_HH + 0.353), EM uses 0.875u (PATCH_HH + 0.375). Similarly, SC2 deposit distance from base center = 2.864u, EM uses 2.875u. The EM's `WORKER_GEOM_RADIUS=0.375` (pathing radius) overestimates the docking interaction distance — SC2 uses ~0.353 at patches and ~0.364 at bases. Additionally, natural deceleration stops the EM 0.038u short of its target, widening the gap.
-2. **AT_BASE pause (1 loop):** SC2 spends 1 loop at the base between arrival and first walk step. The EM processes deposit and walk initiation in the same loop. Not from turn rate — facing is cosmetic (see §22).
+1. **Deceleration overshoot at base and patch (~4 loops):** SC2 probes overshoot the Minkowski boundary by ~0.035u, reverse direction, and deposit on the first outbound loop. The EM stops early at ARRIVAL_THRESHOLD (0.07u from target) and immediately redirects, skipping the overshoot-reversal phase. This saves ~2 loops per walk leg. See §22 "Deceleration Overshoot at Base" for the per-loop speed/distance evidence.
+2. **Dock distance error (~1 loop):** SC2's observed dock distance from patch center = 0.853u vs EM's target = 0.875u (PATCH_HH + WORKER_GEOM_RADIUS). The 0.022u difference adds ~0.3 loops per walk leg.
 
 **NOT caused by turn rate or fixed-point:** Per-loop facing data (`profiler/mineral-1w-facing-run1.json`) confirms facing rotation is decoupled from velocity — the probe moves in the target direction from loop 1 regardless of facing. Fixed-point truncation during acceleration is zero (ACCEL × dt = 0.21875, exactly representable in 20.12). The only fp truncation occurs at MAX_SPEED (3.15 → 3.149902), accumulating ~0.004u over 30 cruise loops — far too small for a loop-count impact.
 
@@ -1644,6 +1644,16 @@ Banking air units (Mutalisk, Phoenix, Viking, Banshee, Carrier, etc.) — air mo
 
 Track facing as a separate state variable on SimulatedWorker: `facing += clamp(targetAngle - facing, -turnRatePerLoop, +turnRatePerLoop)` per loop. Do NOT couple it to velocity or position — facing is cosmetic for Group A units. Required later for weapon arc checks (units cannot fire until facing is within weapon's Arc tolerance).
 
-### SC2 Data Sources
+### Deceleration Overshoot at Base
 
-UnitData.xml and MoverData.xml are the raw XML game data catalogs inside StarCraft II's CASC archives that define every unit's physical stats (TurnRate, Acceleration, Radius, etc.) and how the engine's physics solver moves them. Located at `/Applications/StarCraft II/SC2Data/` in CASC-packed format. Can be browsed via the SC2 Editor app or extracted with CASCLib.
+Per-loop SC2 data reveals the deposit transition is NOT an instantaneous stop-and-redirect. The probe:
+
+1. Decelerates while approaching the base boundary
+2. **Overshoots** the Minkowski boundary by ~0.035u (min distance to TH center = 2.840u vs boundary = 2.875u)
+3. Speed reaches 1 accel step (0.0095 u/loop), but continues approaching for 1 more loop
+4. Reverses direction — deposits cargo on the first outbound loop
+5. Speed on deposit loop = 1 accel step in the outbound direction
+
+**Speed pattern at base:** ...0.0164, 0.0095, 0.0192, **0.0095** (← deposit)
+
+This consumes ~2 extra loops compared to the EM's immediate stop-and-redirect at ARRIVAL_THRESHOLD. The EM's discrete stopping distance calculation prevents the overshoot, making the walk artificially short.
