@@ -7,6 +7,7 @@ import io.quarkmind.domain.UpgradeType;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -29,7 +30,7 @@ class PhysicsState {
     final Map<String, Integer> blinkCooldowns = new HashMap<>();
 
     // Production machinery
-    final Map<String, Deque<UnitType>> buildingQueues           = new HashMap<>();
+    final Map<String, Deque<UnitType>> buildingQueues           = new LinkedHashMap<>();
     final Map<String, Long>            buildingTrainingUntil    = new HashMap<>();
     final Map<String, Long>            buildingTrainingUntil2   = new HashMap<>();
 
