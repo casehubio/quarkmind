@@ -282,10 +282,11 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | Mining start delay | 1 tick | — | Dual-run calibration #401 | **Historical** — superseded by initial walk delay (§14) | — |
 | Patch docking overhead | 22 loops (1 tick) | 22 loops | SC2 per-worker cadence: contested − uncontested = 22 loops | **Calibrated** — #631 | `starcraft.physics.minerals.patch-docking-overhead-loops` |
 | Post-pickup departure | 7 loops | 7 loops (σ=0) | Per-loop SC2 profiler: worker stays at patch 7 loops after cargo flip before departing. Deterministic — zero variance across 76 observations (#763) | **Measured** — #763 per-loop profiler | `POST_PICKUP_LOOPS` (compile-time) |
-| Deposit duration | 0 loops | 0 loops (σ=0) | Per-loop SC2 profiler: worker deposits cargo in the same loop it arrives at TH. Zero dwell time — deceleration is in movement physics. Previous 12-loop value (#661) was compensating for missing post-pickup animation (#763) | **Measured** — #763 per-loop profiler | `starcraft.physics.worker.deposit-duration-loops` |
+| Deposit duration | 2 loops | 2 loops | Per-loop 1-probe profiler: probe overshoots Minkowski boundary by ~0.035u, reverses, deposits on first outbound loop. Speed pattern: 0.0164→0.0095→0.0192→0.0095(deposit). 2 loops from last-decel-step to deposit. For nearest patch (2.3u walk), the deposit appears instant from the 8w data (#763) but the 2-loop overshoot-reversal is confirmed in 1-probe traces. Previous 0-loop value was from 8w aggregate data where the overshoot was hidden | **Measured** — 1-probe per-loop profiler (mineral-1w-facing-run1.json) | `starcraft.physics.worker.deposit-duration-loops` |
 | Initial worker stagger | 6.1 loops | — | Dual-run sweep to match SC2 12w delivery spread | **Calibrated** — #609/#578 | `starcraft.physics.worker.initial-stagger-loops` |
 | Collision radius (code) | 0.75 | units | PySC2 unit size ~0.75 (diameter). SC2 API `getRadius()` returns 0.375 (geometric radius). Code stores 0.75 for historical reasons | **Calibrated** — #634 | `COLLISION_RADIUS` (compile-time) |
-| Worker geometric radius | 0.375 | units | SC2 API `Probe.getRadius()`. Used by `rectEdgePoint` as offset from rectangular building boundary (#826) | **Measured** — SC2 API | `WORKER_GEOM_RADIUS` (compile-time) |
+| Worker dock radius | 0.353 | units | Per-loop profiler: probe docks at 0.853u from patch center = PATCH_HH(0.5) + 0.353. SC2 API `Probe.getRadius()` = 0.375 is the pathing radius — the docking interaction radius is smaller. 0.353 × 4096 = 1446 fp | **Measured** — 1-probe profiler | `WORKER_DOCK_RADIUS` (compile-time) |
+| Worker deposit radius | 0.364 | units | Per-loop profiler: probe deposits at 2.864u from base center = NEXUS_HH(2.5) + 0.364. Different from dock radius — the base interaction uses a slightly larger offset. 0.364 × 4096 = 1491 fp | **Measured** — 1-probe profiler | `WORKER_DEPOSIT_RADIUS` (compile-time) |
 | Mineral patch interaction radius | 1.5 | units | **Historical** — was the circular edgePoint radius. Mining targets now use `rectEdgePoint` with enlarged half-extents (1.375, 0.875) = Minkowski sum of 2×1 patch + worker radius (#826). Constant still exists in code but `miningTarget()` no longer uses it | **Superseded** — #826 | `MINERAL_PATCH_RADIUS` (compile-time, dead) |
 | Close patch distance | 7.0 | units | Synthetic layout: center-to-center distance for close patches. Adjusted from 6.7 after #825 to keep synthetic walks consistent with MINERAL_PATCH_RADIUS=1.5 | **Synthetic** | `CLOSE_PATCH_DISTANCE` (compile-time) |
 
@@ -298,11 +299,11 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | Approach + mining | 42.1 loops (σ=11.1, N=77) | 20+22=42 loops | Per-loop profiler: arrival→cargo flip |
 | Post-pickup departure | 7.0 loops (σ=0, N=76) | 7 loops | Per-loop profiler: cargo flip→departure |
 | Walk to base | 31 loops (σ=4.8, N=76) | ~31 loops | Per-loop profiler: position tracking |
-| Deposit at TH | 0 loops (σ=0, N=76) | 0 loops | Per-loop profiler: instantaneous |
+| Deposit at TH | 2 loops (1-probe trace) | 2 loops | Per-loop profiler: 2-loop overshoot-reversal mechanism. 8w aggregate showed 0 — the 2 loops were hidden by measurement granularity |
 | **Full cycle** | **~115 loops (5.2 ticks)** | **~115 loops** | Deposit→deposit |
 
 **Key findings from per-loop measurement:**
-1. **Deposit is instantaneous** — the worker deposits cargo in the same loop it arrives at the TH. The previous 12-loop `DEPOSIT_DURATION_LOOPS` (#661) was not a real SC2 animation — it compensated for the missing post-pickup departure animation.
+1. **Deposit takes 2 loops** — the probe overshoots the Minkowski boundary, reverses, and deposits on the first outbound loop. This was invisible in 8w aggregate data but clear in 1-probe per-loop traces. The previous 12-loop `DEPOSIT_DURATION_LOOPS` (#661) was compensating for the missing post-pickup animation; the corrected value is 2.
 2. **Post-pickup = 7 loops (σ=0)** — after the cargo flip, the worker stays at the patch exactly 7 more loops before departing. Deterministic — zero variance. Not previously modeled.
 3. **Approach+mine = 42 loops** — validates the existing 20+22 decomposition. The aggregate-fit calibration got this right.
 4. **No approach absorption** — SC2 16w profiler (183 cycles) shows waited workers get the full 20-loop approach on top of their wait time. `pre_pickup = wait + approach(20) + mine(22)`. The approach animation is a fixed 20 loops regardless of wait state.
@@ -1568,38 +1569,48 @@ Methodology: isolate 1 unit, record per-loop SC2 traces, generate matching EM tr
 
 ### Probe — Mineral Mining (TorchesAIE, nearest patch)
 
-**SC2 data:** `profiler/mineral-8w-run1.json`, worker on TOP face of patch (125.0, 42.5), TH (124.5, 48.5). 1 worker per patch, 0% contention.
+**SC2 data:** `profiler/mineral-8w-run1.json` worker tag 4356571137 — TOP face of patch (125.0, 42.5), TH (124.5, 48.5). 1 worker per patch, 0% contention. 9 consecutive cycles, all exactly 105 loops.
 
-**Geometry:**
+**Also:** `profiler/mineral-1w-facing-run1.json` — 1 Probe on a more distant patch (~3.3u walk), all others debug-killed. 1100 observations with facing angle. Confirmed facing decoupling, deceleration overshoot mechanism, and interaction radii.
+
+**Geometry (after WORKER_DOCK_RADIUS / WORKER_DEPOSIT_RADIUS fix):**
 
 | Property | SC2 | EM | Delta |
 |----------|-----|-----|-------|
-| Deposit position | (124.742, 45.636) | (124.745, 45.557) | 0.08u |
-| Dock position | (124.927, 43.353) | (124.923, 43.426) | 0.07u |
-| Walk heading (outbound) | -85.5 deg | -85.3 deg | 0.2 deg |
-| Walk heading (return) | +94.6 deg | +94.7 deg | 0.1 deg |
+| Deposit position | (124.742, 45.636) | (124.738, 45.647) | 0.012u |
+| Dock position | (124.927, 43.353) | (124.929, 43.353) | 0.002u |
+| Walk heading (outbound) | -85.5° | -85.3° | 0.2° |
+| Walk heading (return) | +94.6° | +94.7° | 0.1° |
 
-**Cycle decomposition (with `useFixedPoint=true`):**
+**SC2 reference cycle (worker 4356571137, all 9 cycles identical):**
 
-| Phase | SC2 | EM | Delta | Root cause |
-|-------|-----|-----|-------|-----------|
-| AT_BASE | 1 | 0 | -1 | EM deposits and walks on same loop; SC2 spends 1 loop at base |
-| WALK_OUT | 25 | 23 | -2 | Dock/deposit geometry: EM walk 2.22u vs SC2 2.29u |
-| MINE (not carrying) | 45 | 45 | 0 | Matched |
-| POST_PICKUP (carrying) | 8 | 8 | 0 | Matched |
-| WALK_BACK | 26 | 24 | -2 | Same geometry error on return leg |
-| **TOTAL** | **105** | **100** | **-5** | Geometry + AT_BASE |
+| Phase | SC2 | EM | Delta | Notes |
+|-------|-----|-----|-------|-------|
+| WALK_OUT | 26 | 24 | -2 | 15 accel + 11 decel (SC2) vs 15 accel + 9 decel (EM) |
+| MINE (approach+mine, not carrying) | 45 | 45 | 0 | Matched |
+| POST_PICKUP (carrying, stationary) | 8 | 8 | 0 | Matched |
+| WALK_BACK | 26 | 24 | 0* | EM 24 + deposit 2 = 26 total |
+| DEPOSIT (overshoot-reversal) | (in walk_back) | 2 | — | `DEPOSIT_DURATION_LOOPS=2` |
+| **TOTAL** | **105** | **103** | **-2** | Deceleration onset |
 
-**Speed profile:** Speeds track within +/-0.003 u/loop. Headings within 0.2 deg. Deceleration onset matches.
+*SC2's walk_back (26 loops) includes the deposit transition — speed resets from 0.055 to 0.010 in 1 loop. The EM models this as 24 walk loops + 2 deposit loops = 26 total.
 
-**Mining constants (sigma=0 across all 8 workers):** Approach+Mine = 45 loops, Post-Pickup = 8 loops. No distance dependence.
+**Mining constants (sigma=0 across all workers):** Approach+Mine = 45 loops, Post-Pickup = 8 loops.
 
-**Remaining 5-loop gap — root causes:**
+**Remaining 2-loop gap — deceleration onset:**
 
-1. **Deceleration overshoot at base and patch (~4 loops):** SC2 probes overshoot the Minkowski boundary by ~0.035u, reverse direction, and deposit on the first outbound loop. The EM stops early at ARRIVAL_THRESHOLD (0.07u from target) and immediately redirects, skipping the overshoot-reversal phase. This saves ~2 loops per walk leg. See §22 "Deceleration Overshoot at Base" for the per-loop speed/distance evidence.
-2. **Dock distance error (~1 loop):** SC2's observed dock distance from patch center = 0.853u vs EM's target = 0.875u (PATCH_HH + WORKER_GEOM_RADIUS). The 0.022u difference adds ~0.3 loops per walk leg.
+The EM's `discreteStopDist` formula starts decelerating 1-2 loops earlier than SC2. For the reference walk (2.29u, no cruise phase):
+- SC2: 15 accel + **11 decel** = 26 loops. Peak speed 0.1538 u/loop (3.45 u/s)
+- EM: 15 accel + **9 decel** = 24 loops. Peak speed 0.1563 u/loop (3.50 u/s)
 
-**NOT caused by turn rate or fixed-point:** Per-loop facing data (`profiler/mineral-1w-facing-run1.json`) confirms facing rotation is decoupled from velocity — the probe moves in the target direction from loop 1 regardless of facing. Fixed-point truncation during acceleration is zero (ACCEL × dt = 0.21875, exactly representable in 20.12). The only fp truncation occurs at MAX_SPEED (3.15 → 3.149902), accumulating ~0.004u over 30 cruise loops — far too small for a loop-count impact.
+The EM's decel onset is at `dist ≤ discreteStopDist(speed)` = 1.172u from target. SC2 starts decelerating at ~1.05u from dock (measured from position data). The 0.12u difference = ~1 loop of travel at cruise speed, causing the EM to decelerate 1 step earlier and arrive in 2 fewer loops (each saved step removes the loop itself plus a tail loop).
+
+**What was ruled out:**
+- Turn rate: facing is decoupled from velocity for ground units (§22)
+- Fixed-point truncation: ACCEL × dt = 0.21875, exactly representable. Zero truncation during acceleration
+- Continuous formula `v²/(2a)`: overshoots by 5+ loops — wrong direction
+- Delayed onset by 1 step: overshoots by 6+ loops — too aggressive
+- Walk distance error: dock/deposit radii now calibrated from profiler data
 
 ---
 
@@ -1644,16 +1655,12 @@ Banking air units (Mutalisk, Phoenix, Viking, Banshee, Carrier, etc.) — air mo
 
 Track facing as a separate state variable on SimulatedWorker: `facing += clamp(targetAngle - facing, -turnRatePerLoop, +turnRatePerLoop)` per loop. Do NOT couple it to velocity or position — facing is cosmetic for Group A units. Required later for weapon arc checks (units cannot fire until facing is within weapon's Arc tolerance).
 
-### Deceleration Overshoot at Base
+### Deceleration at Base vs Patch
 
-Per-loop SC2 data reveals the deposit transition is NOT an instantaneous stop-and-redirect. The probe:
+Per-loop SC2 data reveals two distinct arrival mechanisms:
 
-1. Decelerates while approaching the base boundary
-2. **Overshoots** the Minkowski boundary by ~0.035u (min distance to TH center = 2.840u vs boundary = 2.875u)
-3. Speed reaches 1 accel step (0.0095 u/loop), but continues approaching for 1 more loop
-4. Reverses direction — deposits cargo on the first outbound loop
-5. Speed on deposit loop = 1 accel step in the outbound direction
+**At the base (deposit):** The probe overshoots the Minkowski boundary by ~0.035u. Speed pattern: ...0.0164, 0.0095, **0.0192**, **0.0095**(deposit). The probe decelerates to 1 accel step, continues 1 loop past the boundary (speed jumps to 2 accel steps — SC2 redirected), then deposits on the reversal loop. This consumes 2 loops beyond what the EM's immediate stop-and-redirect gives. Modelled as `DEPOSIT_DURATION_LOOPS=2`.
 
-**Speed pattern at base:** ...0.0164, 0.0095, 0.0192, **0.0095** (← deposit)
+**At the patch (dock):** The probe decelerates normally, then speed jumps from 0.054 u/loop to 0.000 in a single loop — a sudden "docking snap" that zeroes residual speed. No overshoot. The probe stops exactly at the dock position. The EM models this via `ARRIVAL_THRESHOLD`.
 
-This consumes ~2 extra loops compared to the EM's immediate stop-and-redirect at ARRIVAL_THRESHOLD. The EM's discrete stopping distance calculation prevents the overshoot, making the walk artificially short.
+**Patch-side: the deceleration onset gap.** SC2's probe decelerates for 11 loops vs the EM's 9. Both have 15 accel loops. The 2-loop difference in deceleration maps directly to the remaining 2-loop cycle gap. SC2 starts decelerating ~0.12u later (at ~1.05u from dock) vs the EM's `discreteStopDist` trigger at 1.17u. SC2's stopping distance criterion is different from the EM's discrete formula — the exact computation is unknown and is the last remaining piece.

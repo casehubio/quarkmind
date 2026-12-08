@@ -1,38 +1,73 @@
 # HANDOFF — quarkmind
 
-## Last Session
+## Status
 
-Continued 1-probe physics alignment. Major findings, two fixes, gap reduced from 5 to 2 loops.
+1-probe cycle: **EM=103 vs SC2=105**. Gap is exactly 2 loops — both in WALK_OUT (EM 24 vs SC2 26). Walk-back matches (EM 24+2 deposit = 26 = SC2 26). Mining matches (53 = 53).
 
-**Findings:**
-1. **Facing is cosmetic** — velocity ignores facing for ground units. TurnRate = 999.84°/s (62.5°/loop). §22 added.
-2. **Fixed-point truncation is negligible** — ACCEL × dt = 0.21875 exactly representable in 20.12.
-3. **Deceleration overshoot at base** — SC2 probes overshoot Minkowski boundary by ~0.035u, reverse, deposit on first outbound loop. Speed pattern: 0.0164→0.0095→0.0192→0.0095(deposit). For the nearest patch, the deposit is instant — speed resets from 0.0549 to 0.0095 in 1 loop.
-4. **Worker interaction radii differ** — SC2's probe-to-patch dock distance = 0.353u from footprint edge (not 0.375 pathing radius). Probe-to-base deposit distance = 0.364u.
-5. **SC2 reference walk (patch 125.0, 42.5)**: 15 accel + 11 decel = 26 loops per leg. EM: 15 accel + 9 decel = 24 loops. The 2-loop gap per leg is from `discreteStopDist` starting deceleration 1-2 loops earlier than SC2.
+## The Single Remaining Problem
 
-**Fixes applied:**
-- `DEPOSIT_DURATION_LOOPS = 2` — models the overshoot-reversal-deposit mechanism
-- Split `WORKER_GEOM_RADIUS` into `WORKER_DOCK_RADIUS=0.353` (patch) and `WORKER_DEPOSIT_RADIUS=0.364` (base)
-- Fixed stale `PhysicsConfigLoaderTest` assertions
+The EM's `discreteStopDist` formula triggers deceleration **1.17u** from the dock target. SC2 triggers at **~1.05u**. That 0.12u difference = 1 extra cruise-speed loop, which cascades: the EM decelerates from a lower peak (it had 1 fewer accel loop), arriving in 9 decel loops vs SC2's 11. Net: EM saves 2 loops.
 
-**Current state: EM=103 vs SC2=105 (2-loop gap)**
+Both probes have 15 accel loops. Both reach similar peak speeds (EM 3.50 u/s, SC2 3.45 u/s). The difference is entirely in the deceleration trigger point.
 
-**Remaining 2-loop gap:** From deceleration onset timing. The EM's `discreteStopDist` formula starts decelerating 1-2 loops earlier than SC2. SC2's walk has 11 decel loops vs EM's 9. Attempts to fix:
-- Continuous formula `v²/(2a)`: overshoots by 5 loops (108 total)
-- Delayed onset by 1 step: overshoots by 6 loops (109 total)
-- Neither is right — the correct fix requires understanding SC2's exact stopping distance computation, likely involving fixed-point arithmetic and the SC2 Mover system's internal deceleration trigger.
+**The code:** `SimulatedWorker.moveOneLoop()` line 289:
+```java
+if (dist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
+    currentSpeed = Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION);
+```
 
-## Immediate Next Step
+**What was tried and failed:**
+- Continuous formula `v²/(2a)`: gives 1.25u — LARGER than discrete (1.17u), triggers EARLIER, adds 5+ loops
+- Delayed onset by 1 step (`dist <= speed*dt + discreteStopDist`): gives ~1.33u — far too large, adds 6+ loops
+- Neither is in the right range. SC2's trigger at ~1.05u is SMALLER than both formulas
 
-1. **Record 1 probe on NEAREST patch** (125.0, 42.5) with facing + per-loop position data to get exact deceleration profiles for the reference geometry. The current 1-probe facing data has the probe on a different patch.
-2. **Compare EM vs SC2 deceleration loop-by-loop** — use `/tmp/side_by_side.py` to overlay the speed profiles and identify the exact loop where deceleration onset differs.
-3. **Investigate SC2's Mover deceleration** — the SC2 engine may use a different stopping distance criterion (e.g., checking against next-loop position rather than current, or using a minimum deceleration distance).
-4. After closing the 2-loop gap: proceed to 2 probes and contention physics.
+## What to Do Next
 
-## References
+**Step 1: Get the exact SC2 deceleration onset distance for the reference patch.**
 
-- `docs/sc2-physics-constants.md` §20–§22
-- `profiler/mineral-1w-facing-run1.json` — 1-probe with facing (different patch)
-- `profiler/mineral-8w-run1.json` — 8-probe, worker 4356571137 = §21 reference
-- `/tmp/side_by_side.py` — trace comparison script
+Record 1 probe on the NEAREST patch (125.0, 42.5) with facing data. The existing `mineral-1w-facing-run1.json` has the probe on a distant patch (3.3u walk). We need data for the 2.3u walk specifically. Use `traceProbe1w_facing` test but modify to send the probe to the nearest patch via HARVEST_GATHER command, not auto-assignment.
+
+The 8-worker data (`mineral-8w-run1.json`, worker 4356571137) has the reference walk but WITHOUT facing data. It shows the per-loop positions but the SC2 deceleration onset happened between observed speed 0.1538→0.1438 — the first decel step. Compute the exact distance-to-dock at that transition.
+
+**Step 2: Understand what stopping criterion gives 1.05u.**
+
+The EM's `discreteStopDist(speed)` = sum of `(speed - k*decel_step) * dt` for k=1..N. This computes the total distance the probe will travel while decelerating. SC2 uses something different that gives a shorter distance.
+
+Hypotheses to test:
+1. **SC2 uses `discreteStopDist(speed - decel_step)`** — checks stopping from NEXT loop's speed, not current. This gives a smaller distance (the first decel step is excluded). Compute: `discreteStopDist(3.50 - 0.21875) = discreteStopDist(3.28125)` and check if it's ~1.05u.
+2. **SC2 computes in fixed-point with truncation** — the per-step distances truncate to fixed-point, giving a shorter total.
+3. **SC2 uses a velocity-squared formula** but with the per-loop dv instead of continuous: `speed * (speed - dv) / (2 * dv * loops_per_sec)` or similar.
+
+**Step 3: Implement and verify.**
+
+Change `moveOneLoop` line 289 to use the correct formula. Run the 1-probe diagnostic. The cycle should go from 103 to 105.
+
+## Methodology Rules
+
+- **1 probe only.** Debug-kill enemies and 11 of 12 probes.
+- **Per-loop traces.** Compare EM and SC2 side by side, loop by loop.
+- **No compensation constants.** The fix must be the actual SC2 mechanism.
+- **Read `docs/sc2-physics-constants.md` §21-§22** before changing anything — it has the full per-loop data and all failed attempts documented.
+
+## Key Files
+
+| File | What |
+|------|------|
+| `SimulatedWorker.moveOneLoop()` | Movement + decel onset (line 289) |
+| `SimulatedWorker.discreteStopDist()` | Current stopping formula (line 216) |
+| `WorkerSimulation.stepOneMineralLoop()` | Walk/mine/deposit state machine |
+| `WalkDistanceInstrumentationTest#singleWorker_torchesAIE_perLoopTrace` | 1-probe EM diagnostic |
+| `WorkerPhysicsProfilerTest#traceProbe1w_facing` | 1-probe SC2 recorder (with facing) |
+| `profiler/mineral-1w-facing-run1.json` | 1-probe SC2 data (distant patch, 3.3u walk) |
+| `profiler/mineral-8w-run1.json` | 8-probe SC2 data (worker 4356571137 = reference) |
+| `docs/sc2-physics-constants.md` §21-§22 | Full analysis and per-loop data |
+
+## Run Commands
+
+```bash
+# 1-probe EM diagnostic trace
+mvn test -pl quarkmind-sc2 -Dtest=WalkDistanceInstrumentationTest#singleWorker_torchesAIE_perLoopTrace -Pdiagnostic
+
+# 1-probe SC2 recorder (needs SC2 running)
+mvn test -pl quarkmind-sc2 -Psc2 -Dtest=WorkerPhysicsProfilerTest#traceProbe1w_facing
+```
