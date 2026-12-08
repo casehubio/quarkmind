@@ -19,16 +19,21 @@ Each entry documents value, source, and confidence level.
 | Rectangular footprints treated as radii | Buildings/resources use tile footprints, not radii | SC2Data.buildingFootprint() (#733) | §13 |
 | Walk extension modeled as worker-worker collision | SC2 workers walk through each other (0.131u, 10 cycles) | Remove applyApproachSteering entirely (#826) | §15 |
 | Reroute cascade at 4.5 w/p (+75%) | Steering code modeled non-existent worker collision | Walk extension is from patch rerouting cascade (#826) | §15 |
+| Army units stuck at building edges | NavMesh hole boundary at tile centres, not tile edges | Expand holes by 0.55 + grid walkability check in crossesUnwalkable (#842) | §2b |
 
-## Current Accuracy (post-#826)
+## Current Accuracy (post-#831)
 
 | Metric | SC2 | EM | Error | Status |
 |---|---|---|---|---|
-| Mineral walk 1.0 w/p (TorchesAIE) | 2.92u | 2.91u | **-0.2%** | Converged |
-| Mineral walk 1.5 w/p | 2.99u | 2.80u | -6.3% | Open #831 |
-| Mineral walk 3.0 w/p | 4.43u | 2.95u | -33.4% | Open #831 |
+| Mineral walk 1.0 w/p (TorchesAIE) | 2.92u | 2.90u | **-0.7%** | Converged |
+| Mineral walk 1.5 w/p | 2.99u | 2.96u | **-1.0%** | Converged |
+| Mineral walk 2.0 w/p | 3.48u | 3.62u | +4.0% | Open #841 |
+| Mineral walk 3.0 w/p | 4.43u | 4.26u | -3.8% | Converged |
+| Mineral walk 4.5 w/p | 3.39u | 2.92u | -13.9% | Open #840 |
 | Gas 3w (100 ticks) | 552 | 676 | +22.5% | Open #782 |
 | Gas 6w (100 ticks) | 1204 | 1316 | +9.3% | Open #782 |
+
+**Known issue:** EM is non-deterministic between fresh instances (#843). Two EmulatedGame objects with same seed (Random(42)) diverge in mineral delivery timing starting ~tick 189 of a two-base production playbook. Worker counts stay identical; only delivery phase shifts. Root cause unidentified.
 
 **Confidence levels:**
 - **Calibrated** — validated against oracle replays, real SC2 API measurement, or dual-run comparison

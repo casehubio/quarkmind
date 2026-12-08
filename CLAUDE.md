@@ -102,13 +102,14 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 | # | Issue | Scale | What |
 |---|-------|-------|------|
-| 1 | **#840** | S/Med | 4.5 w/p assignment distribution (-14%) — weighted assignment concentrates workers on nearest patches |
-| 2 | **#841** | S/Low | 2.0 w/p reroute timing (+4%) — reroute frequency calibration at moderate saturation |
-| 3 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
-| 4 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
-| 5 | **#620** | M/Med | Fix EM delivery timing to match SC2 per-tick cadence |
+| 1 | **#843** | S/Med | EM non-determinism: two fresh instances diverge in mineral delivery timing (selfBaselineTwoBaseProduction) |
+| 2 | **#840** | S/Med | 4.5 w/p assignment distribution (-14%) — weighted assignment concentrates workers on nearest patches |
+| 3 | **#841** | S/Low | 2.0 w/p reroute timing (+4%) — reroute frequency calibration at moderate saturation |
+| 4 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
+| 5 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
+| 6 | **#620** | M/Med | Fix EM delivery timing to match SC2 per-tick cadence |
 
-**Closed:** #831 (walk distance contention), #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention)
+**Closed:** #842 (NavMesh hole boundaries), #831 (walk distance contention), #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention)
 
 ---
 
