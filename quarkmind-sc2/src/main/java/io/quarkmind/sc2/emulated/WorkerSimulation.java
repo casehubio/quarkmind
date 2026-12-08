@@ -40,6 +40,7 @@ class WorkerSimulation {
 
     static final float WORKER_DOCK_RADIUS = 0.353f;
     static final float WORKER_DEPOSIT_RADIUS = 0.364f;
+    static final float DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS;
 
     static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh, float workerRadius) {
         float dx = toward.x() - center.x();
@@ -60,7 +61,7 @@ class WorkerSimulation {
         Point2d dockPos = w.assignedPatch != null
                 ? miningTarget(w.assignedPatch, w.baseIndex)
                 : w.position;
-        return rectEdgePoint(basePos, dockPos, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS);
+        return edgePoint(basePos, dockPos, DEPOSIT_DISTANCE);
     }
 
     static boolean useEdgeToEdge = true;
@@ -297,14 +298,15 @@ class WorkerSimulation {
     static final double INITIAL_WALK_DELAY_LOOPS = 40.0;
 
     void onInitialWorkers(List<String> tags, Point2d basePosition, String baseTag) {
-        int     baseIdx    = findBaseIndex(baseTag);
-        Point2d spawnPos   = rallySpawnPos(basePosition);
-        int     patchCount = baseIdx >= 0 && baseIdx < bases.size() ? bases.get(baseIdx).patches().size() : 0;
+        int     baseIdx     = findBaseIndex(baseTag);
+        Point2d spawnPos    = rallySpawnPos(basePosition);
+        int     patchCount  = baseIdx >= 0 && baseIdx < bases.size() ? bases.get(baseIdx).patches().size() : 0;
+        boolean useWeighted = patchCount > 0 && tags.size() >= 2 * patchCount;
         for (int i = 0; i < tags.size(); i++) {
             SimulatedWorker w = new SimulatedWorker(tags.get(i), spawnPos, baseIdx);
             w.walkStartLoop = INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
             workers.put(tags.get(i), w);
-            if (patchCount > 0 && i >= patchCount) {
+            if (useWeighted && i >= patchCount) {
                 assignWeightedPatch(w, currentTickStartLoop);
             } else {
                 assignToNearestPatch(w, currentTickStartLoop);
