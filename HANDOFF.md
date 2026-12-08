@@ -2,49 +2,44 @@
 
 ## Last Session
 
-Shifted from aggregate statistics tuning to **1-probe first principles**. Traced a single SC2 worker per-loop and compared side by side with the EM until every phase matched. This revealed and fixed 9 physics bugs — all found by looking at 1 probe, not by running multi-worker tests.
+Continued 1-probe physics alignment. **Major finding: facing angle is cosmetic — decoupled from velocity for all standard ground units.** Recorded per-loop SC2 facing data with a new profiler test, analyzed the turn mechanism, and corrected the gap analysis from 2 loops to 5 loops.
 
-**Fixes this session:**
-1. Reroute suppression at ≤2 workers/patch (#838/#839 created and closed)
-2. Return target direction (dock point, not patch center)
-3. Residual speed at deposit (0.219 u/s, not zero)
-4. Post-move arrival check (speed was stuck at 1.75 during mining — moveOneLoop bug)
-5. Minkowski base boundary (rectEdgePoint 2.875u, not circle 2.75u)
-6. Natural deceleration stop (no position snap to Minkowski boundary)
-7. Mining constants (approach+mine=45, post-pickup=8 — was 42+7, measured σ=0 across all 8 workers)
-8. Rally spawn position (Minkowski rect, not circle)
-9. ARRIVAL_THRESHOLD (0.07u speed-gated, not 0.17u always-on)
+**What we proved:**
+1. SC2 Probe TurnRate = 999.84°/s (62.5°/loop) — matches standard infantry. A 180° turn takes 3 loops but happens CONCURRENTLY with acceleration. Probe moves in target direction from loop 1 regardless of facing.
+2. Turn rate does NOT cause any mining cycle time difference — the path extension from facing rotation is 0.00% outbound, 0.58% return.
+3. Fixed-point truncation during acceleration is ZERO — ACCEL × dt = 0.21875, exactly representable in 20.12. Only MAX_SPEED truncation exists (0.004u over 30 loops — negligible).
+4. The ACTUAL gap is 5 loops (EM=100 vs SC2=105), not 2.
 
-**1-probe result:** EM 103 loops vs SC2 105 loops per cycle. Speed profiles match within ±0.003 u/loop. Headings within 0.2°. Mining phase exact (53 loops). Remaining 2-loop gap: 1 from turn rate, 1 from 20.12 fixed-point arithmetic drift.
+**Root causes of the 5-loop gap:**
+1. **Dock/deposit geometry (4 loops):** EM's walk distance is 2.22u vs SC2's 2.29u per leg. SC2's worker-to-patch interaction distance = 0.853u (PATCH_HH + 0.353), EM uses 0.875u (PATCH_HH + 0.375). The EM's natural deceleration also stops 0.038u short of its target. Combined: EM starts 0.060u further from patch when walking back.
+2. **AT_BASE pause (1 loop):** SC2 spends 1 loop at base between arrival and first walk step. EM processes deposit and walk in same loop.
 
-**Research captured in §20-§21 of `docs/sc2-physics-constants.md`:**
-- SC2 uses 20.12 fixed-point (1/4096), not IEEE 754 double
-- Dual-radius collision (pathing radius vs separation radius)
-- Per-tick order of operations (path eval → boids → turn rate → integration)
-- Worker-specific deceleration smoothing (outlier vs standard infantry)
-- 4-stage verification gauntlet methodology
-- Fixed-point prototype in SimulatedWorker (behind `useFixedPoint` flag)
+**SC2 game data extracted** from SC2Mapster/SC2GameData repo:
+- Probe: Speed=2.8125, Acceleration=2.5, TurnRate=999.8437, Radius=0.375, SeparationRadius=0.375, InnerRadius=0.375
+- Nexus: Footprint5x5Contour — 8-point **octagonal** collision hull (not rectangular), Radius=2.0
+- MineralPatch: FootprintMineralsRounded — 2×1 collision rectangle, same as EM's PATCH_HW/HH
+- All facing/movement archetypes: Group A (decoupled, ground) vs Group B (coupled, air/vehicles)
+- UnitData.xml and MoverData.xml are the authoritative sources — extracted at github.com/SC2Mapster/SC2GameData
+
+**Docs updated:** §20 (corrected EM gaps note), §21 (corrected cycle from 103→100, gap from 2→5, identified geometry as root cause), §22 (new section: facing decoupled from velocity, turn rate data, Group A/B classification).
 
 ## Immediate Next Step
 
-1. **Fixed-point arithmetic**: Get SC2's exact truncation convention (floor vs truncate-toward-zero) and implement properly. The prototype shows the effect direction but needs the right convention. Extract exact UnitData.xml values via SC2 Editor or CASC extractors.
-2. **Turn rate**: Model facing angle rotation at deposit→walk transition. Check Probe's TurnRate in SC2 data editor — the 1-loop AT_BASE pause is likely a ~180° turn.
-3. After closing the 2-loop gap for 1 probe, proceed to 2 probes on the same patch and verify contention physics.
+1. **Fix dock distance.** SC2's worker-to-patch interaction uses ~0.353u offset from footprint edge, not 0.375u (pathing radius). But all three radii (Radius, SeparationRadius, InnerRadius) in UnitData.xml are 0.375. The 0.022u difference needs investigation — could be:
+   - Fixed-point truncation of the Minkowski boundary computation
+   - A different interaction radius for resource gathering (not documented in UnitData.xml)
+   - Deceleration overshooting the boundary slightly (SC2's discrete stopping lands closer)
+   Run a targeted SC2 test: 1 probe, debug-kill others, record exact dock position on the nearest patch with higher precision. Compare deceleration profiles.
+
+2. **Fix AT_BASE pause.** Add `DEPOSIT_DURATION_LOOPS = 1` so the EM spends 1 loop at base between arrival and walk initiation. Currently 0 (instant deposit+walk).
+
+3. **After closing the gap:** proceed to 2 probes on the same patch and verify contention physics.
 
 ## References
 
-- `docs/sc2-physics-constants.md` §20 — SC2 engine architecture (fixed-point, Minkowski, dual-radius, order of ops)
-- `docs/sc2-physics-constants.md` §21 — per-unit trace comparison (Probe mining, full cycle decomposition)
-- `docs/sc2-physics-constants.md` §15b — walk distance investigation state
-- `profiler/mineral-8w-run1.json` — SC2 per-loop data (1.0 w/p, all 8 workers traced)
+- `docs/sc2-physics-constants.md` §20–§22 — SC2 engine architecture, per-unit traces, facing analysis
+- `profiler/mineral-1w-facing-run1.json` — 1-probe SC2 per-loop data with facing (1100 observations)
+- `profiler/mineral-8w-run1.json` — 8-probe SC2 per-loop data (no facing)
 - `/tmp/side_by_side.py` — side-by-side SC2 vs EM trace comparison script
-
-## References
-
-- `docs/sc2-physics-constants.md` §15b — full investigation state, experiment results, calibration targets
-- `profiler/mineral-{8,12,16,24,36}w-run1.json` — SC2 per-loop data at each saturation
-- `profiler/em-traces-24w-torchesaie.json` — EM per-loop traces for comparison
-- `profiler/{mineral,nexus}-obstacle-routing-run1.json` — obstacle routing experiments
-- `profiler/contention-{2,3}w1p-run1.json` — contention experiments
-- `.notes/JOURNAL.md` — session journal with current numbers
-- `docs/blog/2026-12-07-mdp01-tracing-what-aggregates-hide.md` — diary entry
+- `github.com/SC2Mapster/SC2GameData` — extracted SC2 UnitData.xml, MoverData.xml, FootprintData.xml
+- `.notes/JOURNAL.md` — session journal
