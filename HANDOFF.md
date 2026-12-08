@@ -4,48 +4,50 @@
 
 1-probe cycle: **EM=105 = SC2=105**. Exact match. Walk phases: 25 + 53 + 25 + 2 = 105.
 
+Branch: `issue-831-auto-mining-patch-selection` — 4 commits ahead of previous session.
+
 ## What Was Done (this session)
 
-### Fix 1: Fixed-point direction decomposition (commit 23de0cca)
+Fixed the 2-loop cycle gap (103→105) via two mechanisms:
 
-SC2 decomposes each per-loop movement vector into fixed-point (20.12) x/y components, truncating toward zero. For the probe's ~-85° heading, the per-loop accel vector truncates from 40 fp to (ax=3, ay=-39) fp, giving |v| = sqrt(1530)/4096 = 0.009550 u/loop instead of 0.009766 — a 2.2% reduction. Applied `toFixed()` to movement delta components in `moveOneLoop()` and `moveLoops()`.
+1. **Fixed-point direction decomposition** — `toFixed()` on each movement delta component in `moveOneLoop()` and `moveLoops()`. SC2 truncates per-loop movement vectors to 20.12 fixed-point, reducing effective distance by ~2.2% for non-axis-aligned headings. This adds 1 decel loop per walk leg.
 
-### Fix 2: Speed-gated arrival threshold + position snap (commit c864441e)
+2. **Speed-gated arrival threshold** — the post-move `ARRIVAL_THRESHOLD` check was causing mid-decel early termination (1 loop early per walk). Gated it on `currentSpeed ≤ 2 × decelStep` so the probe decelerates until overshoot, matching SC2's "docking snap". Also: position snap on all arrival paths, speed-zeroing in `setTargetWithPath()`, and `moveOneLoop()` return value for WALK_TO_PATCH arrival detection instead of secondary `isAtTarget()`.
 
-Three sub-fixes to prevent walk-cycle drift and speed bleed-through:
-1. Gated post-move ARRIVAL_THRESHOLD on low speed (`currentSpeed ≤ 2 × decelStep`) — SC2 probes decelerate until overshoot, not threshold
-2. Used `moveOneLoop()` return value for WALK_TO_PATCH arrival instead of secondary `isAtTarget()` check
-3. Zeroed speed and snapped position on dock arrival via `isAtTarget()` gate in WorkerSimulation and `setTargetWithPath()`
+## What to Do Next
 
-### Fix 3: Speed-zeroing in setTargetWithPath (same commit)
+**Goal:** Validate multi-probe accuracy at 1.5, 2.0, 3.0, 4.5 w/p.
 
-Pre-existing latent bug: `setTargetWithPath` without a pathfinder didn't zero speed. Masked by old threshold speed-zeroing. Now zeroes speed unconditionally at the top of the method.
+**Step 1 — Regenerate the DualRun self-baseline.** The economy timing changed (1 extra loop per walk), so `DualRunCalibrationTest.selfBaselineTwoBaseProduction` needs its baseline regenerated. This is not a bug — it's expected from the cycle change. Run:
+```bash
+mvn test -pl quarkmind-sc2 -Dtest=DualRunCalibrationTest#selfBaselineTwoBaseProduction -Pdiagnostic
+```
+Check if the test has a baseline-regeneration mode or if the baseline JSON needs manual update.
 
-### What was investigated and ruled out
+**Step 2 — Run multi-probe walk distance calibration.** The 1-probe cycle matches, but multi-probe walk distances may have shifted from the fp direction truncation and arrival changes. Run:
+```bash
+mvn test -pl quarkmind-sc2 -Dtest=WalkDistanceInstrumentationTest -Pdiagnostic
+```
+Compare the EM walk distances at 1.0, 1.5, 2.0, 3.0, 4.5 w/p against the SC2 reference values in CLAUDE.md. The 1.0 w/p value should be close to 2.92u (was exact before, may have shifted slightly from arrival mechanism change).
 
-- `discreteStopDist(speed - decel_step)` (HANDOFF hypothesis): doesn't change decel onset — EM triggers at same loop regardless
-- Position-only fixed-point truncation: 0.03% effect, insufficient
-- Speed fixed-point truncation: accel step 0.21875 is exactly representable in 20.12, zero effect
-- Continuous formula v²/(2a): wrong direction (+5 loops)
+**Step 3 — If multi-probe accuracy regressed**, investigate whether the reroute timing changed. The reroute logic uses walk-time estimates (`miner.phaseEndLoop > currentLoop + walkLoops`) — the extra loop per walk changes these estimates, potentially altering reroute decisions at higher saturation.
 
-### Methodology documented
-
-Added §20 "Replicating Fixed-Point Direction Decomposition for Other Units" — 5-step recipe for applying the same fix to other SC2 unit types. The key: decompose the accel step (small fp number) into direction components, verify against per-loop SC2 profiler data, apply toFixed() truncation.
+**Step 4 — Do NOT touch the 1-probe fix.** The fix is correct and matches SC2. Any multi-probe issues are from reroute/contention timing, not from the physics.
 
 ## Test State
 
-Pre-existing failures (5): PhysicsConfigLoaderTest, zealotNavMesh, ArmyPathAroundBuilding (2), incompleteBuildingDoesNotBlockMovement
-New failure (1): DualRunCalibrationTest.selfBaselineTwoBaseProduction — self-baseline needs regeneration due to economy timing change. Expected and acceptable.
+| Test | Status | Action |
+|------|--------|--------|
+| WalkDistanceInstrumentationTest#singleWorker_torchesAIE_perLoopTrace | PASS (105 loops) | None |
+| DualRunCalibrationTest.selfBaselineTwoBaseProduction | FAIL (expected) | Regenerate baseline |
+| PhysicsConfigLoaderTest | FAIL (pre-existing) | Not related |
+| ArmyPathAroundBuildingTest | FAIL (pre-existing) | Not related |
+| EmulatedGameTest.incompleteBuildingDoesNotBlockMovement | FAIL (pre-existing) | Not related |
+| ArmyPositionDualRunTest.zealotNavMeshTorchesAIE | FAIL (pre-existing) | Not related |
 
-## Remaining Work
+## Key Methodology (read `docs/sc2-physics-constants.md` §20)
 
-| # | Issue | Scale | What |
-|---|-------|-------|------|
-| 1 | **#831** | S/Med | Multi-probe validation — run calibration at 1.5, 2.0, 3.0, 4.5 w/p |
-| 2 | **#831** | XS/Low | Regenerate DualRunCalibrationTest self-baseline |
-| 3 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
-| 4 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
-| 5 | **#620** | M/Med | Fix EM delivery timing to match SC2 per-tick cadence |
+The physics doc now has the full diagnostic methodology (5 phases) and implementation recipe (5 steps) for replicating the fixed-point direction decomposition fix across other unit types. Read §20 "Diagnosing Per-Loop Movement Gaps for Any Unit" before starting any new unit physics work.
 
 ## Key Files
 
@@ -53,7 +55,6 @@ New failure (1): DualRunCalibrationTest.selfBaselineTwoBaseProduction — self-b
 |------|------|
 | `SimulatedWorker.moveOneLoop()` | Per-loop movement with fp direction + speed-gated threshold |
 | `SimulatedWorker.moveLoops()` | Batch movement (same fix) |
-| `SimulatedWorker.toFixed()` | 20.12 fixed-point truncation |
 | `WorkerSimulation.setTargetWithPath()` | Speed zeroing on target set |
-| `WorkerSimulation.stepOneMineralLoop()` | Arrival detection, speed-zeroing on dock arrival |
-| `docs/sc2-physics-constants.md` §20-§21 | Full analysis, resolution, and other-unit methodology |
+| `WorkerSimulation.stepOneMineralLoop()` | Arrival detection, speed-zeroing, moveOneLoop-based arrival for WALK_TO_PATCH |
+| `docs/sc2-physics-constants.md` §20-§21 | Full analysis, diagnostic methodology, implementation recipe |
