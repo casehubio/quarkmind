@@ -264,10 +264,13 @@ class SimulatedWorker implements PhysicsBody {
             }
             float dx    = targetPosition.x() - position.x();
             float dy    = targetPosition.y() - position.y();
-            float ratio = (float) (stepDist / dist);
+            double dirX = dx / dist;
+            double dirY = dy / dist;
+            float moveX = (float) toFixed(stepDist * dirX);
+            float moveY = (float) toFixed(stepDist * dirY);
             position = new Point2d(
-                    position.x() + dx * ratio,
-                    position.y() + dy * ratio
+                    position.x() + moveX,
+                    position.y() + moveY
             );
             if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD) {
                 currentSpeed = 0;
@@ -317,9 +320,12 @@ class SimulatedWorker implements PhysicsBody {
         }
         float dx    = targetPosition.x() - position.x();
         float dy    = targetPosition.y() - position.y();
-        float ratio = (float) (stepDist / dist);
-        float newX = useFixedPoint ? (float) toFixed(position.x() + dx * ratio) : position.x() + dx * ratio;
-        float newY = useFixedPoint ? (float) toFixed(position.y() + dy * ratio) : position.y() + dy * ratio;
+        double dirX = dx / dist;
+        double dirY = dy / dist;
+        float moveX = (float) toFixed(stepDist * dirX);
+        float moveY = (float) toFixed(stepDist * dirY);
+        float newX = useFixedPoint ? (float) toFixed(position.x() + moveX) : position.x() + moveX;
+        float newY = useFixedPoint ? (float) toFixed(position.y() + moveY) : position.y() + moveY;
         position = new Point2d(newX, newY);
         if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD) {
             currentSpeed = 0;
