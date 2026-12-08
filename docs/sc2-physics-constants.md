@@ -1562,6 +1562,22 @@ Units share underlying movement archetypes in UnitData.xml:
 
 **Single-unit isolation first**: Record a replay where a single unit walks around an obstacle. Dump (x, y) per game loop via s2protocol or PySC2. Tune funnel corner offset and turn/acceleration math until a single unit matches to 1/4096 before testing multi-unit groups.
 
+### Replicating Fixed-Point Direction Decomposition for Other Units
+
+The methodology used to fix the Probe 1-probe cycle (#831) applies to all SC2 units. Here's the recipe:
+
+**Step 1 — Record per-loop position data from SC2.** Use `WorkerPhysicsProfilerTest` or equivalent SC2 API recorder to capture (gameLoop, x, y) for a single isolated unit. Debug-kill all other units. Record multiple cycles.
+
+**Step 2 — Compute per-loop dx, dy and check for integer patterns.** Convert per-loop position deltas to fixed-point: `dx_fp = round(dx × 4096)`, `dy_fp = round(dy × 4096)`. For acceleration-driven movement, the deltas should be integer multiples of fixed-point acceleration components: `dx_fp[k] = k × ax_fp`, `dy_fp[k] = k × ay_fp` during accel. Verify this pattern. If the deltas DON'T follow integer multiples, the unit has facing-coupled movement (Group B) or other physics.
+
+**Step 3 — Compute the direction efficiency.** From the accel components: `ax_fp = int(accel_step_fp × cos(heading))`, `ay_fp = int(accel_step_fp × sin(heading))`. The effective per-loop distance = `sqrt(ax_fp² + ay_fp²) / 4096` vs theoretical `accel_step / fps`. The ratio is the direction efficiency (typically 0.95-1.0 depending on heading angle). This efficiency varies by heading — it's worst at angles where cos/sin give non-integer fixed-point values.
+
+**Step 4 — Apply toFixed() truncation.** In the EM's movement code, truncate each movement delta component to 12-bit fractional: `moveX = (float) toFixed(stepDist × dirX)`, `moveY = (float) toFixed(stepDist × dirY)`. This applies to both `moveOneLoop()` and `moveLoops()`.
+
+**Step 5 — Handle arrival correctly.** SC2 units arrive via overshoot (stepDist ≥ dist), not via threshold-based early termination. The post-move ARRIVAL_THRESHOLD check should be gated on low speed (`currentSpeed ≤ 2 × decelStep`) to prevent mid-decel early termination. Position should snap to targetPosition on all arrival paths.
+
+**Key insight:** The accel step in position units (e.g., 40 fp for Probe at Faster speed) is a small fixed-point number. Decomposing it into x/y components via `int(40 × cos(heading))` and `int(40 × sin(heading))` truncates each component, reducing the vector magnitude. The magnitude loss is proportionally larger for small numbers (the accel step) than for large numbers (the velocity at speed), so the per-loop truncation IS the dominant source of the speed difference between EM and SC2.
+
 ---
 
 ## 21. Per-Unit Trace Comparisons
