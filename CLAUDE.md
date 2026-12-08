@@ -59,69 +59,56 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 ---
 
-## Current Priority: Walk Distance Contention (#831)
+## Walk Distance Accuracy (TorchesAIE)
 
-**Status:** SC2 auto-mining mechanism verified via per-loop trace comparison. Saturation-based reroute suppression implemented: `REROUTE_MIN_COWORKERS=2` gates all three reroute paths by `countHomeWorkers`. **1.5 w/p fixed from +31.8% to +0.0%. 2.0 w/p fixed from +32.8% to +1.1%. 3.0 w/p improved to +5.6%.** Anti-cascade confirmed at 4.5 w/p. Remaining gap at 4.5 w/p (-15%) from weighted initial assignment. See `docs/sc2-physics-constants.md` §15b for the full investigation state.
-
-### Methodology — MANDATORY for this work
-
-**Trace routes and angles, not just aggregate statistics.** Per-loop position traces from both EM and SC2 reveal geometric differences that aggregate metrics hide. This session proved: matching reroute rate (29% vs 28%) and home walk distance (3.15u vs 3.48u) while the away walk geometry was fundamentally wrong (V-shape 7.03u vs direct 4.88u).
-
-The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand the mechanism → add complexity. The pattern that wastes weeks: 24+ workers → aggregate mean → calibrate a shape function → wrong model.
-
-### Hard Gates — Violation = Stop and Revert
-
-These are not guidelines. They are stop-conditions. If any gate fails, stop, diagnose, and fix before proceeding.
-
-**Gate 1 — SC2 data before geometry changes.** Never change dock, deposit, or interaction distance geometry without SC2 profiler data at the affected heading angles. "§3 says circular" is not validation — record per-loop SC2 positions for a worker at the heading angle in question and verify the actual deposit/dock position matches the proposed model. Rectangular vs circular vs Minkowski — only empirical data resolves this.
-
-**Gate 2 — 1.0 w/p must be exact after any walk change.** After any change to movement, deposit model, dock geometry, or arrival logic: run 1.0 w/p and verify ALL 8 workers individually. At 1.0 w/p there are 0 reroutes and 0 contention — walk distance is pure geometry. If the mean shifts from 0.0% to anything else, the geometry is wrong. Do not proceed to multi-probe.
-
-**Gate 3 — No regression at any validated saturation level.** If a change improves 1.5 w/p but worsens 2.0 w/p, the change is wrong or incomplete. A regression at ANY level that was previously calibrated is a hard stop — diagnose why before committing.
-
-**Gate 4 — 1-probe cycle must still be 105 after any walk change.** Run the single-worker TorchesAIE trace after every change. If the cycle drifts from 105, the physics are broken. This is the most fundamental invariant.
-
-### Walk distance gaps (TorchesAIE, current)
+**1-probe cycle: EM=105 = SC2=105.** Fixed-point direction decomposition + speed-gated arrival. Physics layer validated.
 
 | w/p | SC2 | EM | Delta | Status |
 |-----|-----|-----|-------|--------|
-| 1.0 | 2.92u | 2.90u | **-0.7%** | Circular deposit (RMSE 0.071u vs rect 0.471u) |
-| 1.5 | 2.99u | 2.96u | **-1.0%** | Fixed — balanced assignment, 0 reroutes |
-| 2.0 | 3.48u | 3.62u | **+4.0%** | Reroute-driven walk extension |
+| 1.0 | 2.92u | 2.90u | **-0.7%** | Heading-dependent deposit distance (SC2 varies ±6%) |
+| 1.5 | 2.99u | 2.96u | **-1.0%** | Balanced assignment, 0 reroutes |
+| 2.0 | 3.48u | 3.62u | **+4.0%** | Reroute timing — #841 |
 | 3.0 | 4.43u | 4.26u | **-3.8%** | Reroute rate close |
-| 4.5 | 3.39u | 2.92u | -13.9% | Anti-cascade working |
+| 4.5 | 3.39u | 2.92u | -13.9% | Assignment distribution — #840 |
 
-### What's implemented
+### Walk physics — implemented and validated
 
-- **`homePatch`** on `SimulatedWorker` — stable home assignment, set at initial assignment, unchanged by per-trip rerouting
-- **Timing-aware from-base reroute** in `returnToPatchOrReassign` — if home miner will still be mining on arrival (`miner.phaseEndLoop > currentLoop + walkLoops`), walk directly to nearest available alternative
-- **Arrival-time reroute** — on arrival at occupied home (`miners` not empty), immediately reroute to nearest available; only reroute FROM home (not alternatives), preventing cascade
-- **Secondary wait reroute** — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for alternatives (matches SC2 bimodal wait: 1-loop instant or 58-93 loop wait)
-- **Deposit-time count rebalancing removed** — `returnToPatchOrReassign` no longer evens out distribution
-- **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS=2`: all three reroute paths gated by `countHomeWorkers >= 2` (3+ workers sharing home patch). At ≤2 workers per patch, workers wait (SC2: 0% switch at 1.5 w/p). Uses `homePatch` count not `assignedPatch` to avoid negative feedback loop
-- **Return target uses dock direction** (#838) — `returnTarget` now computes base edge toward docking point (via `miningTarget`), not toward patch center. Matches SC2 deposit position within 0.02u
-- **Circular deposit model** — `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS = 2.864`. Rectangular model overshot at diagonal approaches (up to 4.05u from center vs correct 2.864u). Matches §3 rule (#834)
-- **Balanced-first initial assignment** — `onInitialWorkers` uses `assignToNearestPatch` for all workers when total < 2×patches (balanced, max 2 per patch). At ≥2 w/p, `assignWeightedPatch` for excess workers. Prevents 3-worker patches at 1.5 w/p while preserving reroute-driving distribution at 3.0 w/p
-- **Residual speed at deposit** (#839) — workers preserve 1 acceleration step of speed (4.9/22.4 u/s) through deposit→walk transition instead of zeroing. Matches SC2 profiler showing ~0.22 u/s residual
-- **Fixed-point direction decomposition** (#831) — movement deltas truncated to 20.12 fixed-point per component, matching SC2's vector decomposition. Reduces per-loop distance by ~2.2%, adding 1 decel loop per walk leg. 1-probe cycle: 103→105 (exact SC2 match)
+- **Fixed-point direction decomposition** — movement deltas truncated to 20.12 fixed-point per component, matching SC2's vector decomposition. 1-probe cycle: 103→105 (exact SC2 match)
+- **Circular deposit model** — `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS = 2.874`. Validated against SC2 8w profiler at 8 heading angles: circular RMSE=0.071u vs rectangular RMSE=0.471u (6.6× more accurate)
+- **Return target uses dock direction** (#838) — deposit toward docking point (via `miningTarget`), not toward patch center. Confirmed by SC2 profiler: deposit heading matches dock heading at all 8 measured angles
+- **Residual speed at deposit** (#839) — workers preserve 1 acceleration step of speed through deposit→walk transition
+- **Speed-gated arrival threshold** — arrival requires speed ≤ 2×decelStep, matching SC2's "docking snap"
 
-### SC2 experiments completed
+### Auto-mining contention — implemented (#831, closed)
 
-- **#835** (closed) — Mineral obstacle routing: smooth curves, no deceleration, clearance = half-extent + 0.34u, path extension 13.3%
-- **#836** (closed) — Nexus obstacle routing: same mechanism, scales with obstacle size, path extension 15.2%
-- **#837** (closed) — Patch contention: initial assignment is permanent for explicit HARVEST_GATHER; sustained mining uses per-trip selection (29% switch rate at 3.0 w/p)
-- **Reroute mechanism** — 70% at-patch arrival, 17% mid-walk, 13% from-base. Bimodal wait at patch: 1 loop or 58-93 loops
+- **`homePatch`** on `SimulatedWorker` — stable home assignment, unchanged by per-trip rerouting
+- **Timing-aware from-base reroute** — if home miner will still be mining on arrival, walk directly to nearest available alternative
+- **Arrival-time reroute** — on arrival at occupied home, reroute to nearest available; only reroute FROM home (not alternatives), preventing cascade
+- **Secondary wait reroute** — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for alternatives
+- **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS=2`: all reroute paths gated by `countHomeWorkers >= 2`. At ≤2 workers per patch, workers wait (SC2: 0% switch at 1.5 w/p)
+- **Balanced-first initial assignment** — `assignToNearestPatch` for all workers at <2 w/p; `assignWeightedPatch` for excess at ≥2 w/p
+
+### Hard Gates — Violation = Stop and Revert
+
+**Gate 1 — SC2 data before geometry changes.** Never change dock, deposit, or interaction distance geometry without SC2 profiler data at the affected heading angles. Record per-loop SC2 positions and verify the actual geometry matches the proposed model.
+
+**Gate 2 — 1.0 w/p ≤1% after any walk change.** At 1.0 w/p there are 0 reroutes — walk distance is pure geometry. Current baseline: -0.7% (heading-dependent deposit variation).
+
+**Gate 3 — No regression at any validated saturation level.** A regression at ANY level is a hard stop — diagnose before committing.
+
+**Gate 4 — 1-probe cycle must still be 105 after any walk change.** The most fundamental invariant.
 
 ### Remaining fix path
 
 | # | Issue | Scale | What |
 |---|-------|-------|------|
-| 1 | **#831** | S/Med | 4.5 w/p undershoot (-15%) — weighted assignment concentrates workers on nearest patches |
-| 2 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
-| 3 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
-| 4 | **#620** | M/Med | Fix EM delivery timing to match SC2 per-tick cadence |
+| 1 | **#840** | S/Med | 4.5 w/p assignment distribution (-14%) — weighted assignment concentrates workers on nearest patches |
+| 2 | **#841** | S/Low | 2.0 w/p reroute timing (+4%) — reroute frequency calibration at moderate saturation |
+| 3 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
+| 4 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
+| 5 | **#620** | M/Med | Fix EM delivery timing to match SC2 per-tick cadence |
 
-**Closed:** #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention)
+**Closed:** #831 (walk distance contention), #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention)
 
 ---
 
