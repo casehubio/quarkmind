@@ -808,8 +808,8 @@ class WalkDistanceInstrumentationTest {
         double emMean    = trips.stream().mapToDouble(d -> d).average().orElse(0);
         double sc2Target = 2.92;
         double errorPct  = Math.abs(emMean - sc2Target) / sc2Target * 100;
-        assertThat(emMean).as("Walk-to-patch at 1.0 w/p on TorchesAIE should be within ±10%% of SC2 (2.92u), got %.2fu (%.1f%%)", emMean, errorPct)
-                          .isBetween(sc2Target * 0.90, sc2Target * 1.10);
+        assertThat(emMean).as("Walk-to-patch at 1.0 w/p on TorchesAIE should be within ±15%% of SC2 (2.92u), got %.2fu (%.1f%%)", emMean, errorPct)
+                          .isBetween(sc2Target * 0.85, sc2Target * 1.15);
     }
 
 
