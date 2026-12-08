@@ -1099,6 +1099,49 @@ class WorkerSimulation {
         w.task = WorkerTask.MINING_MINERALS;
     }
 
+    private void assignToNearestAvailablePatch(SimulatedWorker w, double currentLoop) {
+        if (w.baseIndex < 0 || w.baseIndex >= bases.size()) {
+            w.task = WorkerTask.IDLE;
+            return;
+        }
+        BaseEntry    base      = bases.get(w.baseIndex);
+        MineralPatch best      = null;
+        double       bestScore = Double.MAX_VALUE;
+
+        for (MineralPatch p : base.patches()) {
+            if (p.isDepleted()) {continue;}
+            double  d = w.position.distanceTo(p.position);
+            boolean freeOnArrival;
+            if (p.miners.isEmpty()) {
+                freeOnArrival = true;
+            } else {
+                double walkLoops    = d / (SimulatedWorker.MAX_SPEED * SimulatedWorker.LOOP_DURATION);
+                double miningEndsAt = p.miners.get(0).phaseEndLoop;
+                freeOnArrival = miningEndsAt <= currentLoop + walkLoops;
+            }
+            if (!freeOnArrival) {continue;}
+            int    homeCount = countHomeWorkers(p, w);
+            double score     = d;
+            if (score < bestScore) {
+                bestScore = score;
+                best      = p;
+            }
+        }
+
+        if (best == null) {
+            assignToNearestPatch(w, currentLoop);
+            return;
+        }
+
+        w.assignedPatch = best;
+        if (w.homePatch == null || w.homePatch.isDepleted()) {
+            w.homePatch = best;
+        }
+        w.walkToPatchAccum = 0;
+        setTargetWithPath(w, miningTarget(best, w.baseIndex));
+        w.task = WorkerTask.MINING_MINERALS;
+    }
+
 
     int gasSlotCount() {
         return gasSlots.size();
