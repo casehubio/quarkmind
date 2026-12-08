@@ -2,51 +2,37 @@
 
 ## Last Session
 
-Continued 1-probe physics alignment. Major findings and one fix.
+Continued 1-probe physics alignment. Major findings, two fixes, gap reduced from 5 to 2 loops.
 
 **Findings:**
+1. **Facing is cosmetic** — velocity ignores facing for ground units. TurnRate = 999.84°/s (62.5°/loop). §22 added.
+2. **Fixed-point truncation is negligible** — ACCEL × dt = 0.21875 exactly representable in 20.12.
+3. **Deceleration overshoot at base** — SC2 probes overshoot Minkowski boundary by ~0.035u, reverse, deposit on first outbound loop. Speed pattern: 0.0164→0.0095→0.0192→0.0095(deposit). For the nearest patch, the deposit is instant — speed resets from 0.0549 to 0.0095 in 1 loop.
+4. **Worker interaction radii differ** — SC2's probe-to-patch dock distance = 0.353u from footprint edge (not 0.375 pathing radius). Probe-to-base deposit distance = 0.364u.
+5. **SC2 reference walk (patch 125.0, 42.5)**: 15 accel + 11 decel = 26 loops per leg. EM: 15 accel + 9 decel = 24 loops. The 2-loop gap per leg is from `discreteStopDist` starting deceleration 1-2 loops earlier than SC2.
 
-1. **Facing is cosmetic** — decoupled from velocity for all standard ground units. TurnRate = 999.84°/s (62.5°/loop, empirically measured). Probe moves in target direction from loop 1 regardless of facing. §22 added to physics doc.
+**Fixes applied:**
+- `DEPOSIT_DURATION_LOOPS = 2` — models the overshoot-reversal-deposit mechanism
+- Split `WORKER_GEOM_RADIUS` into `WORKER_DOCK_RADIUS=0.353` (patch) and `WORKER_DEPOSIT_RADIUS=0.364` (base)
+- Fixed stale `PhysicsConfigLoaderTest` assertions
 
-2. **Fixed-point truncation is negligible** — ACCEL × dt = 0.21875 exactly representable in 20.12. Zero impact on cycle count.
+**Current state: EM=103 vs SC2=105 (2-loop gap)**
 
-3. **5-loop gap root cause identified**: deceleration overshoot at base. SC2 probes overshoot the Minkowski boundary by ~0.035u, reverse direction, and deposit on the first outbound loop. Speed pattern at base: 0.0164, 0.0095, 0.0192, 0.0095(deposit). No overshoot at patch — probe stops cleanly there.
-
-4. **SC2 game data confirmed** via SC2Mapster/SC2GameData: Probe Radius/SeparationRadius/InnerRadius all 0.375, Nexus uses octagonal contour (8-point hull).
-
-**Fix applied:**
-
-- `DEPOSIT_DURATION_LOOPS = 2` — models the 2-loop overshoot-reversal-deposit mechanism at the base. Measured empirically from SC2 per-loop traces. **Reduces 1-probe gap from 5 to 2 loops (EM=103 vs SC2=105).**
-
-**Remaining 2-loop gap:**
-
-The EM's deceleration arrives at the target ~2 loops earlier than SC2. The EM's `discreteStopDist` formula computes the ideal stopping distance and starts decelerating precisely. SC2's deceleration is likely computed in fixed-point with slightly different precision, causing the probe to decelerate later and take 2 extra loops in the deceleration tail. The fix requires implementing the actual SC2 stopping distance formula in 20.12 fixed-point arithmetic.
-
-**What was done this session:**
-- Added `traceProbe1w_facing` test — records per-loop facing from SC2
-- Recorded `profiler/mineral-1w-facing-run1.json` (1100 observations, 1 probe, enemies debug-killed)
-- Added §22 to physics doc (facing decoupling, turn rate, Group A/B, deceleration overshoot)
-- Updated §21 (corrected cycle from 103→100→103, gap from 2→5→2)
-- Fixed stale PhysicsConfigLoaderTest assertions
-- Changed DEPOSIT_DURATION_LOOPS from 0 to 2
+**Remaining 2-loop gap:** From deceleration onset timing. The EM's `discreteStopDist` formula starts decelerating 1-2 loops earlier than SC2. SC2's walk has 11 decel loops vs EM's 9. Attempts to fix:
+- Continuous formula `v²/(2a)`: overshoots by 5 loops (108 total)
+- Delayed onset by 1 step: overshoots by 6 loops (109 total)
+- Neither is right — the correct fix requires understanding SC2's exact stopping distance computation, likely involving fixed-point arithmetic and the SC2 Mover system's internal deceleration trigger.
 
 ## Immediate Next Step
 
-1. **Fix deceleration onset** — SC2's stopping distance computation likely differs from the EM's `discreteStopDist` formula due to 20.12 fixed-point truncation. Implement `discreteStopDist` using fixed-point arithmetic (multiply/truncate at each step) and compare with SC2's deceleration profile. This should close the remaining 2-loop gap.
-
-2. After closing the gap: proceed to 2 probes on the same patch and verify contention physics.
-
-## Methodology Reminder
-
-- 1 probe at a time. Debug-kill all enemies and 11 of 12 probes.
-- Per-loop traces from both EM and SC2. Compare side by side.
-- Do NOT use compensation constants. Replicate the actual mechanism.
-- Use `mvn test -pl quarkmind-sc2 -Dtest=WalkDistanceInstrumentationTest#singleWorker_torchesAIE_perLoopTrace -Pdiagnostic` for 1-probe EM traces.
+1. **Record 1 probe on NEAREST patch** (125.0, 42.5) with facing + per-loop position data to get exact deceleration profiles for the reference geometry. The current 1-probe facing data has the probe on a different patch.
+2. **Compare EM vs SC2 deceleration loop-by-loop** — use `/tmp/side_by_side.py` to overlay the speed profiles and identify the exact loop where deceleration onset differs.
+3. **Investigate SC2's Mover deceleration** — the SC2 engine may use a different stopping distance criterion (e.g., checking against next-loop position rather than current, or using a minimum deceleration distance).
+4. After closing the 2-loop gap: proceed to 2 probes and contention physics.
 
 ## References
 
-- `docs/sc2-physics-constants.md` §20–§22 — engine architecture, per-unit traces, facing analysis
-- `profiler/mineral-1w-facing-run1.json` — 1-probe SC2 per-loop data with facing
-- `profiler/mineral-8w-run1.json` — 8-probe SC2 per-loop data (no facing)
-- `/tmp/side_by_side.py` — side-by-side SC2 vs EM trace comparison script
-- `.notes/JOURNAL.md` — session journal
+- `docs/sc2-physics-constants.md` §20–§22
+- `profiler/mineral-1w-facing-run1.json` — 1-probe with facing (different patch)
+- `profiler/mineral-8w-run1.json` — 8-probe, worker 4356571137 = §21 reference
+- `/tmp/side_by_side.py` — trace comparison script
