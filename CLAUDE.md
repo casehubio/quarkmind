@@ -85,11 +85,11 @@ These are not guidelines. They are stop-conditions. If any gate fails, stop, dia
 
 | w/p | SC2 | EM | Delta | Status |
 |-----|-----|-----|-------|--------|
-| 1.0 | 2.92u | 2.91u | **-0.3%** | Near-exact — circular deposit + fp direction |
+| 1.0 | 2.92u | 2.90u | **-0.7%** | Circular deposit (RMSE 0.071u vs rect 0.471u) |
 | 1.5 | 2.99u | 2.96u | **-1.0%** | Fixed — balanced assignment, 0 reroutes |
-| 2.0 | 3.48u | 3.67u | **+5.5%** | Reroute-driven walk extension |
-| 3.0 | 4.43u | 4.19u | **-5.4%** | Reroute rate close, slight undershoot |
-| 4.5 | 3.39u | 2.93u | -13.6% | Anti-cascade working |
+| 2.0 | 3.48u | 3.62u | **+4.0%** | Reroute-driven walk extension |
+| 3.0 | 4.43u | 4.26u | **-3.8%** | Reroute rate close |
+| 4.5 | 3.39u | 2.92u | -13.9% | Anti-cascade working |
 
 ### What's implemented
 
