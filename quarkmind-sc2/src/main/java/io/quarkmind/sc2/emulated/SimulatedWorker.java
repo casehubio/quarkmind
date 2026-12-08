@@ -252,6 +252,11 @@ class SimulatedWorker implements PhysicsBody {
                     position.x() + dx * ratio,
                     position.y() + dy * ratio
             );
+            if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD) {
+                position = targetPosition;
+                currentSpeed = 0;
+                return loop + 1;
+            }
         }
         return loops;
     }
@@ -287,6 +292,11 @@ class SimulatedWorker implements PhysicsBody {
         float dy    = targetPosition.y() - position.y();
         float ratio = (float) (stepDist / dist);
         position = new Point2d(position.x() + dx * ratio, position.y() + dy * ratio);
+        if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD) {
+            position = targetPosition;
+            currentSpeed = 0;
+            return true;
+        }
         return false;
     }
 
