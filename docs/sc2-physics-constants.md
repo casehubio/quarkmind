@@ -1483,3 +1483,74 @@ starcraft.economy.rate-interval-loops=160
 - `NavMeshBuilder.EPSILON` (0.25) — Douglas-Peucker contour simplification epsilon; limits passage narrowing to 0.5 tiles total; see §2b
 - `ClearancePathfindingMovement` per-radius meshes — 7 meshes via `polygon.buffer(-clearance)`, one per distinct collision radius (0.375–1.0); #805
 - `NavMesh.SpatialIndex` cell size (8 tiles) — O(1) point location via grid-bucketed triangles; #813
+
+---
+
+## 20. SC2 Engine Architecture
+
+### Fixed-Point Arithmetic (20.12)
+
+SC2 uses 32-bit signed fixed-point: 1 sign bit, 19 integer bits, 12 fractional bits. Smallest increment: 1/4096 = 0.000244u. All positions, velocities, radii, and angles use this representation. Deterministic — no IEEE 754 rounding mode variance.
+
+**Impact on EM:** The EM uses `double` (53-bit mantissa). Over 25+ loops of acceleration, truncation differences accumulate to ~0.07u position offset. Per-loop speed deltas are +0.001 to +0.003 u/loop during acceleration (EM overshoots SC2). NOT fixable by tuning physics — requires matching the arithmetic.
+
+**Lookup-table trigonometry:** SC2 uses deterministic fixed-point approximations for sin, cos, atan2, sqrt — not hardware FPU. Causes slight directional speed asymmetries.
+
+### Simulation Rate
+
+16 game-ticks per game-second at all speeds. At Faster (1.4x): 22.4 real-time loops/second, dt = 1/22.4s. Editor values (speed, acceleration) are in game-seconds. Per-loop physics at Faster: dv = acceleration / 22.4, dx = v / 22.4. Matches EM's GAME_LOOPS_PER_SECOND = 22.4.
+
+### Dual-Radius Collision
+
+- **Pathing Radius (Radius)**: Hard collision for terrain/building clearance. Minkowski offset for pathfinding. Probe: 0.375.
+- **Separation Radius**: Soft boundary for Boids steering. Workers have unique tolerances. Removed from EM in #826.
+- **Push Priority**: Moving > Idle. Hold Position = immovable. Enemy = hard obstacle.
+
+### Per-Tick Order of Operations
+
+1. Path re-evaluation (waypoint arrival check)
+2. Desired velocity + Boids steering (separation forces from neighbors)
+3. Turn rate + acceleration clamping (rotate facing toward desired velocity, capped by TurnRate)
+4. Position integration + hard collision pass (advance position, resolve overlaps)
+
+**EM gap:** Turn rate not modelled. Workers change heading instantly. The 1-loop AT_BASE pause in SC2 is likely the worker turning ~180 degrees.
+
+### Worker-Specific Notes
+
+Workers are **outliers** in SC2 movement — unique separation/clumping tolerances and specific deceleration smoothing when approaching resource nodes. Standard ground infantry has near-instant acceleration (1000) and high turn rates (999.84). Workers use standard acceleration (4.9) and may have different approach physics.
+
+---
+
+## 21. Per-Unit Trace Comparisons
+
+Methodology: isolate 1 unit, record per-loop SC2 traces, generate matching EM traces, compare side by side until every loop matches. Only then add more units.
+
+### Probe — Mineral Mining (TorchesAIE, nearest patch)
+
+**SC2 data:** `profiler/mineral-8w-run1.json`, worker on TOP face of patch (125.0, 42.5), TH (124.5, 48.5). 1 worker per patch, 0% contention.
+
+**Geometry:**
+
+| Property | SC2 | EM | Delta |
+|----------|-----|-----|-------|
+| Deposit position | (124.742, 45.636) | (124.745, 45.557) | 0.08u |
+| Dock position | (124.927, 43.353) | (124.923, 43.426) | 0.07u |
+| Walk heading (outbound) | -85.5 deg | -85.3 deg | 0.2 deg |
+| Walk heading (return) | +94.6 deg | +94.7 deg | 0.1 deg |
+
+**Cycle decomposition:**
+
+| Phase | SC2 | EM | Delta | Root cause |
+|-------|-----|-----|-------|-----------|
+| AT_BASE | 1 | 0 | -1 | Turn rate not modelled |
+| WALK_OUT | 25 | 24 | -1 | Fixed-point drift (0.07u) |
+| MINE (not carrying) | 45 | 45 | 0 | Matched |
+| POST_PICKUP (carrying) | 8 | 8 | 0 | Matched |
+| WALK_BACK | 26 | 26 | 0 | Matched |
+| **TOTAL** | **105** | **103** | **-2** | Fixed-point + turn rate |
+
+**Speed profile:** Speeds track within +/-0.003 u/loop. Headings within 0.2 deg. Deceleration onset matches. Systematic +0.001 to +0.003 speed delta during acceleration = fixed-point truncation.
+
+**Mining constants (sigma=0 across all 8 workers):** Approach+Mine = 45 loops, Post-Pickup = 8 loops. No distance dependence.
+
+**Remaining 2-loop gap:** 1 from turn rate at deposit, 1 from fixed-point drift. Both require engine-level changes (20.12 fixed-point, turn rate) rather than physics tuning.
