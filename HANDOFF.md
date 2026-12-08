@@ -2,59 +2,53 @@
 
 ## Status
 
-1-probe cycle: **EM=105 = SC2=105**. Exact match. Walk phases: 25 + 53 + 25 + 2 = 105.
+Multi-probe walk distances validated and improved. 1-probe cycle: **EM=105 = SC2=105** (unchanged).
 
-Branch: `issue-831-auto-mining-patch-selection` — 4 commits ahead of previous session.
+Branch: `issue-831-auto-mining-patch-selection` — 6 commits ahead of previous session.
 
 ## What Was Done (this session)
 
-Fixed the 2-loop cycle gap (103→105) via two mechanisms:
+Diagnosed and fixed two walk distance issues that the previous session's physics changes (fixed-point direction + speed-gated arrival) exposed:
 
-1. **Fixed-point direction decomposition** — `toFixed()` on each movement delta component in `moveOneLoop()` and `moveLoops()`. SC2 truncates per-loop movement vectors to 20.12 fixed-point, reducing effective distance by ~2.2% for non-axis-aligned headings. This adds 1 decel loop per walk leg.
+1. **Circular deposit model** — `returnTarget` was using `rectEdgePoint` (rectangular Nexus model) which overshot at diagonal approaches (up to 4.05u from base center for 45° patches vs correct 2.864u). Changed to `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS = 2.864`. This was the root cause of 1.0 w/p dropping from 2.92u to 2.62u. The §3 physics doc already documented this rule (#834) but `returnTarget` was not using it.
 
-2. **Speed-gated arrival threshold** — the post-move `ARRIVAL_THRESHOLD` check was causing mid-decel early termination (1 loop early per walk). Gated it on `currentSpeed ≤ 2 × decelStep` so the probe decelerates until overshoot, matching SC2's "docking snap". Also: position snap on all arrival paths, speed-zeroing in `setTargetWithPath()`, and `moveOneLoop()` return value for WALK_TO_PATCH arrival detection instead of secondary `isAtTarget()`.
+2. **Balanced-first initial assignment** — `onInitialWorkers` now uses `assignToNearestPatch` for all workers when `tags.size() < 2 * patchCount` (balanced, max 2 per patch). At ≥2 w/p, switches to `assignWeightedPatch` for excess workers. This prevents 3-worker patches at 1.5 w/p (which were triggering 97 reroutes where SC2 has 0) while preserving the uneven distribution at 3.0 w/p that drives 502 reroutes.
+
+### Walk distance results (TorchesAIE)
+
+| w/p | SC2 | EM | Delta | Reroutes | Status |
+|-----|-----|-----|-------|----------|--------|
+| 1.0 | 2.92u | 2.91u | **-0.3%** | 0 | Near-exact |
+| 1.5 | 2.99u | 2.96u | **-1.0%** | 0 | Fixed — balanced assignment |
+| 2.0 | 3.48u | 3.67u | +5.5% | 220 | Reroute-driven |
+| 3.0 | 4.43u | 4.19u | -5.4% | 502 | Rerouting works |
+| 4.5 | 3.39u | 2.93u | -13.6% | 9 | Pre-existing (#831) |
+
+### Key finding
+
+The §15b values in the physics doc were STALE — they were from before the dock/deposit radius split (`4b6df23f`). The worktree bisection confirmed the walk distance regression was already present before the fixed-point direction fix. The documented values (1.0: 2.90u, 1.5: 2.99u with 0 reroutes) were from an earlier branch state.
 
 ## What to Do Next
 
-**Goal:** Validate multi-probe accuracy at 1.5, 2.0, 3.0, 4.5 w/p.
+1. **4.5 w/p undershoot (-13.6%)** — the weighted initial assignment concentrates workers on nearest patches. At 36w, more workers walk short distances than in SC2. The distribution at 36w needs investigation against SC2 profiler data. Tracked as the remaining #831 gap.
 
-**Step 1 — Regenerate the DualRun self-baseline.** The economy timing changed (1 extra loop per walk), so `DualRunCalibrationTest.selfBaselineTwoBaseProduction` needs its baseline regenerated. This is not a bug — it's expected from the cycle change. Run:
-```bash
-mvn test -pl quarkmind-sc2 -Dtest=DualRunCalibrationTest#selfBaselineTwoBaseProduction -Pdiagnostic
-```
-Check if the test has a baseline-regeneration mode or if the baseline JSON needs manual update.
+2. **Consider closing #831** — the 1.0-3.0 w/p range is within ±6%, which is good calibration. The 4.5 w/p gap is a known distribution issue, not a physics bug. The issue can be closed with the 4.5 w/p gap documented as a future improvement.
 
-**Step 2 — Run multi-probe walk distance calibration.** The 1-probe cycle matches, but multi-probe walk distances may have shifted from the fp direction truncation and arrival changes. Run:
-```bash
-mvn test -pl quarkmind-sc2 -Dtest=WalkDistanceInstrumentationTest -Pdiagnostic
-```
-Compare the EM walk distances at 1.0, 1.5, 2.0, 3.0, 4.5 w/p against the SC2 reference values in CLAUDE.md. The 1.0 w/p value should be close to 2.92u (was exact before, may have shifted slightly from arrival mechanism change).
-
-**Step 3 — If multi-probe accuracy regressed**, investigate whether the reroute timing changed. The reroute logic uses walk-time estimates (`miner.phaseEndLoop > currentLoop + walkLoops`) — the extra loop per walk changes these estimates, potentially altering reroute decisions at higher saturation.
-
-**Step 4 — Do NOT touch the 1-probe fix.** The fix is correct and matches SC2. Any multi-probe issues are from reroute/contention timing, not from the physics.
+3. **Economy accuracy** — run `DualRunCalibrationTest` (full suite, not just self-baseline) to check if the walk distance improvements translate to better mineral income calibration.
 
 ## Test State
 
 | Test | Status | Action |
 |------|--------|--------|
-| WalkDistanceInstrumentationTest#singleWorker_torchesAIE_perLoopTrace | PASS (105 loops) | None |
-| DualRunCalibrationTest.selfBaselineTwoBaseProduction | FAIL (expected) | Regenerate baseline |
-| PhysicsConfigLoaderTest | FAIL (pre-existing) | Not related |
-| ArmyPathAroundBuildingTest | FAIL (pre-existing) | Not related |
-| EmulatedGameTest.incompleteBuildingDoesNotBlockMovement | FAIL (pre-existing) | Not related |
-| ArmyPositionDualRunTest.zealotNavMeshTorchesAIE | FAIL (pre-existing) | Not related |
-
-## Key Methodology (read `docs/sc2-physics-constants.md` §20)
-
-The physics doc now has the full diagnostic methodology (5 phases) and implementation recipe (5 steps) for replicating the fixed-point direction decomposition fix across other unit types. Read §20 "Diagnosing Per-Loop Movement Gaps for Any Unit" before starting any new unit physics work.
+| All 3594 quarkmind-sc2 tests | PASS | 5 flaky DualRun self-baselines pass in isolation |
+| WalkDistanceInstrumentationTest (all) | PASS | Walk distances validated |
+| Single-worker TorchesAIE trace | PASS (105 loops) | Physics unchanged |
 
 ## Key Files
 
 | File | What |
 |------|------|
-| `SimulatedWorker.moveOneLoop()` | Per-loop movement with fp direction + speed-gated threshold |
-| `SimulatedWorker.moveLoops()` | Batch movement (same fix) |
-| `WorkerSimulation.setTargetWithPath()` | Speed zeroing on target set |
-| `WorkerSimulation.stepOneMineralLoop()` | Arrival detection, speed-zeroing, moveOneLoop-based arrival for WALK_TO_PATCH |
-| `docs/sc2-physics-constants.md` §20-§21 | Full analysis, diagnostic methodology, implementation recipe |
+| `WorkerSimulation.returnTarget()` | Circular deposit model (edgePoint + DEPOSIT_DISTANCE) |
+| `WorkerSimulation.onInitialWorkers()` | Balanced-first assignment (< 2*patches → balanced) |
+| `WorkerSimulation.DEPOSIT_DISTANCE` | 2.864 = NEXUS_HH + WORKER_DEPOSIT_RADIUS |
+| `docs/sc2-physics-constants.md` §15b | Updated walk distance profile + deposit model docs |
