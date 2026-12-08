@@ -1,9 +1,0 @@
-playbook: diag-train-only
-schema: sc2
-meta:
-  race: PROTOSS
-  duration: 310 ticks
-
-steps:
-  - train: PROBE
-    loop: continuous

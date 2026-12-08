@@ -102,7 +102,9 @@ public final class NavMeshBuilder {
                     nt.setPortals(portals.toArray(new NavMesh.Portal[0]));
                 }
 
-                allTriangles.addAll(triMap.values());
+                for (Tri tri : tris) {
+                    allTriangles.add(triMap.get(tri));
+                }
             }
         }
 
