@@ -1198,26 +1198,30 @@ Reroute rate matches. Home walk matches. **Away walk is 44% too long** because E
 - Secondary wait reroute — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for available alternatives
 - Deposit-time count rebalancing removed
 - **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS = 2`: all three reroute paths (from-base, arrival, secondary wait) only fire when `countHomeWorkers(homePatch, w) >= 2` (3+ workers share the same home patch). At ≤2 workers per patch, workers wait. Uses `countHomeWorkers` (by `homePatch`, not `assignedPatch`) to avoid negative feedback loop where rerouting reduces the assigned count and further suppresses itself.
+- **Circular deposit model** — `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS = 2.864`. Previous rectangular model (`rectEdgePoint`) overshot at diagonal approaches — up to 4.05u from base center for 45° patches vs correct 2.864u. Matches §3 documented rule (#834) and per-loop profiler deposit measurement.
+- **Balanced-first initial assignment** — `onInitialWorkers` uses `assignToNearestPatch` for all workers when total workers < 2×patches (balanced, max 2 per patch). At ≥2 w/p, switches to `assignWeightedPatch` for excess workers (distance-biased uneven distribution). Prevents 3-worker patches at 1.5 w/p while preserving reroute-driving distribution at 3.0 w/p.
 
 **TorchesAIE walk distance profile (current):**
 
 | w/p | Workers | EM | SC2 | Delta | Error |
 |-----|---------|-----|-----|-------|-------|
-| 1.0 | 8 | 2.90u | 2.92u | -0.02 | -0.7% |
-| 1.5 | 12 | 2.99u | 2.99u | +0.00 | **+0.0%** |
-| 2.0 | 16 | 3.52u | 3.48u | +0.04 | **+1.1%** |
-| 3.0 | 24 | 4.68u | 4.43u | +0.25 | +5.6% |
-| 4.5 | 36 | 2.89u | 3.39u | -0.50 | -14.7% |
+| 1.0 | 8 | 2.91u | 2.92u | -0.01 | **-0.3%** |
+| 1.5 | 12 | 2.96u | 2.99u | -0.03 | **-1.0%** |
+| 2.0 | 16 | 3.67u | 3.48u | +0.19 | +5.5% |
+| 3.0 | 24 | 4.19u | 4.43u | -0.24 | -5.4% |
+| 4.5 | 36 | 2.93u | 3.39u | -0.46 | -13.6% |
 
-1.5 w/p fixed from +31.8% to +0.0%. 2.0 w/p fixed from +32.8% to +1.1%. 3.0 w/p improved from +10.1% to +5.6%. Anti-cascade confirmed (4.5 < 3.0). All calibration tests pass (71/71).
+1.0 w/p near-exact (-0.3%). 1.5 w/p fixed: 0 reroutes, -1.0% (was +31.8%). 2.0 w/p +5.5% with rerouting. 3.0 w/p -5.4% (was +5.6% — improved baseline, slight reroute undershoot). Anti-cascade confirmed (4.5 < 3.0).
 
 **Key finding from 12w analysis:** SC2 profiler data (`mineral-12w-run1.json`) confirms **0% switch rate at 1.5 w/p** with distribution [2,2,2,2,2,1,1] (7/8 patches used). Workers permanently mine from home patches at this saturation. Switching begins between 1.5 and 2.0 w/p (12.5% at 2.0 w/p, 28.3% at 3.0 w/p) and correlates with per-patch worker count exceeding 2.
+
+**Deposit model fix:** The original `rectEdgePoint` for the Nexus deposit target caused diagonal patches to have deposit points at the rectangle corner (up to 4.05u from center for 45° approaches vs the circular 2.864u). This shortened walks by up to 1.2u for diagonal patches, dragging the 1.0 w/p mean from 2.92u down to 2.62u. Switching to `edgePoint` with `DEPOSIT_DISTANCE` gives uniform deposit distance in all directions, matching the §3 rule: "Deposit targets use circular — rectangular overshoots at diagonal approaches (#834)."
 
 ### Remaining gaps
 
 | Gap | Magnitude | Likely cause |
 |-----|-----------|-------------|
-| 4.5 w/p undershoot (-15%) | Walk too short | Weighted assignment concentrates workers on nearest patches; workers walk shorter distances than SC2. Distribution at 36w needs investigation. |
+| 4.5 w/p undershoot (-14%) | Walk too short | Weighted assignment concentrates workers on nearest patches; workers walk shorter distances than SC2. Distribution at 36w needs investigation. |
 
 ---
 

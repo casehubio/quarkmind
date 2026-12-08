@@ -72,11 +72,11 @@ The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand 
 
 | w/p | SC2 | EM | Delta | Status |
 |-----|-----|-----|-------|--------|
-| 1.0 | 2.92u | 2.92u | **-0.0%** | Exact — dock direction + residual speed |
-| 1.5 | 2.99u | 3.03u | **+1.3%** | Near-exact |
-| 2.0 | 3.48u | 3.58u | **+2.9%** | Improved |
-| 3.0 | 4.43u | 4.58u | **+3.4%** | Improved |
-| 4.5 | 3.39u | 2.90u | -14.5% | Anti-cascade working |
+| 1.0 | 2.92u | 2.91u | **-0.3%** | Near-exact — circular deposit + fp direction |
+| 1.5 | 2.99u | 2.96u | **-1.0%** | Fixed — balanced assignment, 0 reroutes |
+| 2.0 | 3.48u | 3.67u | **+5.5%** | Reroute-driven walk extension |
+| 3.0 | 4.43u | 4.19u | **-5.4%** | Reroute rate close, slight undershoot |
+| 4.5 | 3.39u | 2.93u | -13.6% | Anti-cascade working |
 
 ### What's implemented
 
@@ -87,6 +87,8 @@ The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand 
 - **Deposit-time count rebalancing removed** — `returnToPatchOrReassign` no longer evens out distribution
 - **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS=2`: all three reroute paths gated by `countHomeWorkers >= 2` (3+ workers sharing home patch). At ≤2 workers per patch, workers wait (SC2: 0% switch at 1.5 w/p). Uses `homePatch` count not `assignedPatch` to avoid negative feedback loop
 - **Return target uses dock direction** (#838) — `returnTarget` now computes base edge toward docking point (via `miningTarget`), not toward patch center. Matches SC2 deposit position within 0.02u
+- **Circular deposit model** — `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS = 2.864`. Rectangular model overshot at diagonal approaches (up to 4.05u from center vs correct 2.864u). Matches §3 rule (#834)
+- **Balanced-first initial assignment** — `onInitialWorkers` uses `assignToNearestPatch` for all workers when total < 2×patches (balanced, max 2 per patch). At ≥2 w/p, `assignWeightedPatch` for excess workers. Prevents 3-worker patches at 1.5 w/p while preserving reroute-driving distribution at 3.0 w/p
 - **Residual speed at deposit** (#839) — workers preserve 1 acceleration step of speed (4.9/22.4 u/s) through deposit→walk transition instead of zeroing. Matches SC2 profiler showing ~0.22 u/s residual
 - **Fixed-point direction decomposition** (#831) — movement deltas truncated to 20.12 fixed-point per component, matching SC2's vector decomposition. Reduces per-loop distance by ~2.2%, adding 1 decel loop per walk leg. 1-probe cycle: 103→105 (exact SC2 match)
 
