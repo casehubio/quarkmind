@@ -960,6 +960,14 @@ class WorkerSimulation {
         return count;
     }
 
+    private boolean allPatchesHaveHomeWorkers(int baseIndex, SimulatedWorker exclude) {
+        if (baseIndex < 0 || baseIndex >= bases.size()) {return false;}
+        for (MineralPatch p : bases.get(baseIndex).patches()) {
+            if (!p.isDepleted() && countHomeWorkers(p, exclude) == 0) {return false;}
+        }
+        return true;
+    }
+
 
     private void returnToPatchOrReassign(SimulatedWorker w, double currentLoop) {
         w.walkToPatchAccum = 0;
@@ -1048,7 +1056,11 @@ class WorkerSimulation {
         }
     }
 
-    static final double ASSIGNMENT_DISTANCE_WEIGHT = 0.3;
+    private double assignmentDistanceWeight = 0.3;
+
+    void setAssignmentDistanceWeight(double weight) {
+        this.assignmentDistanceWeight = weight;
+    }
     // SC2 workers at ≤2 per patch wait rather than reroute (0% switch at 1.5 w/p).
 // Rerouting only begins at 3+ workers per patch (12.5% switch at 2.0 w/p).
     static final int    REROUTE_MIN_COWORKERS      = 2;
@@ -1067,7 +1079,7 @@ class WorkerSimulation {
             if (p.isDepleted()) {continue;}
             int    assigned = countAssignedWorkers(p, w);
             double d        = w.position.distanceTo(p.position);
-            double score    = d + ASSIGNMENT_DISTANCE_WEIGHT * assigned;
+            double score    = d + assignmentDistanceWeight * assigned;
             if (score < bestScore) {
                 bestScore = score;
                 best      = p;

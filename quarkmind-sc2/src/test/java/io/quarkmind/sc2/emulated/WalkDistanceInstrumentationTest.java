@@ -207,6 +207,254 @@ class WalkDistanceInstrumentationTest {
         System.out.printf("EM reroutes: %d%n", sim.rerouteCount);
     }
 
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void distributionComparison_36w_productionFlow() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        List<WalkTrip> trips              = new ArrayList<>();
+        double         stabilisationLoops = 200.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+            @Override
+            public void onDelivery(String t, double m, double l)                         {}
+
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                if (gameLoop >= stabilisationLoops) {
+                    trips.add(new WalkTrip(workerTag, distance, gameLoop));
+                }
+            }
+        });
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 12).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        int loopsPerTick = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+        int probeTrainLoops = 12 * loopsPerTick;
+        int tickCounter = 0;
+        for (int w = 13; w <= 36; w++) {
+            int trainCompleteLoop = (w - 12) * probeTrainLoops;
+            while (tickCounter * loopsPerTick < trainCompleteLoop) {
+                sim.tick(tickCounter * (double) loopsPerTick);
+                tickCounter++;
+            }
+            sim.onWorkerProducedAtBase("w-" + w, torchesBase);
+        }
+
+        for (int t = 0; t < 200; t++) {
+            sim.tick(tickCounter * (double) loopsPerTick);
+            tickCounter++;
+        }
+
+        var   patches = sim.bases().get(0).patches();
+        int[] counts  = new int[patches.size()];
+        for (var w : sim.allWorkers()) {
+            for (int i = 0; i < patches.size(); i++) {
+                if (w.homePatch == patches.get(i)) {
+                    counts[i]++;
+                    break;
+                }
+            }
+        }
+
+        double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+
+        System.out.println("\n=== #840 Production-Flow Distribution — 36w TorchesAIE ===\n");
+        System.out.printf("%-20s | %-8s | %-8s%n", "Patch position", "EM count", "TH dist");
+        System.out.println("-".repeat(45));
+        record PatchInfo(int idx, int count, double dist) {}
+        var infos = new ArrayList<PatchInfo>();
+        for (int i = 0; i < patches.size(); i++) {
+            double dx = patches.get(i).position.x() - torchesBase.x();
+            double dy = patches.get(i).position.y() - torchesBase.y();
+            infos.add(new PatchInfo(i, counts[i], Math.sqrt(dx * dx + dy * dy)));
+        }
+        infos.sort((a, b) -> Integer.compare(b.count(), a.count()));
+        for (var info : infos) {
+            var p = patches.get(info.idx());
+            System.out.printf("(%5.1f, %5.1f)       | %8d | %8.2f%n",
+                              p.position.x(), p.position.y(), info.count(), info.dist());
+        }
+
+        int[] sorted = java.util.Arrays.copyOf(counts, counts.length);
+        java.util.Arrays.sort(sorted);
+        int[] descending = new int[sorted.length];
+        for (int i = 0; i < sorted.length; i++) {descending[i] = sorted[sorted.length - 1 - i];}
+
+        System.out.printf("%nEM production-flow (sorted):        %s%n", java.util.Arrays.toString(descending));
+        System.out.printf("EM onInitialWorkers (sorted):       [7, 6, 5, 5, 4, 4, 3, 2]%n");
+        System.out.printf("SC2 production (sorted):            [8, 7, 7, 5, 4, 2, 2, 1]%n");
+        System.out.printf("%nEM mean walk: %.2fu  |  SC2 target: 3.39u  |  Delta: %+.2fu%n",
+                          emMean, emMean - 3.39);
+        System.out.printf("EM reroutes: %d%n", sim.rerouteCount);
+    }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void weightSweep_36w_torchesAIE() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        int[] sc2Sorted = {8, 7, 7, 5, 4, 2, 2, 1};
+
+        System.out.println("\n=== #840 Weight Sweep — 36w TorchesAIE ===\n");
+        System.out.printf("%-6s | %-30s | %-6s | %-8s | %-8s%n",
+                          "Weight", "Distribution (sorted)", "MSE", "Walk(u)", "Reroutes");
+        System.out.println("-".repeat(75));
+
+        for (double weight = 0.0; weight <= 0.5; weight += 0.05) {
+            var sim = new WorkerSimulation();
+            sim.setAssignmentDistanceWeight(weight);
+            sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+            List<WalkTrip> trips              = new ArrayList<>();
+            double         stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+            sim.setPhaseListener(new WorkerPhaseListener() {
+                @Override
+                public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+                @Override
+                public void onDelivery(String t, double m, double l)                         {}
+
+                @Override
+                public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                    if (gameLoop >= stabilisationLoops) {
+                        trips.add(new WalkTrip(workerTag, distance, gameLoop));
+                    }
+                }
+            });
+
+            sim.onInitialWorkers(
+                    IntStream.rangeClosed(1, 36).mapToObj(i -> "w-" + i).toList(),
+                    torchesBase, "nexus");
+
+            for (int t = 0; t < 400; t++) {
+                sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+            }
+
+            var   patches = sim.bases().get(0).patches();
+            int[] counts  = new int[patches.size()];
+            for (var w : sim.allWorkers()) {
+                for (int i = 0; i < patches.size(); i++) {
+                    if (w.homePatch == patches.get(i)) {
+                        counts[i]++;
+                        break;
+                    }
+                }
+            }
+
+            int[] sorted = java.util.Arrays.copyOf(counts, counts.length);
+            java.util.Arrays.sort(sorted);
+            int[] desc = new int[sorted.length];
+            for (int i = 0; i < sorted.length; i++) {desc[i] = sorted[sorted.length - 1 - i];}
+
+            double mse = 0;
+            for (int i = 0; i < desc.length; i++) {
+                mse += (desc[i] - sc2Sorted[i]) * (desc[i] - sc2Sorted[i]);
+            }
+            mse /= desc.length;
+
+            double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+
+            System.out.printf("%-6.2f | %-30s | %6.2f | %8.2f | %8d%n",
+                              weight, java.util.Arrays.toString(desc), mse, emMean, sim.rerouteCount);
+        }
+    }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void fullProfile_weight015_torchesAIE() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        int[]    workerCounts       = {8, 12, 16, 24, 36};
+        double[] sc2Targets         = {2.92, 2.99, 3.48, 4.43, 3.39};
+        String[] wpLabels           = {"1.0", "1.5", "2.0", "3.0", "4.5"};
+        double   stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+
+        System.out.println("\n=== Full Profile — weight=0.15 vs weight=0.30 (default) ===\n");
+        System.out.printf("%-6s | %-8s | %-10s | %-10s | %-10s | %-8s | %-8s | %-8s%n",
+                          "w/p", "Workers", "EM(0.15)", "EM(0.30)", "SC2", "Δ(0.15)", "Δ(0.30)", "Reroutes");
+        System.out.println("-".repeat(85));
+
+        for (int i = 0; i < workerCounts.length; i++) {
+            double[] emMeans    = new double[2];
+            int[]    emReroutes = new int[2];
+            double[] weights    = {0.15, 0.30};
+
+            for (int w = 0; w < 2; w++) {
+                var sim = new WorkerSimulation();
+                sim.setAssignmentDistanceWeight(weights[w]);
+                sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+                List<WalkTrip> trips     = new ArrayList<>();
+                final double   stabLoops = stabilisationLoops;
+                sim.setPhaseListener(new WorkerPhaseListener() {
+                    @Override
+                    public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+                    @Override
+                    public void onDelivery(String t, double m, double l)                         {}
+
+                    @Override
+                    public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                        if (gameLoop >= stabLoops) {
+                            trips.add(new WalkTrip(workerTag, distance, gameLoop));
+                        }
+                    }
+                });
+
+                sim.onInitialWorkers(
+                        IntStream.rangeClosed(1, workerCounts[i]).mapToObj(j -> "w-" + j).toList(),
+                        torchesBase, "nexus");
+
+                for (int t = 0; t < 400; t++) {
+                    sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+                }
+
+                emMeans[w]    = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+                emReroutes[w] = sim.rerouteCount;
+            }
+
+            System.out.printf("%-6s | %-8d | %10.2f | %10.2f | %10.2f | %+8.2f | %+8.2f | %4d/%4d%n",
+                              wpLabels[i], workerCounts[i], emMeans[0], emMeans[1], sc2Targets[i],
+                              emMeans[0] - sc2Targets[i], emMeans[1] - sc2Targets[i],
+                              emReroutes[0], emReroutes[1]);
+        }
+    }
+
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
