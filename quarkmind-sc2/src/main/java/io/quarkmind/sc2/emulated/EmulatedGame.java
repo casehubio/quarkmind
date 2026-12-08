@@ -469,7 +469,7 @@ public class EmulatedGame {
         if (terrainGrid != null) {
             int tx = (int) proposed.x();
             int ty = (int) proposed.y();
-            if (!terrainGrid.isWalkable(tx, ty)) {
+            if (terrainGrid.heightAt(tx, ty) == TerrainGrid.Height.WALL) {
                 if (navMesh == null || navMesh.locate(proposed) == null) {
                     movementStrategy.invalidatePath(unitTag);
                     return current;
