@@ -1,0 +1,13 @@
+playbook: diag-train-chrono
+schema: sc2
+meta:
+  race: PROTOSS
+  duration: 310 ticks
+
+steps:
+  - train: PROBE
+    loop: continuous
+
+  - ability: CHRONO_BOOST
+    target: NEXUS
+    loop: continuous
