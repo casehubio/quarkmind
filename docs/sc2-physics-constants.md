@@ -1527,7 +1527,7 @@ SC2 units use distinct radii for different collision layers:
 3. **Turn rate + acceleration clamping**: Rotate unit's current facing angle toward desired velocity vector, capped by `TurnRate * dt`. Apply Acceleration or Deceleration. Note: many SC2 units (like Marines) have massive acceleration (1000) — reaching top speed in a single tick. Units like Siege Tanks or Mutalisks ramp up and drift. TurnRate is distinct from TurningRadius (stationary turn vs moving turn/banking).
 4. **Position integration + hard collision pass**: Advance position by `velocity * dt`, then run iterative circle-circle and circle-wall depenetration so no two hard collision radii or terrain Minkowski edges overlap at tick end.
 
-**EM gaps:** Turn rate not modelled (workers change heading instantly). The 1-loop AT_BASE pause in SC2 is likely the worker turning ~180 degrees. Fixed arrival tolerance is modelled (ARRIVAL_THRESHOLD) but only triggers at speed=0.
+**EM status:** Facing angle is **decoupled from velocity** for standard ground units (Group A). Workers accelerate directly along the path vector regardless of facing — the 3-loop turn visible in facing data is cosmetic. Facing should still be tracked as a separate state variable for future weapon arc and air unit support. See §22.
 
 ### Unit Movement Archetypes
 
@@ -1579,19 +1579,71 @@ Methodology: isolate 1 unit, record per-loop SC2 traces, generate matching EM tr
 | Walk heading (outbound) | -85.5 deg | -85.3 deg | 0.2 deg |
 | Walk heading (return) | +94.6 deg | +94.7 deg | 0.1 deg |
 
-**Cycle decomposition:**
+**Cycle decomposition (with `useFixedPoint=true`):**
 
 | Phase | SC2 | EM | Delta | Root cause |
 |-------|-----|-----|-------|-----------|
-| AT_BASE | 1 | 0 | -1 | Turn rate not modelled |
-| WALK_OUT | 25 | 24 | -1 | Fixed-point drift (0.07u) |
+| AT_BASE | 1 | 0 | -1 | EM deposits and walks on same loop; SC2 spends 1 loop at base |
+| WALK_OUT | 25 | 23 | -2 | Dock/deposit geometry: EM walk 2.22u vs SC2 2.29u |
 | MINE (not carrying) | 45 | 45 | 0 | Matched |
 | POST_PICKUP (carrying) | 8 | 8 | 0 | Matched |
-| WALK_BACK | 26 | 26 | 0 | Matched |
-| **TOTAL** | **105** | **103** | **-2** | Fixed-point + turn rate |
+| WALK_BACK | 26 | 24 | -2 | Same geometry error on return leg |
+| **TOTAL** | **105** | **100** | **-5** | Geometry + AT_BASE |
 
-**Speed profile:** Speeds track within +/-0.003 u/loop. Headings within 0.2 deg. Deceleration onset matches. Systematic +0.001 to +0.003 speed delta during acceleration = fixed-point truncation.
+**Speed profile:** Speeds track within +/-0.003 u/loop. Headings within 0.2 deg. Deceleration onset matches.
 
 **Mining constants (sigma=0 across all 8 workers):** Approach+Mine = 45 loops, Post-Pickup = 8 loops. No distance dependence.
 
-**Remaining 2-loop gap:** 1 from turn rate at deposit, 1 from fixed-point drift. Both require engine-level changes (20.12 fixed-point, turn rate) rather than physics tuning.
+**Remaining 5-loop gap — root causes:**
+
+1. **Dock/deposit position error (4 loops):** SC2 dock at (124.927, 43.353), EM dock target at (124.927, 43.375). SC2's worker-to-patch interaction distance = 0.853u (PATCH_HH + 0.353), EM uses 0.875u (PATCH_HH + 0.375). Similarly, SC2 deposit distance from base center = 2.864u, EM uses 2.875u. The EM's `WORKER_GEOM_RADIUS=0.375` (pathing radius) overestimates the docking interaction distance — SC2 uses ~0.353 at patches and ~0.364 at bases. Additionally, natural deceleration stops the EM 0.038u short of its target, widening the gap.
+2. **AT_BASE pause (1 loop):** SC2 spends 1 loop at the base between arrival and first walk step. The EM processes deposit and walk initiation in the same loop. Not from turn rate — facing is cosmetic (see §22).
+
+**NOT caused by turn rate or fixed-point:** Per-loop facing data (`profiler/mineral-1w-facing-run1.json`) confirms facing rotation is decoupled from velocity — the probe moves in the target direction from loop 1 regardless of facing. Fixed-point truncation during acceleration is zero (ACCEL × dt = 0.21875, exactly representable in 20.12). The only fp truncation occurs at MAX_SPEED (3.15 → 3.149902), accumulating ~0.004u over 30 cruise loops — far too small for a loop-count impact.
+
+---
+
+## 22. Facing Angle — Decoupled from Velocity
+
+**Source:** `profiler/mineral-1w-facing-run1.json` — 1 Probe, all others debug-killed, TorchesAIE, 1100 per-loop observations with facing.
+
+### Key Finding
+
+SC2 ground units have **two independent systems**: the velocity vector (controls position) and the facing angle (controls visual orientation and weapon arcs). For standard ground units including workers, velocity ignores facing — the probe accelerates directly along the path vector from loop 1 regardless of its facing angle.
+
+**Empirical evidence:** At the deposit-to-walk transition, the probe's facing rotates from 140.2° to 320.2° (180°) over 3 loops. But the actual movement direction (computed from position deltas) is toward the target from the first loop. Path extension from the facing rotation: 0.00% outbound, 0.58% return. The 0.58% is likely fixed-point vector truncation, not turn radius.
+
+### TurnRate
+
+| Property | Value | Source |
+|----------|-------|--------|
+| TurnRate | 999.84°/game-second | Empirical — first turn step = 62.5°/loop × 16 loops/game-s = 1000°/s |
+| Per-loop cap | 62.49°/loop (4467 fp) | 999.84 / 16 |
+| 180° turn | 3 loops | Observed — consistent across all 8 cycles |
+
+**Per-loop turn pattern (all 8 cycles identical):**
+
+| Step | Facing delta | Speed | Notes |
+|------|-------------|-------|-------|
+| 1 | 62.5° (Turn A) / 65.1° (Turn B) | 0.0095 | First step — full TurnRate cap |
+| 2 | 57.4° | 0.0192 | Below TurnRate — target angle updating as probe moves |
+| 3 | 57.6° | 0.0289 | Arrives at target facing |
+| 4+ | 0° | increasing | Facing stable, acceleration continues |
+
+Steps 2-3 are below the TurnRate cap (62.5°) because the target angle (atan2 toward destination) shifts slightly as the probe's position changes during the turn.
+
+### Group A: Facing-Decoupled Units (velocity ignores facing)
+
+All workers (Probe, SCV, Drone), standard ground infantry and casters, hover/strafe ground units. These accelerate directly along the path vector regardless of facing. The EM does not need to model facing for position accuracy.
+
+### Group B: Facing-Coupled Units (velocity depends on facing)
+
+Banking air units (Mutalisk, Phoenix, Viking, Banshee, Carrier, etc.) — air movers have TurnRate and TurningRadius/banking physics that constrain velocity direction. Wheeled/tracked vehicles (Hellion, Cyclone, Siege Tank) — penalize sharp direction changes. These require facing-coupled movement when emulated.
+
+### EM Implementation
+
+Track facing as a separate state variable on SimulatedWorker: `facing += clamp(targetAngle - facing, -turnRatePerLoop, +turnRatePerLoop)` per loop. Do NOT couple it to velocity or position — facing is cosmetic for Group A units. Required later for weapon arc checks (units cannot fire until facing is within weapon's Arc tolerance).
+
+### SC2 Data Sources
+
+UnitData.xml and MoverData.xml are the raw XML game data catalogs inside StarCraft II's CASC archives that define every unit's physical stats (TurnRate, Acceleration, Radius, etc.) and how the engine's physics solver moves them. Located at `/Applications/StarCraft II/SC2Data/` in CASC-packed format. Can be browsed via the SC2 Editor app or extracted with CASCLib.
