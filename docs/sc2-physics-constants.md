@@ -12,6 +12,7 @@ Each entry documents value, source, and confidence level.
 | EM charges minerals for initial 12 workers | TrackerIntentExtractor recorded cost for game-setup spawns | `completesAtLoop > 0` guard in EmulatedGame (#751) | §8 |
 | Acceleration scaling wrong (×1.4 not ×1.96) | Per-second² quantities need game-speed² | Corrected to ×1.96 (#585, #768) | §1 |
 | Deceleration oscillation near targets | Continuous stopping distance v²/(2a) has boundary instability | Discrete stopping distance in SimulatedWorker (#827) | §2 |
+| 1-probe cycle 103 loops vs SC2 105 | Fixed-point direction decomposition: per-loop movement truncated 2.2% | toFixed() on movement delta components (#831) | §21 |
 | Gas entry at 39% instead of 60% | onFinalApproach used isAtFinalTarget (requires ARRIVAL_THRESHOLD) | Changed to waypoint-emptiness check (#827) | §4 |
 | Worker pathing uses flat grid | Missing real terrain data | TorchesAIE pathing grid + NavMeshPathfinder (#733+) | §2b |
 | Tick-quantized phase transitions mask bugs | Sub-tick remainder lost at phase boundaries | Sub-tick chaining pattern | §14 |
@@ -1493,7 +1494,7 @@ starcraft.economy.rate-interval-loops=160
 
 SC2 uses 32-bit signed fixed-point (fixed32): 1 sign bit, 19 integer bits, 12 fractional bits. Smallest increment: 1/4096 = 0.000244u. All positions, velocities, radii, and angles use this representation. Deterministic — no IEEE 754 rounding mode variance.
 
-**Impact on EM:** The EM uses `double` (53-bit mantissa). Over 25+ loops of acceleration, truncation differences accumulate to ~0.07u position offset. Per-loop speed deltas are +0.001 to +0.003 u/loop during acceleration (EM overshoots SC2). NOT fixable by tuning physics — requires matching the arithmetic. Prototype `toFixed()` in SimulatedWorker confirms the effect direction but needs SC2's exact truncation convention (floor vs truncate-toward-zero).
+**Impact on EM:** The EM uses `double` (53-bit mantissa). The primary source of per-loop speed difference is **direction decomposition**: SC2 truncates each movement vector component to fixed-point (12-bit fractional), reducing the effective per-loop distance by ~2.2% for non-axis-aligned headings. For a ~-85° heading: accel components (3, -39) fp give |v| = sqrt(1530)/4096 = 97.8% of theoretical. Fixed via `toFixed()` on movement delta components in `moveOneLoop()` / `moveLoops()` (#831). Speed truncation has zero effect (the accel step 0.21875 is exactly representable in 20.12 fixed-point).
 
 **Lookup-table trigonometry:** SC2 uses deterministic fixed-point approximations/lookup tables for sin, cos, atan2, sqrt — not hardware FPU. Players have measured slight directional speed asymmetries (diagonal movement rounding varies by quadrant) caused by fixed-point vector normalization truncating toward zero.
 
@@ -1597,20 +1598,22 @@ Methodology: isolate 1 unit, record per-loop SC2 traces, generate matching EM tr
 
 **Mining constants (sigma=0 across all workers):** Approach+Mine = 45 loops, Post-Pickup = 8 loops.
 
-**Remaining 2-loop gap — deceleration onset:**
+**2-loop gap — RESOLVED via fixed-point direction decomposition (#831):**
 
-The EM's `discreteStopDist` formula starts decelerating 1-2 loops earlier than SC2. For the reference walk (2.29u, no cruise phase):
-- SC2: 15 accel + **11 decel** = 26 loops. Peak speed 0.1538 u/loop (3.45 u/s)
-- EM: 15 accel + **9 decel** = 24 loops. Peak speed 0.1563 u/loop (3.50 u/s)
+**Root cause:** SC2 decomposes the per-loop movement vector into fixed-point (20.12) x/y components, truncating each toward zero. For the probe's ~-85° heading, the per-loop accel vector truncates from 40 fp to (ax=3, ay=-39) fp, giving |v| = sqrt(1530)/4096 = 0.009550 u/loop instead of the theoretical 0.009766 — a 2.2% reduction. Over 16 accel loops, this accumulates: the probe covers less distance during accel and each decel step covers less distance, requiring 1 extra decel loop per walk leg.
 
-The EM's decel onset is at `dist ≤ discreteStopDist(speed)` = 1.172u from target. SC2 starts decelerating at ~1.05u from dock (measured from position data). The 0.12u difference = ~1 loop of travel at cruise speed, causing the EM to decelerate 1 step earlier and arrive in 2 fewer loops (each saved step removes the loop itself plus a tail loop).
+**Evidence:** SC2 profiler per-loop position deltas (worker 4356571137) confirm: dx = k × 3/4096, dy = k × (-39)/4096 for accel loop k. The delta components are integer multiples of fixed-point acceleration components, not floating-point ratios.
 
-**What was ruled out:**
+**Fix:** `toFixed()` on each movement delta component in `moveOneLoop()` and `moveLoops()`. Each `(stepDist × dir_x)` and `(stepDist × dir_y)` is truncated to 12-bit fractional before adding to position.
+
+**Result:** 1-probe cycle: 103 → **105** loops. Walk phases: 25 + 53 + 25 + 2 = 105 (was 24 + 53 + 24 + 2 = 103). Both walk legs gain 1 loop from the reduced per-loop movement.
+
+**What was investigated and ruled out:**
+- `discreteStopDist(speed - decel_step)` (next-loop formula): doesn't change decel onset loop — EM triggers at same loop regardless
+- Position-only fixed-point truncation: insufficient — only 0.03% effect vs needed 2.2%
+- Speed fixed-point truncation: accel step (0.21875) is exactly representable in 20.12, so speed truncation has zero effect
+- Continuous formula `v²/(2a)`: overshoots by 5+ loops
 - Turn rate: facing is decoupled from velocity for ground units (§22)
-- Fixed-point truncation: ACCEL × dt = 0.21875, exactly representable. Zero truncation during acceleration
-- Continuous formula `v²/(2a)`: overshoots by 5+ loops — wrong direction
-- Delayed onset by 1 step: overshoots by 6+ loops — too aggressive
-- Walk distance error: dock/deposit radii now calibrated from profiler data
 
 ---
 
@@ -1663,4 +1666,4 @@ Per-loop SC2 data reveals two distinct arrival mechanisms:
 
 **At the patch (dock):** The probe decelerates normally, then speed jumps from 0.054 u/loop to 0.000 in a single loop — a sudden "docking snap" that zeroes residual speed. No overshoot. The probe stops exactly at the dock position. The EM models this via `ARRIVAL_THRESHOLD`.
 
-**Patch-side: the deceleration onset gap.** SC2's probe decelerates for 11 loops vs the EM's 9. Both have 15 accel loops. The 2-loop difference in deceleration maps directly to the remaining 2-loop cycle gap. SC2 starts decelerating ~0.12u later (at ~1.05u from dock) vs the EM's `discreteStopDist` trigger at 1.17u. SC2's stopping distance criterion is different from the EM's discrete formula — the exact computation is unknown and is the last remaining piece.
+**Patch-side deceleration — RESOLVED.** The EM's decel onset fires at the same loop as SC2 (both at 16 accel loops). The 2-loop difference was NOT from the discreteStopDist formula — it was from fixed-point direction decomposition making each per-loop movement 2.2% shorter, so the probe needs 1 extra decel loop per walk leg. See "2-loop gap — RESOLVED" above.

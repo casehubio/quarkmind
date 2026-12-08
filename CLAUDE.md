@@ -88,6 +88,7 @@ The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand 
 - **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS=2`: all three reroute paths gated by `countHomeWorkers >= 2` (3+ workers sharing home patch). At ≤2 workers per patch, workers wait (SC2: 0% switch at 1.5 w/p). Uses `homePatch` count not `assignedPatch` to avoid negative feedback loop
 - **Return target uses dock direction** (#838) — `returnTarget` now computes base edge toward docking point (via `miningTarget`), not toward patch center. Matches SC2 deposit position within 0.02u
 - **Residual speed at deposit** (#839) — workers preserve 1 acceleration step of speed (4.9/22.4 u/s) through deposit→walk transition instead of zeroing. Matches SC2 profiler showing ~0.22 u/s residual
+- **Fixed-point direction decomposition** (#831) — movement deltas truncated to 20.12 fixed-point per component, matching SC2's vector decomposition. Reduces per-loop distance by ~2.2%, adding 1 decel loop per walk leg. 1-probe cycle: 103→105 (exact SC2 match)
 
 ### SC2 experiments completed
 
