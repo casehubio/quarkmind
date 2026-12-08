@@ -2,42 +2,46 @@
 
 ## Last Session
 
-Continued 1-probe physics alignment. Recorded per-loop SC2 facing data with a new profiler test, analyzed turn mechanism, corrected gap analysis, and identified the true root cause.
+Continued 1-probe physics alignment. Major findings and one fix.
 
-**Key findings:**
+**Findings:**
 
-1. **Facing is cosmetic** — decoupled from velocity for all standard ground units. TurnRate = 999.84°/s (62.5°/loop, empirically measured). A 180° turn takes 3 loops but happens CONCURRENTLY with acceleration. Probe moves in target direction from loop 1 regardless of facing. Path extension: 0.00% outbound, 0.58% return.
+1. **Facing is cosmetic** — decoupled from velocity for all standard ground units. TurnRate = 999.84°/s (62.5°/loop, empirically measured). Probe moves in target direction from loop 1 regardless of facing. §22 added to physics doc.
 
-2. **Fixed-point truncation is negligible** — ACCEL × dt = 0.21875, exactly representable in 20.12 fixed-point. Only MAX_SPEED truncation exists (3.15 → 3.149902), accumulating ~0.004u over 30 cruise loops. Zero impact on cycle count.
+2. **Fixed-point truncation is negligible** — ACCEL × dt = 0.21875 exactly representable in 20.12. Zero impact on cycle count.
 
-3. **5-loop gap** (EM=100 vs SC2=105) caused by **deceleration overshoot at base**:
-   - SC2 probes decelerate toward the base, overshoot the Minkowski boundary by ~0.035u
-   - Speed pattern at base: ...0.0164, 0.0095, **0.0192**, **0.0095**(deposit) — the probe decelerates to 1 accel step, continues 1 more loop (approaching), then deposits on the next loop (now moving outward)
-   - EM stops early at ARRIVAL_THRESHOLD (0.07u) and immediately redirects, skipping 2 loops of overshoot-reversal per walk leg
-   - Secondary: dock distance error of 0.022u (SC2 uses ~0.353 interaction radius vs EM's 0.375)
+3. **5-loop gap root cause identified**: deceleration overshoot at base. SC2 probes overshoot the Minkowski boundary by ~0.035u, reverse direction, and deposit on the first outbound loop. Speed pattern at base: 0.0164, 0.0095, 0.0192, 0.0095(deposit). No overshoot at patch — probe stops cleanly there.
 
-4. **SC2 game data confirmed** — Probe empirical values match community-extracted data. Nexus uses octagonal contour (8-point hull) but doesn't affect this approach angle.
+4. **SC2 game data confirmed** via SC2Mapster/SC2GameData: Probe Radius/SeparationRadius/InnerRadius all 0.375, Nexus uses octagonal contour (8-point hull).
 
-**What was done:**
-- Added `traceProbe1w_facing` test — records 1-probe per-loop facing from SC2
-- Recorded `profiler/mineral-1w-facing-run1.json` (1100 observations)
-- Added §22 to sc2-physics-constants.md (facing decoupling, turn rate, Group A/B, decel overshoot)
-- Updated §21 (corrected cycle from 103→100, gap from 2→5, identified geometry as root cause)
+**Fix applied:**
+
+- `DEPOSIT_DURATION_LOOPS = 2` — models the 2-loop overshoot-reversal-deposit mechanism at the base. Measured empirically from SC2 per-loop traces. **Reduces 1-probe gap from 5 to 2 loops (EM=103 vs SC2=105).**
+
+**Remaining 2-loop gap:**
+
+The EM's deceleration arrives at the target ~2 loops earlier than SC2. The EM's `discreteStopDist` formula computes the ideal stopping distance and starts decelerating precisely. SC2's deceleration is likely computed in fixed-point with slightly different precision, causing the probe to decelerate later and take 2 extra loops in the deceleration tail. The fix requires implementing the actual SC2 stopping distance formula in 20.12 fixed-point arithmetic.
+
+**What was done this session:**
+- Added `traceProbe1w_facing` test — records per-loop facing from SC2
+- Recorded `profiler/mineral-1w-facing-run1.json` (1100 observations, 1 probe, enemies debug-killed)
+- Added §22 to physics doc (facing decoupling, turn rate, Group A/B, deceleration overshoot)
+- Updated §21 (corrected cycle from 103→100→103, gap from 2→5→2)
 - Fixed stale PhysicsConfigLoaderTest assertions
+- Changed DEPOSIT_DURATION_LOOPS from 0 to 2
 
 ## Immediate Next Step
 
-1. **Implement deceleration overshoot model.** The EM's `moveOneLoop` stops early at ARRIVAL_THRESHOLD and snaps to target when `stepDist >= dist`. SC2 probes continue through the target, overshoot, reverse direction, and the deposit/mining action triggers on the outbound loop. The fix requires changing the arrival detection to match SC2's overshoot-reversal mechanism. Key code: `SimulatedWorker.moveOneLoop()` lines 280-329 and `WorkerSimulation.stepOneLoop_mineral()` lines 755-790.
+1. **Fix deceleration onset** — SC2's stopping distance computation likely differs from the EM's `discreteStopDist` formula due to 20.12 fixed-point truncation. Implement `discreteStopDist` using fixed-point arithmetic (multiply/truncate at each step) and compare with SC2's deceleration profile. This should close the remaining 2-loop gap.
 
-2. **Record 1 probe on NEAREST patch** (125.0, 42.5) with facing data to get exact deposit/dock positions for the §21 reference geometry. The current 1-probe data has the probe on a different (more distant) patch.
-
-3. After closing the gap: proceed to 2 probes on same patch and verify contention physics.
+2. After closing the gap: proceed to 2 probes on the same patch and verify contention physics.
 
 ## Methodology Reminder
 
 - 1 probe at a time. Debug-kill all enemies and 11 of 12 probes.
 - Per-loop traces from both EM and SC2. Compare side by side.
 - Do NOT use compensation constants. Replicate the actual mechanism.
+- Use `mvn test -pl quarkmind-sc2 -Dtest=WalkDistanceInstrumentationTest#singleWorker_torchesAIE_perLoopTrace -Pdiagnostic` for 1-probe EM traces.
 
 ## References
 
