@@ -1761,6 +1761,133 @@ class WorkerPhysicsProfilerTest {
         recordDebugCreateDistribution(36, "debug-create-36w", 300, 500);
     }
 
+    @Test
+    void profileProductionRamp36w() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<LoopMineralObs> loopData       = new ArrayList<>();
+        Map<Long, float[]>   patchPositions = new LinkedHashMap<>();
+        Map<Long, float[]>   thPositions    = new LinkedHashMap<>();
+        int[]                loopRef        = {0};
+        boolean[]            enemiesKilled  = {false};
+
+        PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
+                transport, "playbooks/cal-single-base-probes.yaml");
+
+        SC2FrameCallback profiler = new SC2FrameCallback() {
+            @Override
+            public void onGameStart(ResponseGameInfo gameInfo) {
+                adapter.onGameStart(gameInfo);
+            }
+
+            @Override
+            public void onStep(Observation obs) throws InterruptedException {
+                adapter.onStep(obs);
+                ObservationRaw raw  = obs.getRaw().orElseThrow();
+                int            loop = loopRef[0]++;
+
+                var allUnits = raw.getUnits();
+
+                if (!enemiesKilled[0] && loop >= 22) {
+                    var killBuilder = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    int killCount   = 0;
+                    for (var u : allUnits) {
+                        if (u.getAlliance() == Alliance.ENEMY) {
+                            killBuilder.addTag(u.getTag().getValue());
+                            killCount++;
+                        }
+                    }
+                    if (killCount > 0) {
+                        transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                              .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                                                                                         .setKillUnit(killBuilder.build()).build())
+                                                                              .build());
+                    }
+                    enemiesKilled[0] = true;
+                }
+
+                for (var u : allUnits) {
+                    if (!(u.getType() instanceof Units type)) {continue;}
+                    if (u.getAlliance() != Alliance.SELF) {
+                        if (MINERAL_FIELDS.contains(type)) {
+                            patchPositions.putIfAbsent(u.getTag().getValue(),
+                                                       new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                        }
+                        continue;
+                    }
+                    if (TOWN_HALLS.contains(type)) {
+                        thPositions.putIfAbsent(u.getTag().getValue(),
+                                                new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                    }
+                }
+
+                if (loop >= 22) {
+                    for (var u : allUnits) {
+                        if (u.getAlliance() != Alliance.SELF) {continue;}
+                        if (!(u.getType() instanceof Units ut) || ut != Units.PROTOSS_PROBE) {continue;}
+                        boolean carrying = u.getBuffs().stream()
+                                            .anyMatch(b -> b.toString().contains("CARRY"));
+                        loopData.add(new LoopMineralObs(loop, u.getTag().getValue(),
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                    }
+                }
+
+                int probeCount = 0;
+                for (var u : allUnits) {
+                    if (u.getAlliance() == Alliance.SELF
+                        && u.getType() instanceof Units ut && ut == Units.PROTOSS_PROBE) {
+                        probeCount++;
+                    }
+                }
+                if (probeCount >= 36 && loop > 300 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK) {
+                    throw new InterruptedException("Done recording — 36 workers reached");
+                }
+            }
+
+            @Override
+            public void onGameEnd(GameResult result) {
+                adapter.onGameEnd(result);
+            }
+        };
+
+        transport.runGameLoop(profiler);
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = new LinkedHashMap<String, Object>();
+        output.put("scenario", "production-ramp-36w");
+        output.put("map", "TorchesAIE_v4");
+        output.put("targetWorkers", 36);
+        output.put("totalObservations", loopData.size());
+        output.put("observations", loopData);
+        output.put("patchPositions", patchPositions);
+        output.put("thPositions", thPositions);
+        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
+                                                       .resolve("src/test/resources/profiler/production-ramp-36w-run1.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), output);
+        System.out.printf("[ProductionRamp] Wrote %d observations to %s%n",
+                          loopData.size(), outPath);
+    }
+
+
     private void recordDebugCreateDistribution(int workerCount, String scenarioName,
                                                int stabilisationLoops, int measurementLoops) throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available(),

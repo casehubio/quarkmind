@@ -311,6 +311,105 @@ class WalkDistanceInstrumentationTest {
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
+    void perWorkerAssignment_productionSequence() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+        var patches = sim.bases().get(0).patches();
+
+        System.out.println("\n=== #840 Per-Worker Assignment Sequence ===\n");
+        System.out.println("Patch index → position:");
+        for (int i = 0; i < patches.size(); i++) {
+            var    p  = patches.get(i);
+            double dx = p.position.x() - torchesBase.x();
+            double dy = p.position.y() - torchesBase.y();
+            System.out.printf("  p%d = (%5.1f, %5.1f) TH_dist=%.2f%n",
+                              i, p.position.x(), p.position.y(), Math.sqrt(dx * dx + dy * dy));
+        }
+
+        System.out.printf("%n%-4s | %-6s | %-10s | %-30s%n",
+                          "W#", "Assign", "Home patch", "Distribution");
+        System.out.println("-".repeat(60));
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 12).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        int[] distAfterInitial = getDistribution(sim, patches);
+        for (int i = 1; i <= 12; i++) {
+            final int idx = i;
+            var w = sim.allWorkers().stream()
+                       .filter(wr -> wr.tag.equals("w-" + idx)).findFirst().orElse(null);
+            if (w != null) {
+                int patchIdx = -1;
+                for (int j = 0; j < patches.size(); j++) {
+                    if (w.homePatch == patches.get(j)) {
+                        patchIdx = j;
+                        break;
+                    }
+                }
+                System.out.printf("%-4d | %-6s | p%-9d | %s%n",
+                                  i, i <= 8 ? "near" : "weight", patchIdx,
+                                  i == 12 ? java.util.Arrays.toString(distAfterInitial) : "");
+            }
+        }
+
+        int loopsPerTick    = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+        int probeTrainLoops = 12 * loopsPerTick;
+        int tickCounter     = 0;
+        for (int w = 13; w <= 36; w++) {
+            int trainCompleteLoop = (w - 12) * probeTrainLoops;
+            while (tickCounter * loopsPerTick < trainCompleteLoop) {
+                sim.tick(tickCounter * (double) loopsPerTick);
+                tickCounter++;
+            }
+            sim.onWorkerProducedAtBase("w-" + w, torchesBase);
+
+            final int wIdx = w;
+            var worker = sim.allWorkers().stream()
+                            .filter(wr -> wr.tag.equals("w-" + wIdx)).findFirst().orElse(null);
+            int patchIdx = -1;
+            if (worker != null) {
+                for (int j = 0; j < patches.size(); j++) {
+                    if (worker.homePatch == patches.get(j)) {
+                        patchIdx = j;
+                        break;
+                    }
+                }
+            }
+            int[] dist = getDistribution(sim, patches);
+            System.out.printf("%-4d | %-6s | p%-9d | %s%n",
+                              w, "prod", patchIdx, java.util.Arrays.toString(dist));
+        }
+    }
+
+    private int[] getDistribution(WorkerSimulation sim,
+                                  List<io.quarkmind.sc2.emulated.MineralPatch> patches) {
+        int[] counts = new int[patches.size()];
+        for (var w : sim.allWorkers()) {
+            for (int i = 0; i < patches.size(); i++) {
+                if (w.homePatch == patches.get(i)) {
+                    counts[i]++;
+                    break;
+                }
+            }
+        }
+        return counts;
+    }
+
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
     void weightSweep_36w_torchesAIE() {
         Point2d torchesBase = new Point2d(124.5f, 159.5f);
         List<io.quarkmind.domain.Resource> torchesPatches = List.of(
