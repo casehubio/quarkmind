@@ -224,8 +224,10 @@ class WalkDistanceInstrumentationTest {
         var sim = new WorkerSimulation();
         sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
 
-        List<WalkTrip> trips              = new ArrayList<>();
-        double         stabilisationLoops = 200.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+        List<WalkTrip> trips = new ArrayList<>();
+        int probeTrainTicks = 12;
+        int productionTicks = (36 - 12) * probeTrainTicks;
+        double stabilisationLoops = (productionTicks + 100.0) * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
         sim.setPhaseListener(new WorkerPhaseListener() {
             @Override
             public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
@@ -257,7 +259,7 @@ class WalkDistanceInstrumentationTest {
             sim.onWorkerProducedAtBase("w-" + w, torchesBase);
         }
 
-        for (int t = 0; t < 200; t++) {
+        for (int t = 0; t < 400; t++) {
             sim.tick(tickCounter * (double) loopsPerTick);
             tickCounter++;
         }
@@ -275,7 +277,10 @@ class WalkDistanceInstrumentationTest {
 
         double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
 
-        System.out.println("\n=== #840 Production-Flow Distribution — 36w TorchesAIE ===\n");
+        System.out.println("\n=== #840 Production-Flow Distribution — 36w TorchesAIE ===");
+        System.out.printf("  Production: 12 initial + 24 trained (12 ticks each)%n");
+        System.out.printf("  Stabilisation: %d ticks after last worker%n", 100);
+        System.out.printf("  Measurement: %d walk trips after stabilisation%n%n", trips.size());
         System.out.printf("%-20s | %-8s | %-8s%n", "Patch position", "EM count", "TH dist");
         System.out.println("-".repeat(45));
         record PatchInfo(int idx, int count, double dist) {}
@@ -298,7 +303,6 @@ class WalkDistanceInstrumentationTest {
         for (int i = 0; i < sorted.length; i++) {descending[i] = sorted[sorted.length - 1 - i];}
 
         System.out.printf("%nEM production-flow (sorted):        %s%n", java.util.Arrays.toString(descending));
-        System.out.printf("EM onInitialWorkers (sorted):       [7, 6, 5, 5, 4, 4, 3, 2]%n");
         System.out.printf("SC2 production (sorted):            [8, 7, 7, 5, 4, 2, 2, 1]%n");
         System.out.printf("%nEM mean walk: %.2fu  |  SC2 target: 3.39u  |  Delta: %+.2fu%n",
                           emMean, emMean - 3.39);
