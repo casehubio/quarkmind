@@ -45,8 +45,12 @@ public final class NavMeshBuilder {
                 List<Point2d> simplifiedHole = DouglasPeucker.simplify(hole, epsilon);
                 if (simplifiedHole.size() < 3) {continue;}
                 LinearRing holeRing = gf.createLinearRing(toClosedRing(simplifiedHole));
-                if (outerGeom.contains(gf.createPolygon(holeRing))) {
-                    holeRings.add(holeRing);
+                Polygon holePoly = gf.createPolygon(holeRing);
+                org.locationtech.jts.geom.Geometry expanded = holePoly.buffer(0.55, 1);
+                if (expanded.isEmpty() || !(expanded instanceof Polygon ep)) {continue;}
+                LinearRing expandedRing = (LinearRing) ep.getExteriorRing();
+                if (outerGeom.contains(gf.createPolygon(expandedRing))) {
+                    holeRings.add(expandedRing);
                 }
             }
 

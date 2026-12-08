@@ -127,15 +127,17 @@ public class PathfindingMovement implements MovementStrategy {
         NavMesh mesh = pathfinder.mesh();
         Point2d prev = start;
         for (Point2d wp : path) {
+            if (!grid.isWalkable((int) wp.x(), (int) wp.y())) {return true;}
             double dx    = wp.x() - prev.x(), dy = wp.y() - prev.y();
             double dist  = Math.sqrt(dx * dx + dy * dy);
-            int    steps = Math.max(1, (int) dist);
+            int    steps = Math.max(2, (int) Math.ceil(dist / 0.4));
             for (int s = 1; s <= steps; s++) {
                 double t = (double) s / steps;
                 Point2d sample = new Point2d(
                         (float) (prev.x() + t * dx),
                         (float) (prev.y() + t * dy));
                 if (mesh.locate(sample) == null) {return true;}
+                if (!grid.isWalkable((int) sample.x(), (int) sample.y())) {return true;}
             }
             prev = wp;
         }
