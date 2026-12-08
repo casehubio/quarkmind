@@ -43,6 +43,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 **Before any economy accuracy investigation, read `docs/sc2-physics-constants.md` first.** It documents all resolved issues, starting conditions, calibration results, and known gaps. Many problems have been investigated and fixed in prior sessions — check the resolved-issues index at the top of the doc before re-investigating.
 
 - **No approximations. Replicate SC2's actual mechanisms.** If SC2 uses rectangular tile footprints, use rectangular tile footprints. If SC2 uses per-loop simulation, simulate per-loop. If SC2 uses a flow-field pathfinder, don't substitute a formula. Every approximation — a radius for a rectangle, a formula for a simulation, a constant for a dynamic system — is a compensation by another name. It can never be exactly correct and it creates a treadmill of re-calibration. When you don't know how SC2 does something, investigate first. If investigation is infeasible, document the approximation explicitly as a known gap with an issue to replace it.
+- **SC2 profiler data before geometry changes.** Never change dock, deposit, or interaction geometry based on documentation alone ("§3 says circular"). Record per-loop SC2 positions at the affected heading angles and verify the actual geometry. Use `mineral-8w-run1.json` (8 workers at different headings) or record new data. See `docs/sc2-physics-constants.md` §20 "Validation Gates".
 - Never use compensation constants. If the EM doesn't match SC2, fix the root cause.
 - Always use `double` arithmetic. No integer truncation in the income path.
 - **Real SC2 is available.** The SC2 client is installed and `PlaybookSC2RecorderTest` drives it via the API. Always record controlled baselines from real SC2 — never approximate.
@@ -67,6 +68,18 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 **Trace routes and angles, not just aggregate statistics.** Per-loop position traces from both EM and SC2 reveal geometric differences that aggregate metrics hide. This session proved: matching reroute rate (29% vs 28%) and home walk distance (3.15u vs 3.48u) while the away walk geometry was fundamentally wrong (V-shape 7.03u vs direct 4.88u).
 
 The pattern that works: 1 worker + 1 obstacle → per-loop trace → understand the mechanism → add complexity. The pattern that wastes weeks: 24+ workers → aggregate mean → calibrate a shape function → wrong model.
+
+### Hard Gates — Violation = Stop and Revert
+
+These are not guidelines. They are stop-conditions. If any gate fails, stop, diagnose, and fix before proceeding.
+
+**Gate 1 — SC2 data before geometry changes.** Never change dock, deposit, or interaction distance geometry without SC2 profiler data at the affected heading angles. "§3 says circular" is not validation — record per-loop SC2 positions for a worker at the heading angle in question and verify the actual deposit/dock position matches the proposed model. Rectangular vs circular vs Minkowski — only empirical data resolves this.
+
+**Gate 2 — 1.0 w/p must be exact after any walk change.** After any change to movement, deposit model, dock geometry, or arrival logic: run 1.0 w/p and verify ALL 8 workers individually. At 1.0 w/p there are 0 reroutes and 0 contention — walk distance is pure geometry. If the mean shifts from 0.0% to anything else, the geometry is wrong. Do not proceed to multi-probe.
+
+**Gate 3 — No regression at any validated saturation level.** If a change improves 1.5 w/p but worsens 2.0 w/p, the change is wrong or incomplete. A regression at ANY level that was previously calibrated is a hard stop — diagnose why before committing.
+
+**Gate 4 — 1-probe cycle must still be 105 after any walk change.** Run the single-worker TorchesAIE trace after every change. If the cycle drifts from 105, the physics are broken. This is the most fundamental invariant.
 
 ### Walk distance gaps (TorchesAIE, current)
 

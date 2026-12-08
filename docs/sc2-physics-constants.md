@@ -1566,6 +1566,20 @@ Units share underlying movement archetypes in UnitData.xml:
 
 **Single-unit isolation first**: Record a replay where a single unit walks around an obstacle. Dump (x, y) per game loop via s2protocol or PySC2. Tune funnel corner offset and turn/acceleration math until a single unit matches to 1/4096 before testing multi-unit groups.
 
+### Validation Gates for Walk Geometry Changes
+
+**These are hard stops, not guidelines. See CLAUDE.md "Hard Gates" for the full list.**
+
+Any change to dock position, deposit position, interaction distance, or movement geometry must pass ALL gates before the change is committed:
+
+1. **SC2 profiler data at the affected heading angles.** Not "§3 says X" — actual per-loop (x, y) data from SC2 showing where the worker stops/docks at the heading angle in question. The existing 8w profiler (`mineral-8w-run1.json`) has 8 workers at different headings — use it. If the needed heading isn't covered, record new data.
+
+2. **1-probe cycle = 105.** Run `WalkDistanceInstrumentationTest#singleWorker_torchesAIE_perLoopTrace`. If it's not 105, the physics are broken.
+
+3. **1.0 w/p = exact (0.0% mean delta).** Run the 1.0 w/p diagnostic and check ALL 8 workers individually. At 0 reroutes, every worker's walk distance is pure geometry — any shift means the geometry is wrong. Do not proceed to multi-probe until 1.0 is exact.
+
+4. **No regression at any previously-validated saturation level.** If 1.5 improves but 2.0 regresses, the change is wrong or incomplete. Diagnose the regression before committing.
+
 ### Diagnosing Per-Loop Movement Gaps for Any Unit
 
 When the EM's loop count doesn't match SC2 for a unit, the gap is usually from one of three sources: (1) direction decomposition truncation, (2) arrival/decel onset mechanism, or (3) facing-coupled movement. The diagnostic below identifies which, in order.
