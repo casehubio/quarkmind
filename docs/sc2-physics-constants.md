@@ -1490,34 +1490,75 @@ starcraft.economy.rate-interval-loops=160
 
 ### Fixed-Point Arithmetic (20.12)
 
-SC2 uses 32-bit signed fixed-point: 1 sign bit, 19 integer bits, 12 fractional bits. Smallest increment: 1/4096 = 0.000244u. All positions, velocities, radii, and angles use this representation. Deterministic — no IEEE 754 rounding mode variance.
+SC2 uses 32-bit signed fixed-point (fixed32): 1 sign bit, 19 integer bits, 12 fractional bits. Smallest increment: 1/4096 = 0.000244u. All positions, velocities, radii, and angles use this representation. Deterministic — no IEEE 754 rounding mode variance.
 
-**Impact on EM:** The EM uses `double` (53-bit mantissa). Over 25+ loops of acceleration, truncation differences accumulate to ~0.07u position offset. Per-loop speed deltas are +0.001 to +0.003 u/loop during acceleration (EM overshoots SC2). NOT fixable by tuning physics — requires matching the arithmetic.
+**Impact on EM:** The EM uses `double` (53-bit mantissa). Over 25+ loops of acceleration, truncation differences accumulate to ~0.07u position offset. Per-loop speed deltas are +0.001 to +0.003 u/loop during acceleration (EM overshoots SC2). NOT fixable by tuning physics — requires matching the arithmetic. Prototype `toFixed()` in SimulatedWorker confirms the effect direction but needs SC2's exact truncation convention (floor vs truncate-toward-zero).
 
-**Lookup-table trigonometry:** SC2 uses deterministic fixed-point approximations for sin, cos, atan2, sqrt — not hardware FPU. Causes slight directional speed asymmetries.
+**Lookup-table trigonometry:** SC2 uses deterministic fixed-point approximations/lookup tables for sin, cos, atan2, sqrt — not hardware FPU. Players have measured slight directional speed asymmetries (diagonal movement rounding varies by quadrant) caused by fixed-point vector normalization truncating toward zero.
 
 ### Simulation Rate
 
-16 game-ticks per game-second at all speeds. At Faster (1.4x): 22.4 real-time loops/second, dt = 1/22.4s. Editor values (speed, acceleration) are in game-seconds. Per-loop physics at Faster: dv = acceleration / 22.4, dx = v / 22.4. Matches EM's GAME_LOOPS_PER_SECOND = 22.4.
+16 game-ticks per game-second at all speeds. At Faster (1.4x): 22.4 real-time loops/second, dt = 1/22.4s. Editor values (speed, acceleration) are in game-seconds. All unit stats in the SC2 editor are converted into per-tick fixed-point increments at this rate. Per-loop physics at Faster: dv = acceleration / 22.4, dx = v / 22.4. Matches EM's GAME_LOOPS_PER_SECOND = 22.4.
+
+### Minkowski Edge Pathfinding
+
+SC2 uses Minkowski sum for all pathfinding collision:
+
+1. **Obstacle inflation**: The Minkowski sum of a map obstacle (mineral patch, building, cliff) and a unit's pathing radius pushes the obstacle's edges outward by that radius.
+2. **Point-based pathfinding**: Once obstacles are inflated to their Minkowski edges, the pathfinder treats each unit as a single geometric point moving through the modified navigation mesh.
+3. **Rounded corners**: Pushing edges outward via Minkowski sum naturally rounds off sharp corners, allowing units to glide smoothly around terrain.
+4. **Collision resolution**: Beyond static geometry, Minkowski differences are used in physics (GJK algorithm) to calculate minimum separation vectors when dynamic units collide.
 
 ### Dual-Radius Collision
 
-- **Pathing Radius (Radius)**: Hard collision for terrain/building clearance. Minkowski offset for pathfinding. Probe: 0.375.
-- **Separation Radius**: Soft boundary for Boids steering. Workers have unique tolerances. Removed from EM in #826.
-- **Push Priority**: Moving > Idle. Hold Position = immovable. Enemy = hard obstacle.
+SC2 units use distinct radii for different collision layers:
+
+- **Pathing Radius (Radius)**: Hard collision for terrain/building clearance. Used as the Minkowski offset in the funnel algorithm. Probe: 0.375.
+- **Separation Radius**: Soft outer boundary for the Boids steering layer. Air units use this to clump tightly while moving and spread when idle. Ground units use it for gentle lateral steering before hard physical collision. Workers have unique separation/clumping tolerances. Removed from EM in #826.
+- **Push Priority**: Collision resolution is strictly asymmetric based on unit state:
+  - Moving friendly pushes idle friendly out of the way
+  - Hold Position / Attacking units act as immovable anchors (high push resistance) — friendlies flow around them
+  - Enemy units never cooperatively push — they act as hard obstacles
 
 ### Per-Tick Order of Operations
 
-1. Path re-evaluation (waypoint arrival check)
-2. Desired velocity + Boids steering (separation forces from neighbors)
-3. Turn rate + acceleration clamping (rotate facing toward desired velocity, capped by TurnRate)
-4. Position integration + hard collision pass (advance position, resolve overlaps)
+1. **Path re-evaluation**: Check if unit reached its first lookahead waypoint (within a fixed arrival tolerance, NOT distance == 0) or if dynamic buildings invalidated the local triangle corridor.
+2. **Desired velocity + Boids steering**: Compute seek vector toward next waypoint, blend in separation/alignment forces from neighbors within Separation Radius, skip avoidance for friendly units moving in parallel at matching speeds.
+3. **Turn rate + acceleration clamping**: Rotate unit's current facing angle toward desired velocity vector, capped by `TurnRate * dt`. Apply Acceleration or Deceleration. Note: many SC2 units (like Marines) have massive acceleration (1000) — reaching top speed in a single tick. Units like Siege Tanks or Mutalisks ramp up and drift. TurnRate is distinct from TurningRadius (stationary turn vs moving turn/banking).
+4. **Position integration + hard collision pass**: Advance position by `velocity * dt`, then run iterative circle-circle and circle-wall depenetration so no two hard collision radii or terrain Minkowski edges overlap at tick end.
 
-**EM gap:** Turn rate not modelled. Workers change heading instantly. The 1-loop AT_BASE pause in SC2 is likely the worker turning ~180 degrees.
+**EM gaps:** Turn rate not modelled (workers change heading instantly). The 1-loop AT_BASE pause in SC2 is likely the worker turning ~180 degrees. Fixed arrival tolerance is modelled (ARRIVAL_THRESHOLD) but only triggers at speed=0.
 
-### Worker-Specific Notes
+### Unit Movement Archetypes
 
-Workers are **outliers** in SC2 movement — unique separation/clumping tolerances and specific deceleration smoothing when approaching resource nodes. Standard ground infantry has near-instant acceleration (1000) and high turn rates (999.84). Workers use standard acceleration (4.9) and may have different approach physics.
+Units share underlying movement archetypes in UnitData.xml:
+
+**Standard ground infantry (instant acceleration):** Marine, Zergling, Zealot, Marauder, Hydralisk. Acceleration ~1000 (top speed in 1 tick), TurnRate ~999.84. Once one unit matches, all in the group match using only XML stats.
+
+**Standard ground vehicles (ramped acceleration):** Siege Tank, Hellion, Immortal, Stalker, Colossus. Lower acceleration/deceleration curves, wider pathing radii (0.625-1.375). Tests deceleration math and clearance-aware A*.
+
+**Standard flying units:** Mutalisk, Viking, Phoenix, Banshee. Ignore terrain CDT meshes entirely, rely on SeparationRadius boids and turn-rate banking.
+
+**Outlier units with special movement:**
+- **Workers (SCV, Probe, Drone)**: Unique separation/clumping tolerances, specific deceleration smoothing when approaching resource nodes or build sites. Standard acceleration (4.9) but may have different approach physics.
+- **Reaper, Colossus**: Cliff-traversal flags (Mover definitions ignoring cliff edges in CDT navmesh while still colliding with buildings).
+- **Interceptor, Locust**: Interceptors use leash-based orbital steering around Carrier, Locusts use timed lifespan aggression steering.
+
+### Verification Methodology
+
+**4-stage unit gauntlet** — run each unit type through isolated scenarios. The first scenario that fails identifies which math subsystem is wrong:
+
+1. **Straight-line acceleration/deceleration (open field)**: Tests speed, acceleration, deceleration, and fixed-point step truncation (1/4096). If a unit diverges here, velocity integration or stopping distance formula doesn't match.
+2. **180-degree turnaround (open field)**: Tests TurnRate, stationary turn vs moving turn (TurningRadius), angle representation. Units with high turn rates pass; slow-turning units fail here.
+3. **Single-corner pathing (past a 2x2 building)**: Tests Radius (Minkowski offset in funnel) and waypoint arrival tolerance. If a unit cuts corners differently, funnel corner-offset geometry or Radius lookup is off.
+4. **Pairwise pushing (2 units through a choke)**: Tests SeparationRadius, PushPriority, and parallel-movement boids filtering.
+
+**Automated diff metrics** — when comparing EM log against SC2 replay log, compute per tick:
+- **Position error (dx, dy in 1/4096 units)**: Check if error is 0, constant +/-1 (rounding direction mismatch: floor vs round-to-nearest), or growing linearly (speed/trig lookup mismatch).
+- **First divergent tick (T_fail)**: The exact frame where error > 0. Looking at what the unit is doing on T_fail - 1 (starting a turn, clearing a building vertex, touching SeparationRadius) immediately isolates the buggy function.
+- **Angle error (d_theta)**: Compare facing angles in raw fixed-point units to separate turning bugs from linear speed bugs.
+
+**Single-unit isolation first**: Record a replay where a single unit walks around an obstacle. Dump (x, y) per game loop via s2protocol or PySC2. Tune funnel corner offset and turn/acceleration math until a single unit matches to 1/4096 before testing multi-unit groups.
 
 ---
 
