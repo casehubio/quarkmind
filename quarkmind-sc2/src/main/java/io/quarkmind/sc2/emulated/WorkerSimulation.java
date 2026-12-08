@@ -38,16 +38,17 @@ class WorkerSimulation {
     static final float PATCH_HW = 1.0f;
     static final float PATCH_HH = 0.5f;
 
-    static final float WORKER_GEOM_RADIUS = 0.375f;
+    static final float WORKER_DOCK_RADIUS = 0.353f;
+    static final float WORKER_DEPOSIT_RADIUS = 0.364f;
 
-    static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh) {
+    static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh, float workerRadius) {
         float dx = toward.x() - center.x();
         float dy = toward.y() - center.y();
         float dist = (float) Math.sqrt(dx * dx + dy * dy);
         if (dist < 0.01f) return center;
         float adx = Math.abs(dx), ady = Math.abs(dy);
-        float hwEff = hw + WORKER_GEOM_RADIUS;
-        float hhEff = hh + WORKER_GEOM_RADIUS;
+        float hwEff = hw + workerRadius;
+        float hhEff = hh + workerRadius;
         float tx = adx > 0.001f ? hwEff / adx : Float.MAX_VALUE;
         float ty = ady > 0.001f ? hhEff / ady : Float.MAX_VALUE;
         float t = Math.min(tx, ty);
@@ -59,14 +60,14 @@ class WorkerSimulation {
         Point2d dockPos = w.assignedPatch != null
                 ? miningTarget(w.assignedPatch, w.baseIndex)
                 : w.position;
-        return rectEdgePoint(basePos, dockPos, NEXUS_HW, NEXUS_HH);
+        return rectEdgePoint(basePos, dockPos, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS);
     }
 
     static boolean useEdgeToEdge = true;
 
     private Point2d miningTarget(MineralPatch patch, int baseIndex) {
         if (!useEdgeToEdge) return patch.position;
-        return rectEdgePoint(patch.position, bases.get(baseIndex).position(), PATCH_HW, PATCH_HH);
+        return rectEdgePoint(patch.position, bases.get(baseIndex).position(), PATCH_HW, PATCH_HH, WORKER_DOCK_RADIUS);
     }
 
     private Point2d depositTarget(SimulatedWorker w) {
@@ -313,7 +314,7 @@ class WorkerSimulation {
     private Point2d rallySpawnPos(Point2d basePos) {
         Point2d centroid = mineralCentroidForBase(basePos);
         if (centroid == null) return basePos;
-        return rectEdgePoint(basePos, centroid, NEXUS_HW, NEXUS_HH);
+        return rectEdgePoint(basePos, centroid, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS);
     }
 
     void onWorkerProduced(String tag, Point2d position) {
