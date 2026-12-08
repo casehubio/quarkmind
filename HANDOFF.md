@@ -2,13 +2,42 @@
 
 ## Last Session
 
-Analysed `mineral-12w-run1.json` — confirmed SC2 has **0% switch rate at 1.5 w/p** (distribution [2,2,2,2,2,1,1]). Root-caused the +32% overshoot: EM's reroute checks fired whenever ANY miner was present, regardless of per-patch saturation. At 2 workers per patch, cycle timing naturally staggers workers and rerouting is unnecessary.
+Shifted from aggregate statistics tuning to **1-probe first principles**. Traced a single SC2 worker per-loop and compared side by side with the EM until every phase matched. This revealed and fixed 9 physics bugs — all found by looking at 1 probe, not by running multi-worker tests.
 
-Implemented `REROUTE_MIN_COWORKERS=2` guard using `countHomeWorkers` (not `countAssignedWorkers` — avoids negative feedback). All three reroute paths now only fire at 3+ workers per home patch. Results: 1.5 w/p +31.8%→+0.0%, 2.0 w/p +32.8%→+1.1%, 3.0 w/p +10.1%→+5.6%.
+**Fixes this session:**
+1. Reroute suppression at ≤2 workers/patch (#838/#839 created and closed)
+2. Return target direction (dock point, not patch center)
+3. Residual speed at deposit (0.219 u/s, not zero)
+4. Post-move arrival check (speed was stuck at 1.75 during mining — moveOneLoop bug)
+5. Minkowski base boundary (rectEdgePoint 2.875u, not circle 2.75u)
+6. Natural deceleration stop (no position snap to Minkowski boundary)
+7. Mining constants (approach+mine=45, post-pickup=8 — was 42+7, measured σ=0 across all 8 workers)
+8. Rally spawn position (Minkowski rect, not circle)
+9. ARRIVAL_THRESHOLD (0.07u speed-gated, not 0.17u always-on)
+
+**1-probe result:** EM 103 loops vs SC2 105 loops per cycle. Speed profiles match within ±0.003 u/loop. Headings within 0.2°. Mining phase exact (53 loops). Remaining 2-loop gap: 1 from turn rate, 1 from 20.12 fixed-point arithmetic drift.
+
+**Research captured in §20-§21 of `docs/sc2-physics-constants.md`:**
+- SC2 uses 20.12 fixed-point (1/4096), not IEEE 754 double
+- Dual-radius collision (pathing radius vs separation radius)
+- Per-tick order of operations (path eval → boids → turn rate → integration)
+- Worker-specific deceleration smoothing (outlier vs standard infantry)
+- 4-stage verification gauntlet methodology
+- Fixed-point prototype in SimulatedWorker (behind `useFixedPoint` flag)
 
 ## Immediate Next Step
 
-Remaining gap: 4.5 w/p undershoot (-14.7%). Weighted initial assignment concentrates workers on nearest patches, producing shorter walks than SC2. Investigate 36w distribution and compare to SC2 profiler data. Also consider whether the 3.0 w/p +5.6% overshoot can be tuned further.
+1. **Fixed-point arithmetic**: Get SC2's exact truncation convention (floor vs truncate-toward-zero) and implement properly. The prototype shows the effect direction but needs the right convention. Extract exact UnitData.xml values via SC2 Editor or CASC extractors.
+2. **Turn rate**: Model facing angle rotation at deposit→walk transition. Check Probe's TurnRate in SC2 data editor — the 1-loop AT_BASE pause is likely a ~180° turn.
+3. After closing the 2-loop gap for 1 probe, proceed to 2 probes on the same patch and verify contention physics.
+
+## References
+
+- `docs/sc2-physics-constants.md` §20 — SC2 engine architecture (fixed-point, Minkowski, dual-radius, order of ops)
+- `docs/sc2-physics-constants.md` §21 — per-unit trace comparison (Probe mining, full cycle decomposition)
+- `docs/sc2-physics-constants.md` §15b — walk distance investigation state
+- `profiler/mineral-8w-run1.json` — SC2 per-loop data (1.0 w/p, all 8 workers traced)
+- `/tmp/side_by_side.py` — side-by-side SC2 vs EM trace comparison script
 
 ## References
 
