@@ -62,6 +62,15 @@ class SimulatedWorker implements PhysicsBody {
     static final double LOOP_DURATION     = 1.0 / io.quarkmind.domain.SC2Data.GAME_LOOPS_PER_SECOND;
     static final int    LOOPS_PER_TICK    = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
 
+    static final int FIXED_FRAC_BITS = 12;
+    static final int FIXED_ONE = 1 << FIXED_FRAC_BITS;
+    static boolean useFixedPoint = false;
+
+    static double toFixed(double v) {
+        long fixed = (long) (v * FIXED_ONE);
+        return (double) fixed / FIXED_ONE;
+    }
+
     static void configure(PhysicsConfig config) {
         COLLISION_RADIUS              = config.worker().collisionRadius();
         COLLISION_DIAMETER            = COLLISION_RADIUS * 2;
@@ -282,12 +291,15 @@ class SimulatedWorker implements PhysicsBody {
             } else if (currentSpeed < MAX_SPEED) {
                 currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
             }
+            if (useFixedPoint) currentSpeed = toFixed(currentSpeed);
         } else {
             if (currentSpeed < MAX_SPEED) {
                 currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
             }
+            if (useFixedPoint) currentSpeed = toFixed(currentSpeed);
         }
         double stepDist = currentSpeed * LOOP_DURATION;
+        if (useFixedPoint) stepDist = toFixed(stepDist);
         if (stepDist <= 0) {
             if (isFinalTarget && dist <= ARRIVAL_THRESHOLD) {
                 currentSpeed = 0;
@@ -306,7 +318,9 @@ class SimulatedWorker implements PhysicsBody {
         float dx    = targetPosition.x() - position.x();
         float dy    = targetPosition.y() - position.y();
         float ratio = (float) (stepDist / dist);
-        position = new Point2d(position.x() + dx * ratio, position.y() + dy * ratio);
+        float newX = useFixedPoint ? (float) toFixed(position.x() + dx * ratio) : position.x() + dx * ratio;
+        float newY = useFixedPoint ? (float) toFixed(position.y() + dy * ratio) : position.y() + dy * ratio;
+        position = new Point2d(newX, newY);
         if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD) {
             currentSpeed = 0;
             return true;

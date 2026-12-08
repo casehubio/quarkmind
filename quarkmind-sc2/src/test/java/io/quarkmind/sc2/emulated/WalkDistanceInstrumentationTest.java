@@ -483,11 +483,13 @@ class WalkDistanceInstrumentationTest {
         var     nearestPatch = new io.quarkmind.domain.Resource("p-nearest", new Point2d(125.0f, 42.5f), 1500, false);
 
         var sim = new WorkerSimulation();
+        SimulatedWorker.useFixedPoint = true;
+        try {
         sim.onTownHallCompleted("nexus", torchesBase, List.of(nearestPatch));
         sim.onInitialWorkers(List.of("probe-1"), torchesBase, "nexus");
 
         var worker = sim.worker("probe-1");
-        System.out.println("=== EM Single Worker Trace — TorchesAIE nearest patch ===");
+        System.out.println("=== EM Single Worker Trace — TorchesAIE nearest patch (FIXED-POINT) ===");
         System.out.printf("Base:  (%.1f, %.1f)%n", torchesBase.x(), torchesBase.y());
         System.out.printf("Patch: (%.1f, %.1f)%n", nearestPatch.position().x(), nearestPatch.position().y());
         System.out.printf("Assigned: (%s)%n", worker.assignedPatch != null ? worker.assignedPatch.position : "null");
@@ -542,6 +544,9 @@ class WalkDistanceInstrumentationTest {
         System.out.println("-".repeat(70));
         for (String line : lines) {
             System.out.println(line);
+        }
+        } finally {
+            SimulatedWorker.useFixedPoint = false;
         }
     }
 
