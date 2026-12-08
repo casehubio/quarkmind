@@ -313,7 +313,7 @@ class WorkerSimulation {
     private Point2d rallySpawnPos(Point2d basePos) {
         Point2d centroid = mineralCentroidForBase(basePos);
         if (centroid == null) return basePos;
-        return edgePoint(basePos, centroid, TOWN_HALL_RADIUS);
+        return rectEdgePoint(basePos, centroid, NEXUS_HW, NEXUS_HH);
     }
 
     void onWorkerProduced(String tag, Point2d position) {
