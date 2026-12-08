@@ -20,6 +20,7 @@ Each entry documents value, source, and confidence level.
 | Walk extension modeled as worker-worker collision | SC2 workers walk through each other (0.131u, 10 cycles) | Remove applyApproachSteering entirely (#826) | §15 |
 | Reroute cascade at 4.5 w/p (+75%) | Steering code modeled non-existent worker collision | Walk extension is from patch rerouting cascade (#826) | §15 |
 | Army units stuck at building edges | NavMesh hole boundary at tile centres, not tile edges | Expand holes by 0.55 + grid walkability check in crossesUnwalkable (#842) | §2b |
+| EM non-deterministic between fresh instances | NavMeshBuilder `IdentityHashMap.values()` iteration order depends on `identityHashCode` | Iterate JTS `tris` list deterministically instead (#843) | §1b |
 
 ## Current Accuracy (post-#831)
 
@@ -33,7 +34,7 @@ Each entry documents value, source, and confidence level.
 | Gas 3w (100 ticks) | 552 | 676 | +22.5% | Open #782 |
 | Gas 6w (100 ticks) | 1204 | 1316 | +9.3% | Open #782 |
 
-**Known issue:** EM is non-deterministic between fresh instances (#843). Two EmulatedGame objects with same seed (Random(42)) diverge in mineral delivery timing starting ~tick 189 of a two-base production playbook. Worker counts stay identical; only delivery phase shifts. Root cause unidentified.
+**Resolved:** EM non-determinism (#843) was caused by `NavMeshBuilder` using `IdentityHashMap.values()` to collect triangles — iteration order depended on `System.identityHashCode()` which varies between JVM object allocations. Fix: iterate JTS's deterministic triangle list instead. All 22 self-baseline tests pass with zero divergence.
 
 **Confidence levels:**
 - **Calibrated** — validated against oracle replays, real SC2 API measurement, or dual-run comparison
