@@ -232,7 +232,7 @@ class SimulatedWorker implements PhysicsBody {
             double dist = position.distanceTo(targetPosition);
             boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
             if (currentSpeed <= 0 && dist <= ARRIVAL_THRESHOLD) {
-                if (isFinalTarget) currentSpeed = 0;
+                if (isFinalTarget) { currentSpeed = 0; position = targetPosition; }
                 return loop;
             }
             if (isFinalTarget) {
@@ -255,10 +255,7 @@ class SimulatedWorker implements PhysicsBody {
                 continue;
             }
             if (stepDist >= dist) {
-                if (isFinalTarget) {
-                    currentSpeed = 0;
-                    return loop + 1;
-                }
+                if (isFinalTarget) currentSpeed = 0;
                 position = targetPosition;
                 return loop + 1;
             }
@@ -272,8 +269,10 @@ class SimulatedWorker implements PhysicsBody {
                     position.x() + moveX,
                     position.y() + moveY
             );
-            if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD) {
+            if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD
+                    && currentSpeed <= DECELERATION * LOOP_DURATION * 2) {
                 currentSpeed = 0;
+                position = targetPosition;
                 return loop + 1;
             }
         }
@@ -285,7 +284,7 @@ class SimulatedWorker implements PhysicsBody {
         double dist = position.distanceTo(targetPosition);
         boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
         if (currentSpeed <= 0 && dist <= ARRIVAL_THRESHOLD) {
-            if (isFinalTarget) currentSpeed = 0;
+            if (isFinalTarget) { currentSpeed = 0; position = targetPosition; }
             return true;
         }
         if (isFinalTarget) {
@@ -311,10 +310,7 @@ class SimulatedWorker implements PhysicsBody {
             return false;
         }
         if (stepDist >= dist) {
-            if (isFinalTarget) {
-                currentSpeed = 0;
-                return true;
-            }
+            if (isFinalTarget) currentSpeed = 0;
             position = targetPosition;
             return true;
         }
@@ -327,8 +323,10 @@ class SimulatedWorker implements PhysicsBody {
         float newX = useFixedPoint ? (float) toFixed(position.x() + moveX) : position.x() + moveX;
         float newY = useFixedPoint ? (float) toFixed(position.y() + moveY) : position.y() + moveY;
         position = new Point2d(newX, newY);
-        if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD) {
+        if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD
+                && currentSpeed <= DECELERATION * LOOP_DURATION * 2) {
             currentSpeed = 0;
+            position = targetPosition;
             return true;
         }
         return false;

@@ -179,6 +179,7 @@ class WorkerSimulation {
     }
 
     private void setTargetWithPath(SimulatedWorker w, Point2d target) {
+        w.currentSpeed = 0;
         if (pathfinder == null || terrainGrid == null) {
             w.targetPosition = target;
             w.clearWaypoints();
@@ -666,18 +667,26 @@ class WorkerSimulation {
                 }
                 if (!w.isAtTarget()) {
                     Point2d beforeMove = w.position;
-                    if (!physicsHandlesMovement) { w.moveOneLoop(); }
+                    boolean arrived;
+                    if (!physicsHandlesMovement) {
+                        arrived = w.moveOneLoop();
+                    } else {
+                        arrived = w.isAtTarget();
+                    }
                     w.walkToPatchAccum += beforeMove.distanceTo(w.position);
                     loopConsumed = true;
-                    if (w.isAtTarget()) {
+                    if (arrived) {
                         if (!w.isAtFinalTarget()) {
                             w.advanceWaypoint();
                         } else {
+                            w.currentSpeed = 0;
+                            w.position = w.targetPosition;
                             tryStartMining(w, currentLoop);
                         }
                     }
                     continue;
                 }
+                if (w.currentSpeed > 0) { w.currentSpeed = 0; w.position = w.targetPosition; }
                 if (!w.assignedPatch.miners.contains(w)) {
                     if (w.waitingSinceLoop <= 0 && w.assignedPatch == w.homePatch && !w.assignedPatch.miners.isEmpty()
                             && countHomeWorkers(w.homePatch, w) >= REROUTE_MIN_COWORKERS) {
