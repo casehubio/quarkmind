@@ -39,7 +39,7 @@ class WorkerSimulation {
     static final float PATCH_HH = 0.5f;
 
     static final float WORKER_DOCK_RADIUS = 0.353f;
-    static final float WORKER_DEPOSIT_RADIUS = 0.364f;
+    static final float WORKER_DEPOSIT_RADIUS = 0.374f;
     static final float DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS;
 
     static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh, float workerRadius) {
