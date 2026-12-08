@@ -39,6 +39,8 @@ class WorkerPhysicsProfilerTest {
 
     record LoopMineralObs(int gameLoop, long tag, float x, float y, boolean carrying) {}
 
+    record LoopFacingObs(int gameLoop, long tag, float x, float y, float facing, boolean carrying) {}
+
 
     @Test
     void profileMineralWorkers4w() throws Exception {
@@ -191,6 +193,127 @@ class WorkerPhysicsProfilerTest {
         }
         System.out.printf("\nMinimum distance to Nexus center: %.3f (Nexus radius=2.750, probe radius=0.375, sum=3.125)%n", minDist);
     }
+
+    @Test
+    void traceProbe1w_facing() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<LoopFacingObs> loopData           = new ArrayList<>();
+        Map<Long, float[]>  patchPositions     = new LinkedHashMap<>();
+        Map<Long, float[]>  thPositions        = new LinkedHashMap<>();
+        int[]               loopRef            = {0};
+        long[]              probeTag           = {0};
+        boolean[]           setupDone          = {false};
+        int                 stabilisationLoops = 100 * SC2Data.LOOPS_PER_TICK;
+        int                 measurementLoops   = 50 * SC2Data.LOOPS_PER_TICK;
+
+        SC2FrameCallback callback = new SC2FrameCallback() {
+            @Override
+            public void onGameStart(ResponseGameInfo gi) {}
+
+            @Override
+            public void onStep(Observation obs) throws InterruptedException {
+                var raw  = obs.getRaw().orElseThrow();
+                int loop = loopRef[0]++;
+
+                if (loop == 0) {
+                    var     enemyKill  = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    var     probeKill  = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    boolean firstProbe = true;
+                    for (var u : raw.getUnits()) {
+                        if (!(u.getType() instanceof Units type)) {continue;}
+                        if (u.getAlliance() == Alliance.ENEMY) {
+                            enemyKill.addTag(u.getTag().getValue());
+                        }
+                        if (u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_PROBE) {
+                            if (firstProbe) {
+                                probeTag[0] = u.getTag().getValue();
+                                firstProbe  = false;
+                            } else {
+                                probeKill.addTag(u.getTag().getValue());
+                            }
+                        }
+                        if (u.getAlliance() == Alliance.SELF && TOWN_HALLS.contains(type)) {
+                            thPositions.putIfAbsent(u.getTag().getValue(),
+                                                    new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                        }
+                        if (u.getAlliance() != Alliance.SELF && MINERAL_FIELDS.contains(type)) {
+                            patchPositions.putIfAbsent(u.getTag().getValue(),
+                                                       new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                        }
+                    }
+                    transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder().setKillUnit(enemyKill.build()).build())
+                                                                          .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder().setKillUnit(probeKill.build()).build())
+                                                                          .build());
+                    setupDone[0] = true;
+                    System.out.printf("[FACING] Keeping probe tag=%d, killed all others%n", probeTag[0]);
+                }
+
+                if (setupDone[0] && loop >= stabilisationLoops
+                    && loop < stabilisationLoops + measurementLoops
+                    && probeTag[0] != 0) {
+                    for (var u : raw.getUnits()) {
+                        if (u.getTag().getValue() == probeTag[0]) {
+                            boolean carrying = u.getBuffs().stream()
+                                                .anyMatch(b -> b.toString().contains("CARRY"));
+                            loopData.add(new LoopFacingObs(loop, u.getTag().getValue(),
+                                                           u.getPosition().getX(), u.getPosition().getY(),
+                                                           u.getFacing(), carrying));
+                        }
+                    }
+                }
+
+                if (loop >= stabilisationLoops + measurementLoops) {
+                    transport.quit();
+                }
+            }
+
+            @Override
+            public void onGameEnd(GameResult result) {}
+        };
+
+        transport.runGameLoop(callback);
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(loopData.isEmpty(), "Should have recorded per-loop facing data");
+        System.out.printf("[FACING] Recorded %d observations for probe tag=%d%n",
+                          loopData.size(), probeTag[0]);
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
+        var output = Map.of(
+                "scenario", "mineral-1w-facing",
+                "map", "TorchesAIE_v4",
+                "targetWorkers", 1,
+                "measurementStartLoop", stabilisationLoops,
+                "measurementLoops", measurementLoops,
+                "totalObservations", loopData.size(),
+                "observations", loopData,
+                "patchPositions", patchPositions,
+                "thPositions", thPositions);
+        java.nio.file.Path projectRoot = java.nio.file.Path.of(System.getProperty("user.dir"));
+        java.nio.file.Path outPath = projectRoot.resolve(
+                "src/test/resources/profiler/mineral-1w-facing-run1.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), output);
+        System.out.printf("[FACING] Wrote %d observations to %s%n", loopData.size(), outPath);
+    }
+
 
     @Test
     void recordMineralPatchGeometry() throws Exception {

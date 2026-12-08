@@ -1,0 +1,7868 @@
+{
+  "scenario" : "mineral-1w-facing",
+  "measurementStartLoop" : 2200,
+  "map" : "TorchesAIE_v4",
+  "totalObservations" : 1100,
+  "observations" : [ {
+    "gameLoop" : 2200,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2201,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2202,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2203,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2204,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2205,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2206,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2207,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2208,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2209,
+    "tag" : 4354211841,
+    "x" : 129.03638,
+    "y" : 44.376465,
+    "facing" : 4.4543324,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2210,
+    "tag" : 4354211841,
+    "x" : 129.02222,
+    "y" : 44.389404,
+    "facing" : 3.4526234,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2211,
+    "tag" : 4354211841,
+    "x" : 129.00098,
+    "y" : 44.408936,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2212,
+    "tag" : 4354211841,
+    "x" : 128.97266,
+    "y" : 44.434814,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2213,
+    "tag" : 4354211841,
+    "x" : 128.93726,
+    "y" : 44.46704,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2214,
+    "tag" : 4354211841,
+    "x" : 128.89478,
+    "y" : 44.505615,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2215,
+    "tag" : 4354211841,
+    "x" : 128.84521,
+    "y" : 44.550537,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2216,
+    "tag" : 4354211841,
+    "x" : 128.78857,
+    "y" : 44.60205,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2217,
+    "tag" : 4354211841,
+    "x" : 128.72485,
+    "y" : 44.660156,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2218,
+    "tag" : 4354211841,
+    "x" : 128.65405,
+    "y" : 44.72461,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2219,
+    "tag" : 4354211841,
+    "x" : 128.57617,
+    "y" : 44.79541,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2220,
+    "tag" : 4354211841,
+    "x" : 128.49121,
+    "y" : 44.87256,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2221,
+    "tag" : 4354211841,
+    "x" : 128.39917,
+    "y" : 44.956055,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2222,
+    "tag" : 4354211841,
+    "x" : 128.30005,
+    "y" : 45.0459,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2223,
+    "tag" : 4354211841,
+    "x" : 128.19385,
+    "y" : 45.142334,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2224,
+    "tag" : 4354211841,
+    "x" : 128.08057,
+    "y" : 45.24536,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2225,
+    "tag" : 4354211841,
+    "x" : 127.960205,
+    "y" : 45.354736,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2226,
+    "tag" : 4354211841,
+    "x" : 127.83276,
+    "y" : 45.47046,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2227,
+    "tag" : 4354211841,
+    "x" : 127.70288,
+    "y" : 45.588623,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2228,
+    "tag" : 4354211841,
+    "x" : 127.58032,
+    "y" : 45.69995,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2229,
+    "tag" : 4354211841,
+    "x" : 127.46509,
+    "y" : 45.804443,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2230,
+    "tag" : 4354211841,
+    "x" : 127.35718,
+    "y" : 45.902344,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2231,
+    "tag" : 4354211841,
+    "x" : 127.25659,
+    "y" : 45.993652,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2232,
+    "tag" : 4354211841,
+    "x" : 127.163574,
+    "y" : 46.078125,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2233,
+    "tag" : 4354211841,
+    "x" : 127.07788,
+    "y" : 46.156006,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2234,
+    "tag" : 4354211841,
+    "x" : 126.99951,
+    "y" : 46.22705,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2235,
+    "tag" : 4354211841,
+    "x" : 126.92871,
+    "y" : 46.291504,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2236,
+    "tag" : 4354211841,
+    "x" : 126.865234,
+    "y" : 46.34912,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2237,
+    "tag" : 4354211841,
+    "x" : 126.80908,
+    "y" : 46.400146,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2238,
+    "tag" : 4354211841,
+    "x" : 126.760254,
+    "y" : 46.44458,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2239,
+    "tag" : 4354211841,
+    "x" : 126.71875,
+    "y" : 46.482178,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2240,
+    "tag" : 4354211841,
+    "x" : 126.684814,
+    "y" : 46.513184,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2241,
+    "tag" : 4354211841,
+    "x" : 126.6582,
+    "y" : 46.537354,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2242,
+    "tag" : 4354211841,
+    "x" : 126.638916,
+    "y" : 46.554688,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2243,
+    "tag" : 4354211841,
+    "x" : 126.6272,
+    "y" : 46.56543,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2244,
+    "tag" : 4354211841,
+    "x" : 126.6084,
+    "y" : 46.58252,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2245,
+    "tag" : 4354211841,
+    "x" : 126.61548,
+    "y" : 46.57617,
+    "facing" : 1.3117719,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2246,
+    "tag" : 4354211841,
+    "x" : 126.62964,
+    "y" : 46.563232,
+    "facing" : 0.3100629,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2247,
+    "tag" : 4354211841,
+    "x" : 126.65088,
+    "y" : 46.5437,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2248,
+    "tag" : 4354211841,
+    "x" : 126.6792,
+    "y" : 46.517822,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2249,
+    "tag" : 4354211841,
+    "x" : 126.7146,
+    "y" : 46.485596,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2250,
+    "tag" : 4354211841,
+    "x" : 126.75708,
+    "y" : 46.44702,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2251,
+    "tag" : 4354211841,
+    "x" : 126.80664,
+    "y" : 46.4021,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2252,
+    "tag" : 4354211841,
+    "x" : 126.86328,
+    "y" : 46.350586,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2253,
+    "tag" : 4354211841,
+    "x" : 126.927,
+    "y" : 46.29248,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2254,
+    "tag" : 4354211841,
+    "x" : 126.9978,
+    "y" : 46.228027,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2255,
+    "tag" : 4354211841,
+    "x" : 127.07568,
+    "y" : 46.157227,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2256,
+    "tag" : 4354211841,
+    "x" : 127.160645,
+    "y" : 46.08008,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2257,
+    "tag" : 4354211841,
+    "x" : 127.252686,
+    "y" : 45.996338,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2258,
+    "tag" : 4354211841,
+    "x" : 127.35181,
+    "y" : 45.906006,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2259,
+    "tag" : 4354211841,
+    "x" : 127.45801,
+    "y" : 45.809326,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2260,
+    "tag" : 4354211841,
+    "x" : 127.57129,
+    "y" : 45.7063,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2261,
+    "tag" : 4354211841,
+    "x" : 127.69165,
+    "y" : 45.596924,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2262,
+    "tag" : 4354211841,
+    "x" : 127.81909,
+    "y" : 45.4812,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2263,
+    "tag" : 4354211841,
+    "x" : 127.948975,
+    "y" : 45.363037,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2264,
+    "tag" : 4354211841,
+    "x" : 128.07153,
+    "y" : 45.25171,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2265,
+    "tag" : 4354211841,
+    "x" : 128.18677,
+    "y" : 45.147217,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2266,
+    "tag" : 4354211841,
+    "x" : 128.29468,
+    "y" : 45.049316,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2267,
+    "tag" : 4354211841,
+    "x" : 128.39526,
+    "y" : 44.958008,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2268,
+    "tag" : 4354211841,
+    "x" : 128.48828,
+    "y" : 44.873535,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2269,
+    "tag" : 4354211841,
+    "x" : 128.57397,
+    "y" : 44.795654,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2270,
+    "tag" : 4354211841,
+    "x" : 128.65234,
+    "y" : 44.72461,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2271,
+    "tag" : 4354211841,
+    "x" : 128.72339,
+    "y" : 44.660156,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2272,
+    "tag" : 4354211841,
+    "x" : 128.78711,
+    "y" : 44.602295,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2273,
+    "tag" : 4354211841,
+    "x" : 128.8435,
+    "y" : 44.551025,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2274,
+    "tag" : 4354211841,
+    "x" : 128.89258,
+    "y" : 44.50659,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2275,
+    "tag" : 4354211841,
+    "x" : 128.93433,
+    "y" : 44.46875,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2276,
+    "tag" : 4354211841,
+    "x" : 128.96875,
+    "y" : 44.4375,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2277,
+    "tag" : 4354211841,
+    "x" : 128.99585,
+    "y" : 44.413086,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2278,
+    "tag" : 4354211841,
+    "x" : 129.01538,
+    "y" : 44.395264,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2279,
+    "tag" : 4354211841,
+    "x" : 129.02759,
+    "y" : 44.384277,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2280,
+    "tag" : 4354211841,
+    "x" : 129.03467,
+    "y" : 44.37793,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2281,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2282,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2283,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2284,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2285,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2286,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2287,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2288,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2289,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2290,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2291,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2292,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2293,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2294,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2295,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2296,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2297,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2298,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2299,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2300,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2301,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2302,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2303,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2304,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2305,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2306,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2307,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2308,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2309,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2310,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2311,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2312,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2313,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2314,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2315,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2316,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2317,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2318,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2319,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2320,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2321,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2322,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2323,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2324,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2325,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2326,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2327,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2328,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2329,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2330,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2331,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2332,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2333,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2334,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2335,
+    "tag" : 4354211841,
+    "x" : 129.03467,
+    "y" : 44.37793,
+    "facing" : 4.4543324,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2336,
+    "tag" : 4354211841,
+    "x" : 129.02051,
+    "y" : 44.39087,
+    "facing" : 3.4526234,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2337,
+    "tag" : 4354211841,
+    "x" : 128.99927,
+    "y" : 44.4104,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2338,
+    "tag" : 4354211841,
+    "x" : 128.97095,
+    "y" : 44.43628,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2339,
+    "tag" : 4354211841,
+    "x" : 128.93555,
+    "y" : 44.468506,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2340,
+    "tag" : 4354211841,
+    "x" : 128.89307,
+    "y" : 44.50708,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2341,
+    "tag" : 4354211841,
+    "x" : 128.8435,
+    "y" : 44.552002,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2342,
+    "tag" : 4354211841,
+    "x" : 128.78687,
+    "y" : 44.603516,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2343,
+    "tag" : 4354211841,
+    "x" : 128.72314,
+    "y" : 44.66162,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2344,
+    "tag" : 4354211841,
+    "x" : 128.65234,
+    "y" : 44.726074,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2345,
+    "tag" : 4354211841,
+    "x" : 128.57446,
+    "y" : 44.796875,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2346,
+    "tag" : 4354211841,
+    "x" : 128.4895,
+    "y" : 44.874023,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2347,
+    "tag" : 4354211841,
+    "x" : 128.39746,
+    "y" : 44.95752,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2348,
+    "tag" : 4354211841,
+    "x" : 128.29834,
+    "y" : 45.047363,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2349,
+    "tag" : 4354211841,
+    "x" : 128.19214,
+    "y" : 45.1438,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2350,
+    "tag" : 4354211841,
+    "x" : 128.07886,
+    "y" : 45.246826,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2351,
+    "tag" : 4354211841,
+    "x" : 127.958496,
+    "y" : 45.3562,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2352,
+    "tag" : 4354211841,
+    "x" : 127.831055,
+    "y" : 45.471924,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2353,
+    "tag" : 4354211841,
+    "x" : 127.70117,
+    "y" : 45.590088,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2354,
+    "tag" : 4354211841,
+    "x" : 127.57861,
+    "y" : 45.701416,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2355,
+    "tag" : 4354211841,
+    "x" : 127.46338,
+    "y" : 45.80591,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2356,
+    "tag" : 4354211841,
+    "x" : 127.35547,
+    "y" : 45.90381,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2357,
+    "tag" : 4354211841,
+    "x" : 127.25488,
+    "y" : 45.995117,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2358,
+    "tag" : 4354211841,
+    "x" : 127.161865,
+    "y" : 46.07959,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2359,
+    "tag" : 4354211841,
+    "x" : 127.07617,
+    "y" : 46.15747,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2360,
+    "tag" : 4354211841,
+    "x" : 126.9978,
+    "y" : 46.22876,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2361,
+    "tag" : 4354211841,
+    "x" : 126.92676,
+    "y" : 46.293457,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2362,
+    "tag" : 4354211841,
+    "x" : 126.86304,
+    "y" : 46.351562,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2363,
+    "tag" : 4354211841,
+    "x" : 126.80664,
+    "y" : 46.402832,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2364,
+    "tag" : 4354211841,
+    "x" : 126.75757,
+    "y" : 46.447266,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2365,
+    "tag" : 4354211841,
+    "x" : 126.71582,
+    "y" : 46.485107,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2366,
+    "tag" : 4354211841,
+    "x" : 126.6814,
+    "y" : 46.516357,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2367,
+    "tag" : 4354211841,
+    "x" : 126.65454,
+    "y" : 46.54077,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2368,
+    "tag" : 4354211841,
+    "x" : 126.63501,
+    "y" : 46.558594,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2369,
+    "tag" : 4354211841,
+    "x" : 126.6228,
+    "y" : 46.56958,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2370,
+    "tag" : 4354211841,
+    "x" : 126.61572,
+    "y" : 46.575928,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2371,
+    "tag" : 4354211841,
+    "x" : 126.60156,
+    "y" : 46.588867,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2372,
+    "tag" : 4354211841,
+    "x" : 126.60864,
+    "y" : 46.58252,
+    "facing" : 1.3117719,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2373,
+    "tag" : 4354211841,
+    "x" : 126.6228,
+    "y" : 46.56958,
+    "facing" : 0.3100629,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2374,
+    "tag" : 4354211841,
+    "x" : 126.64404,
+    "y" : 46.55005,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2375,
+    "tag" : 4354211841,
+    "x" : 126.67236,
+    "y" : 46.52417,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2376,
+    "tag" : 4354211841,
+    "x" : 126.70776,
+    "y" : 46.491943,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2377,
+    "tag" : 4354211841,
+    "x" : 126.750244,
+    "y" : 46.45337,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2378,
+    "tag" : 4354211841,
+    "x" : 126.799805,
+    "y" : 46.408447,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2379,
+    "tag" : 4354211841,
+    "x" : 126.856445,
+    "y" : 46.356934,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2380,
+    "tag" : 4354211841,
+    "x" : 126.920166,
+    "y" : 46.29883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2381,
+    "tag" : 4354211841,
+    "x" : 126.99097,
+    "y" : 46.234375,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2382,
+    "tag" : 4354211841,
+    "x" : 127.06885,
+    "y" : 46.163574,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2383,
+    "tag" : 4354211841,
+    "x" : 127.15381,
+    "y" : 46.086426,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2384,
+    "tag" : 4354211841,
+    "x" : 127.24585,
+    "y" : 46.002686,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2385,
+    "tag" : 4354211841,
+    "x" : 127.34497,
+    "y" : 45.912354,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2386,
+    "tag" : 4354211841,
+    "x" : 127.45117,
+    "y" : 45.815674,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2387,
+    "tag" : 4354211841,
+    "x" : 127.56445,
+    "y" : 45.712646,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2388,
+    "tag" : 4354211841,
+    "x" : 127.684814,
+    "y" : 45.60327,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2389,
+    "tag" : 4354211841,
+    "x" : 127.812256,
+    "y" : 45.48755,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2390,
+    "tag" : 4354211841,
+    "x" : 127.94214,
+    "y" : 45.369385,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2391,
+    "tag" : 4354211841,
+    "x" : 128.0647,
+    "y" : 45.258057,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2392,
+    "tag" : 4354211841,
+    "x" : 128.17993,
+    "y" : 45.153564,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2393,
+    "tag" : 4354211841,
+    "x" : 128.28784,
+    "y" : 45.055664,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2394,
+    "tag" : 4354211841,
+    "x" : 128.38843,
+    "y" : 44.964355,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2395,
+    "tag" : 4354211841,
+    "x" : 128.48145,
+    "y" : 44.879883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2396,
+    "tag" : 4354211841,
+    "x" : 128.56714,
+    "y" : 44.802002,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2397,
+    "tag" : 4354211841,
+    "x" : 128.64551,
+    "y" : 44.730957,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2398,
+    "tag" : 4354211841,
+    "x" : 128.71655,
+    "y" : 44.666504,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2399,
+    "tag" : 4354211841,
+    "x" : 128.78027,
+    "y" : 44.608643,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2400,
+    "tag" : 4354211841,
+    "x" : 128.83667,
+    "y" : 44.557373,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2401,
+    "tag" : 4354211841,
+    "x" : 128.88574,
+    "y" : 44.51294,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2402,
+    "tag" : 4354211841,
+    "x" : 128.92749,
+    "y" : 44.475098,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2403,
+    "tag" : 4354211841,
+    "x" : 128.96191,
+    "y" : 44.443848,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2404,
+    "tag" : 4354211841,
+    "x" : 128.98901,
+    "y" : 44.419434,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2405,
+    "tag" : 4354211841,
+    "x" : 129.00854,
+    "y" : 44.40161,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2406,
+    "tag" : 4354211841,
+    "x" : 129.02075,
+    "y" : 44.390625,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2407,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2408,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2409,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2410,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2411,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2412,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2413,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2414,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2415,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2416,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2417,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2418,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2419,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2420,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2421,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2422,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2423,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2424,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2425,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2426,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2427,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2428,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2429,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2430,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2431,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2432,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2433,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2434,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2435,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2436,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2437,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2438,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2439,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2440,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2441,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2442,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2443,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2444,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2445,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2446,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2447,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2448,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2449,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2450,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2451,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2452,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2453,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2454,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2455,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2456,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2457,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2458,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2459,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2460,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2461,
+    "tag" : 4354211841,
+    "x" : 129.03296,
+    "y" : 44.37964,
+    "facing" : 4.4543324,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2462,
+    "tag" : 4354211841,
+    "x" : 129.0188,
+    "y" : 44.39258,
+    "facing" : 3.4523792,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2463,
+    "tag" : 4354211841,
+    "x" : 128.99756,
+    "y" : 44.41211,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2464,
+    "tag" : 4354211841,
+    "x" : 128.96924,
+    "y" : 44.43799,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2465,
+    "tag" : 4354211841,
+    "x" : 128.93384,
+    "y" : 44.470215,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2466,
+    "tag" : 4354211841,
+    "x" : 128.89136,
+    "y" : 44.50879,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2467,
+    "tag" : 4354211841,
+    "x" : 128.8418,
+    "y" : 44.55371,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2468,
+    "tag" : 4354211841,
+    "x" : 128.78516,
+    "y" : 44.605225,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2469,
+    "tag" : 4354211841,
+    "x" : 128.72144,
+    "y" : 44.66333,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2470,
+    "tag" : 4354211841,
+    "x" : 128.65063,
+    "y" : 44.727783,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2471,
+    "tag" : 4354211841,
+    "x" : 128.57275,
+    "y" : 44.798584,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2472,
+    "tag" : 4354211841,
+    "x" : 128.4878,
+    "y" : 44.875732,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2473,
+    "tag" : 4354211841,
+    "x" : 128.39575,
+    "y" : 44.95923,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2474,
+    "tag" : 4354211841,
+    "x" : 128.29663,
+    "y" : 45.049072,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2475,
+    "tag" : 4354211841,
+    "x" : 128.19043,
+    "y" : 45.145508,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2476,
+    "tag" : 4354211841,
+    "x" : 128.07715,
+    "y" : 45.248535,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2477,
+    "tag" : 4354211841,
+    "x" : 127.95679,
+    "y" : 45.35791,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2478,
+    "tag" : 4354211841,
+    "x" : 127.829346,
+    "y" : 45.473633,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2479,
+    "tag" : 4354211841,
+    "x" : 127.69946,
+    "y" : 45.591797,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2480,
+    "tag" : 4354211841,
+    "x" : 127.576904,
+    "y" : 45.703125,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2481,
+    "tag" : 4354211841,
+    "x" : 127.46167,
+    "y" : 45.807617,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2482,
+    "tag" : 4354211841,
+    "x" : 127.35376,
+    "y" : 45.905518,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2483,
+    "tag" : 4354211841,
+    "x" : 127.253174,
+    "y" : 45.996826,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2484,
+    "tag" : 4354211841,
+    "x" : 127.16016,
+    "y" : 46.0813,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2485,
+    "tag" : 4354211841,
+    "x" : 127.07446,
+    "y" : 46.15918,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2486,
+    "tag" : 4354211841,
+    "x" : 126.99609,
+    "y" : 46.230225,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2487,
+    "tag" : 4354211841,
+    "x" : 126.92529,
+    "y" : 46.294678,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2488,
+    "tag" : 4354211841,
+    "x" : 126.86182,
+    "y" : 46.352295,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2489,
+    "tag" : 4354211841,
+    "x" : 126.805664,
+    "y" : 46.40332,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2490,
+    "tag" : 4354211841,
+    "x" : 126.756836,
+    "y" : 46.447754,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2491,
+    "tag" : 4354211841,
+    "x" : 126.71533,
+    "y" : 46.48535,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2492,
+    "tag" : 4354211841,
+    "x" : 126.6814,
+    "y" : 46.516357,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2493,
+    "tag" : 4354211841,
+    "x" : 126.654785,
+    "y" : 46.540527,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2494,
+    "tag" : 4354211841,
+    "x" : 126.6355,
+    "y" : 46.55786,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2495,
+    "tag" : 4354211841,
+    "x" : 126.62378,
+    "y" : 46.568604,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2496,
+    "tag" : 4354211841,
+    "x" : 126.60498,
+    "y" : 46.585693,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2497,
+    "tag" : 4354211841,
+    "x" : 126.61206,
+    "y" : 46.579346,
+    "facing" : 1.3117719,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2498,
+    "tag" : 4354211841,
+    "x" : 126.62622,
+    "y" : 46.566406,
+    "facing" : 0.3100629,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2499,
+    "tag" : 4354211841,
+    "x" : 126.64746,
+    "y" : 46.546875,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2500,
+    "tag" : 4354211841,
+    "x" : 126.67578,
+    "y" : 46.520996,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2501,
+    "tag" : 4354211841,
+    "x" : 126.71118,
+    "y" : 46.48877,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2502,
+    "tag" : 4354211841,
+    "x" : 126.75366,
+    "y" : 46.450195,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2503,
+    "tag" : 4354211841,
+    "x" : 126.80322,
+    "y" : 46.405273,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2504,
+    "tag" : 4354211841,
+    "x" : 126.85986,
+    "y" : 46.35376,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2505,
+    "tag" : 4354211841,
+    "x" : 126.923584,
+    "y" : 46.295654,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2506,
+    "tag" : 4354211841,
+    "x" : 126.994385,
+    "y" : 46.2312,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2507,
+    "tag" : 4354211841,
+    "x" : 127.072266,
+    "y" : 46.1604,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2508,
+    "tag" : 4354211841,
+    "x" : 127.15723,
+    "y" : 46.083252,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2509,
+    "tag" : 4354211841,
+    "x" : 127.24927,
+    "y" : 45.99951,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2510,
+    "tag" : 4354211841,
+    "x" : 127.34839,
+    "y" : 45.90918,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2511,
+    "tag" : 4354211841,
+    "x" : 127.45459,
+    "y" : 45.8125,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2512,
+    "tag" : 4354211841,
+    "x" : 127.56787,
+    "y" : 45.709473,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2513,
+    "tag" : 4354211841,
+    "x" : 127.68823,
+    "y" : 45.600098,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2514,
+    "tag" : 4354211841,
+    "x" : 127.815674,
+    "y" : 45.484375,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2515,
+    "tag" : 4354211841,
+    "x" : 127.94556,
+    "y" : 45.36621,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2516,
+    "tag" : 4354211841,
+    "x" : 128.06812,
+    "y" : 45.254883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2517,
+    "tag" : 4354211841,
+    "x" : 128.18335,
+    "y" : 45.15039,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2518,
+    "tag" : 4354211841,
+    "x" : 128.29126,
+    "y" : 45.05249,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2519,
+    "tag" : 4354211841,
+    "x" : 128.39185,
+    "y" : 44.96118,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2520,
+    "tag" : 4354211841,
+    "x" : 128.48486,
+    "y" : 44.87671,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2521,
+    "tag" : 4354211841,
+    "x" : 128.57056,
+    "y" : 44.79883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2522,
+    "tag" : 4354211841,
+    "x" : 128.64893,
+    "y" : 44.727783,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2523,
+    "tag" : 4354211841,
+    "x" : 128.71997,
+    "y" : 44.66333,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2524,
+    "tag" : 4354211841,
+    "x" : 128.78369,
+    "y" : 44.60547,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2525,
+    "tag" : 4354211841,
+    "x" : 128.84009,
+    "y" : 44.5542,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2526,
+    "tag" : 4354211841,
+    "x" : 128.88916,
+    "y" : 44.509766,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2527,
+    "tag" : 4354211841,
+    "x" : 128.93091,
+    "y" : 44.471924,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2528,
+    "tag" : 4354211841,
+    "x" : 128.96533,
+    "y" : 44.440674,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2529,
+    "tag" : 4354211841,
+    "x" : 128.99243,
+    "y" : 44.41626,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2530,
+    "tag" : 4354211841,
+    "x" : 129.01196,
+    "y" : 44.398438,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2531,
+    "tag" : 4354211841,
+    "x" : 129.02417,
+    "y" : 44.38745,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2532,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2533,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2534,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2535,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2536,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2537,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2538,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2539,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2540,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2541,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2542,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2543,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2544,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2545,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2546,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2547,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2548,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2549,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2550,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2551,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2552,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2553,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2554,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2555,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2556,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2557,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2558,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2559,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2560,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2561,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2562,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2563,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2564,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2565,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2566,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2567,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2568,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2569,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2570,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2571,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2572,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2573,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2574,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2575,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2576,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2577,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2578,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2579,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2580,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2581,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2582,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2583,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2584,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2585,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2586,
+    "tag" : 4354211841,
+    "x" : 129.03638,
+    "y" : 44.376465,
+    "facing" : 4.4543324,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2587,
+    "tag" : 4354211841,
+    "x" : 129.02222,
+    "y" : 44.389404,
+    "facing" : 3.4526234,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2588,
+    "tag" : 4354211841,
+    "x" : 129.00098,
+    "y" : 44.408936,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2589,
+    "tag" : 4354211841,
+    "x" : 128.97266,
+    "y" : 44.434814,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2590,
+    "tag" : 4354211841,
+    "x" : 128.93726,
+    "y" : 44.46704,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2591,
+    "tag" : 4354211841,
+    "x" : 128.89478,
+    "y" : 44.505615,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2592,
+    "tag" : 4354211841,
+    "x" : 128.84521,
+    "y" : 44.550537,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2593,
+    "tag" : 4354211841,
+    "x" : 128.78857,
+    "y" : 44.60205,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2594,
+    "tag" : 4354211841,
+    "x" : 128.72485,
+    "y" : 44.660156,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2595,
+    "tag" : 4354211841,
+    "x" : 128.65405,
+    "y" : 44.72461,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2596,
+    "tag" : 4354211841,
+    "x" : 128.57617,
+    "y" : 44.79541,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2597,
+    "tag" : 4354211841,
+    "x" : 128.49121,
+    "y" : 44.87256,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2598,
+    "tag" : 4354211841,
+    "x" : 128.39917,
+    "y" : 44.956055,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2599,
+    "tag" : 4354211841,
+    "x" : 128.30005,
+    "y" : 45.0459,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2600,
+    "tag" : 4354211841,
+    "x" : 128.19385,
+    "y" : 45.142334,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2601,
+    "tag" : 4354211841,
+    "x" : 128.08057,
+    "y" : 45.24536,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2602,
+    "tag" : 4354211841,
+    "x" : 127.960205,
+    "y" : 45.354736,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2603,
+    "tag" : 4354211841,
+    "x" : 127.83276,
+    "y" : 45.47046,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2604,
+    "tag" : 4354211841,
+    "x" : 127.70288,
+    "y" : 45.588623,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2605,
+    "tag" : 4354211841,
+    "x" : 127.58032,
+    "y" : 45.69995,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2606,
+    "tag" : 4354211841,
+    "x" : 127.46509,
+    "y" : 45.804443,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2607,
+    "tag" : 4354211841,
+    "x" : 127.35718,
+    "y" : 45.902344,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2608,
+    "tag" : 4354211841,
+    "x" : 127.25659,
+    "y" : 45.993652,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2609,
+    "tag" : 4354211841,
+    "x" : 127.163574,
+    "y" : 46.078125,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2610,
+    "tag" : 4354211841,
+    "x" : 127.07788,
+    "y" : 46.156006,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2611,
+    "tag" : 4354211841,
+    "x" : 126.99951,
+    "y" : 46.22705,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2612,
+    "tag" : 4354211841,
+    "x" : 126.92871,
+    "y" : 46.291504,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2613,
+    "tag" : 4354211841,
+    "x" : 126.865234,
+    "y" : 46.34912,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2614,
+    "tag" : 4354211841,
+    "x" : 126.80908,
+    "y" : 46.400146,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2615,
+    "tag" : 4354211841,
+    "x" : 126.760254,
+    "y" : 46.44458,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2616,
+    "tag" : 4354211841,
+    "x" : 126.71875,
+    "y" : 46.482178,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2617,
+    "tag" : 4354211841,
+    "x" : 126.684814,
+    "y" : 46.513184,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2618,
+    "tag" : 4354211841,
+    "x" : 126.6582,
+    "y" : 46.537354,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2619,
+    "tag" : 4354211841,
+    "x" : 126.638916,
+    "y" : 46.554688,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2620,
+    "tag" : 4354211841,
+    "x" : 126.6272,
+    "y" : 46.56543,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2621,
+    "tag" : 4354211841,
+    "x" : 126.6084,
+    "y" : 46.58252,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2622,
+    "tag" : 4354211841,
+    "x" : 126.61548,
+    "y" : 46.57617,
+    "facing" : 1.3117719,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2623,
+    "tag" : 4354211841,
+    "x" : 126.62964,
+    "y" : 46.563232,
+    "facing" : 0.3100629,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2624,
+    "tag" : 4354211841,
+    "x" : 126.65088,
+    "y" : 46.5437,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2625,
+    "tag" : 4354211841,
+    "x" : 126.6792,
+    "y" : 46.517822,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2626,
+    "tag" : 4354211841,
+    "x" : 126.7146,
+    "y" : 46.485596,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2627,
+    "tag" : 4354211841,
+    "x" : 126.75708,
+    "y" : 46.44702,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2628,
+    "tag" : 4354211841,
+    "x" : 126.80664,
+    "y" : 46.4021,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2629,
+    "tag" : 4354211841,
+    "x" : 126.86328,
+    "y" : 46.350586,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2630,
+    "tag" : 4354211841,
+    "x" : 126.927,
+    "y" : 46.29248,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2631,
+    "tag" : 4354211841,
+    "x" : 126.9978,
+    "y" : 46.228027,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2632,
+    "tag" : 4354211841,
+    "x" : 127.07568,
+    "y" : 46.157227,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2633,
+    "tag" : 4354211841,
+    "x" : 127.160645,
+    "y" : 46.08008,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2634,
+    "tag" : 4354211841,
+    "x" : 127.252686,
+    "y" : 45.996338,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2635,
+    "tag" : 4354211841,
+    "x" : 127.35181,
+    "y" : 45.906006,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2636,
+    "tag" : 4354211841,
+    "x" : 127.45801,
+    "y" : 45.809326,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2637,
+    "tag" : 4354211841,
+    "x" : 127.57129,
+    "y" : 45.7063,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2638,
+    "tag" : 4354211841,
+    "x" : 127.69165,
+    "y" : 45.596924,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2639,
+    "tag" : 4354211841,
+    "x" : 127.81909,
+    "y" : 45.4812,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2640,
+    "tag" : 4354211841,
+    "x" : 127.948975,
+    "y" : 45.363037,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2641,
+    "tag" : 4354211841,
+    "x" : 128.07153,
+    "y" : 45.25171,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2642,
+    "tag" : 4354211841,
+    "x" : 128.18677,
+    "y" : 45.147217,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2643,
+    "tag" : 4354211841,
+    "x" : 128.29468,
+    "y" : 45.049316,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2644,
+    "tag" : 4354211841,
+    "x" : 128.39526,
+    "y" : 44.958008,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2645,
+    "tag" : 4354211841,
+    "x" : 128.48828,
+    "y" : 44.873535,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2646,
+    "tag" : 4354211841,
+    "x" : 128.57397,
+    "y" : 44.795654,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2647,
+    "tag" : 4354211841,
+    "x" : 128.65234,
+    "y" : 44.72461,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2648,
+    "tag" : 4354211841,
+    "x" : 128.72339,
+    "y" : 44.660156,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2649,
+    "tag" : 4354211841,
+    "x" : 128.78711,
+    "y" : 44.602295,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2650,
+    "tag" : 4354211841,
+    "x" : 128.8435,
+    "y" : 44.551025,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2651,
+    "tag" : 4354211841,
+    "x" : 128.89258,
+    "y" : 44.50659,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2652,
+    "tag" : 4354211841,
+    "x" : 128.93433,
+    "y" : 44.46875,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2653,
+    "tag" : 4354211841,
+    "x" : 128.96875,
+    "y" : 44.4375,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2654,
+    "tag" : 4354211841,
+    "x" : 128.99585,
+    "y" : 44.413086,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2655,
+    "tag" : 4354211841,
+    "x" : 129.01538,
+    "y" : 44.395264,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2656,
+    "tag" : 4354211841,
+    "x" : 129.02759,
+    "y" : 44.384277,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2657,
+    "tag" : 4354211841,
+    "x" : 129.03467,
+    "y" : 44.37793,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2658,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2659,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2660,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2661,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2662,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2663,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2664,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2665,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2666,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2667,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2668,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2669,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2670,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2671,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2672,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2673,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2674,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2675,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2676,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2677,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2678,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2679,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2680,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2681,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2682,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2683,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2684,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2685,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2686,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2687,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2688,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2689,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2690,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2691,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2692,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2693,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2694,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2695,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2696,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2697,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2698,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2699,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2700,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2701,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2702,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2703,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2704,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2705,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2706,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2707,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2708,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2709,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2710,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2711,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2712,
+    "tag" : 4354211841,
+    "x" : 129.03467,
+    "y" : 44.37793,
+    "facing" : 4.4543324,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2713,
+    "tag" : 4354211841,
+    "x" : 129.02051,
+    "y" : 44.39087,
+    "facing" : 3.4526234,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2714,
+    "tag" : 4354211841,
+    "x" : 128.99927,
+    "y" : 44.4104,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2715,
+    "tag" : 4354211841,
+    "x" : 128.97095,
+    "y" : 44.43628,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2716,
+    "tag" : 4354211841,
+    "x" : 128.93555,
+    "y" : 44.468506,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2717,
+    "tag" : 4354211841,
+    "x" : 128.89307,
+    "y" : 44.50708,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2718,
+    "tag" : 4354211841,
+    "x" : 128.8435,
+    "y" : 44.552002,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2719,
+    "tag" : 4354211841,
+    "x" : 128.78687,
+    "y" : 44.603516,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2720,
+    "tag" : 4354211841,
+    "x" : 128.72314,
+    "y" : 44.66162,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2721,
+    "tag" : 4354211841,
+    "x" : 128.65234,
+    "y" : 44.726074,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2722,
+    "tag" : 4354211841,
+    "x" : 128.57446,
+    "y" : 44.796875,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2723,
+    "tag" : 4354211841,
+    "x" : 128.4895,
+    "y" : 44.874023,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2724,
+    "tag" : 4354211841,
+    "x" : 128.39746,
+    "y" : 44.95752,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2725,
+    "tag" : 4354211841,
+    "x" : 128.29834,
+    "y" : 45.047363,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2726,
+    "tag" : 4354211841,
+    "x" : 128.19214,
+    "y" : 45.1438,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2727,
+    "tag" : 4354211841,
+    "x" : 128.07886,
+    "y" : 45.246826,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2728,
+    "tag" : 4354211841,
+    "x" : 127.958496,
+    "y" : 45.3562,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2729,
+    "tag" : 4354211841,
+    "x" : 127.831055,
+    "y" : 45.471924,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2730,
+    "tag" : 4354211841,
+    "x" : 127.70117,
+    "y" : 45.590088,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2731,
+    "tag" : 4354211841,
+    "x" : 127.57861,
+    "y" : 45.701416,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2732,
+    "tag" : 4354211841,
+    "x" : 127.46338,
+    "y" : 45.80591,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2733,
+    "tag" : 4354211841,
+    "x" : 127.35547,
+    "y" : 45.90381,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2734,
+    "tag" : 4354211841,
+    "x" : 127.25488,
+    "y" : 45.995117,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2735,
+    "tag" : 4354211841,
+    "x" : 127.161865,
+    "y" : 46.07959,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2736,
+    "tag" : 4354211841,
+    "x" : 127.07617,
+    "y" : 46.15747,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2737,
+    "tag" : 4354211841,
+    "x" : 126.9978,
+    "y" : 46.22876,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2738,
+    "tag" : 4354211841,
+    "x" : 126.92676,
+    "y" : 46.293457,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2739,
+    "tag" : 4354211841,
+    "x" : 126.86304,
+    "y" : 46.351562,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2740,
+    "tag" : 4354211841,
+    "x" : 126.80664,
+    "y" : 46.402832,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2741,
+    "tag" : 4354211841,
+    "x" : 126.75757,
+    "y" : 46.447266,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2742,
+    "tag" : 4354211841,
+    "x" : 126.71582,
+    "y" : 46.485107,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2743,
+    "tag" : 4354211841,
+    "x" : 126.6814,
+    "y" : 46.516357,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2744,
+    "tag" : 4354211841,
+    "x" : 126.65454,
+    "y" : 46.54077,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2745,
+    "tag" : 4354211841,
+    "x" : 126.63501,
+    "y" : 46.558594,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2746,
+    "tag" : 4354211841,
+    "x" : 126.6228,
+    "y" : 46.56958,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2747,
+    "tag" : 4354211841,
+    "x" : 126.61572,
+    "y" : 46.575928,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2748,
+    "tag" : 4354211841,
+    "x" : 126.60156,
+    "y" : 46.588867,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2749,
+    "tag" : 4354211841,
+    "x" : 126.60864,
+    "y" : 46.58252,
+    "facing" : 1.3117719,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2750,
+    "tag" : 4354211841,
+    "x" : 126.6228,
+    "y" : 46.56958,
+    "facing" : 0.3100629,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2751,
+    "tag" : 4354211841,
+    "x" : 126.64404,
+    "y" : 46.55005,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2752,
+    "tag" : 4354211841,
+    "x" : 126.67236,
+    "y" : 46.52417,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2753,
+    "tag" : 4354211841,
+    "x" : 126.70776,
+    "y" : 46.491943,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2754,
+    "tag" : 4354211841,
+    "x" : 126.750244,
+    "y" : 46.45337,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2755,
+    "tag" : 4354211841,
+    "x" : 126.799805,
+    "y" : 46.408447,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2756,
+    "tag" : 4354211841,
+    "x" : 126.856445,
+    "y" : 46.356934,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2757,
+    "tag" : 4354211841,
+    "x" : 126.920166,
+    "y" : 46.29883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2758,
+    "tag" : 4354211841,
+    "x" : 126.99097,
+    "y" : 46.234375,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2759,
+    "tag" : 4354211841,
+    "x" : 127.06885,
+    "y" : 46.163574,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2760,
+    "tag" : 4354211841,
+    "x" : 127.15381,
+    "y" : 46.086426,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2761,
+    "tag" : 4354211841,
+    "x" : 127.24585,
+    "y" : 46.002686,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2762,
+    "tag" : 4354211841,
+    "x" : 127.34497,
+    "y" : 45.912354,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2763,
+    "tag" : 4354211841,
+    "x" : 127.45117,
+    "y" : 45.815674,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2764,
+    "tag" : 4354211841,
+    "x" : 127.56445,
+    "y" : 45.712646,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2765,
+    "tag" : 4354211841,
+    "x" : 127.684814,
+    "y" : 45.60327,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2766,
+    "tag" : 4354211841,
+    "x" : 127.812256,
+    "y" : 45.48755,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2767,
+    "tag" : 4354211841,
+    "x" : 127.94214,
+    "y" : 45.369385,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2768,
+    "tag" : 4354211841,
+    "x" : 128.0647,
+    "y" : 45.258057,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2769,
+    "tag" : 4354211841,
+    "x" : 128.17993,
+    "y" : 45.153564,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2770,
+    "tag" : 4354211841,
+    "x" : 128.28784,
+    "y" : 45.055664,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2771,
+    "tag" : 4354211841,
+    "x" : 128.38843,
+    "y" : 44.964355,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2772,
+    "tag" : 4354211841,
+    "x" : 128.48145,
+    "y" : 44.879883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2773,
+    "tag" : 4354211841,
+    "x" : 128.56714,
+    "y" : 44.802002,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2774,
+    "tag" : 4354211841,
+    "x" : 128.64551,
+    "y" : 44.730957,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2775,
+    "tag" : 4354211841,
+    "x" : 128.71655,
+    "y" : 44.666504,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2776,
+    "tag" : 4354211841,
+    "x" : 128.78027,
+    "y" : 44.608643,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2777,
+    "tag" : 4354211841,
+    "x" : 128.83667,
+    "y" : 44.557373,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2778,
+    "tag" : 4354211841,
+    "x" : 128.88574,
+    "y" : 44.51294,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2779,
+    "tag" : 4354211841,
+    "x" : 128.92749,
+    "y" : 44.475098,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2780,
+    "tag" : 4354211841,
+    "x" : 128.96191,
+    "y" : 44.443848,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2781,
+    "tag" : 4354211841,
+    "x" : 128.98901,
+    "y" : 44.419434,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2782,
+    "tag" : 4354211841,
+    "x" : 129.00854,
+    "y" : 44.40161,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2783,
+    "tag" : 4354211841,
+    "x" : 129.02075,
+    "y" : 44.390625,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2784,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2785,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2786,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2787,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2788,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2789,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2790,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2791,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2792,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2793,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2794,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2795,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2796,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2797,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2798,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2799,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2800,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2801,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2802,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2803,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2804,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2805,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2806,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2807,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2808,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2809,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2810,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2811,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2812,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2813,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2814,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2815,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2816,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2817,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2818,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2819,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2820,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2821,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2822,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2823,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2824,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2825,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2826,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2827,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2828,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2829,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2830,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2831,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2832,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2833,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2834,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2835,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2836,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2837,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2838,
+    "tag" : 4354211841,
+    "x" : 129.03296,
+    "y" : 44.37964,
+    "facing" : 4.4543324,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2839,
+    "tag" : 4354211841,
+    "x" : 129.0188,
+    "y" : 44.39258,
+    "facing" : 3.4523792,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2840,
+    "tag" : 4354211841,
+    "x" : 128.99756,
+    "y" : 44.41211,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2841,
+    "tag" : 4354211841,
+    "x" : 128.96924,
+    "y" : 44.43799,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2842,
+    "tag" : 4354211841,
+    "x" : 128.93384,
+    "y" : 44.470215,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2843,
+    "tag" : 4354211841,
+    "x" : 128.89136,
+    "y" : 44.50879,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2844,
+    "tag" : 4354211841,
+    "x" : 128.8418,
+    "y" : 44.55371,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2845,
+    "tag" : 4354211841,
+    "x" : 128.78516,
+    "y" : 44.605225,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2846,
+    "tag" : 4354211841,
+    "x" : 128.72144,
+    "y" : 44.66333,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2847,
+    "tag" : 4354211841,
+    "x" : 128.65063,
+    "y" : 44.727783,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2848,
+    "tag" : 4354211841,
+    "x" : 128.57275,
+    "y" : 44.798584,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2849,
+    "tag" : 4354211841,
+    "x" : 128.4878,
+    "y" : 44.875732,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2850,
+    "tag" : 4354211841,
+    "x" : 128.39575,
+    "y" : 44.95923,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2851,
+    "tag" : 4354211841,
+    "x" : 128.29663,
+    "y" : 45.049072,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2852,
+    "tag" : 4354211841,
+    "x" : 128.19043,
+    "y" : 45.145508,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2853,
+    "tag" : 4354211841,
+    "x" : 128.07715,
+    "y" : 45.248535,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2854,
+    "tag" : 4354211841,
+    "x" : 127.95679,
+    "y" : 45.35791,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2855,
+    "tag" : 4354211841,
+    "x" : 127.829346,
+    "y" : 45.473633,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2856,
+    "tag" : 4354211841,
+    "x" : 127.69946,
+    "y" : 45.591797,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2857,
+    "tag" : 4354211841,
+    "x" : 127.576904,
+    "y" : 45.703125,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2858,
+    "tag" : 4354211841,
+    "x" : 127.46167,
+    "y" : 45.807617,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2859,
+    "tag" : 4354211841,
+    "x" : 127.35376,
+    "y" : 45.905518,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2860,
+    "tag" : 4354211841,
+    "x" : 127.253174,
+    "y" : 45.996826,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2861,
+    "tag" : 4354211841,
+    "x" : 127.16016,
+    "y" : 46.0813,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2862,
+    "tag" : 4354211841,
+    "x" : 127.07446,
+    "y" : 46.15918,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2863,
+    "tag" : 4354211841,
+    "x" : 126.99609,
+    "y" : 46.230225,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2864,
+    "tag" : 4354211841,
+    "x" : 126.92529,
+    "y" : 46.294678,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2865,
+    "tag" : 4354211841,
+    "x" : 126.86182,
+    "y" : 46.352295,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2866,
+    "tag" : 4354211841,
+    "x" : 126.805664,
+    "y" : 46.40332,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2867,
+    "tag" : 4354211841,
+    "x" : 126.756836,
+    "y" : 46.447754,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2868,
+    "tag" : 4354211841,
+    "x" : 126.71533,
+    "y" : 46.48535,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2869,
+    "tag" : 4354211841,
+    "x" : 126.6814,
+    "y" : 46.516357,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2870,
+    "tag" : 4354211841,
+    "x" : 126.654785,
+    "y" : 46.540527,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2871,
+    "tag" : 4354211841,
+    "x" : 126.6355,
+    "y" : 46.55786,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2872,
+    "tag" : 4354211841,
+    "x" : 126.62378,
+    "y" : 46.568604,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2873,
+    "tag" : 4354211841,
+    "x" : 126.60498,
+    "y" : 46.585693,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2874,
+    "tag" : 4354211841,
+    "x" : 126.61206,
+    "y" : 46.579346,
+    "facing" : 1.3117719,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2875,
+    "tag" : 4354211841,
+    "x" : 126.62622,
+    "y" : 46.566406,
+    "facing" : 0.3100629,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2876,
+    "tag" : 4354211841,
+    "x" : 126.64746,
+    "y" : 46.546875,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2877,
+    "tag" : 4354211841,
+    "x" : 126.67578,
+    "y" : 46.520996,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2878,
+    "tag" : 4354211841,
+    "x" : 126.71118,
+    "y" : 46.48877,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2879,
+    "tag" : 4354211841,
+    "x" : 126.75366,
+    "y" : 46.450195,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2880,
+    "tag" : 4354211841,
+    "x" : 126.80322,
+    "y" : 46.405273,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2881,
+    "tag" : 4354211841,
+    "x" : 126.85986,
+    "y" : 46.35376,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2882,
+    "tag" : 4354211841,
+    "x" : 126.923584,
+    "y" : 46.295654,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2883,
+    "tag" : 4354211841,
+    "x" : 126.994385,
+    "y" : 46.2312,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2884,
+    "tag" : 4354211841,
+    "x" : 127.072266,
+    "y" : 46.1604,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2885,
+    "tag" : 4354211841,
+    "x" : 127.15723,
+    "y" : 46.083252,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2886,
+    "tag" : 4354211841,
+    "x" : 127.24927,
+    "y" : 45.99951,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2887,
+    "tag" : 4354211841,
+    "x" : 127.34839,
+    "y" : 45.90918,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2888,
+    "tag" : 4354211841,
+    "x" : 127.45459,
+    "y" : 45.8125,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2889,
+    "tag" : 4354211841,
+    "x" : 127.56787,
+    "y" : 45.709473,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2890,
+    "tag" : 4354211841,
+    "x" : 127.68823,
+    "y" : 45.600098,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2891,
+    "tag" : 4354211841,
+    "x" : 127.815674,
+    "y" : 45.484375,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2892,
+    "tag" : 4354211841,
+    "x" : 127.94556,
+    "y" : 45.36621,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2893,
+    "tag" : 4354211841,
+    "x" : 128.06812,
+    "y" : 45.254883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2894,
+    "tag" : 4354211841,
+    "x" : 128.18335,
+    "y" : 45.15039,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2895,
+    "tag" : 4354211841,
+    "x" : 128.29126,
+    "y" : 45.05249,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2896,
+    "tag" : 4354211841,
+    "x" : 128.39185,
+    "y" : 44.96118,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2897,
+    "tag" : 4354211841,
+    "x" : 128.48486,
+    "y" : 44.87671,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2898,
+    "tag" : 4354211841,
+    "x" : 128.57056,
+    "y" : 44.79883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2899,
+    "tag" : 4354211841,
+    "x" : 128.64893,
+    "y" : 44.727783,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2900,
+    "tag" : 4354211841,
+    "x" : 128.71997,
+    "y" : 44.66333,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2901,
+    "tag" : 4354211841,
+    "x" : 128.78369,
+    "y" : 44.60547,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2902,
+    "tag" : 4354211841,
+    "x" : 128.84009,
+    "y" : 44.5542,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2903,
+    "tag" : 4354211841,
+    "x" : 128.88916,
+    "y" : 44.509766,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2904,
+    "tag" : 4354211841,
+    "x" : 128.93091,
+    "y" : 44.471924,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2905,
+    "tag" : 4354211841,
+    "x" : 128.96533,
+    "y" : 44.440674,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2906,
+    "tag" : 4354211841,
+    "x" : 128.99243,
+    "y" : 44.41626,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2907,
+    "tag" : 4354211841,
+    "x" : 129.01196,
+    "y" : 44.398438,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2908,
+    "tag" : 4354211841,
+    "x" : 129.02417,
+    "y" : 44.38745,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2909,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2910,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2911,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2912,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2913,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2914,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2915,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2916,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2917,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2918,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2919,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2920,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2921,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2922,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2923,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2924,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2925,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2926,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2927,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2928,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2929,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2930,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2931,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2932,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2933,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2934,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2935,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2936,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2937,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2938,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2939,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2940,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2941,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2942,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2943,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2944,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2945,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2946,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2947,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2948,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2949,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2950,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2951,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2952,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2953,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2954,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 2955,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2956,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2957,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2958,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2959,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2960,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2961,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2962,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2963,
+    "tag" : 4354211841,
+    "x" : 129.03638,
+    "y" : 44.376465,
+    "facing" : 4.4543324,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2964,
+    "tag" : 4354211841,
+    "x" : 129.02222,
+    "y" : 44.389404,
+    "facing" : 3.4526234,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2965,
+    "tag" : 4354211841,
+    "x" : 129.00098,
+    "y" : 44.408936,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2966,
+    "tag" : 4354211841,
+    "x" : 128.97266,
+    "y" : 44.434814,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2967,
+    "tag" : 4354211841,
+    "x" : 128.93726,
+    "y" : 44.46704,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2968,
+    "tag" : 4354211841,
+    "x" : 128.89478,
+    "y" : 44.505615,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2969,
+    "tag" : 4354211841,
+    "x" : 128.84521,
+    "y" : 44.550537,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2970,
+    "tag" : 4354211841,
+    "x" : 128.78857,
+    "y" : 44.60205,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2971,
+    "tag" : 4354211841,
+    "x" : 128.72485,
+    "y" : 44.660156,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2972,
+    "tag" : 4354211841,
+    "x" : 128.65405,
+    "y" : 44.72461,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2973,
+    "tag" : 4354211841,
+    "x" : 128.57617,
+    "y" : 44.79541,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2974,
+    "tag" : 4354211841,
+    "x" : 128.49121,
+    "y" : 44.87256,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2975,
+    "tag" : 4354211841,
+    "x" : 128.39917,
+    "y" : 44.956055,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2976,
+    "tag" : 4354211841,
+    "x" : 128.30005,
+    "y" : 45.0459,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2977,
+    "tag" : 4354211841,
+    "x" : 128.19385,
+    "y" : 45.142334,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2978,
+    "tag" : 4354211841,
+    "x" : 128.08057,
+    "y" : 45.24536,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2979,
+    "tag" : 4354211841,
+    "x" : 127.960205,
+    "y" : 45.354736,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2980,
+    "tag" : 4354211841,
+    "x" : 127.83276,
+    "y" : 45.47046,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2981,
+    "tag" : 4354211841,
+    "x" : 127.70288,
+    "y" : 45.588623,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2982,
+    "tag" : 4354211841,
+    "x" : 127.58032,
+    "y" : 45.69995,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2983,
+    "tag" : 4354211841,
+    "x" : 127.46509,
+    "y" : 45.804443,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2984,
+    "tag" : 4354211841,
+    "x" : 127.35718,
+    "y" : 45.902344,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2985,
+    "tag" : 4354211841,
+    "x" : 127.25659,
+    "y" : 45.993652,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2986,
+    "tag" : 4354211841,
+    "x" : 127.163574,
+    "y" : 46.078125,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2987,
+    "tag" : 4354211841,
+    "x" : 127.07788,
+    "y" : 46.156006,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2988,
+    "tag" : 4354211841,
+    "x" : 126.99951,
+    "y" : 46.22705,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2989,
+    "tag" : 4354211841,
+    "x" : 126.92871,
+    "y" : 46.291504,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2990,
+    "tag" : 4354211841,
+    "x" : 126.865234,
+    "y" : 46.34912,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2991,
+    "tag" : 4354211841,
+    "x" : 126.80908,
+    "y" : 46.400146,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2992,
+    "tag" : 4354211841,
+    "x" : 126.760254,
+    "y" : 46.44458,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2993,
+    "tag" : 4354211841,
+    "x" : 126.71875,
+    "y" : 46.482178,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2994,
+    "tag" : 4354211841,
+    "x" : 126.684814,
+    "y" : 46.513184,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2995,
+    "tag" : 4354211841,
+    "x" : 126.6582,
+    "y" : 46.537354,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2996,
+    "tag" : 4354211841,
+    "x" : 126.638916,
+    "y" : 46.554688,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2997,
+    "tag" : 4354211841,
+    "x" : 126.6272,
+    "y" : 46.56543,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2998,
+    "tag" : 4354211841,
+    "x" : 126.6084,
+    "y" : 46.58252,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 2999,
+    "tag" : 4354211841,
+    "x" : 126.61548,
+    "y" : 46.57617,
+    "facing" : 1.3117719,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3000,
+    "tag" : 4354211841,
+    "x" : 126.62964,
+    "y" : 46.563232,
+    "facing" : 0.3100629,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3001,
+    "tag" : 4354211841,
+    "x" : 126.65088,
+    "y" : 46.5437,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3002,
+    "tag" : 4354211841,
+    "x" : 126.6792,
+    "y" : 46.517822,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3003,
+    "tag" : 4354211841,
+    "x" : 126.7146,
+    "y" : 46.485596,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3004,
+    "tag" : 4354211841,
+    "x" : 126.75708,
+    "y" : 46.44702,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3005,
+    "tag" : 4354211841,
+    "x" : 126.80664,
+    "y" : 46.4021,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3006,
+    "tag" : 4354211841,
+    "x" : 126.86328,
+    "y" : 46.350586,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3007,
+    "tag" : 4354211841,
+    "x" : 126.927,
+    "y" : 46.29248,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3008,
+    "tag" : 4354211841,
+    "x" : 126.9978,
+    "y" : 46.228027,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3009,
+    "tag" : 4354211841,
+    "x" : 127.07568,
+    "y" : 46.157227,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3010,
+    "tag" : 4354211841,
+    "x" : 127.160645,
+    "y" : 46.08008,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3011,
+    "tag" : 4354211841,
+    "x" : 127.252686,
+    "y" : 45.996338,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3012,
+    "tag" : 4354211841,
+    "x" : 127.35181,
+    "y" : 45.906006,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3013,
+    "tag" : 4354211841,
+    "x" : 127.45801,
+    "y" : 45.809326,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3014,
+    "tag" : 4354211841,
+    "x" : 127.57129,
+    "y" : 45.7063,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3015,
+    "tag" : 4354211841,
+    "x" : 127.69165,
+    "y" : 45.596924,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3016,
+    "tag" : 4354211841,
+    "x" : 127.81909,
+    "y" : 45.4812,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3017,
+    "tag" : 4354211841,
+    "x" : 127.948975,
+    "y" : 45.363037,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3018,
+    "tag" : 4354211841,
+    "x" : 128.07153,
+    "y" : 45.25171,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3019,
+    "tag" : 4354211841,
+    "x" : 128.18677,
+    "y" : 45.147217,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3020,
+    "tag" : 4354211841,
+    "x" : 128.29468,
+    "y" : 45.049316,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3021,
+    "tag" : 4354211841,
+    "x" : 128.39526,
+    "y" : 44.958008,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3022,
+    "tag" : 4354211841,
+    "x" : 128.48828,
+    "y" : 44.873535,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3023,
+    "tag" : 4354211841,
+    "x" : 128.57397,
+    "y" : 44.795654,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3024,
+    "tag" : 4354211841,
+    "x" : 128.65234,
+    "y" : 44.72461,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3025,
+    "tag" : 4354211841,
+    "x" : 128.72339,
+    "y" : 44.660156,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3026,
+    "tag" : 4354211841,
+    "x" : 128.78711,
+    "y" : 44.602295,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3027,
+    "tag" : 4354211841,
+    "x" : 128.8435,
+    "y" : 44.551025,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3028,
+    "tag" : 4354211841,
+    "x" : 128.89258,
+    "y" : 44.50659,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3029,
+    "tag" : 4354211841,
+    "x" : 128.93433,
+    "y" : 44.46875,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3030,
+    "tag" : 4354211841,
+    "x" : 128.96875,
+    "y" : 44.4375,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3031,
+    "tag" : 4354211841,
+    "x" : 128.99585,
+    "y" : 44.413086,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3032,
+    "tag" : 4354211841,
+    "x" : 129.01538,
+    "y" : 44.395264,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3033,
+    "tag" : 4354211841,
+    "x" : 129.02759,
+    "y" : 44.384277,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3034,
+    "tag" : 4354211841,
+    "x" : 129.03467,
+    "y" : 44.37793,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3035,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3036,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3037,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3038,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3039,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3040,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3041,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3042,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3043,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3044,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3045,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3046,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3047,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3048,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3049,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3050,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3051,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3052,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3053,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3054,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3055,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3056,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3057,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3058,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3059,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3060,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3061,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3062,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3063,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3064,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3065,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3066,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3067,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3068,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3069,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3070,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3071,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3072,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3073,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3074,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3075,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3076,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3077,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3078,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3079,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3080,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3081,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3082,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3083,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3084,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3085,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3086,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3087,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3088,
+    "tag" : 4354211841,
+    "x" : 129.04175,
+    "y" : 44.371582,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3089,
+    "tag" : 4354211841,
+    "x" : 129.03467,
+    "y" : 44.37793,
+    "facing" : 4.4543324,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3090,
+    "tag" : 4354211841,
+    "x" : 129.02051,
+    "y" : 44.39087,
+    "facing" : 3.4526234,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3091,
+    "tag" : 4354211841,
+    "x" : 128.99927,
+    "y" : 44.4104,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3092,
+    "tag" : 4354211841,
+    "x" : 128.97095,
+    "y" : 44.43628,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3093,
+    "tag" : 4354211841,
+    "x" : 128.93555,
+    "y" : 44.468506,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3094,
+    "tag" : 4354211841,
+    "x" : 128.89307,
+    "y" : 44.50708,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3095,
+    "tag" : 4354211841,
+    "x" : 128.8435,
+    "y" : 44.552002,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3096,
+    "tag" : 4354211841,
+    "x" : 128.78687,
+    "y" : 44.603516,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3097,
+    "tag" : 4354211841,
+    "x" : 128.72314,
+    "y" : 44.66162,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3098,
+    "tag" : 4354211841,
+    "x" : 128.65234,
+    "y" : 44.726074,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3099,
+    "tag" : 4354211841,
+    "x" : 128.57446,
+    "y" : 44.796875,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3100,
+    "tag" : 4354211841,
+    "x" : 128.4895,
+    "y" : 44.874023,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3101,
+    "tag" : 4354211841,
+    "x" : 128.39746,
+    "y" : 44.95752,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3102,
+    "tag" : 4354211841,
+    "x" : 128.29834,
+    "y" : 45.047363,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3103,
+    "tag" : 4354211841,
+    "x" : 128.19214,
+    "y" : 45.1438,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3104,
+    "tag" : 4354211841,
+    "x" : 128.07886,
+    "y" : 45.246826,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3105,
+    "tag" : 4354211841,
+    "x" : 127.958496,
+    "y" : 45.3562,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3106,
+    "tag" : 4354211841,
+    "x" : 127.831055,
+    "y" : 45.471924,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3107,
+    "tag" : 4354211841,
+    "x" : 127.70117,
+    "y" : 45.590088,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3108,
+    "tag" : 4354211841,
+    "x" : 127.57861,
+    "y" : 45.701416,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3109,
+    "tag" : 4354211841,
+    "x" : 127.46338,
+    "y" : 45.80591,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3110,
+    "tag" : 4354211841,
+    "x" : 127.35547,
+    "y" : 45.90381,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3111,
+    "tag" : 4354211841,
+    "x" : 127.25488,
+    "y" : 45.995117,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3112,
+    "tag" : 4354211841,
+    "x" : 127.161865,
+    "y" : 46.07959,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3113,
+    "tag" : 4354211841,
+    "x" : 127.07617,
+    "y" : 46.15747,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3114,
+    "tag" : 4354211841,
+    "x" : 126.9978,
+    "y" : 46.22876,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3115,
+    "tag" : 4354211841,
+    "x" : 126.92676,
+    "y" : 46.293457,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3116,
+    "tag" : 4354211841,
+    "x" : 126.86304,
+    "y" : 46.351562,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3117,
+    "tag" : 4354211841,
+    "x" : 126.80664,
+    "y" : 46.402832,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3118,
+    "tag" : 4354211841,
+    "x" : 126.75757,
+    "y" : 46.447266,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3119,
+    "tag" : 4354211841,
+    "x" : 126.71582,
+    "y" : 46.485107,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3120,
+    "tag" : 4354211841,
+    "x" : 126.6814,
+    "y" : 46.516357,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3121,
+    "tag" : 4354211841,
+    "x" : 126.65454,
+    "y" : 46.54077,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3122,
+    "tag" : 4354211841,
+    "x" : 126.63501,
+    "y" : 46.558594,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3123,
+    "tag" : 4354211841,
+    "x" : 126.6228,
+    "y" : 46.56958,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3124,
+    "tag" : 4354211841,
+    "x" : 126.61572,
+    "y" : 46.575928,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3125,
+    "tag" : 4354211841,
+    "x" : 126.60156,
+    "y" : 46.588867,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3126,
+    "tag" : 4354211841,
+    "x" : 126.60864,
+    "y" : 46.58252,
+    "facing" : 1.3117719,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3127,
+    "tag" : 4354211841,
+    "x" : 126.6228,
+    "y" : 46.56958,
+    "facing" : 0.3100629,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3128,
+    "tag" : 4354211841,
+    "x" : 126.64404,
+    "y" : 46.55005,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3129,
+    "tag" : 4354211841,
+    "x" : 126.67236,
+    "y" : 46.52417,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3130,
+    "tag" : 4354211841,
+    "x" : 126.70776,
+    "y" : 46.491943,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3131,
+    "tag" : 4354211841,
+    "x" : 126.750244,
+    "y" : 46.45337,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3132,
+    "tag" : 4354211841,
+    "x" : 126.799805,
+    "y" : 46.408447,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3133,
+    "tag" : 4354211841,
+    "x" : 126.856445,
+    "y" : 46.356934,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3134,
+    "tag" : 4354211841,
+    "x" : 126.920166,
+    "y" : 46.29883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3135,
+    "tag" : 4354211841,
+    "x" : 126.99097,
+    "y" : 46.234375,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3136,
+    "tag" : 4354211841,
+    "x" : 127.06885,
+    "y" : 46.163574,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3137,
+    "tag" : 4354211841,
+    "x" : 127.15381,
+    "y" : 46.086426,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3138,
+    "tag" : 4354211841,
+    "x" : 127.24585,
+    "y" : 46.002686,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3139,
+    "tag" : 4354211841,
+    "x" : 127.34497,
+    "y" : 45.912354,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3140,
+    "tag" : 4354211841,
+    "x" : 127.45117,
+    "y" : 45.815674,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3141,
+    "tag" : 4354211841,
+    "x" : 127.56445,
+    "y" : 45.712646,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3142,
+    "tag" : 4354211841,
+    "x" : 127.684814,
+    "y" : 45.60327,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3143,
+    "tag" : 4354211841,
+    "x" : 127.812256,
+    "y" : 45.48755,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3144,
+    "tag" : 4354211841,
+    "x" : 127.94214,
+    "y" : 45.369385,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3145,
+    "tag" : 4354211841,
+    "x" : 128.0647,
+    "y" : 45.258057,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3146,
+    "tag" : 4354211841,
+    "x" : 128.17993,
+    "y" : 45.153564,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3147,
+    "tag" : 4354211841,
+    "x" : 128.28784,
+    "y" : 45.055664,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3148,
+    "tag" : 4354211841,
+    "x" : 128.38843,
+    "y" : 44.964355,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3149,
+    "tag" : 4354211841,
+    "x" : 128.48145,
+    "y" : 44.879883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3150,
+    "tag" : 4354211841,
+    "x" : 128.56714,
+    "y" : 44.802002,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3151,
+    "tag" : 4354211841,
+    "x" : 128.64551,
+    "y" : 44.730957,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3152,
+    "tag" : 4354211841,
+    "x" : 128.71655,
+    "y" : 44.666504,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3153,
+    "tag" : 4354211841,
+    "x" : 128.78027,
+    "y" : 44.608643,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3154,
+    "tag" : 4354211841,
+    "x" : 128.83667,
+    "y" : 44.557373,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3155,
+    "tag" : 4354211841,
+    "x" : 128.88574,
+    "y" : 44.51294,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3156,
+    "tag" : 4354211841,
+    "x" : 128.92749,
+    "y" : 44.475098,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3157,
+    "tag" : 4354211841,
+    "x" : 128.96191,
+    "y" : 44.443848,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3158,
+    "tag" : 4354211841,
+    "x" : 128.98901,
+    "y" : 44.419434,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3159,
+    "tag" : 4354211841,
+    "x" : 129.00854,
+    "y" : 44.40161,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3160,
+    "tag" : 4354211841,
+    "x" : 129.02075,
+    "y" : 44.390625,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3161,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3162,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3163,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3164,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3165,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3166,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3167,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3168,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3169,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3170,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3171,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3172,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3173,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3174,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3175,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3176,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3177,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3178,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3179,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3180,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3181,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3182,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3183,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3184,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3185,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3186,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3187,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3188,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3189,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3190,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3191,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3192,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3193,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3194,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3195,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3196,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3197,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3198,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3199,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3200,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3201,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3202,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3203,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3204,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3205,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3206,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3207,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3208,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3209,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3210,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3211,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3212,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3213,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3214,
+    "tag" : 4354211841,
+    "x" : 129.04004,
+    "y" : 44.37329,
+    "facing" : 5.5446644,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3215,
+    "tag" : 4354211841,
+    "x" : 129.03296,
+    "y" : 44.37964,
+    "facing" : 4.4543324,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3216,
+    "tag" : 4354211841,
+    "x" : 129.0188,
+    "y" : 44.39258,
+    "facing" : 3.4523792,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3217,
+    "tag" : 4354211841,
+    "x" : 128.99756,
+    "y" : 44.41211,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3218,
+    "tag" : 4354211841,
+    "x" : 128.96924,
+    "y" : 44.43799,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3219,
+    "tag" : 4354211841,
+    "x" : 128.93384,
+    "y" : 44.470215,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3220,
+    "tag" : 4354211841,
+    "x" : 128.89136,
+    "y" : 44.50879,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3221,
+    "tag" : 4354211841,
+    "x" : 128.8418,
+    "y" : 44.55371,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3222,
+    "tag" : 4354211841,
+    "x" : 128.78516,
+    "y" : 44.605225,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3223,
+    "tag" : 4354211841,
+    "x" : 128.72144,
+    "y" : 44.66333,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3224,
+    "tag" : 4354211841,
+    "x" : 128.65063,
+    "y" : 44.727783,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3225,
+    "tag" : 4354211841,
+    "x" : 128.57275,
+    "y" : 44.798584,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3226,
+    "tag" : 4354211841,
+    "x" : 128.4878,
+    "y" : 44.875732,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3227,
+    "tag" : 4354211841,
+    "x" : 128.39575,
+    "y" : 44.95923,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3228,
+    "tag" : 4354211841,
+    "x" : 128.29663,
+    "y" : 45.049072,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3229,
+    "tag" : 4354211841,
+    "x" : 128.19043,
+    "y" : 45.145508,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3230,
+    "tag" : 4354211841,
+    "x" : 128.07715,
+    "y" : 45.248535,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3231,
+    "tag" : 4354211841,
+    "x" : 127.95679,
+    "y" : 45.35791,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3232,
+    "tag" : 4354211841,
+    "x" : 127.829346,
+    "y" : 45.473633,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3233,
+    "tag" : 4354211841,
+    "x" : 127.69946,
+    "y" : 45.591797,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3234,
+    "tag" : 4354211841,
+    "x" : 127.576904,
+    "y" : 45.703125,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3235,
+    "tag" : 4354211841,
+    "x" : 127.46167,
+    "y" : 45.807617,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3236,
+    "tag" : 4354211841,
+    "x" : 127.35376,
+    "y" : 45.905518,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3237,
+    "tag" : 4354211841,
+    "x" : 127.253174,
+    "y" : 45.996826,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3238,
+    "tag" : 4354211841,
+    "x" : 127.16016,
+    "y" : 46.0813,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3239,
+    "tag" : 4354211841,
+    "x" : 127.07446,
+    "y" : 46.15918,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3240,
+    "tag" : 4354211841,
+    "x" : 126.99609,
+    "y" : 46.230225,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3241,
+    "tag" : 4354211841,
+    "x" : 126.92529,
+    "y" : 46.294678,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3242,
+    "tag" : 4354211841,
+    "x" : 126.86182,
+    "y" : 46.352295,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3243,
+    "tag" : 4354211841,
+    "x" : 126.805664,
+    "y" : 46.40332,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3244,
+    "tag" : 4354211841,
+    "x" : 126.756836,
+    "y" : 46.447754,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3245,
+    "tag" : 4354211841,
+    "x" : 126.71533,
+    "y" : 46.48535,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3246,
+    "tag" : 4354211841,
+    "x" : 126.6814,
+    "y" : 46.516357,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3247,
+    "tag" : 4354211841,
+    "x" : 126.654785,
+    "y" : 46.540527,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3248,
+    "tag" : 4354211841,
+    "x" : 126.6355,
+    "y" : 46.55786,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3249,
+    "tag" : 4354211841,
+    "x" : 126.62378,
+    "y" : 46.568604,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3250,
+    "tag" : 4354211841,
+    "x" : 126.60498,
+    "y" : 46.585693,
+    "facing" : 2.4477406,
+    "carrying" : true
+  }, {
+    "gameLoop" : 3251,
+    "tag" : 4354211841,
+    "x" : 126.61206,
+    "y" : 46.579346,
+    "facing" : 1.3117719,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3252,
+    "tag" : 4354211841,
+    "x" : 126.62622,
+    "y" : 46.566406,
+    "facing" : 0.3100629,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3253,
+    "tag" : 4354211841,
+    "x" : 126.64746,
+    "y" : 46.546875,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3254,
+    "tag" : 4354211841,
+    "x" : 126.67578,
+    "y" : 46.520996,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3255,
+    "tag" : 4354211841,
+    "x" : 126.71118,
+    "y" : 46.48877,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3256,
+    "tag" : 4354211841,
+    "x" : 126.75366,
+    "y" : 46.450195,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3257,
+    "tag" : 4354211841,
+    "x" : 126.80322,
+    "y" : 46.405273,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3258,
+    "tag" : 4354211841,
+    "x" : 126.85986,
+    "y" : 46.35376,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3259,
+    "tag" : 4354211841,
+    "x" : 126.923584,
+    "y" : 46.295654,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3260,
+    "tag" : 4354211841,
+    "x" : 126.994385,
+    "y" : 46.2312,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3261,
+    "tag" : 4354211841,
+    "x" : 127.072266,
+    "y" : 46.1604,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3262,
+    "tag" : 4354211841,
+    "x" : 127.15723,
+    "y" : 46.083252,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3263,
+    "tag" : 4354211841,
+    "x" : 127.24927,
+    "y" : 45.99951,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3264,
+    "tag" : 4354211841,
+    "x" : 127.34839,
+    "y" : 45.90918,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3265,
+    "tag" : 4354211841,
+    "x" : 127.45459,
+    "y" : 45.8125,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3266,
+    "tag" : 4354211841,
+    "x" : 127.56787,
+    "y" : 45.709473,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3267,
+    "tag" : 4354211841,
+    "x" : 127.68823,
+    "y" : 45.600098,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3268,
+    "tag" : 4354211841,
+    "x" : 127.815674,
+    "y" : 45.484375,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3269,
+    "tag" : 4354211841,
+    "x" : 127.94556,
+    "y" : 45.36621,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3270,
+    "tag" : 4354211841,
+    "x" : 128.06812,
+    "y" : 45.254883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3271,
+    "tag" : 4354211841,
+    "x" : 128.18335,
+    "y" : 45.15039,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3272,
+    "tag" : 4354211841,
+    "x" : 128.29126,
+    "y" : 45.05249,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3273,
+    "tag" : 4354211841,
+    "x" : 128.39185,
+    "y" : 44.96118,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3274,
+    "tag" : 4354211841,
+    "x" : 128.48486,
+    "y" : 44.87671,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3275,
+    "tag" : 4354211841,
+    "x" : 128.57056,
+    "y" : 44.79883,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3276,
+    "tag" : 4354211841,
+    "x" : 128.64893,
+    "y" : 44.727783,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3277,
+    "tag" : 4354211841,
+    "x" : 128.71997,
+    "y" : 44.66333,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3278,
+    "tag" : 4354211841,
+    "x" : 128.78369,
+    "y" : 44.60547,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3279,
+    "tag" : 4354211841,
+    "x" : 128.84009,
+    "y" : 44.5542,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3280,
+    "tag" : 4354211841,
+    "x" : 128.88916,
+    "y" : 44.509766,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3281,
+    "tag" : 4354211841,
+    "x" : 128.93091,
+    "y" : 44.471924,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3282,
+    "tag" : 4354211841,
+    "x" : 128.96533,
+    "y" : 44.440674,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3283,
+    "tag" : 4354211841,
+    "x" : 128.99243,
+    "y" : 44.41626,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3284,
+    "tag" : 4354211841,
+    "x" : 129.01196,
+    "y" : 44.398438,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3285,
+    "tag" : 4354211841,
+    "x" : 129.02417,
+    "y" : 44.38745,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3286,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5883656,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3287,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3288,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3289,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3290,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3291,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3292,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3293,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3294,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3295,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3296,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3297,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3298,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  }, {
+    "gameLoop" : 3299,
+    "tag" : 4354211841,
+    "x" : 129.04346,
+    "y" : 44.370117,
+    "facing" : 5.5446644,
+    "carrying" : false
+  } ],
+  "measurementLoops" : 1100,
+  "targetWorkers" : 1,
+  "patchPositions" : {
+    "8728543233" : [ 107.0, 135.5 ],
+    "8741388289" : [ 63.0, 103.5 ],
+    "8737456129" : [ 129.0, 165.5 ],
+    "8724807681" : [ 30.0, 40.5 ],
+    "8734441473" : [ 53.0, 104.5 ],
+    "8733065217" : [ 131.0, 74.5 ],
+    "4300996609" : [ 126.0, 41.5 ],
+    "8731033601" : [ 125.0, 165.5 ],
+    "4301520897" : [ 131.0, 48.5 ],
+    "8720482306" : [ 111.0, 136.5 ],
+    "8732213249" : [ 123.0, 103.5 ],
+    "4303880193" : [ 130.0, 43.5 ],
+    "8722382849" : [ 28.0, 76.5 ],
+    "8721530882" : [ 28.0, 131.5 ],
+    "8728674305" : [ 131.0, 163.5 ],
+    "8740208641" : [ 124.0, 104.5 ],
+    "8732344321" : [ 131.0, 103.5 ],
+    "8737062913" : [ 95.0, 44.5 ],
+    "8744009729" : [ 115.0, 68.5 ],
+    "8720744450" : [ 97.0, 76.5 ],
+    "8726118401" : [ 115.0, 69.5 ],
+    "8736276481" : [ 61.0, 166.5 ],
+    "8726380545" : [ 96.0, 137.5 ],
+    "8721793026" : [ 109.0, 72.5 ],
+    "8693809156" : [ 61.0, 41.5 ],
+    "8735555585" : [ 97.0, 72.5 ],
+    "8737193985" : [ 128.0, 103.5 ],
+    "8738897921" : [ 98.0, 75.5 ],
+    "8723693569" : [ 98.0, 44.5 ],
+    "4332978177" : [ 132.0, 47.5 ],
+    "8717860867" : [ 126.0, 69.5 ],
+    "8742371329" : [ 61.0, 104.5 ],
+    "8732672001" : [ 107.0, 136.5 ],
+    "8730640385" : [ 131.0, 135.5 ],
+    "8729460737" : [ 107.0, 73.5 ],
+    "8744534017" : [ 25.0, 45.5 ],
+    "8740470785" : [ 129.0, 137.5 ],
+    "8736800769" : [ 29.0, 79.5 ],
+    "8739291137" : [ 111.0, 69.5 ],
+    "8736407553" : [ 25.0, 43.5 ],
+    "8738635777" : [ 26.0, 42.5 ],
+    "8744796161" : [ 96.0, 70.5 ],
+    "8742830081" : [ 68.0, 43.5 ],
+    "8738242561" : [ 132.0, 75.5 ],
+    "4315938817" : [ 129.0, 42.5 ],
+    "8727625729" : [ 102.0, 161.5 ],
+    "8739553281" : [ 60.0, 42.5 ],
+    "8728018945" : [ 131.0, 131.5 ],
+    "8721268738" : [ 131.0, 72.5 ],
+    "8723431425" : [ 95.0, 138.5 ],
+    "8737849345" : [ 65.0, 165.5 ],
+    "8733851649" : [ 56.0, 44.5 ],
+    "8737718273" : [ 92.0, 139.5 ],
+    "8729329665" : [ 27.0, 132.5 ],
+    "8733589505" : [ 125.0, 70.5 ],
+    "8733458433" : [ 54.0, 103.5 ],
+    "8727035905" : [ 129.0, 70.5 ],
+    "8727494657" : [ 113.0, 69.5 ],
+    "8726904833" : [ 131.0, 76.5 ],
+    "8741126145" : [ 56.0, 104.5 ],
+    "8722644993" : [ 28.0, 133.5 ],
+    "8727756801" : [ 132.0, 160.5 ],
+    "8727887873" : [ 64.0, 166.5 ],
+    "8742567937" : [ 27.0, 75.5 ],
+    "4329832449" : [ 131.0, 46.5 ],
+    "8731557889" : [ 30.0, 127.5 ],
+    "8740077569" : [ 130.0, 71.5 ],
+    "8724545537" : [ 69.0, 44.5 ],
+    "8702590980" : [ 29.0, 128.5 ],
+    "8737325057" : [ 28.0, 78.5 ],
+    "8725725185" : [ 25.0, 164.5 ],
+    "8731295745" : [ 107.0, 134.5 ],
+    "8731820033" : [ 30.0, 80.5 ],
+    "8723955713" : [ 98.0, 134.5 ],
+    "8722513921" : [ 130.0, 136.5 ],
+    "8732803073" : [ 24.0, 161.5 ],
+    "8733327361" : [ 121.0, 104.5 ],
+    "8741519361" : [ 130.0, 164.5 ],
+    "8730116097" : [ 103.0, 49.5 ],
+    "8728412161" : [ 95.0, 69.5 ],
+    "8741257217" : [ 115.0, 139.5 ],
+    "8743747585" : [ 30.0, 167.5 ],
+    "8742699009" : [ 132.0, 132.5 ],
+    "8740864001" : [ 91.0, 69.5 ],
+    "4301783041" : [ 125.0, 42.5 ],
+    "8706129924" : [ 26.0, 165.5 ],
+    "8710848516" : [ 126.0, 166.5 ],
+    "8724676609" : [ 107.0, 72.5 ],
+    "8735817729" : [ 33.0, 81.5 ],
+    "8731426817" : [ 69.0, 163.5 ],
+    "8729067521" : [ 96.0, 164.5 ],
+    "8736931841" : [ 91.0, 138.5 ],
+    "8732934145" : [ 28.0, 74.5 ],
+    "8724086785" : [ 92.0, 68.5 ],
+    "8744927233" : [ 97.0, 135.5 ],
+    "4339007489" : [ 131.0, 44.5 ],
+    "8729853953" : [ 102.0, 50.5 ],
+    "8729591809" : [ 96.0, 43.5 ],
+    "8729722881" : [ 28.0, 129.5 ],
+    "8730247169" : [ 60.0, 165.5 ],
+    "8744140801" : [ 68.0, 164.5 ],
+    "8730771457" : [ 109.0, 71.5 ],
+    "8715567107" : [ 27.0, 166.5 ],
+    "8732540929" : [ 101.0, 45.5 ],
+    "8745058305" : [ 31.0, 166.5 ],
+    "8724348929" : [ 111.0, 137.5 ],
+    "8697872388" : [ 126.0, 138.5 ],
+    "8739684353" : [ 111.0, 138.5 ],
+    "8740995073" : [ 102.0, 46.5 ],
+    "8722907137" : [ 130.0, 104.5 ],
+    "8723038209" : [ 109.0, 137.5 ],
+    "8738111489" : [ 107.0, 71.5 ],
+    "8741912577" : [ 109.0, 70.5 ],
+    "8735424513" : [ 111.0, 70.5 ],
+    "8741781505" : [ 56.0, 163.5 ],
+    "8735686657" : [ 115.0, 138.5 ],
+    "8737587201" : [ 125.0, 137.5 ],
+    "8714452995" : [ 113.0, 70.5 ],
+    "8733982721" : [ 105.0, 135.5 ],
+    "8733196289" : [ 98.0, 163.5 ],
+    "8737980417" : [ 24.0, 46.5 ],
+    "8736145409" : [ 98.0, 73.5 ],
+    "8744402945" : [ 102.0, 48.5 ],
+    "8743616513" : [ 105.0, 72.5 ],
+    "8728150017" : [ 109.0, 136.5 ],
+    "8725069825" : [ 25.0, 162.5 ],
+    "8743223297" : [ 102.0, 159.5 ],
+    "8736538625" : [ 113.0, 138.5 ],
+    "8736669697" : [ 113.0, 139.5 ],
+    "8734834689" : [ 103.0, 158.5 ],
+    "8739422209" : [ 34.0, 127.5 ],
+    "8738504705" : [ 57.0, 164.5 ],
+    "8728805377" : [ 31.0, 41.5 ],
+    "8726511617" : [ 98.0, 132.5 ],
+    "8734310401" : [ 131.0, 133.5 ],
+    "8738373633" : [ 109.0, 135.5 ],
+    "8725856257" : [ 113.0, 68.5 ],
+    "8724938753" : [ 60.0, 103.5 ],
+    "8732082177" : [ 111.0, 71.5 ],
+    "8728936449" : [ 97.0, 131.5 ],
+    "8724217857" : [ 131.0, 161.5 ],
+    "8727363585" : [ 64.0, 41.5 ],
+    "8743354369" : [ 25.0, 160.5 ],
+    "8740601857" : [ 113.0, 137.5 ],
+    "8733720577" : [ 95.0, 163.5 ],
+    "8739160065" : [ 131.0, 159.5 ],
+    "8723824641" : [ 33.0, 126.5 ],
+    "8740732929" : [ 57.0, 43.5 ],
+    "8726249473" : [ 65.0, 42.5 ],
+    "8735293441" : [ 25.0, 47.5 ],
+    "8744271873" : [ 27.0, 41.5 ],
+    "8731951105" : [ 102.0, 157.5 ],
+    "8725200897" : [ 34.0, 80.5 ],
+    "8734572545" : [ 101.0, 162.5 ]
+  },
+  "thPositions" : {
+    "4353949697" : [ 124.5, 48.5 ]
+  }
+}
