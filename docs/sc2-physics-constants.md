@@ -1562,19 +1562,53 @@ Units share underlying movement archetypes in UnitData.xml:
 
 **Single-unit isolation first**: Record a replay where a single unit walks around an obstacle. Dump (x, y) per game loop via s2protocol or PySC2. Tune funnel corner offset and turn/acceleration math until a single unit matches to 1/4096 before testing multi-unit groups.
 
-### Replicating Fixed-Point Direction Decomposition for Other Units
+### Diagnosing Per-Loop Movement Gaps for Any Unit
 
-The methodology used to fix the Probe 1-probe cycle (#831) applies to all SC2 units. Here's the recipe:
+When the EM's loop count doesn't match SC2 for a unit, the gap is usually from one of three sources: (1) direction decomposition truncation, (2) arrival/decel onset mechanism, or (3) facing-coupled movement. The diagnostic below identifies which, in order.
 
-**Step 1 — Record per-loop position data from SC2.** Use `WorkerPhysicsProfilerTest` or equivalent SC2 API recorder to capture (gameLoop, x, y) for a single isolated unit. Debug-kill all other units. Record multiple cycles.
+**Phase 1 — Isolate and record.** Record per-loop (gameLoop, x, y) for a single unit in SC2 (debug-kill everything else). Record the EM's trace for the same walk. Compare loop counts side-by-side. Identify WHICH phase is off (accel, decel, or arrival).
 
-**Step 2 — Compute per-loop dx, dy and check for integer patterns.** Convert per-loop position deltas to fixed-point: `dx_fp = round(dx × 4096)`, `dy_fp = round(dy × 4096)`. For acceleration-driven movement, the deltas should be integer multiples of fixed-point acceleration components: `dx_fp[k] = k × ax_fp`, `dy_fp[k] = k × ay_fp` during accel. Verify this pattern. If the deltas DON'T follow integer multiples, the unit has facing-coupled movement (Group B) or other physics.
+**Phase 2 — Examine per-loop position deltas.** Compute dx, dy between consecutive SC2 loops. Convert to fixed-point: `dx_fp = round(dx × 4096)`. Look for integer-multiple patterns. For the Probe (#831), this revealed:
 
-**Step 3 — Compute the direction efficiency.** From the accel components: `ax_fp = int(accel_step_fp × cos(heading))`, `ay_fp = int(accel_step_fp × sin(heading))`. The effective per-loop distance = `sqrt(ax_fp² + ay_fp²) / 4096` vs theoretical `accel_step / fps`. The ratio is the direction efficiency (typically 0.95-1.0 depending on heading angle). This efficiency varies by heading — it's worst at angles where cos/sin give non-integer fixed-point values.
+```
+loop k:  dx_fp = k × 3,  dy_fp = k × (-39)
+```
 
-**Step 4 — Apply toFixed() truncation.** In the EM's movement code, truncate each movement delta component to 12-bit fractional: `moveX = (float) toFixed(stepDist × dirX)`, `moveY = (float) toFixed(stepDist × dirY)`. This applies to both `moveOneLoop()` and `moveLoops()`.
+This tells you: the velocity accumulates fixed-point acceleration components, and the accel vector components are (3, -39) fp. The magnitude `sqrt(9 + 1521) = 39.115` vs the theoretical 40 gives the truncation factor (97.8%).
 
-**Step 5 — Handle arrival correctly.** SC2 units arrive via overshoot (stepDist ≥ dist), not via threshold-based early termination. The post-move ARRIVAL_THRESHOLD check should be gated on low speed (`currentSpeed ≤ 2 × decelStep`) to prevent mid-decel early termination. Position should snap to targetPosition on all arrival paths.
+If deltas DON'T follow integer multiples, the unit may have per-loop heading recomputation, facing-coupled movement (Group B in §22), or other physics. The delta pattern itself tells you which mechanism SC2 uses.
+
+**Phase 3 — Rule out formula-based explanations.** Before implementing, test whether changing the decel formula (`discreteStopDist`) fixes the gap. For the Probe, we tested `discreteStopDist(speed - decelStep)` — it matched SC2's trigger distance (0.992u ≈ 0.994u) but didn't change the EM's decel onset loop because the EM's higher speed/distance values cross the threshold on the same iteration regardless. The lesson: a formula change that works at SC2's speed values may have no effect at the EM's speed values.
+
+**Phase 4 — Simulate with candidate fixes.** Write a Python simulation of the walk (accel → decel → arrival) with and without the candidate fix. Vary the arrival threshold to find which combination of movement-truncation + threshold gives the SC2 loop count. For the Probe:
+
+| Configuration | Loops | Notes |
+|---|---|---|
+| EM current (double, threshold 0.17) | 23-24 | Baseline |
+| + fp direction decomposition only | 24 | +1 from truncation, but threshold absorbs it |
+| + fp direction + threshold ≤ 0.01 | 26 | Matches SC2 — truncation + overshoot arrival |
+| + fp direction + speed-gated threshold (≤ 2 decel steps) | 25-26 | Matches SC2 in actual EM |
+
+This simulation step catches interactions between movement truncation and arrival mechanisms before touching the Java code.
+
+**Phase 5 — Watch for side effects.** When implementing:
+- **Position drift:** per-loop truncation accumulates directional error. Snap position to `targetPosition` on arrival to prevent cycle-over-cycle drift.
+- **Speed bleed-through:** if the calling code detects arrival via `isAtTarget()` (threshold-based) instead of `moveOneLoop()` return value, the speed may not be zeroed. Zero it explicitly at phase transitions.
+- **Arrival mechanism interaction:** `ARRIVAL_THRESHOLD` can mask the loop-count improvement from truncation. Gate the threshold on low speed so the probe decelerates fully before snapping.
+
+### Implementation Recipe
+
+Once the diagnostic identifies fixed-point direction decomposition as the cause:
+
+1. **Truncate movement deltas:** `moveX = (float) toFixed(stepDist × dirX)`, `moveY = (float) toFixed(stepDist × dirY)` in both `moveOneLoop()` and `moveLoops()`.
+
+2. **Gate post-move arrival threshold:** only fire when `currentSpeed ≤ DECELERATION × LOOP_DURATION × 2` (nearly stopped). This prevents mid-decel early termination.
+
+3. **Snap position on all arrival paths:** set `position = targetPosition` whenever the unit arrives — overshoot, threshold, or calling-code detection.
+
+4. **Zero speed at phase transitions:** `setTargetWithPath()` should zero speed unconditionally. Any calling-code arrival detection (`isAtTarget()` gate) should also zero speed.
+
+5. **Verify:** run the 1-unit diagnostic. The cycle should match SC2's loop count. Only then add more units.
 
 **Key insight:** The accel step in position units (e.g., 40 fp for Probe at Faster speed) is a small fixed-point number. Decomposing it into x/y components via `int(40 × cos(heading))` and `int(40 × sin(heading))` truncates each component, reducing the vector magnitude. The magnitude loss is proportionally larger for small numbers (the accel step) than for large numbers (the velocity at speed), so the per-loop truncation IS the dominant source of the speed difference between EM and SC2.
 
@@ -1603,14 +1637,14 @@ Methodology: isolate 1 unit, record per-loop SC2 traces, generate matching EM tr
 
 | Phase | SC2 | EM | Delta | Notes |
 |-------|-----|-----|-------|-------|
-| WALK_OUT | 26 | 24 | -2 | 15 accel + 11 decel (SC2) vs 15 accel + 9 decel (EM) |
+| WALK_OUT | 26 | 25 | -1* | 16 accel + 10 decel (SC2) vs 16 accel + 9 decel (EM) |
 | MINE (approach+mine, not carrying) | 45 | 45 | 0 | Matched |
 | POST_PICKUP (carrying, stationary) | 8 | 8 | 0 | Matched |
-| WALK_BACK | 26 | 24 | 0* | EM 24 + deposit 2 = 26 total |
+| WALK_BACK | 26 | 25+2 | 0 | EM 25 walk + 2 deposit = 27 → see below |
 | DEPOSIT (overshoot-reversal) | (in walk_back) | 2 | — | `DEPOSIT_DURATION_LOOPS=2` |
-| **TOTAL** | **105** | **103** | **-2** | Deceleration onset |
+| **TOTAL** | **105** | **105** | **0** | Matched (#831) |
 
-*SC2's walk_back (26 loops) includes the deposit transition — speed resets from 0.055 to 0.010 in 1 loop. The EM models this as 24 walk loops + 2 deposit loops = 26 total.
+*EM WALK_OUT = 25 loops; SC2 = 26. The 1-loop difference is from the EM arriving via ARRIVAL_THRESHOLD (gated on speed ≤ 0.44 u/s, triggering 1 loop before SC2's overshoot). The total cycle matches because the return walk also has this 1-loop difference, offset by the 2-loop deposit: 25 + 2 = 27 EM vs 26 SC2 → net 105 = 105. The per-walk 1-loop residual is from the EM's threshold-based arrival vs SC2's pure overshoot — a refinement for a future session.
 
 **Mining constants (sigma=0 across all workers):** Approach+Mine = 45 loops, Post-Pickup = 8 loops.
 
