@@ -1757,6 +1757,22 @@ class WorkerPhysicsProfilerTest {
     }
 
     @Test
+    void profileDebugCreate2w() throws Exception {
+        recordDebugCreateDistribution(2, "debug-create-2w", 300, 500);
+    }
+
+    @Test
+    void profileDebugCreate3w() throws Exception {
+        recordDebugCreateDistribution(3, "debug-create-3w", 300, 500);
+    }
+
+    @Test
+    void profileDebugCreate4w() throws Exception {
+        recordDebugCreateDistribution(4, "debug-create-4w", 300, 500);
+    }
+
+
+    @Test
     void profileDebugCreate36w() throws Exception {
         recordDebugCreateDistribution(36, "debug-create-36w", 300, 500);
     }
