@@ -345,7 +345,35 @@ class WorkerSimulation {
         Point2d spawnPos = rallySpawnPos(basePosition);
         SimulatedWorker w = new SimulatedWorker(tag, spawnPos, baseIdx);
         workers.put(tag, w);
-        assignToNearestPatch(w, currentTickStartLoop);
+        assignToNearestPatchByDistance(w);
+    }
+
+    private void assignToNearestPatchByDistance(SimulatedWorker w) {
+        if (w.baseIndex < 0 || w.baseIndex >= bases.size()) {
+            w.task = WorkerTask.IDLE;
+            return;
+        }
+        BaseEntry base = bases.get(w.baseIndex);
+        MineralPatch nearest = null;
+        double nearestDist = Double.MAX_VALUE;
+        for (MineralPatch p : base.patches()) {
+            if (p.isDepleted()) continue;
+            double d = w.position.distanceTo(p.position);
+            if (d < nearestDist) {
+                nearestDist = d;
+                nearest = p;
+            }
+        }
+        if (nearest == null) {
+            w.task = WorkerTask.IDLE;
+            w.assignedPatch = null;
+            return;
+        }
+        w.assignedPatch = nearest;
+        w.homePatch = nearest;
+        w.walkToPatchAccum = 0;
+        setTargetWithPath(w, miningTarget(nearest, w.baseIndex));
+        w.task = WorkerTask.MINING_MINERALS;
     }
 
 
@@ -976,38 +1004,8 @@ class WorkerSimulation {
             assignToNearestPatch(w, currentLoop);
             return;
         }
-        // From-base reroute: only if home miner will still be mining when this worker arrives.
-        // Walk time ≈ distance / MAX_SPEED / LOOP_DURATION. Mining ends at miner.phaseEndLoop.
-        // If miner finishes before worker arrives → go home (patch will be free).
-        // Saturation guard: at ≤2 workers per patch, workers wait — no switching (SC2: 0% at 1.5 w/p).
-        if (!w.homePatch.miners.isEmpty() && countHomeWorkers(w.homePatch, w) >= REROUTE_MIN_COWORKERS) {
-            double walkLoops = w.position.distanceTo(miningTarget(w.homePatch, w.baseIndex))
-                               / (SimulatedWorker.MAX_SPEED * SimulatedWorker.LOOP_DURATION);
-            SimulatedWorker miner        = w.homePatch.miners.get(0);
-            double          miningEndsAt = miner.phaseEndLoop;
-            if (miningEndsAt > currentLoop + walkLoops) {
-                // Miner will still be mining on arrival — go directly to nearest available
-                BaseEntry    base      = bases.get(w.baseIndex);
-                MineralPatch available = null;
-                double       bestDist  = Double.MAX_VALUE;
-                for (MineralPatch p : base.patches()) {
-                    if (p.isDepleted()) {continue;}
-                    if (!p.miners.isEmpty() || currentLoop < p.lockEndLoop) {continue;}
-                    double d = w.position.distanceTo(p.position);
-                    if (d < bestDist) {bestDist  = d;
-                                       available = p;
-                    }
-                }
-                if (available != null) {
-                    w.assignedPatch = available;
-                    setTargetWithPath(w, miningTarget(available, w.baseIndex));
-                    w.task = WorkerTask.MINING_MINERALS;
-                    rerouteCount++;
-                    return;
-                }
-            }
-        }
-        // Home will be free on arrival, or no alternative — go to home
+        // SC2 always walks to home patch — contention is resolved on arrival (#840).
+        // No from-base reroute: workers don't check patch occupancy before walking.
         w.assignedPatch = w.homePatch;
         setTargetWithPath(w, miningTarget(w.homePatch, w.baseIndex));
         w.task = WorkerTask.MINING_MINERALS;
