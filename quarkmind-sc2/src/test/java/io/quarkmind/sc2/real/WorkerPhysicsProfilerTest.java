@@ -1771,6 +1771,51 @@ class WorkerPhysicsProfilerTest {
         recordDebugCreateDistribution(4, "debug-create-4w", 300, 500);
     }
 
+    @Test
+    void profileDebugCreate5w() throws Exception {
+        recordDebugCreateDistribution(5, "debug-create-5w", 300, 500);
+    }
+
+    @Test
+    void profileDebugCreate6w() throws Exception {
+        recordDebugCreateDistribution(6, "debug-create-6w", 300, 500);
+    }
+
+    @Test
+    void profileDebugCreate7w() throws Exception {
+        recordDebugCreateDistribution(7, "debug-create-7w", 300, 500);
+    }
+
+    @Test
+    void profileDebugCreate9w() throws Exception {
+        recordDebugCreateDistribution(9, "debug-create-9w", 300, 800);
+    }
+
+    @Test
+    void profileDebugCreate10w() throws Exception {
+        recordDebugCreateDistribution(10, "debug-create-10w", 300, 800);
+    }
+
+    @Test
+    void profileDebugCreate11w() throws Exception {
+        recordDebugCreateDistribution(11, "debug-create-11w", 300, 800);
+    }
+
+    @Test
+    void profileDebugCreate12w() throws Exception {
+        recordDebugCreateDistribution(12, "debug-create-12w", 300, 800);
+    }
+
+    @Test
+    void profileDebugCreate16w() throws Exception {
+        recordDebugCreateDistribution(16, "debug-create-16w", 300, 1000);
+    }
+
+    @Test
+    void profileDebugCreate24w() throws Exception {
+        recordDebugCreateDistribution(24, "debug-create-24w", 300, 1500);
+    }
+
 
     @Test
     void profileDebugCreate36w() throws Exception {
