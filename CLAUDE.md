@@ -69,7 +69,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 | 1.0 | 2.92u | 2.90u | **-0.7%** | Heading-dependent deposit distance (SC2 varies ±6%) |
 | 1.5 | 2.99u | 2.96u | **-1.0%** | Balanced assignment, 0 reroutes |
 | 2.0 | 3.48u | 3.62u | **+4.0%** | Reroute timing — #841 |
-| 3.0 | 4.43u | 4.26u | **-3.8%** | Reroute rate close |
+| 3.0 | 4.43u | 4.26u | **-3.8%** | Reroute rate — #844 |
 | 4.5 | 3.39u | 2.92u | -13.9% | Assignment distribution — #840 |
 
 ### Walk physics — implemented and validated
@@ -105,11 +105,12 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 |---|-------|-------|------|
 | 1 | **#840** | S/Med | 4.5 w/p assignment distribution (-14%) — weighted assignment concentrates workers on nearest patches |
 | 2 | **#841** | S/Low | 2.0 w/p reroute timing (+4%) — reroute frequency calibration at moderate saturation |
-| 3 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
-| 4 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
-| 5 | **#620** | M/Med | Fix EM delivery timing to match SC2 per-tick cadence |
+| 3 | **#844** | S/Low | 3.0 w/p reroute rate residual (-3.8%) — reroute frequency at high saturation |
+| 4 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
+| 5 | **#845** | S/Med | Return-leg 2wp residual gap after shape fix |
+| 6 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
 
-**Closed:** #843 (NavMeshBuilder IdentityHashMap non-determinism), #842 (NavMesh hole boundaries), #831 (walk distance contention), #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention)
+**Closed:** #843 (NavMeshBuilder IdentityHashMap non-determinism), #842 (NavMesh hole boundaries), #831 (walk distance contention), #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention), #810 (NavMesh wall-graze DP), #813 (NavMesh spatial index), #815 (economy path comparison), #620 (delivery timing)
 
 ---
 
