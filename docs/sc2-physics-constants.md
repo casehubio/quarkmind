@@ -76,6 +76,8 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 
 **EM implementation status:** Worker processing order is shuffled per loop via `Random(42)` in `WorkerSimulation` (#634). Three shuffle points: mineral worker step order, patch acquisition priority, and collision resolution walking-list order. Fixed seed ensures test determinism; `setSeed()` allows per-game variation. Controlled 12w cycle variance (#752 diagnostic): EM σ=0.85 vs SC2 σ=0.56 — EM is *more* variable than SC2 in controlled conditions. The EM's higher variance comes from walk-time jitter (steering deflection was removed in #826 — §15); SC2's tighter distribution reflects its navmesh A* + local routing behaviors (GDC 2011, James Anhalt). In oracle replays, EM cycle σ=7-10 ticks, dominated by expansion walk distances (σ=4-6). See `docs/benchmarks/cycle-variance-diagnostic.md`. Weapon speed randomness is not yet modeled.
 
+**EM determinism guarantee (#843):** Two fresh `EmulatedGame` instances in the same JVM, with the same seed and same inputs, must produce identical results. This was broken by `NavMeshBuilder` using `IdentityHashMap<Tri, NavTriangle>` — `IdentityHashMap.values()` iterates in `System.identityHashCode()` order, which varies between object allocations. Each `new EmulatedGame()` builds a new NavMesh with new JTS `Tri` objects, so the triangle list had a different order, causing `SpatialIndex.locate()` to return different triangles for boundary points → different A* paths → different walk distances → phase-shifted mining cycles. Fix: iterate JTS's deterministic `tris` list instead of `triMap.values()`. **Rule: never use `IdentityHashMap.values()` or `IdentityHashMap.keySet()` where iteration order affects simulation state.** The same applies to any `HashMap`/`HashSet` keyed by objects that don't override `hashCode()` — use `LinkedHashMap`, iterate the source list, or sort by a deterministic criterion.
+
 ---
 
 ## 2. Worker Movement
@@ -158,8 +160,8 @@ Workers and army units use different pathfinding stacks:
 
 | | Workers | Army |
 |---|---------|------|
-| **Pathfinder** | A* (tile-based, `AStarPathfinder`) | NavMesh funnel (`ClearancePathfindingMovement`, 7 per-radius meshes) |
-| **Obstacle layer** | Mineral patches as circular obstacles (r=0.5) on `TerrainGrid` | NavMesh containment relaxation + building footprints via `enforceWall()` (#819) |
+| **Pathfinder** | NavMesh funnel (`NavMeshPathfinder`, single zero-clearance mesh) | NavMesh funnel (`ClearancePathfindingMovement`, 7 per-radius meshes) |
+| **Obstacle layer** | Mineral patches as circular obstacles (r=0.5) on `TerrainGrid`; portal walkability check in A* | NavMesh containment relaxation + building footprints via `enforceWall()` (#819) |
 | **Movement** | `WorkerSimulation.moveOneLoop()` via `PhysicsEngine` | `PhysicsUnit` waypoints via `PhysicsEngine` |
 
 ### NavMesh construction
@@ -180,6 +182,8 @@ Workers and army units use different pathfinding stacks:
 | Build time (TorchesAIE) | ~2ms per mesh | Measured | N/A | `NavMeshBuilder.build()` |
 
 The `build(grid)` overload uses the default epsilon and zero clearance. The `build(grid, epsilon)` overload accepts a custom epsilon. The `build(grid, epsilon, clearance)` overload adds polygon erosion for clearance-aware pathfinding.
+
+**Determinism (#843):** `NavMeshBuilder` internally maps JTS `Tri` objects to `NavTriangle` via `IdentityHashMap` for O(1) adjacency lookup. The final triangle list MUST be collected by iterating the JTS `tris` list (deterministic order from the triangulator), NOT by iterating `triMap.values()` (identity-hash-dependent order). See §1b for the full determinism rule.
 
 ### NavMesh pathfinding
 
@@ -259,7 +263,7 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 |-----|-----------|-----------|--------|
 | Baseline walk (1.0 w/p, TorchesAIE) | 2.92u | 2.91u (-0.2%) | ✓ **Converged** #826 — Minkowski rect mining + circular deposit |
 | Reroute cascade (4.5 w/p) | 3.39u | 2.96u (-12.7%) | ✓ **Fixed** #826 — `findBetterPatch` strict-fewer-workers (was 5.88u/+73%/1467 reroutes) |
-| Contention walk (1.5-3.0 w/p) | 2.99-4.43u | 2.80-2.95u | **Open** #831 — SC2 auto-mining creates uneven patch distribution, triggering rerouting that extends walks |
+| Contention walk (1.5-3.0 w/p) | 2.99-4.43u | 2.96-4.26u | ✓ **Closed** #831 — homePatch, timing-aware reroute, saturation-gated suppression. Residual: 2.0 w/p +4% (#841), 4.5 w/p -14% (#840) |
 | Approach animation walk | — | — | ✓ **Closed** #832 — SC2 workers do NOT move during approach. Per-loop data: worker stops at Minkowski boundary, sits motionless 46 loops (approach+mining+post-pickup), then picks up. EM model is correct |
 | Steering model | — | removed | **Removed** #826 — SC2 workers walk straight lines, zero collision; walk extension is from patch selection, not steering |
 
@@ -989,9 +993,9 @@ SC2 workers route around buildings, mineral patches, and walls — but NOT other
 
 ---
 
-## 15b. Auto-Mining Patch Selection — Investigation State (#831)
+## 15b. Auto-Mining Patch Selection — Closed (#831)
 
-**This is the active investigation. Read this section before working on walk distance gaps.**
+**#831 closed.** Core mechanism implemented: `homePatch`, timing-aware reroute, saturation-gated suppression (`REROUTE_MIN_COWORKERS=2`). Residual gaps filed as #841 (2.0 w/p +4%, reroute timing) and #840 (4.5 w/p -14%, assignment distribution). Read this section before working on walk distance gaps at moderate/high saturation.
 
 ### What we know
 
@@ -1237,9 +1241,9 @@ Real SC2 close patches (4-6 units from town hall) yield ~40% more per-worker inc
 
 Building morphs (Hatchery→Lair→Hive, CC→OC/PF) are tracked via tracker events and the building type is updated immediately. The morph period during which the building is functionally unavailable (can't produce units, reduced or absent capabilities) is not simulated. Impact: minor for economy — these morphs are infrequent and short relative to game duration.
 
-### Worker pathing and terrain — OBSTACLE-AWARE (#707, #734)
+### Worker pathing and terrain — NavMesh (#707, #734, #843)
 
-Workers use A* pathfinding around mineral patches registered as circular obstacles (radius 0.5, `MINERAL_PATCH_OBSTACLE_RADIUS`, increased from 0.3 in #766) in `TerrainGrid` (#707). The dynamic obstacle layer uses reference-counted `int[][]` cells. Workers compute waypoint paths via `AStarPathfinder` once per route and follow waypoints using existing `moveOneLoop()` acceleration physics. The final waypoint in the smoothed path is replaced with the actual target position (#766), so workers walk to their intended edge-point destination instead of the nearest tile center. Without this, the integer truncation in `findPath()` snaps goal positions to tile centers, and the half-integer coordinate offset between grid sizes (64×64 flat vs 160×208 TorchesAIE) causes different tile-boundary crossings, producing inconsistent walk distances. The per-patch approach docking formula (#656) and density-dependent scaling (#727) have been replaced by this physical obstacle routing. Path deviation emerges from simulation, not constants.
+Workers use NavMesh pathfinding (`NavMeshPathfinder`, built in `EmulatedGame.setTerrainGrid()`) with mineral patches registered as circular obstacles (radius 0.5, `MINERAL_PATCH_OBSTACLE_RADIUS`, increased from 0.3 in #766) on `TerrainGrid`. The A* over NavMesh triangles checks portal midpoint walkability via `grid.isWalkable()`, so obstacle changes affect routing without requiring NavMesh rebuild. Workers compute waypoint paths via `NavMeshPathfinder.findPath()` once per route and follow waypoints using existing `moveOneLoop()` acceleration physics. (Historical: workers previously used tile-based `AStarPathfinder` (#707); switched to NavMesh pathfinding when `setTerrainGrid()` was updated to build a NavMesh.) The final waypoint in the smoothed path is replaced with the actual target position (#766), so workers walk to their intended edge-point destination instead of the nearest tile center. Without this, the integer truncation in `findPath()` snaps goal positions to tile centers, and the half-integer coordinate offset between grid sizes (64×64 flat vs 160×208 TorchesAIE) causes different tile-boundary crossings, producing inconsistent walk distances. The per-patch approach docking formula (#656) and density-dependent scaling (#727) have been replaced by this physical obstacle routing. Path deviation emerges from simulation, not constants.
 
 **Obstacle tile marking (#766):** Obstacle radius increased from 0.3 to 0.5 because all TorchesAIE mineral patches have integer x-coordinates (0.5 from any tile center in x). At radius 0.3, zero tiles were marked and obstacle-aware A* was a no-op. At radius 0.5, each patch marks 2 tiles, enabling A*-based path deviation. `enforceWall()` decoupled from the obstacle layer (checks `heightAt()==WALL` instead of `isWalkable()`) so mineral patch obstacles only affect worker A* routing, not army combat movement.
 
@@ -1735,3 +1739,90 @@ Per-loop SC2 data reveals two distinct arrival mechanisms:
 **At the patch (dock):** The probe decelerates normally, then speed jumps from 0.054 u/loop to 0.000 in a single loop — a sudden "docking snap" that zeroes residual speed. No overshoot. The probe stops exactly at the dock position. The EM models this via `ARRIVAL_THRESHOLD`.
 
 **Patch-side deceleration — RESOLVED.** The EM's decel onset fires at the same loop as SC2 (both at 16 accel loops). The 2-loop difference was NOT from the discreteStopDist formula — it was from fixed-point direction decomposition making each per-loop movement 2.2% shorter, so the probe needs 1 extra decel loop per walk leg. See "2-loop gap — RESOLVED" above.
+
+---
+
+## 23. Investigation Methodology
+
+Patterns that have saved weeks and patterns that have wasted them, distilled from #826, #831, #843, and earlier physics debugging sessions.
+
+### Triage: where to start
+
+| Symptom | First check | Common trap |
+|---------|------------|-------------|
+| Mineral delivery divergence between EM instances | §1b determinism — `IdentityHashMap`, `HashMap` with identity keys, non-deterministic collection iteration | Assuming "same code = same output" without checking collection ordering |
+| Economy gap at specific saturation | §15b walk distance profile — which w/p? Home vs away walk? | Calibrating aggregate statistics before understanding single-worker behavior |
+| Per-tick delivery mismatch vs SC2 | §14 tick-boundary quantization, §21 per-loop trace | Tweaking constants instead of tracing the actual per-loop position sequence |
+| Walk distance wrong at all saturations | §2 movement physics — acceleration, arrival threshold, direction decomposition | Changing geometry (radii, distances) when the physics engine is the problem |
+| Walk distance wrong at high saturation only | §15b auto-mining patch selection — reroute rate and mechanism | Adding steering/collision forces (removed in #826 — SC2 workers don't collide) |
+
+### Rule 1: Isolate to minimum data first
+
+**Always start from 1 worker, 1 obstacle, per-loop trace. Never calibrate from aggregate statistics.**
+
+Shape-function calibration from 36-worker aggregate data wasted weeks (#826). A single-worker-plus-obstacle per-loop trace revealed the fundamental model gap (zero worker-worker collision) in minutes. The pattern:
+
+1. 1 worker, 0 obstacles → verify basic cycle
+2. 1 worker, 1 obstacle → verify routing
+3. 2 workers → verify interaction (or lack thereof)
+4. Full saturation → verify aggregate matches
+
+Each step MUST pass before proceeding. If step 1 fails, steps 2-4 are meaningless.
+
+### Rule 2: Incremental feature isolation for non-determinism
+
+When the EM produces different results between runs, isolate which FEATURE triggers the divergence by testing progressively more complex scenarios (#843 methodology):
+
+1. Base economy (12 workers, no actions) → deterministic?
+2. + Continuous training → deterministic?
+3. + Chrono Boost → deterministic?
+4. + Single building → deterministic?
+5. + Multiple buildings → deterministic?
+6. + Expansion → deterministic?
+
+The first scenario that fails identifies the trigger. Then disable individual subsystems within that scenario (e.g., pathfinder on/off) to pinpoint the root cause.
+
+### Rule 3: Check collection ordering before anything else
+
+**Non-determinism between JVM object lifetimes is almost always collection ordering.**
+
+| Collection type | Safe for iteration? | Why |
+|----------------|--------------------|----|
+| `ArrayList` | Yes | Insertion order |
+| `LinkedHashMap` | Yes | Insertion order |
+| `LinkedHashSet` | Yes | Insertion order |
+| `HashMap` with `String`/`Integer` keys | Yes | Hash codes are deterministic |
+| `HashMap` with object keys (no `hashCode()` override) | **NO** | Uses `System.identityHashCode()` — varies between allocations |
+| `IdentityHashMap` | **NO** | Always identity-hash-ordered |
+| `HashSet` with object elements (no `hashCode()` override) | **NO** | Same as HashMap with object keys |
+| `TreeMap` / `TreeSet` | Yes | Comparator order |
+| `EnumSet` / `EnumMap` | Yes | Ordinal order |
+
+When debugging non-determinism: search for `IdentityHashMap`, `HashMap<SomeClass`, and `HashSet<SomeClass` where `SomeClass` doesn't override `hashCode()`. Check `.values()`, `.keySet()`, `.entrySet()` iteration and any stream operations on them.
+
+### Rule 4: Three-run pattern analysis
+
+When testing determinism, always run THREE instances, not two:
+
+| Pattern | Meaning |
+|---------|---------|
+| run1 unique, run2==run3 | First run changes state that persists (static leak) |
+| run2 unique, run1==run3 | Alternating — probably JIT compilation or cache warming |
+| All three different | True non-determinism (identity hash codes, timing) |
+| Inconsistent across test executions | Collection ordering — identity hash codes change with each JVM object allocation sequence |
+
+The inconsistent pattern across test executions was the key clue for #843 — it ruled out static leaks (which would be consistent) and pointed toward identity-hash-dependent ordering (which varies with allocation history).
+
+### Rule 5: JIT is rarely the answer
+
+Before blaming the JIT compiler: Java 17+ uses strict floating-point by default (JEP 306). Test with `-Xint` (interpreter only). If the problem persists in interpreter mode, the JIT is not the cause. #843 was confirmed NOT JIT-related via `-Xint`.
+
+### Anti-patterns
+
+| Anti-pattern | Sessions wasted | Better approach |
+|-------------|----------------|----------------|
+| Calibrating shape functions from aggregate walk data | 3+ weeks (#826) | Single-worker per-loop trace |
+| Adding compensation constants to match totals | Multiple sessions | Fix root cause physics |
+| Assuming formulas can replace per-loop simulation | 1 week | Simulate per-loop, compare per-loop |
+| Investigating at full complexity (46+ probes, 2 bases) | Multiple sessions (#843) | Start with 1 worker, escalate |
+| Searching for mutable statics when the pattern is inconsistent | Hours (#843) | Check collection ordering first |
