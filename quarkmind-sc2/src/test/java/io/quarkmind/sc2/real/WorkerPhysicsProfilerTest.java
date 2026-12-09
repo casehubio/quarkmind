@@ -60,6 +60,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -200,6 +201,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -335,6 +337,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = mapName;
         transport.difficultyStr          = "VERY_EASY";
@@ -443,6 +446,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -565,6 +569,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -684,6 +689,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -904,6 +910,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -1057,6 +1064,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -1176,6 +1184,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -1374,6 +1383,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -1566,6 +1576,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -1851,6 +1862,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
@@ -1986,6 +1998,7 @@ class WorkerPhysicsProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
         transport.sc2Port                = 8168;
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";

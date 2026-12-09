@@ -83,6 +83,9 @@ public class QuarkusSC2Transport {
 
     @ConfigProperty(name = "starcraft.sc2.skip-launch", defaultValue = "false")
     public boolean skipProcessLaunch;
+    @ConfigProperty(name = "starcraft.sc2.executable-path")
+    public java.util.Optional<String> executablePathOverride;
+
 
     // ---------------------------------------------------------------------------
     // Socket / I/O state (owned by game loop virtual thread after connect())
@@ -527,10 +530,10 @@ public class QuarkusSC2Transport {
     private void launchSC2() throws IOException {
         if (isPortOpen(sc2Port)) {
             log.info("[SC2] Port already open — SC2 is running, skipping launch");
-            baseBuild = resolveSC2Executable().baseBuild();
+            baseBuild = resolveSC2Executable(executablePathOverride.orElse(null)).baseBuild();
             return;
         }
-        SC2Executable sc2 = resolveSC2Executable();
+        SC2Executable sc2 = resolveSC2Executable(executablePathOverride.orElse(null));
         baseBuild = sc2.baseBuild();
         log.infof("[SC2] Launching: %s (build %s)", sc2.path(), baseBuild);
         sc2Process = new ProcessBuilder(sc2.path().toString(),
@@ -569,18 +572,36 @@ public class QuarkusSC2Transport {
         return Files.exists(info);
     }
 
-    private static SC2Executable resolveSC2Executable() {
-        Path info = Path.of(System.getProperty("user.home"),
-            "Library", "Application Support", "Blizzard", "StarCraft II", "ExecuteInfo.txt");
-        try {
-            Path exe = Files.lines(info).findFirst()
-                .map(l -> l.split("=", 2)).filter(p -> p.length == 2)
-                .map(p -> Path.of(p[1].trim())).filter(Files::exists)
-                .orElseThrow(() -> new RuntimeException("SC2 not found in " + info));
+    private static SC2Executable resolveSC2Executable(String overridePath) {
+        if (overridePath != null && !overridePath.isBlank()) {
+            Path exe = Path.of(overridePath);
+            if (!Files.exists(exe)) {
+                throw new RuntimeException("SC2 executable override not found: " + overridePath);
+            }
             String build = "BaseUnknown";
             for (int i = 0; i < exe.getNameCount(); i++) {
                 String seg = exe.getName(i).toString();
-                if (seg.startsWith("Base")) { build = seg; break; }
+                if (seg.startsWith("Base")) {
+                    build = seg;
+                    break;
+                }
+            }
+            return new SC2Executable(exe, build);
+        }
+        Path info = Path.of(System.getProperty("user.home"),
+                            "Library", "Application Support", "Blizzard", "StarCraft II", "ExecuteInfo.txt");
+        try {
+            Path exe = Files.lines(info).findFirst()
+                            .map(l -> l.split("=", 2)).filter(p -> p.length == 2)
+                            .map(p -> Path.of(p[1].trim())).filter(Files::exists)
+                            .orElseThrow(() -> new RuntimeException("SC2 not found in " + info));
+            String build = "BaseUnknown";
+            for (int i = 0; i < exe.getNameCount(); i++) {
+                String seg = exe.getName(i).toString();
+                if (seg.startsWith("Base")) {
+                    build = seg;
+                    break;
+                }
             }
             return new SC2Executable(exe, build);
         } catch (Exception e) {
