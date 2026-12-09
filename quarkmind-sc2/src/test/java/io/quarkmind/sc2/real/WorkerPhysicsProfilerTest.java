@@ -1791,20 +1791,27 @@ class WorkerPhysicsProfilerTest {
         recordDebugCreateDistribution(9, "debug-create-9w", 300, 800);
     }
 
-    @Test
-    void profileDebugCreate3w_farthest() throws Exception {
-        recordDebugCreateDistribution(3, "debug-create-3w-far", 300, 500, PatchTarget.FARTHEST);
-    }
+    @Test void profileDebugCreate1w_far() throws Exception { recordDebugCreateDistribution(1, "debug-create-1w-far", 300, 500, PatchTarget.FARTHEST); }
+    @Test void profileDebugCreate2w_far() throws Exception { recordDebugCreateDistribution(2, "debug-create-2w-far", 300, 500, PatchTarget.FARTHEST); }
+    @Test void profileDebugCreate3w_far() throws Exception { recordDebugCreateDistribution(3, "debug-create-3w-far", 300, 500, PatchTarget.FARTHEST); }
+    @Test void profileDebugCreate4w_far() throws Exception { recordDebugCreateDistribution(4, "debug-create-4w-far", 300, 500, PatchTarget.FARTHEST); }
+    @Test void profileDebugCreate5w_far() throws Exception { recordDebugCreateDistribution(5, "debug-create-5w-far", 300, 500, PatchTarget.FARTHEST); }
+    @Test void profileDebugCreate6w_far() throws Exception { recordDebugCreateDistribution(6, "debug-create-6w-far", 300, 500, PatchTarget.FARTHEST); }
+    @Test void profileDebugCreate7w_far() throws Exception { recordDebugCreateDistribution(7, "debug-create-7w-far", 300, 500, PatchTarget.FARTHEST); }
+    @Test void profileDebugCreate8w_far() throws Exception { recordDebugCreateDistribution(8, "debug-create-8w-far", 300, 500, PatchTarget.FARTHEST); }
+    @Test void profileDebugCreate9w_far() throws Exception { recordDebugCreateDistribution(9, "debug-create-9w-far", 300, 800, PatchTarget.FARTHEST); }
+    @Test void profileDebugCreate10w_far() throws Exception { recordDebugCreateDistribution(10, "debug-create-10w-far", 300, 800, PatchTarget.FARTHEST); }
 
-    @Test
-    void profileDebugCreate9w_farthest() throws Exception {
-        recordDebugCreateDistribution(9, "debug-create-9w-far", 300, 800, PatchTarget.FARTHEST);
-    }
-
-    @Test
-    void profileDebugCreate9w_secondFromEnd() throws Exception {
-        recordDebugCreateDistribution(9, "debug-create-9w-mid", 300, 800, PatchTarget.SECOND_FROM_END);
-    }
+    @Test void profileDebugCreate1w_mid() throws Exception { recordDebugCreateDistribution(1, "debug-create-1w-mid", 300, 500, PatchTarget.SECOND_FROM_END); }
+    @Test void profileDebugCreate2w_mid() throws Exception { recordDebugCreateDistribution(2, "debug-create-2w-mid", 300, 500, PatchTarget.SECOND_FROM_END); }
+    @Test void profileDebugCreate3w_mid() throws Exception { recordDebugCreateDistribution(3, "debug-create-3w-mid", 300, 500, PatchTarget.SECOND_FROM_END); }
+    @Test void profileDebugCreate4w_mid() throws Exception { recordDebugCreateDistribution(4, "debug-create-4w-mid", 300, 500, PatchTarget.SECOND_FROM_END); }
+    @Test void profileDebugCreate5w_mid() throws Exception { recordDebugCreateDistribution(5, "debug-create-5w-mid", 300, 500, PatchTarget.SECOND_FROM_END); }
+    @Test void profileDebugCreate6w_mid() throws Exception { recordDebugCreateDistribution(6, "debug-create-6w-mid", 300, 500, PatchTarget.SECOND_FROM_END); }
+    @Test void profileDebugCreate7w_mid() throws Exception { recordDebugCreateDistribution(7, "debug-create-7w-mid", 300, 500, PatchTarget.SECOND_FROM_END); }
+    @Test void profileDebugCreate8w_mid() throws Exception { recordDebugCreateDistribution(8, "debug-create-8w-mid", 300, 500, PatchTarget.SECOND_FROM_END); }
+    @Test void profileDebugCreate9w_mid() throws Exception { recordDebugCreateDistribution(9, "debug-create-9w-mid", 300, 800, PatchTarget.SECOND_FROM_END); }
+    @Test void profileDebugCreate10w_mid() throws Exception { recordDebugCreateDistribution(10, "debug-create-10w-mid", 300, 800, PatchTarget.SECOND_FROM_END); }
 
 
     @Test
