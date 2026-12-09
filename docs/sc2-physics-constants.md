@@ -28,9 +28,9 @@ Each entry documents value, source, and confidence level.
 |---|---|---|---|---|
 | Mineral walk 1.0 w/p (TorchesAIE) | 2.92u | 2.90u | **-0.7%** | Converged |
 | Mineral walk 1.5 w/p | 2.99u | 2.96u | **-1.0%** | Converged |
-| Mineral walk 2.0 w/p | 3.48u | 3.62u | +4.0% | Open #841 |
-| Mineral walk 3.0 w/p | 4.43u | 4.26u | -3.8% | Converged |
-| Mineral walk 4.5 w/p | 3.39u | 2.92u | -13.9% | Open #840 |
+| Mineral walk 2.0 w/p | 3.48u | 3.56u | **+2.3%** | Open #841 (was +4.0%) |
+| Mineral walk 3.0 w/p | 4.43u | 3.84u | -13.3% | Open #840 (was -3.8%, regressed — distribution tuning needed) |
+| Mineral walk 4.5 w/p | 3.39u | 2.92u | -13.9% | Open #840 (unchanged — distribution too even) |
 | Gas 3w (100 ticks) | 552 | 676 | +22.5% | Open #782 |
 | Gas 6w (100 ticks) | 1204 | 1316 | +9.3% | Open #782 |
 
@@ -1199,29 +1199,57 @@ Per-loop position traces recorded from both EM and SC2 at 24w on TorchesAIE (`pr
 
 Reroute rate matches. Home walk matches. **Away walk is 44% too long** because EM sends 100% of reroutes via home (V-shaped path: base → home → alternative), while SC2 sends ~30% directly to the alternative (straight path: base → alternative). The from-base reroutes (3.1u instead of 7u) pull SC2's blended away walk from 7u down to 4.9u.
 
+### SC2 lazy redistribution mechanism (#840 investigation)
+
+SC2 uses **arrival-time contention**, not assignment-time slot reservation. Workers don't check whether their home patch is occupied before walking — they always walk home first. Contention is resolved on arrival:
+
+1. Worker deposits at TH, walks toward home patch (no occupancy check)
+2. If home is free on arrival → mine normally
+3. If home is occupied → wait briefly, then reroute to nearest available alternative
+4. Home patch stays sticky — next trip, worker walks to home again (may or may not contend)
+
+This creates walk extension because rerouted trips walk: base → home (full distance) + wait + home → alternative (extra distance). The extension is proportional to the fraction of trips that encounter contention.
+
+**Key SC2 profiler confirmation (existing data):**
+- 8w, 12w: zero switching — workers alternate cleanly at ≤2 w/p
+- 16w: 8/23 workers switch patches. Arrival walks of 11-14u observed (walk to home → find occupied → walk to distant alternative). Switching workers alternate home/alternative per trip (A-B-A-B pattern)
+- Mean walk at 16w: 3.47u (12% reroute rate × +32% per rerouted trip)
+
+**What we tried and what it revealed (#840):**
+
+| Approach | Result | Why |
+|----------|--------|-----|
+| Count-first production assignment | Walk stays flat ~2.9u at all saturations, 0 reroutes | Even distribution prevents contention |
+| Nearest-distance production assignment | All workers pile on 1 patch, cascade → 5.3u walks | No redistribution mechanism |
+| Nearest + homePatch adoption on reroute | Initial cascade works, but new workers pile on nearest again | Adoption eliminates ongoing contention |
+| **Weighted initial + no from-base reroute + sticky home** | 2.0 w/p improved to +2.3%, mechanism confirmed working | Correct direction, needs distribution tuning |
+
 ### Implementation state
 
 **What's built:**
-- `homePatch` field on `SimulatedWorker` — stable home assignment, set at initial assignment
-- `returnToPatchOrReassign` — timing-aware from-base check: if `miner.phaseEndLoop > currentLoop + walkLoops`, reroute directly to nearest available alternative; otherwise walk to home
-- Arrival-time reroute — on arrival at occupied home (`miners` not empty), immediately check for nearest available alternative; only reroute FROM home (not from alternatives, preventing cascade)
-- Secondary wait reroute — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for available alternatives
+- `homePatch` field on `SimulatedWorker` — stable home assignment, sticky across trips
+- `returnToPatchOrReassign` — always walks to home patch (#840: from-base reroute removed). SC2 workers don't check occupancy before walking
+- Arrival-time reroute — on arrival at occupied home (`miners` not empty), immediately reroute to nearest available alternative. `homePatch` stays unchanged (reroute is a temporary detour). Only reroutes FROM home (not from alternatives, preventing cascade)
+- Secondary wait reroute — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for available alternatives. `homePatch` stays unchanged
 - Deposit-time count rebalancing removed
-- **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS = 2`: all three reroute paths (from-base, arrival, secondary wait) only fire when `countHomeWorkers(homePatch, w) >= 2` (3+ workers share the same home patch). At ≤2 workers per patch, workers wait. Uses `countHomeWorkers` (by `homePatch`, not `assignedPatch`) to avoid negative feedback loop where rerouting reduces the assigned count and further suppresses itself.
-- **Circular deposit model** — `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS = 2.874`. Previous rectangular model (`rectEdgePoint`) overshot at diagonal approaches — up to 4.05u from base center for 45° patches vs correct ~2.87u. Validated against 8w SC2 profiler at 8 heading angles: circular RMSE=0.071u vs rectangular RMSE=0.471u (6.6× more accurate). SC2 deposit distance varies ±6% with heading (2.836–3.024u), so the constant-radius circular model has a ~0.7% mean residual at 1.0 w/p.
-- **Balanced-first initial assignment** — `onInitialWorkers` uses `assignToNearestPatch` for all workers when total workers < 2×patches (balanced, max 2 per patch). At ≥2 w/p, switches to `assignWeightedPatch` for excess workers (distance-biased uneven distribution). Prevents 3-worker patches at 1.5 w/p while preserving reroute-driving distribution at 3.0 w/p.
+- **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS = 2`: arrival and secondary-wait reroute paths only fire when `countHomeWorkers(homePatch, w) >= 2` (3+ workers share the same home patch). At ≤2 workers per patch, workers wait. Uses `countHomeWorkers` (by `homePatch`, not `assignedPatch`) to avoid negative feedback loop
+- **Circular deposit model** — `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS = 2.874`. Validated against 8w SC2 profiler at 8 heading angles: circular RMSE=0.071u vs rectangular RMSE=0.471u (6.6× more accurate)
+- **Balanced-first initial assignment** — `onInitialWorkers` uses `assignToNearestPatch` for first `patchCount` workers (balanced, 1 per patch), then `assignWeightedPatch` for excess (distance-biased uneven distribution)
+- **Rally-position spawn** — `onWorkerProducedAtBase` spawns at `rallySpawnPos` (Nexus edge toward minerals), not base center. Workers spawning inside the Nexus footprint couldn't pathfind with NavMesh (#840 fix)
 
-**TorchesAIE walk distance profile (at #831 close):**
+**TorchesAIE walk distance profile (post-#840, no NavMesh):**
 
-| w/p | Workers | EM | SC2 | Delta | Error | Status |
-|-----|---------|-----|-----|-------|-------|--------|
-| 1.0 | 8 | 2.90u | 2.92u | -0.02 | **-0.7%** | Heading-dependent deposit variation |
-| 1.5 | 12 | 2.96u | 2.99u | -0.03 | **-1.0%** | 0 reroutes ✓ |
-| 2.0 | 16 | 3.62u | 3.48u | +0.14 | +4.0% | Reroute timing — #841 |
-| 3.0 | 24 | 4.26u | 4.43u | -0.17 | -3.8% | Reroute rate close |
-| 4.5 | 36 | 2.92u | 3.39u | -0.47 | -13.9% | Assignment distribution — #840 |
+| w/p | Workers | EM | SC2 | Delta | Error | Reroutes | Status |
+|-----|---------|-----|-----|-------|-------|----------|--------|
+| 1.0 | 8 | 2.90u | 2.92u | -0.02 | **-0.7%** | 0 | Converged |
+| 1.5 | 12 | 2.96u | 2.99u | -0.03 | **-1.0%** | 0 | Converged |
+| 2.0 | 16 | 3.56u | 3.48u | +0.08 | **+2.3%** | 156 | Improved from +4.0% |
+| 3.0 | 24 | 3.84u | 4.43u | -0.59 | -13.3% | 281 | Regressed from -3.8% — distribution too spread |
+| 4.5 | 36 | 2.92u | 3.39u | -0.47 | -13.9% | 10 | Unchanged — distribution too even at 36w |
 
-**#831 closed.** Physics layer validated: 1-probe cycle = 105 (exact SC2 match), circular deposit model confirmed by SC2 profiler data, reroute suppression correct (0% at 1.5 w/p). Residuals at 2.0 w/p (+4%, reroute timing) and 4.5 w/p (-14%, assignment distribution) filed as separate issues #841 and #840.
+**#831 closed.** Physics layer validated: 1-probe cycle = 105 (exact SC2 match), circular deposit model confirmed, reroute suppression correct (0% at 1.5 w/p).
+
+**#840 in progress.** Arrival-time contention mechanism confirmed working (2.0 w/p improved). Remaining gaps driven by initial distribution not matching SC2's concentration pattern. The weighted distribution with k=0.3 produces [7,6,5,5,4,4,3,2] at 36w; SC2 produces [8,7,7,5,4,2,2,1]. More concentration on nearest patches = more contention = more walk extension. Next step: tune distribution to match SC2, one worker count at a time, using incremental walk distance test with NavMesh (`incrementalWalkDistance_1to36_withNavMesh`).
 
 **Key finding from 12w analysis:** SC2 profiler data (`mineral-12w-run1.json`) confirms **0% switch rate at 1.5 w/p** with distribution [2,2,2,2,2,1,1] (7/8 patches used). Workers permanently mine from home patches at this saturation. Switching begins between 1.5 and 2.0 w/p (12.5% at 2.0 w/p, 28.3% at 3.0 w/p) and correlates with per-patch worker count exceeding 2.
 
