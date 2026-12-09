@@ -24,6 +24,7 @@ class MineralPatch {
     double distanceToBase;
     double approachDockingLoops = SimulatedWorker.APPROACH_ANIMATION_LOOPS;
 
+
     MineralPatch(Point2d position, int baseIndex, double initialMinerals, boolean rich) {
         this.position          = position;
         this.baseIndex         = baseIndex;

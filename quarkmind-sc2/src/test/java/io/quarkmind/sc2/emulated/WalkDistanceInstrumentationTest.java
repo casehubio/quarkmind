@@ -1344,6 +1344,73 @@ class WalkDistanceInstrumentationTest {
                 .mapToDouble(WalkTrip::distance).average().orElse(0);
     }
 
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void patchDistanceAnalysis_torchesAIE() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 100000, false));
+
+        var cachedTerrain = io.quarkmind.sc2.replay.MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid");
+        if (cachedTerrain.isEmpty()) {
+            System.out.println("SKIP — TorchesAIE pathgrid not available");
+            return;
+        }
+        io.quarkmind.domain.TerrainGrid       terrain    = cachedTerrain.get();
+        io.quarkmind.domain.NavMesh           navMesh    = io.quarkmind.domain.NavMeshBuilder.build(terrain);
+        io.quarkmind.domain.NavMeshPathfinder pathfinder = new io.quarkmind.domain.NavMeshPathfinder(navMesh, terrain);
+
+        var sim = new WorkerSimulation(terrain);
+        sim.setPathfinder(pathfinder);
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+        var patches = sim.bases().get(0).patches();
+
+        Point2d rallyPos = WorkerSimulation.rectEdgePoint(torchesBase,
+                                                          new Point2d(129.25f, 163.375f),
+                                                          WorkerSimulation.NEXUS_HW, WorkerSimulation.NEXUS_HH, WorkerSimulation.WORKER_DEPOSIT_RADIUS);
+
+        System.out.println("=== Patch Distance Analysis — TorchesAIE ===");
+        System.out.println("Rally position: " + rallyPos);
+        System.out.printf("%-5s | %-15s | %-10s | %-10s | %-12s | %-12s | %-6s%n",
+                          "Patch", "Position", "Straight", "Path dist", "Dock pos", "Deposit pos", "Ratio");
+        System.out.println("-".repeat(90));
+
+        for (int i = 0; i < patches.size(); i++) {
+            var patch = patches.get(i);
+            Point2d dockPos = WorkerSimulation.rectEdgePoint(patch.position, torchesBase,
+                                                             WorkerSimulation.PATCH_HW, WorkerSimulation.PATCH_HH, WorkerSimulation.WORKER_DOCK_RADIUS);
+            Point2d depositPos = WorkerSimulation.edgePoint(torchesBase, dockPos, WorkerSimulation.DEPOSIT_DISTANCE);
+
+            double straightDist = rallyPos.distanceTo(patch.position);
+            double straightDock = depositPos.distanceTo(dockPos);
+
+            var    path1    = pathfinder.findPath(depositPos, dockPos);
+            double pathDist = 0;
+            if (path1 != null && path1.size() > 1) {
+                for (int j = 1; j < path1.size(); j++) {
+                    pathDist += path1.get(j).distanceTo(path1.get(j - 1));
+                }
+            } else {
+                pathDist = straightDock;
+            }
+
+            double ratio = pathDist / straightDock;
+            System.out.printf("p-%-3d | (%5.1f, %5.1f) | %10.2f | %10.2f | (%5.2f,%5.2f) | (%5.2f,%5.2f) | %6.2f%n",
+                              i, patch.position.x(), patch.position.y(),
+                              straightDist, pathDist,
+                              dockPos.x(), dockPos.y(), depositPos.x(), depositPos.y(),
+                              ratio);
+        }
+    }
+
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void incrementalWalkDistance_1to36_withNavMesh() {

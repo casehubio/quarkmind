@@ -345,37 +345,8 @@ class WorkerSimulation {
         Point2d spawnPos = rallySpawnPos(basePosition);
         SimulatedWorker w = new SimulatedWorker(tag, spawnPos, baseIdx);
         workers.put(tag, w);
-        assignToNearestPatchByDistance(w);
+        assignToNearestPatch(w, currentTickStartLoop);
     }
-
-    private void assignToNearestPatchByDistance(SimulatedWorker w) {
-        if (w.baseIndex < 0 || w.baseIndex >= bases.size()) {
-            w.task = WorkerTask.IDLE;
-            return;
-        }
-        BaseEntry base = bases.get(w.baseIndex);
-        MineralPatch nearest = null;
-        double nearestDist = Double.MAX_VALUE;
-        for (MineralPatch p : base.patches()) {
-            if (p.isDepleted()) continue;
-            double d = w.position.distanceTo(p.position);
-            if (d < nearestDist) {
-                nearestDist = d;
-                nearest = p;
-            }
-        }
-        if (nearest == null) {
-            w.task = WorkerTask.IDLE;
-            w.assignedPatch = null;
-            return;
-        }
-        w.assignedPatch = nearest;
-        w.homePatch = nearest;
-        w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(nearest, w.baseIndex));
-        w.task = WorkerTask.MINING_MINERALS;
-    }
-
 
     private int leastSaturatedBaseIndex() {
         int    bestIdx   = 0;
