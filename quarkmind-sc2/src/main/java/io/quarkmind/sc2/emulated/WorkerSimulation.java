@@ -342,7 +342,8 @@ class WorkerSimulation {
         if (bases.isEmpty()) {return;}
         int baseIdx = findNearestBaseIndex(basePosition);
         if (baseIdx < 0) {baseIdx = 0;}
-        SimulatedWorker w = new SimulatedWorker(tag, basePosition, baseIdx);
+        Point2d spawnPos = rallySpawnPos(basePosition);
+        SimulatedWorker w = new SimulatedWorker(tag, spawnPos, baseIdx);
         workers.put(tag, w);
         assignToNearestPatch(w, currentTickStartLoop);
     }

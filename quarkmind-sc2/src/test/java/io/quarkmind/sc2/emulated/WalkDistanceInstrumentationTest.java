@@ -1343,4 +1343,94 @@ class WalkDistanceInstrumentationTest {
         return trips.stream().filter(trip -> trip.gameLoop() >= stabilisationLoops)
                 .mapToDouble(WalkTrip::distance).average().orElse(0);
     }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void incrementalWalkDistance_1to36_withNavMesh() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 100000, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 100000, false));
+
+        var cachedTerrain = io.quarkmind.sc2.replay.MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid");
+        if (cachedTerrain.isEmpty()) {
+            System.out.println("SKIP — TorchesAIE pathgrid not available");
+            return;
+        }
+        io.quarkmind.domain.TerrainGrid       terrain    = cachedTerrain.get();
+        io.quarkmind.domain.NavMesh           navMesh    = io.quarkmind.domain.NavMeshBuilder.build(terrain);
+        io.quarkmind.domain.NavMeshPathfinder pathfinder = new io.quarkmind.domain.NavMeshPathfinder(navMesh, terrain);
+
+        double[] sc2WalkToPatch = {
+                2.92, 2.92, 2.92, 2.92, 2.92, 2.92, 2.92, 2.92,
+                0, 0, 0, 2.99,
+                0, 0, 0, 3.48,
+                0, 0, 0, 0, 0, 0, 0, 4.43,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3.39
+        };
+
+        System.out.println("=== Incremental Walk Distance — TorchesAIE + NavMesh ===");
+        System.out.println("Workers added one at a time via onWorkerProducedAtBase");
+        System.out.printf("%-4s | %-6s | %-10s | %-10s | %-8s | %-8s | %-30s%n",
+                          "W#", "w/p", "EM walk(u)", "SC2 (u)", "Delta", "Reroutes", "Distribution");
+        System.out.println("-".repeat(95));
+
+        var sim = new WorkerSimulation(terrain);
+        sim.setPathfinder(pathfinder);
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+        var patches = sim.bases().get(0).patches();
+
+        int loopsPerTick = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+        int tickCounter  = 0;
+
+        sim.onInitialWorkers(List.of("w-1"), torchesBase, "nexus");
+
+        for (int workerCount = 1; workerCount <= 36; workerCount++) {
+            List<WalkTrip> trips              = new ArrayList<>();
+            double         stabilisationLoops = tickCounter * (double) loopsPerTick;
+            sim.setPhaseListener(new WorkerPhaseListener() {
+                @Override
+                public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+                @Override
+                public void onDelivery(String t, double m, double l) {}
+
+                @Override
+                public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                    if (gameLoop >= stabilisationLoops) {
+                        trips.add(new WalkTrip(workerTag, distance, gameLoop));
+                    }
+                }
+            });
+
+            int prevReroutes = sim.rerouteCount;
+            for (int t = 0; t < 100; t++) {
+                sim.tick(tickCounter * (double) loopsPerTick);
+                tickCounter++;
+            }
+
+            double emMean   = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+            int    reroutes = sim.rerouteCount - prevReroutes;
+            int[]  dist     = getDistribution(sim, patches);
+
+            double sc2      = sc2WalkToPatch[workerCount - 1];
+            String sc2Str   = sc2 > 0 ? String.format("%10.2f", sc2) : "       n/a";
+            String deltaStr = sc2 > 0 ? String.format("%+8.2f", emMean - sc2) : "     n/a";
+
+            System.out.printf("%-4d | %-6.1f | %10.2f | %s | %s | %8d | %s%n",
+                              workerCount, workerCount / 8.0, emMean, sc2Str, deltaStr,
+                              reroutes, java.util.Arrays.toString(dist));
+
+            if (workerCount < 36) {
+                sim.onWorkerProducedAtBase("w-" + (workerCount + 1), torchesBase);
+            }
+        }
+    }
+
 }
