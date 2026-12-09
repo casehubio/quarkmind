@@ -84,7 +84,7 @@ public class QuarkusSC2Transport {
     @ConfigProperty(name = "starcraft.sc2.skip-launch", defaultValue = "false")
     public boolean skipProcessLaunch;
     @ConfigProperty(name = "starcraft.sc2.executable-path")
-    public java.util.Optional<String> executablePathOverride;
+    public java.util.Optional<String> executablePathOverride = java.util.Optional.empty();
 
 
     // ---------------------------------------------------------------------------
