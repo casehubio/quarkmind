@@ -1792,6 +1792,22 @@ class WorkerPhysicsProfilerTest {
     }
 
     @Test
+    void profileDebugCreate3w_farthest() throws Exception {
+        recordDebugCreateDistribution(3, "debug-create-3w-far", 300, 500, PatchTarget.FARTHEST);
+    }
+
+    @Test
+    void profileDebugCreate9w_farthest() throws Exception {
+        recordDebugCreateDistribution(9, "debug-create-9w-far", 300, 800, PatchTarget.FARTHEST);
+    }
+
+    @Test
+    void profileDebugCreate9w_secondFromEnd() throws Exception {
+        recordDebugCreateDistribution(9, "debug-create-9w-mid", 300, 800, PatchTarget.SECOND_FROM_END);
+    }
+
+
+    @Test
     void profileDebugCreate10w() throws Exception {
         recordDebugCreateDistribution(10, "debug-create-10w", 300, 800);
     }
@@ -1949,8 +1965,16 @@ class WorkerPhysicsProfilerTest {
     }
 
 
+    enum PatchTarget { NEAREST, FARTHEST, SECOND_FROM_END }
+
     private void recordDebugCreateDistribution(int workerCount, String scenarioName,
                                                int stabilisationLoops, int measurementLoops) throws Exception {
+        recordDebugCreateDistribution(workerCount, scenarioName, stabilisationLoops, measurementLoops, PatchTarget.NEAREST);
+    }
+
+    private void recordDebugCreateDistribution(int workerCount, String scenarioName,
+                                               int stabilisationLoops, int measurementLoops,
+                                               PatchTarget patchTarget) throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available(),
                    "StarCraft II not installed — skipping live SC2 test");
 
@@ -2070,7 +2094,8 @@ class WorkerPhysicsProfilerTest {
                     long   mineralTag       = -1;
                     float  thX              = thPositions.values().iterator().next()[0];
                     float  thY              = thPositions.values().iterator().next()[1];
-                    double closestPatchDist = Double.MAX_VALUE;
+                    record PatchCandidate(long tag, double dist) {}
+                    var candidates = new ArrayList<PatchCandidate>();
 
                     for (var u : allUnits) {
                         if (!(u.getType() instanceof Units type)) {continue;}
@@ -2081,11 +2106,18 @@ class WorkerPhysicsProfilerTest {
                             double dx   = u.getPosition().getX() - thX;
                             double dy   = u.getPosition().getY() - thY;
                             double dist = Math.sqrt(dx * dx + dy * dy);
-                            if (dist < closestPatchDist && dist < 15) {
-                                closestPatchDist = dist;
-                                mineralTag       = u.getTag().getValue();
+                            if (dist < 15) {
+                                candidates.add(new PatchCandidate(u.getTag().getValue(), dist));
                             }
                         }
+                    }
+                    candidates.sort(java.util.Comparator.comparingDouble(PatchCandidate::dist));
+                    if (!candidates.isEmpty()) {
+                        mineralTag = switch (patchTarget) {
+                            case NEAREST -> candidates.getFirst().tag();
+                            case FARTHEST -> candidates.getLast().tag();
+                            case SECOND_FROM_END -> candidates.size() >= 2 ? candidates.get(candidates.size() - 2).tag() : candidates.getLast().tag();
+                        };
                     }
 
                     if (!probes.isEmpty() && mineralTag > 0) {
