@@ -1040,7 +1040,37 @@ The redistribution order does NOT match TH distance order. SC2 uses a different 
 
 **Data files:** `profiler/debug-create-{1,2,3,4,5,6,7,8}w-run1.json`
 
-**TODO:** Record redistribution from other starting patches (second-to-last, farthest, each in turn) to understand SC2's redistribution algorithm fully.
+### Cross-target redistribution (NEAREST / SECOND_FROM_END / FARTHEST, #840)
+
+Same experiment, but workers are sent to different target patches. Reveals how SC2's redistribution depends on distance.
+
+**SECOND_FROM_END target** (d=6.5 from TH):
+
+| Workers | Distribution | Patches used | Key observation |
+|---------|-------------|-------------|----------------|
+| 1 | [1,0,...] | 1/8 | Stays on target (d=6.5) |
+| 2 | [1,1,...] | 2/8 | Splits: d=6.5 and d=6.8 (adjacent) |
+| 3 | **[2,1,...]** | 2/8 | **Target keeps 2**, 1 moves to d=7.4 |
+| 4-8 | [2,1,1,...1] | 3-7/8 | Target stays at 2, rest spread 1 each |
+
+**FARTHEST target** (d=7.6 from TH):
+
+| Workers | Distribution | Patches used | Key observation |
+|---------|-------------|-------------|----------------|
+| 1 | [1,0,...] | 1/8 | Stays on target (d=7.6) |
+| 2 | [1,1,...] | 2/8 | 2nd moves far: d=7.6 and d=6.8 |
+| 3-7 | [1,1,...1] | 3-7/8 | All on separate patches |
+| 8 | [2,1,...1,0] | 7/8 | d=6.5 gets 2, d=7.6 stays at 1 |
+
+**Cross-target convergence at 8w:** All three starting conditions produce **identical** steady-state: [2,1,1,1,1,1,1,0] with the d=6.5 patch having 2 workers and d=7.6 (farthest) having 0. The initial target patch does NOT determine the long-term distribution.
+
+**Redistribution algorithm observations:**
+1. SC2 redistributes to maintain ≤2 workers per patch capacity
+2. The NEAREST patch (d=6.0) is aggressively redistributed — 2nd worker moves away immediately. But SECOND_FROM_END (d=6.5) keeps 2 workers at 3w. This suggests the redistribution threshold depends on patch distance or patch capacity relative to neighbors.
+3. The farthest patch (d=7.6) is never doubled — not even at 8w. Workers are preferentially moved away from far patches toward nearer ones.
+4. The d=6.5 patch is the preferred "2-worker patch" in all three experiments — it accumulates the first doubling regardless of starting position.
+
+**Data files:** `profiler/debug-create-{1-8}w-{mid,far}-run1.json`
 
 ### What we've built
 
