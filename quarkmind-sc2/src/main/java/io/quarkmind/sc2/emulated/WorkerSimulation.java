@@ -301,15 +301,14 @@ class WorkerSimulation {
         int     baseIdx     = findBaseIndex(baseTag);
         Point2d spawnPos    = rallySpawnPos(basePosition);
         int     patchCount  = baseIdx >= 0 && baseIdx < bases.size() ? bases.get(baseIdx).patches().size() : 0;
-        boolean useWeighted = patchCount > 0 && tags.size() >= 2 * patchCount;
         for (int i = 0; i < tags.size(); i++) {
             SimulatedWorker w = new SimulatedWorker(tags.get(i), spawnPos, baseIdx);
             w.walkStartLoop = INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
             workers.put(tags.get(i), w);
-            if (useWeighted && i >= patchCount) {
-                assignWeightedPatch(w, currentTickStartLoop);
-            } else {
+            if (i < patchCount) {
                 assignToNearestPatch(w, currentTickStartLoop);
+            } else {
+                assignWeightedPatch(w, currentTickStartLoop);
             }
         }
     }
@@ -345,7 +344,11 @@ class WorkerSimulation {
         Point2d spawnPos = rallySpawnPos(basePosition);
         SimulatedWorker w = new SimulatedWorker(tag, spawnPos, baseIdx);
         workers.put(tag, w);
-        assignToNearestPatch(w, currentTickStartLoop);
+        if (allPatchesHaveHomeWorkers(baseIdx, w)) {
+            assignWeightedPatch(w, currentTickStartLoop);
+        } else {
+            assignToNearestPatch(w, currentTickStartLoop);
+        }
     }
 
     private int leastSaturatedBaseIndex() {
@@ -1026,7 +1029,7 @@ class WorkerSimulation {
         }
     }
 
-    private double assignmentDistanceWeight = 0.3;
+    private double assignmentDistanceWeight = 1.0;
 
     void setAssignmentDistanceWeight(double weight) {
         this.assignmentDistanceWeight = weight;

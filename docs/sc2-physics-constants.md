@@ -1007,23 +1007,54 @@ Walk extension at moderate saturation comes from **per-trip patch selection**: e
 
 **Patch facing (#833 investigation):** Player-side TorchesAIE patches face 0° (146/154), opponent's 8 face 270° (y-mirror). EM's fixed PATCH_HW=1.0 along x, PATCH_HH=0.5 along y is correct for 0° facing. Multi-map recording tests added for AcropolisLE, TritonLE — requires SC2 client.
 
+### SC2 debug-create redistribution (1-8 workers, TorchesAIE, #840)
+
+**Experiment:** debug-create N probes near the mineral line, send all to the NEAREST mineral patch via `HARVEST_GATHER`. Record which patches SC2 redistributes them to. Recorded 2026-12-09 via sideloaded Base96883 engine.
+
+| Workers | SC2 distribution (sorted) | Patches used | Reroute% | Base |
+|---------|--------------------------|-------------|----------|------|
+| 1 | [1,0,0,0,0,0,0,0] | 1/8 | 0% | top |
+| 2 | [1,1,0,0,0,0,0,0] | 2/8 | 0% | top |
+| 3 | [1,1,1,0,0,0,0,0] | 3/8 | 0% | bottom |
+| 4 | [1,1,1,1,0,0,0,0] | 4/8 | 0% | top |
+| 5 | [1,1,1,1,1,0,0,0] | 5/8 | 0% | bottom |
+| 6 | [1,1,1,1,1,1,0,0] | 6/8 | 0% | top |
+| 7 | [1,1,1,1,1,1,1,0] | 7/8 | 0% | top |
+| 8 | [2,1,1,1,1,1,1,0] | 7/8 | 0% | bottom |
+
+**Key finding: SC2 perfectly distributes 1 per patch** through 7 workers, even when all are sent to the same patch. It NEVER puts 2 workers on a patch when empty patches exist. Only at 8w does one patch get a 2nd worker — and even then, the 8th patch (farthest from TH) stays empty.
+
+**Redistribution order** (which patches SC2 picks, nearest to farthest from TH):
+1. (125.0, 42.5/165.5) — TH dist 6.02u — always first
+2. (126.0, 41.5/166.5) — TH dist 7.16u — second (not second-nearest by TH dist)
+3. (129.0, 42.5/165.5) — TH dist 7.50u
+4. (130.0, 43.5/164.5) — TH dist 7.43u
+5. (131.0, 163.5/44.5) — TH dist 7.63u
+6. (131.0, 46.5/161.5) — TH dist 6.80u
+7. (131.0, 48.5/159.5) — TH dist 6.50u
+8. (132.0, 47.5/160.5) — TH dist 7.57u — NEVER assigned at ≤8w
+
+The redistribution order does NOT match TH distance order. SC2 uses a different criterion — possibly distance from the rally/mineral line, or distance from the target patch.
+
+**Implication:** Initial assignment in the EM should use balanced assignment (`assignToNearestPatch`) for all workers through at least 8. The concentration seen at higher saturations (24w: [6,5,3,3,3,3,0,0]) comes from a later mechanism, NOT initial assignment.
+
+**Data files:** `profiler/debug-create-{1,2,3,4,5,6,7,8}w-run1.json`
+
+**TODO:** Record redistribution from other starting patches (second-to-last, farthest, each in turn) to understand SC2's redistribution algorithm fully.
+
 ### What we've built
 
-**Weighted initial assignment (k=0.3):** `onInitialWorkers` uses phased assignment — balanced for the first round (1 per patch via `assignToNearestPatch`), then `score = distance + 0.3 × assigned_count` for excess workers via `assignWeightedPatch`. Constant: `ASSIGNMENT_DISTANCE_WEIGHT = 0.3`.
-
-| Workers | EM distribution (sorted) | SC2 target | Rank MSE |
-|---------|-------------------------|------------|----------|
-| 8 | [1,1,1,1,1,1,1,1] | [1,1,1,1,1,1,1,1] | 0.0 |
-| 24 | [6,5,4,3,2,2,1,1] | [6,5,4,3,3,2,1,0] | 0.2 |
-| 36 | [8,7,5,4,3,3,3,3] | unknown | — |
+**Balanced initial assignment:** `onInitialWorkers` uses `assignToNearestPatch` for the first patchCount workers (balanced, 1 per patch). `onWorkerProducedAtBase` uses the same balanced assignment until all patches have a home worker, then switches to `assignWeightedPatch` with `ASSIGNMENT_DISTANCE_WEIGHT = 1.0` for excess workers. This matches SC2's behavior: balanced through 7 workers, with concentration emerging only at higher counts.
 
 ### What we tried and why it failed
+
+**Weighted assignment for all workers (k=0.3):** Produced extreme concentration on the nearest 2 patches — [0,3,12,0,10,5,0,6] at 36w. Workers 1-2 both went to the nearest patch because k=0.3 penalty (0.3u per worker) was smaller than the distance gap to the next patch. SC2 profiler data shows SC2 distributes 1 per patch — the weighted approach was wrong for the first patchCount workers.
+
+**Weighted assignment for all workers (k=1.0):** Better — [2,2,1,1,1,1,0,0] at 8w matches SC2 shape. But overflows to all 8 patches by 12w, while SC2 uses only 6 through 30w. The k=1.0 penalty isn't strong enough to keep far patches empty once near patches each have 2+ workers.
 
 **Temporary per-trip rerouting:** Changed `findBetterPatch` to only change walk target without updating `assignedPatch` (home patch stays fixed). Workers always return to home patch, reroute each time it's occupied. Combined with removing count-based deposit rebalancing in `returnToPatchOrReassign`.
 
 **Result:** Walk distance exploded at 4.5 w/p (7.51u vs SC2 3.39u). Workers on crowded home patches (6-8 workers in weighted distribution) rerouted every trip. The reroute walk (home→wait→alternative) adds ~4u per trip.
-
-**Root cause:** The weighted initial distribution at 36w produces [8,7,5,4,3,3,3,3]. Workers assigned to the 8-worker patch reroute 7 out of 8 trips. Without deposit rebalancing, the uneven distribution persists forever. With deposit rebalancing, the distribution evens out within 1-2 cycles, eliminating the walk extension.
 
 ### The core tension
 
@@ -1033,7 +1064,7 @@ Walk extension at moderate saturation comes from **per-trip patch selection**: e
 | Uneven initial + deposit rebalancing | None (evens out in 1-2 cycles) | Safe |
 | Even initial + no rebalancing | None (no rerouting trigger) | Safe |
 
-SC2 produces 27% reroute rate at 3.0 w/p and 0% at 4.5 w/p. The EM needs a mechanism that creates per-trip walk extension without cascading. Neither permanent assignment nor temporary rerouting alone achieves this.
+SC2 produces 27% reroute rate at 3.0 w/p and 0% at 4.5 w/p. The EM needs a mechanism that creates per-trip walk extension without cascading. The concentration at higher saturations comes from a mechanism other than initial assignment — it may be from home-patch migration during sustained mining or from a capacity-aware redistribution that only triggers at ≥2 w/p.
 
 ### Experiment results — obstacle routing (#835, #836)
 
