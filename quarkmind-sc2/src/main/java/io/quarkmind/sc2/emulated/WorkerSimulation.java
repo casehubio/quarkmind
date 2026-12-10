@@ -1553,6 +1553,22 @@ class WorkerSimulation {
 
     List<BaseEntry> bases() {return java.util.Collections.unmodifiableList(bases);}
 
+    int[] homePatchDistribution(int baseIndex) {
+        List<MineralPatch> patches = bases.get(baseIndex).patches();
+        int[]              dist    = new int[patches.size()];
+        for (SimulatedWorker w : workers.values()) {
+            if (w.homePatch == null) {continue;}
+            for (int i = 0; i < patches.size(); i++) {
+                if (w.homePatch == patches.get(i)) {
+                    dist[i]++;
+                    break;
+                }
+            }
+        }
+        return dist;
+    }
+
+
     java.util.Set<String> buildingWorkerTags() {
         java.util.Set<String> tags = new java.util.HashSet<>();
         for (SimulatedWorker w : workers.values()) {
