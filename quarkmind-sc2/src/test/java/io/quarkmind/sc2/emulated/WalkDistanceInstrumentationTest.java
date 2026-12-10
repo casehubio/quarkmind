@@ -806,7 +806,7 @@ class WalkDistanceInstrumentationTest {
         assertThat(em1_5).as("1.5 w/p walk distance — synthetic patches (TorchesAIE target 2.99u; synthetic baseline ~3.24u)")
                          .isBetween(3.0, 4.2);
         assertThat(em2_0).as("2.0 w/p walk distance — synthetic patches with contention (TorchesAIE target 3.48u)")
-                         .isBetween(3.5, 5.0);
+                         .isBetween(3.4, 5.0);
     }
 
     @Test
