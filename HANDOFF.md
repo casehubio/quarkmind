@@ -2,24 +2,37 @@
 
 ## Branch state
 
-On `issue-842-fix-emulated-test-failures`. #842 done, ready to land. #840 active but not started this session.
+On `issue-840-initial-assignment-distribution`. #840 active, in progress.
 
 ## What was done this session
 
-**#842 — Fix 3 pre-existing SC2 emulated game test failures.** All three failures traced to the same root cause: NavMesh hole boundaries sat at tile centres, leaving navigable triangles over obstacle tiles. The pathfinder routed through these boundary vertices, `enforceWall` rejected the step, and units got stuck in an invalidate-recompute loop.
+**#840 — SC2 redistribution algorithm investigation.** Mapped SC2's mineral patch assignment through 40+ controlled experiments using the sideloaded Base96883 engine.
 
-Two fixes applied:
-1. **NavMeshBuilder** — hole polygons expanded by 0.55 tiles via JTS `buffer()` before cutting from the walkable polygon. Boundary now covers full obstacle tile extent.
-2. **PathfindingMovement.crossesUnwalkable** — added `grid.isWalkable()` checks on waypoints and samples, plus finer sampling (0.4u steps vs 1u). Safety net for any remaining NavMesh-grid boundary disagreement.
+### Key findings
 
-Result: 3598 tests pass, 0 failures.
+1. **SC2 initial assignment is balanced** — 1 per patch through 7 workers. The weighted assignment approach was wrong. `assignToNearestPatch` is correct for the first patchCount workers.
 
-## Queue
+2. **Redistribution is global** — SC2 rebalances ALL workers when new ones arrive. Pre-existing workers can move. All starting conditions converge to [2,1,1,1,1,1,1,0] at 8 workers.
 
-- #842 — done on `issue-842-fix-emulated-test-failures` (ready to land)
-- #826, #832, #833, #831 — done on their respective branches (ready to land)
-- #840 — active, not started (initial assignment distribution at high saturation)
+3. **Redistribution follows inter-patch distance** — from p0, the order is p3(1.41u), p5(4.00u), p4(5.10u), p7(6.32u), p2(7.21u), p1(8.49u). p6(8.60u) is never used.
+
+4. **The EM's NavMesh doesn't treat mineral patches as obstacles** — workers walk straight through patches (walk/straight ratio = 1.000). SC2 routes around them (13-15% extension). This is the fundamental gap blocking accurate redistribution.
+
+5. **NavMesh expansion too aggressive for minerals** — the 0.55-tile expansion designed for buildings merges adjacent mineral patches, making some unreachable. Needs a smaller expansion factor.
+
+### Code changes
+
+- `WorkerSimulation.java`: simplified assignment (balanced first round + weighted excess), removed from-base reroute, changed k from 0.3 to 1.0, production workers spawn at rally position
+- `QuarkusSC2Transport.java`: added `executablePathOverride` for sideloaded engine
+- `NavMeshDistanceTest.java`: new diagnostic for inter-patch walking distances
+- `WorkerPhysicsProfilerTest.java`: added `recordDebugCreateByIndex` and `recordCombinatorialRedistribution` methods
+- `docs/sc2-physics-constants.md`: updated §15b with redistribution data tables
+
+### Issues filed
+
+- **#846** (S/Med) — NavMesh mineral patch obstacles
+- **#847** (M/High) — SC2 global redistribution algorithm (depends on #846)
 
 ## What to do next
 
-Run `work end` to land done items, then continue with #840.
+Sequence: #846 → #847 → verify #840 accuracy. See `.notes/queue/840-assignment-distribution/WORK-NOTES.md` for the detailed step-by-step plan.
