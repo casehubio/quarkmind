@@ -85,7 +85,7 @@ class RedistributionTest {
                 IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
                 TORCHES_BASE, "nexus");
         for (int i = 9; i <= 12; i++) {
-            sim.onWorkerProducedAtBase(TORCHES_BASE);
+            sim.onWorkerProducedAtBase("w-" + i, TORCHES_BASE);
         }
         int[] dist = sim.homePatchDistribution(0);
         printDist("12w", dist);
@@ -104,7 +104,7 @@ class RedistributionTest {
                 IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
                 TORCHES_BASE, "nexus");
         for (int i = 9; i <= 16; i++) {
-            sim.onWorkerProducedAtBase(TORCHES_BASE);
+            sim.onWorkerProducedAtBase("w-" + i, TORCHES_BASE);
         }
         int[] dist = sim.homePatchDistribution(0);
         printDist("16w", dist);
@@ -121,7 +121,7 @@ class RedistributionTest {
                 IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
                 TORCHES_BASE, "nexus");
         for (int i = 9; i <= 24; i++) {
-            sim.onWorkerProducedAtBase(TORCHES_BASE);
+            sim.onWorkerProducedAtBase("w-" + i, TORCHES_BASE);
         }
         int[] dist = sim.homePatchDistribution(0);
         printDist("24w", dist);
