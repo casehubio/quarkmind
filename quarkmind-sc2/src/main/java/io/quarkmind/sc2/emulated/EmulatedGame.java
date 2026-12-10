@@ -133,7 +133,7 @@ public class EmulatedGame {
 
     private void rebuildWorkerNavMesh() {
         if (terrainGrid == null) return;
-        this.navMesh = NavMeshBuilder.build(terrainGrid, mineralPatchHoles());
+        this.navMesh = NavMeshBuilder.build(terrainGrid);
         workerSimulation.setPathfinder(new NavMeshPathfinder(navMesh, terrainGrid));
     }
 
@@ -471,8 +471,7 @@ public class EmulatedGame {
         terrainGrid.markRectangularObstacle(
                 (float) bldg.position().x(), (float) bldg.position().y(),
                 fp.halfWidth(), fp.halfHeight());
-        this.navMesh = NavMeshBuilder.build(terrainGrid, mineralPatchHoles());
-        workerSimulation.setPathfinder(new NavMeshPathfinder(navMesh, terrainGrid));
+        this.navMesh = NavMeshBuilder.build(terrainGrid);
         movementStrategy.rebuildMeshes();
     }
 
@@ -482,8 +481,7 @@ public class EmulatedGame {
         terrainGrid.clearRectangularObstacle(
                 (float) bldg.position().x(), (float) bldg.position().y(),
                 fp.halfWidth(), fp.halfHeight());
-        this.navMesh = NavMeshBuilder.build(terrainGrid, mineralPatchHoles());
-        workerSimulation.setPathfinder(new NavMeshPathfinder(navMesh, terrainGrid));
+        this.navMesh = NavMeshBuilder.build(terrainGrid);
         movementStrategy.rebuildMeshes();
     }
 
@@ -1947,7 +1945,7 @@ public class EmulatedGame {
         this.terrainGrid = g;
         workerSimulation.setTerrainGrid(g);
         if (g != null) {
-            this.navMesh = NavMeshBuilder.build(g, mineralPatchHoles());
+            this.navMesh = NavMeshBuilder.build(g);
             workerSimulation.setPathfinder(new NavMeshPathfinder(navMesh, g));
         } else {
             this.navMesh = null;
