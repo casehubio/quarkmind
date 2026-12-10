@@ -90,6 +90,45 @@ class WorkerSimulation {
     record BaseEntry(String tag, Point2d position, List<MineralPatch> patches) {}
 
     private final List<BaseEntry> bases = new ArrayList<>();
+    private final List<boolean[]> deadPatches = new ArrayList<>();
+    private static final double   DEAD_PATCH_CLOSE_THRESHOLD = 1.5;
+
+    private boolean[] computeDeadPatches(List<MineralPatch> patches, Point2d basePos) {
+        int       n    = patches.size();
+        boolean[] dead = new boolean[n];
+        if (n < 3) {return dead;}
+
+        Point2d rally = rallySpawnPos(basePos);
+
+        double[] rallyDist = new double[n];
+        for (int i = 0; i < n; i++) {
+            Point2d dock = rectEdgePoint(patches.get(i).position, basePos, PATCH_HW, PATCH_HH, WORKER_DOCK_RADIUS);
+            rallyDist[i] = rally.distanceTo(dock);
+        }
+
+        double[][] interDist = new double[n][n];
+        for (int i = 0; i < n; i++) {
+            Point2d dockI = rectEdgePoint(patches.get(i).position, basePos, PATCH_HW, PATCH_HH, WORKER_DOCK_RADIUS);
+            for (int j = i + 1; j < n; j++) {
+                Point2d dockJ = rectEdgePoint(patches.get(j).position, basePos, PATCH_HW, PATCH_HH, WORKER_DOCK_RADIUS);
+                double  d     = dockI.distanceTo(dockJ);
+                interDist[i][j] = d;
+                interDist[j][i] = d;
+            }
+        }
+
+        for (int p = 0; p < n; p++) {
+            int closeCloserToRally = 0;
+            for (int q = 0; q < n; q++) {
+                if (q == p) {continue;}
+                if (interDist[p][q] > DEAD_PATCH_CLOSE_THRESHOLD) {continue;}
+                if (rallyDist[q] < rallyDist[p]) {closeCloserToRally++;}
+            }
+            dead[p] = closeCloserToRally >= 2;
+        }
+        return dead;
+    }
+
     private final List<GasSlot> gasSlots = new ArrayList<>();
     private final Map<String, SimulatedWorker> workers = new LinkedHashMap<>();
     private final Map<String, SimulatedWorker> mules   = new LinkedHashMap<>();
@@ -215,6 +254,7 @@ class WorkerSimulation {
         }
         MineralPatch.computeApproachDocking(patches, position);
         bases.add(new BaseEntry(tag, position, patches));
+        deadPatches.add(computeDeadPatches(patches, position));
         if (terrainGrid != null) {
             for (MineralPatch p : patches) {
                 terrainGrid.markCircularObstacle(p.position.x(), p.position.y(), SimulatedWorker.MINERAL_PATCH_OBSTACLE_RADIUS);
@@ -231,6 +271,7 @@ class WorkerSimulation {
         }
         MineralPatch.computeApproachDocking(patches, position);
         bases.add(new BaseEntry(tag, position, patches));
+        deadPatches.add(computeDeadPatches(patches, position));
         if (terrainGrid != null) {
             for (MineralPatch p : patches) {
                 terrainGrid.markCircularObstacle(p.position.x(), p.position.y(), SimulatedWorker.MINERAL_PATCH_OBSTACLE_RADIUS);
@@ -991,12 +1032,16 @@ class WorkerSimulation {
             return;
         }
         BaseEntry    base            = bases.get(w.baseIndex);
+        boolean[]    dead            = w.baseIndex < deadPatches.size() ? deadPatches.get(w.baseIndex) : null;
         MineralPatch nearest         = null;
         int          nearestAssigned = Integer.MAX_VALUE;
         double       nearestDist     = Double.MAX_VALUE;
 
-        for (MineralPatch p : base.patches()) {
+        List<MineralPatch> patches = base.patches();
+        for (int i = 0; i < patches.size(); i++) {
+            MineralPatch p = patches.get(i);
             if (p.isDepleted()) {continue;}
+            if (dead != null && i < dead.length && dead[i]) {continue;}
             int    assigned = countAssignedWorkers(p, w);
             double d        = w.position.distanceTo(p.position);
             if (assigned < nearestAssigned || (assigned == nearestAssigned && d < nearestDist)) {
@@ -1045,11 +1090,15 @@ class WorkerSimulation {
             return;
         }
         BaseEntry    base      = bases.get(w.baseIndex);
+        boolean[]    dead      = w.baseIndex < deadPatches.size() ? deadPatches.get(w.baseIndex) : null;
         MineralPatch best      = null;
         double       bestScore = Double.MAX_VALUE;
 
-        for (MineralPatch p : base.patches()) {
+        List<MineralPatch> patches = base.patches();
+        for (int i = 0; i < patches.size(); i++) {
+            MineralPatch p = patches.get(i);
             if (p.isDepleted()) {continue;}
+            if (dead != null && i < dead.length && dead[i]) {continue;}
             int    assigned = countAssignedWorkers(p, w);
             double d        = w.position.distanceTo(p.position);
             double score    = d + assignmentDistanceWeight * assigned;
@@ -1543,6 +1592,7 @@ class WorkerSimulation {
 
     void reset() {
         bases.clear();
+        deadPatches.clear();
         gasSlots.clear();
         workers.clear();
         mules.clear();
