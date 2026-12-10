@@ -471,7 +471,8 @@ public class EmulatedGame {
         terrainGrid.markRectangularObstacle(
                 (float) bldg.position().x(), (float) bldg.position().y(),
                 fp.halfWidth(), fp.halfHeight());
-        this.navMesh = NavMeshBuilder.build(terrainGrid);
+        this.navMesh = NavMeshBuilder.build(terrainGrid, mineralPatchHoles());
+        workerSimulation.setPathfinder(new NavMeshPathfinder(navMesh, terrainGrid));
         movementStrategy.rebuildMeshes();
     }
 
@@ -481,7 +482,8 @@ public class EmulatedGame {
         terrainGrid.clearRectangularObstacle(
                 (float) bldg.position().x(), (float) bldg.position().y(),
                 fp.halfWidth(), fp.halfHeight());
-        this.navMesh = NavMeshBuilder.build(terrainGrid);
+        this.navMesh = NavMeshBuilder.build(terrainGrid, mineralPatchHoles());
+        workerSimulation.setPathfinder(new NavMeshPathfinder(navMesh, terrainGrid));
         movementStrategy.rebuildMeshes();
     }
 
