@@ -30,12 +30,13 @@ class NavMeshDistanceTest {
         };
 
         float PATCH_HW = 1.0f, PATCH_HH = 0.5f;
+        List<NavMeshBuilder.RectHole> holes = new ArrayList<>();
         for (Point2d p : positions) {
-            terrain.markRectangularObstacle(p.x(), p.y(), PATCH_HW, PATCH_HH);
+            holes.add(new NavMeshBuilder.RectHole(p.x(), p.y(), PATCH_HW, PATCH_HH));
         }
-        terrain.markRectangularObstacle(torchesBase.x(), torchesBase.y(), 2.5f, 2.5f);
+        holes.add(new NavMeshBuilder.RectHole(torchesBase.x(), torchesBase.y(), 2.5f, 2.5f));
 
-        NavMesh navMesh = NavMeshBuilder.build(terrain);
+        NavMesh navMesh = NavMeshBuilder.build(terrain, holes);
         NavMeshPathfinder pathfinder = new NavMeshPathfinder(navMesh, terrain);
 
         float cx = 0, cy = 0;
@@ -57,7 +58,7 @@ class NavMeshDistanceTest {
         }
 
         System.out.println("=== NavMesh Walking Distances — TorchesAIE Bottom Base ===");
-        System.out.println("    (mineral patches + Nexus marked as obstacles)\n");
+        System.out.println("    (mineral patches + Nexus as geometric holes)\n");
         System.out.printf("Rally position: (%.2f, %.2f)%n", rallyX, rallyY);
         System.out.printf("Base position:  (%.2f, %.2f)%n%n", torchesBase.x(), torchesBase.y());
 

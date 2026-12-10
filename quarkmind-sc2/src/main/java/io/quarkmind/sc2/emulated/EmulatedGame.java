@@ -60,6 +60,9 @@ public class EmulatedGame {
     private static final Logger log = Logger.getLogger(EmulatedGame.class);
 
     static final float GEYSER_OBSTACLE_HALF_EXTENT = 1.5f;
+    static final float MINERAL_PATCH_OBSTACLE_HW   = 1.0f;
+    static final float MINERAL_PATCH_OBSTACLE_HH   = 0.5f;
+
 
     // --- Per-player state ---
     final PlayerState friendly = new PlayerState();
@@ -115,7 +118,23 @@ public class EmulatedGame {
                         Math.max(neededWidth, terrainGrid.width()),
                         Math.max(neededHeight, terrainGrid.height())));
             }
+            rebuildWorkerNavMesh();
         }
+    }
+
+    private List<NavMeshBuilder.RectHole> mineralPatchHoles() {
+        List<NavMeshBuilder.RectHole> holes = new ArrayList<>();
+        for (Resource r : mineralPatchResources) {
+            holes.add(new NavMeshBuilder.RectHole(r.position().x(), r.position().y(),
+                    MINERAL_PATCH_OBSTACLE_HW, MINERAL_PATCH_OBSTACLE_HH));
+        }
+        return holes;
+    }
+
+    private void rebuildWorkerNavMesh() {
+        if (terrainGrid == null) return;
+        this.navMesh = NavMeshBuilder.build(terrainGrid, mineralPatchHoles());
+        workerSimulation.setPathfinder(new NavMeshPathfinder(navMesh, terrainGrid));
     }
 
     public void setGeyserResources(List<Resource> resources) {
@@ -246,6 +265,7 @@ public class EmulatedGame {
 
     public void resetForHarness() {
         resetInternal();
+        rebuildWorkerNavMesh();
         friendly.addMinerals(SC2Data.INITIAL_MINERALS);
         enemy.setSupply(200);
         enemy.setVespene(9999);
@@ -1925,7 +1945,7 @@ public class EmulatedGame {
         this.terrainGrid = g;
         workerSimulation.setTerrainGrid(g);
         if (g != null) {
-            this.navMesh = NavMeshBuilder.build(g);
+            this.navMesh = NavMeshBuilder.build(g, mineralPatchHoles());
             workerSimulation.setPathfinder(new NavMeshPathfinder(navMesh, g));
         } else {
             this.navMesh = null;

@@ -15,9 +15,18 @@ import java.util.Map;
 public final class NavMeshBuilder {
 
     private static final double EPSILON = 0.25;
+    private static final double HOLE_EXPANSION = 0;
+    private static final double RECT_HOLE_INSET = 0.4;
+
+    public record RectHole(float cx, float cy, float hw, float hh) {}
+
 
     public static NavMesh build(TerrainGrid grid) {
         return build(grid, EPSILON, 0);
+    }
+
+    public static NavMesh build(TerrainGrid grid, List<RectHole> rectHoles) {
+        return build(grid, EPSILON, 0, rectHoles);
     }
 
     public static NavMesh build(TerrainGrid grid, double epsilon) {
@@ -25,6 +34,10 @@ public final class NavMeshBuilder {
     }
 
     public static NavMesh build(TerrainGrid grid, double epsilon, double clearance) {
+        return build(grid, epsilon, clearance, List.of());
+    }
+
+    public static NavMesh build(TerrainGrid grid, double epsilon, double clearance, List<RectHole> rectHoles) {
         ContourTracer.ContourResult contour = ContourTracer.trace(grid);
         if (contour.outerBoundaries().isEmpty()) {
             return new NavMesh(List.of(), grid.width(), grid.height());
@@ -45,12 +58,31 @@ public final class NavMeshBuilder {
                 List<Point2d> simplifiedHole = DouglasPeucker.simplify(hole, epsilon);
                 if (simplifiedHole.size() < 3) {continue;}
                 LinearRing holeRing = gf.createLinearRing(toClosedRing(simplifiedHole));
-                Polygon holePoly = gf.createPolygon(holeRing);
-                org.locationtech.jts.geom.Geometry expanded = holePoly.buffer(0.55, 1);
-                if (expanded.isEmpty() || !(expanded instanceof Polygon ep)) {continue;}
-                LinearRing expandedRing = (LinearRing) ep.getExteriorRing();
-                if (outerGeom.contains(gf.createPolygon(expandedRing))) {
-                    holeRings.add(expandedRing);
+                if (HOLE_EXPANSION > 0) {
+                    Polygon holePoly = gf.createPolygon(holeRing);
+                    org.locationtech.jts.geom.Geometry expanded = holePoly.buffer(HOLE_EXPANSION, 1);
+                    if (expanded.isEmpty() || !(expanded instanceof Polygon ep)) {continue;}
+                    holeRing = (LinearRing) ep.getExteriorRing();
+                }
+                if (outerGeom.contains(gf.createPolygon(holeRing))) {
+                    holeRings.add(holeRing);
+                }
+            }
+
+            for (RectHole rh : rectHoles) {
+                double hw = rh.hw() - RECT_HOLE_INSET;
+                double hh = rh.hh() - RECT_HOLE_INSET;
+                if (hw <= 0 || hh <= 0) continue;
+                Coordinate[] coords = new Coordinate[] {
+                    new Coordinate(rh.cx() - hw, rh.cy() - hh),
+                    new Coordinate(rh.cx() + hw, rh.cy() - hh),
+                    new Coordinate(rh.cx() + hw, rh.cy() + hh),
+                    new Coordinate(rh.cx() - hw, rh.cy() + hh),
+                    new Coordinate(rh.cx() - hw, rh.cy() - hh),
+                };
+                LinearRing ring = gf.createLinearRing(coords);
+                if (outerGeom.contains(gf.createPolygon(ring))) {
+                    holeRings.add(ring);
                 }
             }
 
