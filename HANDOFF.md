@@ -2,33 +2,47 @@
 
 ## Last Session
 
-Reverted rectangular deposit model to circular — 8-heading walk RMSE confirmed circular 6.8× more accurate (0.069u vs 0.473u). Corrected SC2 walk target from 2.92u to 2.829u via per-worker extraction from profiler data. Bottom base patch positions were wrong (mirror image); corrected from profiler. 1.0 w/p walk distance converged at -0.1% (EM 2.826u vs SC2 2.829u). Closed #846.
+Extracted SC2 walk targets from profiler data at all saturations. Per-patch walk geometry confirmed correct (deposit/dock match SC2 within 0.003-0.016u, identical straight-line paths). The "corrected" 2.829u target was wrong — the original 2.92u was correct all along (profiler extraction gives 2.919u). The mean difference was entirely distribution, not walk physics.
+
+**Fixed:** Removed geometric dead-patch detection algorithm (`computeDeadPatches`). SC2 profiler (mineral-8w-run1.json) confirms 8 workers on 8 patches with 1 per patch — no patch is "dead" at 1.0 w/p. The EM was producing [1,2,1,1,1,1,0,1] instead of [1,1,1,1,1,1,1,1]. Removal also fixed 97 spurious reroutes at 1.5 w/p (now 0, matching SC2). Full suite green (3602 tests, 0 failures).
+
+**TDD tests added:**
+- `initialDistribution_8workers_allPatchesGetOneWorker` — asserts [1,1,1,1,1,1,1,1]
+- `zeroRerouteRate_12workers_atOnePointFiveWP` — asserts 0 reroutes at 1.5 w/p
+- Updated `RedistributionTest` assertions from "p6 is dead" to "all patches used"
+
+**SC2 walk targets re-extracted from profiler:**
+
+| w/p | Old Target | Profiler Extraction | Status |
+|-----|-----------|-------------------|--------|
+| 1.0 | 2.92 (prev session wrongly said 2.829) | 2.919 | Old target was correct |
+| 1.5 | 2.99 | 2.955 | Correct within 1.2% |
+| 2.0 | 3.48 | 3.482 | Correct within 0.1% |
+| 3.0 | 4.43 | 4.300 | Close, 2.9% off |
+| 4.5 | 3.39 | 2.983 | Sparse data (16 trips), unreliable |
 
 ## Immediate Next Step
 
-Re-extract SC2 walk targets at 1.5-4.5 w/p from profiler data. The gaps at higher saturations may be from the same target error that inflated the 1.0 w/p target from 2.829u to 2.92u.
+**Fix reroute selection to use walk distance, not straight-line.**
 
-## Method — read this before doing anything
+Lines 715 and 741 in `WorkerSimulation.java` use `w.position.distanceTo(p.position)` (straight-line Euclidean) to pick which patch to reroute to. SC2 profiler shows non-straight reroute paths (P/SL up to 4.86 at 2.0 w/p) — workers walk around mineral obstacles. SC2 picks the nearest patch by **walk distance** (pathfinding), not straight-line.
 
-The last session wasted time on three wrong hypotheses before finding the actual problems. What worked was: **trace the exact data, pixel by pixel, before proposing any change.**
+The walk itself (`setTargetWithPath`) already uses the NavMesh pathfinder. Only the **selection** of which patch is "nearest" is wrong.
 
-Rules for this next session:
+**Fix:**
+1. Add `rerouteDistance(Point2d from, Point2d to)` method to `WorkerSimulation` — returns pathfinder distance when available, falls back to straight-line
+2. Replace `w.position.distanceTo(p.position)` at lines 715 and 741 with `rerouteDistance(w.position, miningTarget(p, w.baseIndex))`
+3. TDD: test that `rerouteDistance` returns different values from straight-line on TorchesAIE with NavMesh
 
-1. **Extract SC2 numbers from profiler data first.** Load `mineral-12w-run1.json` (or whatever files exist for 12/16/24/36 workers). For each worker, extract per-loop positions during walk-to-patch segments. Sum Euclidean distances between consecutive positions. Report SC2 per-worker walk distances. That is the SC2 target — not a number from the physics doc, not an estimate, not a value from an earlier session.
+**IntelliJ MCP disconnected during this session** — the test was drafted but couldn't be inserted. Resume with IntelliJ MCP or use Edit directly.
 
-2. **Run the EM on the SAME patch positions.** The profiler data contains actual patch positions (look at `patchPositions` in the JSON). Use the 8 nearest to the base. Do not use hardcoded positions from test code — the test code had wrong positions for the bottom base.
+## Method
 
-3. **Compare per-worker, not just means.** A mean can hide errors. If worker A is +20% and worker B is -20%, the mean looks fine but both are wrong. Report the per-worker SC2 vs EM walk distance.
-
-4. **Do not change any code until the numbers are in front of you.** No hypotheses about what might be wrong. No "the redistribution algorithm needs recalibration." Get the measurements, then decide.
-
-5. **One change at a time.** If a code change is needed, make one change, re-measure, commit. Not two changes, not "while we're at it."
-
-The 1.0 w/p convergence (-0.1%) came from fixing two measurement errors, not from changing physics code. The higher-saturation gaps may have the same root cause.
+Read `docs/sc2-physics-constants.md` before making any changes. The physics MD documents what's been tried and resolved — multiple sessions have re-investigated solved problems.
 
 ## References
 
-- `docs/sc2-physics-constants.md` §15b — walk distance profile table, deposit model validation
-- `quarkmind-sc2/src/test/resources/profiler/` — SC2 per-loop profiler data files
-- `quarkmind-sc2/src/test/java/.../WalkDistanceInstrumentationTest.java` — `walkDistance_bottomBase_8workers` is the validated test (correct positions, circular deposit, -0.1%)
-- `docs/blog/2026-12-11-mdp01-two-wrong-numbers.md` — session diary
+- `docs/sc2-physics-constants.md` §15b — walk distance profile, reroute mechanism
+- `WorkerSimulation.java` lines 704-750 — arrival reroute and secondary reroute code
+- `WalkDistanceInstrumentationTest.java` — TDD tests for distribution and reroute rate
+- `RedistributionTest.java` — distribution tests (updated: no dead patches)
