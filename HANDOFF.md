@@ -4,58 +4,58 @@
 
 Three fixes, all with TDD, full suite green (3603 tests, 0 failures):
 
-1. **Removed geometric dead-patch detection** — SC2 profiler confirms 8w distribution [1,1,1,1,1,1,1,1]. EM was incorrectly killing p6 → [1,2,1,1,1,1,0,1]. Also eliminated 97 spurious reroutes at 1.5 w/p.
+1. **Removed geometric dead-patch detection** — SC2 assigns evenly at 1.0 w/p [1,1,1,1,1,1,1,1]
+2. **Fixed weighted assignment scoring** — worker-to-dock distance from rally, not deposit-to-dock. 12w now [1,1,2,1,2,2,1,2]
+3. **Fixed reroute selection** — uses NavMesh walk distance via `rerouteDistance()`, not straight-line
 
-2. **Fixed weighted assignment scoring** — changed from deposit-to-dock distance to worker-to-dock distance. SC2 assigns from rally point, not deposit point. 12w distribution now matches SC2: [1,1,2,1,2,2,1,2] (doubles the 4 patches nearest to rally).
+## Orientation — READ BEFORE DOING ANYTHING
 
-3. **Fixed reroute selection** — changed from straight-line `distanceTo(p.position)` to `rerouteDistance()` using NavMesh pathfinder. SC2 picks nearest patch by walk distance, not straight-line.
+<HARD-GATE>
+**Step 0: Read the docs.** Before writing any code, running any test, or proposing any hypothesis:
 
-**SC2 walk targets re-extracted from profiler** — old targets were approximately correct:
+1. Read `CLAUDE.md` — the Walk Distance Accuracy section and the EmulatedGame Design Rules
+2. Read `docs/sc2-physics-constants.md` §15b — the full walk distance section including implementation state, deposit heading investigation, and the deposit heading data table
 
-| w/p | Old Target | Profiler | 
-|-----|-----------|---------|
-| 1.0 | 2.92 | 2.919 |
-| 1.5 | 2.99 | 2.955 |
-| 2.0 | 3.48 | 3.482 |
-| 3.0 | 4.43 | 4.300 |
+If you skip these, you WILL re-investigate solved problems. Multiple sessions have done this. The physics MD documents every approach tried and every result found. Check the resolved-issues index FIRST.
+</HARD-GATE>
 
-## Immediate Next Step
+### What we are doing
 
-**Investigate heading-dependent deposit distance.**
+Matching EM worker paths to SC2 profiler paths — position by position, not by aggregate timing.
 
-SC2 deposit distance varies from 2.845 to 3.034 with heading. The EM uses a fixed circular 2.874. 6 of 8 headings fit within ±0.053u. Two outliers at ~17° and ~73° show +0.13-0.16u — these are headings nearly perpendicular to a Nexus face.
+### Method — hard gates
 
-Data (from 8w bottom base profiler, all return legs confirmed straight P/SL=1.0):
+<HARD-GATE>
+**Gate A — Start with 1 worker.** Verify the EM produces the same spatial path as SC2 for a single worker on a single patch. Same deposit position, same dock position, same per-loop positions. Do NOT add more workers until the 1-worker path matches.
 
-| Heading | Patch | SC2 Dep Dist | Circ (2.874) | Delta |
-|---------|-------|-------------|-------------|-------|
-| -85° | p0 | 2.874 | 2.874 | +0.000 |
-| -53° | p5 | 2.877 | 2.874 | +0.003 |
-| -42° | p4 | 2.845 | 2.874 | -0.029 |
-| 0° | p1 | 2.861 | 2.874 | -0.013 |
-| -8° | p6 | 2.906 | 2.874 | +0.032 |
-| -32° | p7 | 2.927 | 2.874 | +0.053 |
-| -17° | p2 | 3.001 | 2.874 | +0.127 |
-| -74° | p3 | 3.034 | 2.874 | +0.160 |
+**Gate B — Add workers one at a time.** After 1-worker passes, add worker 2. Verify both paths. Then worker 3. Each worker must walk the same spatial route as SC2 before adding the next.
 
-**Models tested and rejected:**
-- Rounded rectangle (Minkowski sum rect+circle): RMSE 0.47 — overshoots at diagonal
-- Rectangular exit + offset: RMSE 0.37-0.41 — same problem
-- Face-scaled circle (R/max(cos,sin)): RMSE 0.47
+**Gate C — Path first, timing never.** Compare POSITIONS (deposit x/y, dock x/y, per-loop x/y). Do NOT compute walk distance means, economy deltas, timing percentages, or aggregate statistics. If you're computing a mean or a percentage, you've violated this gate. The only numbers that matter are per-loop (x, y) coordinates.
 
-The user's insight: "SC2 does simple things once you figure it out." The two outlier headings (~17° and ~73°) are where the approach is nearly perpendicular to a Nexus face. Something in SC2's arrival/stopping mechanics creates this. Return legs are straight (no NavMesh deflection).
+**Gate D — SC2 profiler is ground truth.** The profiler JSON files in `src/test/resources/profiler/` contain per-loop positions for every worker. Extract the exact path from these files. Compare the EM's path against it. Do not use numbers from the physics doc or from earlier sessions — extract fresh from profiler data every time.
 
-## Path Verification Status
+**Gate E — One change at a time.** If the path doesn't match, make ONE change, re-trace the path, compare again. Not two changes. Not "while we're at it." Commit after each change.
+</HARD-GATE>
 
-| w/p | Paths Verified | Status |
-|-----|---------------|--------|
-| 1.0 | Deposit/dock match within 0.003-0.016u, identical straight lines | ✓ except deposit heading variation |
-| 1.5 | 0 reroutes, all straight, distribution matches SC2 | ✓ same deposit caveat |
-| 2.0+ | Not traced yet — reroute paths need per-loop comparison | Pending |
+### Current task
 
-## References
+**Heading-dependent deposit distance.** The EM deposits at a fixed 2.874u from base center (circular model). SC2 varies from 2.845 to 3.034 depending on heading. Two headings (~17° and ~73°) show +0.13-0.16u more than circular. The data is in the physics MD deposit heading table.
 
-- `docs/sc2-physics-constants.md` §15b — walk distance, deposit model
-- `/tmp/deposit_heading.py` — deposit distance vs heading extraction script
-- `quarkmind-sc2/src/test/resources/profiler/mineral-8w-run1.json` — 8 headings, 1 worker per patch
-- `WalkDistanceInstrumentationTest.java` — TDD tests for distribution and reroute
+The circular model is the best fit so far (RMSE 0.076u). Rounded rectangle, rectangular variants, and face-scaled models all tested and rejected (RMSE 0.37-0.47). The answer is likely something simple in SC2's arrival mechanics that we haven't figured out yet.
+
+**Approach:** Start with 1 worker on p0 (heading -85°, deposit matches circular). Trace the EM per-loop path and overlay it on the SC2 profiler per-loop data. Verify exact position match. Then try p2 (heading -17°, deposit is +0.127u off) — see where the paths diverge.
+
+### What NOT to do
+
+- Do NOT run all workers at once and compare means
+- Do NOT look at economy income or delivery timing
+- Do NOT compute walk distance percentages across saturations
+- Do NOT propose changes to reroute algorithms until single-worker paths match
+- Do NOT skip reading the physics MD — it documents models already tested
+
+### Key files
+
+- `docs/sc2-physics-constants.md` §15b — walk distance, deposit heading data
+- `quarkmind-sc2/src/test/resources/profiler/mineral-8w-run1.json` — 8 workers, per-loop positions
+- `quarkmind-sc2/src/test/java/.../WalkDistanceInstrumentationTest.java` — TDD tests
+- `quarkmind-sc2/src/main/java/.../WorkerSimulation.java` — the EM code
