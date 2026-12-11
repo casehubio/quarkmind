@@ -7,7 +7,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RedistributionTest {
 
@@ -61,7 +63,7 @@ class RedistributionTest {
     }
 
     @Test
-    void initialAssignment_8workers_p1isAnchor_p6isDead() {
+    void initialAssignment_8workers_evenDistribution() {
         var sim = createSim();
         sim.onInitialWorkers(
                 IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
@@ -69,17 +71,14 @@ class RedistributionTest {
         int[] dist = sim.homePatchDistribution(0);
         printDist("8w", dist);
 
-        // SC2 production-flow at 8w: [1,2,1,1,1,1,0,1]
-        // p6 (index 6) = 0 (dead), one patch gets doubled, rest get 1
+        // SC2 profiler (mineral-8w-run1.json): 1 worker per patch, all 8 patches used.
         assertEquals(8, IntStream.of(dist).sum(), "total workers");
-        assertEquals(0, dist[6], "p6 should be dead with 0 workers");
-        int patchesUsed = (int) IntStream.of(dist).filter(c -> c > 0).count();
-        assertEquals(7, patchesUsed, "7 patches used at 8w (p6 dead)");
-        assertEquals(2, IntStream.of(dist).max().orElse(0), "one patch should have 2 workers");
+        assertArrayEquals(new int[]{1, 1, 1, 1, 1, 1, 1, 1}, dist,
+                          "8w: SC2 assigns 1 per patch — no dead patches");
     }
 
     @Test
-    void productionFlow_12workers_p6Dead_balancedDoubling() {
+    void productionFlow_12workers_allPatchesUsed() {
         var sim = createSim();
         sim.onInitialWorkers(
                 IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
@@ -90,15 +89,13 @@ class RedistributionTest {
         int[] dist = sim.homePatchDistribution(0);
         printDist("12w", dist);
 
-        // SC2 production-flow at 12w: [1,2,2,1,2,2,0,2]
         assertEquals(12, IntStream.of(dist).sum(), "total workers");
-        assertEquals(0, dist[6], "p6 should remain dead at 12w");
         int patchesUsed = (int) IntStream.of(dist).filter(c -> c > 0).count();
-        assertEquals(7, patchesUsed, "7 patches used at 12w (p6 dead)");
+        assertEquals(8, patchesUsed, "all 8 patches should be used at 12w");
     }
 
     @Test
-    void productionFlow_16workers_p6Dead() {
+    void productionFlow_16workers_allPatchesUsed() {
         var sim = createSim();
         sim.onInitialWorkers(
                 IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
@@ -109,13 +106,13 @@ class RedistributionTest {
         int[] dist = sim.homePatchDistribution(0);
         printDist("16w", dist);
 
-        // SC2 production-flow at 16w: [3,5,3,3,3,3,0,3]
         assertEquals(16, IntStream.of(dist).sum(), "total workers");
-        assertEquals(0, dist[6], "p6 should remain dead at 16w");
+        int patchesUsed = (int) IntStream.of(dist).filter(c -> c > 0).count();
+        assertEquals(8, patchesUsed, "all 8 patches should be used at 16w");
     }
 
     @Test
-    void productionFlow_24workers_p6Dead() {
+    void productionFlow_24workers_allPatchesUsed() {
         var sim = createSim();
         sim.onInitialWorkers(
                 IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
@@ -126,9 +123,9 @@ class RedistributionTest {
         int[] dist = sim.homePatchDistribution(0);
         printDist("24w", dist);
 
-        // SC2 production-flow at 24w: [3,6,5,4,7,5,0,0]
         assertEquals(24, IntStream.of(dist).sum(), "total workers");
-        assertEquals(0, dist[6], "p6 should remain dead at 24w");
+        int patchesUsed = (int) IntStream.of(dist).filter(c -> c > 0).count();
+        assertEquals(8, patchesUsed, "all 8 patches should be used at 24w");
     }
 
     @org.junit.jupiter.api.Tag("diagnostic")
