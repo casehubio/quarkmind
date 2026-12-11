@@ -1207,6 +1207,74 @@ class WalkDistanceInstrumentationTest {
 
 
     @Test
+    void initialDistribution_8workers_allPatchesGetOneWorker() {
+        Point2d bottomBase = new Point2d(124.5f, 48.5f);
+        List<io.quarkmind.domain.Resource> bottomPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 42.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 48.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 46.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 41.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 43.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 42.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 47.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 44.5f), 1500, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", bottomBase, bottomPatches);
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
+                bottomBase, "nexus");
+
+        var   patches = sim.bases().get(0).patches();
+        int[] counts  = new int[patches.size()];
+        for (var w : sim.allWorkers()) {
+            for (int i = 0; i < patches.size(); i++) {
+                if (w.homePatch == patches.get(i)) {
+                    counts[i]++;
+                    break;
+                }
+            }
+        }
+
+        // SC2 profiler (mineral-8w-run1.json): 8 workers on 8 patches, 1 per patch.
+        // No patch is "dead" at 1.0 w/p — SC2 assigns evenly.
+        assertThat(counts).as("8w distribution — SC2 assigns 1 worker per patch, no dead patches")
+                          .containsExactly(1, 1, 1, 1, 1, 1, 1, 1);
+    }
+
+
+    @Test
+    void zeroRerouteRate_12workers_atOnePointFiveWP() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 12).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        for (int t = 0; t < 400; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        // SC2 profiler (mineral-12w-run1.json): 0 reroutes at 1.5 w/p.
+        // Workers alternate cleanly at ≤2 workers per patch.
+        assertThat(sim.rerouteCount).as("1.5 w/p should have 0 reroutes — SC2 profiler confirmed")
+                                    .isEqualTo(0);
+    }
+
+    @Test
     void walkDistance_matchesSC2_realTorchesAIEPositions_8workers() {
         Point2d torchesBase = new Point2d(124.5f, 159.5f);
         List<io.quarkmind.domain.Resource> torchesPatches = List.of(
