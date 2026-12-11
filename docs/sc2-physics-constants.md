@@ -1314,20 +1314,35 @@ This creates walk extension because rerouted trips walk: base → home (full dis
 
 **#831 closed.** Physics layer validated: 1-probe cycle = 105 (exact SC2 match), reroute suppression correct (0% at 1.5 w/p).
 
-**#840 in progress.** Distribution, reroute selection, deceleration, and deposit residual speed fixed. Remaining: heading-dependent deposit distance (p2 heading -17° is +0.127u off circular), per-loop path verification at 2.0+ w/p.
+**#840 in progress.** Distribution, reroute selection, deceleration, and deposit residual speed fixed. Per-loop path comparison done for p0 (Gate A) and p2 (Gate B). Remaining: per-loop path verification at 2.0+ w/p.
 
-**Per-loop path comparison (1 worker, p0, bottom base TorchesAIE):**
+**Per-loop path comparison (1 worker, p0, heading -85°, bottom base TorchesAIE):**
 - Dock: EM 0.002u from SC2 (124.929, 43.353 vs 124.927, 43.353)
 - Deposit: EM 0.010u from SC2 (2.884u vs 2.874u from TH center)
 - Return leg: 0.002–0.046u per loop (excellent)
 - Approach leg: 0.003–0.117u per loop (remaining gap from deposit timing — EM starts 1 accel step behind SC2)
 - Cycle length: both 105 loops (match)
 
+**Per-loop path comparison (1 worker, p2, heading -17°, bottom base TorchesAIE):**
+- Dock: EM 0.013u from SC2 (129.647, 46.916 vs 129.635, 46.922)
+- Deposit (cycle-start position): EM 0.006u from SC2 — EM d=3.007u vs SC2 d=3.001u from TH
+- EM deposit TARGET: 2.874u (circular model) — but EM actually stops at 3.007u
+- Approach leg (deposit→dock): 0.006–0.123u per loop. EM 1 accel step behind SC2 (same as p0)
+- Return leg (dock→deposit): 0.001–0.207u per loop. Max delta at idx 105 from deceleration timing
+- Cycle length: both 110 loops (match)
+
+**Key finding — deposit distance discrepancy is from the deposit TARGET, compensated by stopping mechanics:**
+1. EM targets 2.874u (circular), SC2 stops at 3.001u — the circular target is 0.127u too close to TH
+2. The extra 0.127u "runway" gives the EM 1 more acceleration step on the return leg (EM decelerates 1 loop later than SC2)
+3. The higher speed from the extra accel step + residual speed carries the EM past its target to 3.007u — coincidentally matching SC2's 3.001u
+4. The deceleration timing difference produces the 0.207u max delta mid-cycle, but positions converge at cycle boundaries
+5. This compensation is heading-dependent — it works for p2 but won't generalise to all headings
+
 **Deceleration fix:** `moveOneLoop` now computes `totalRemainingDist` through all NavMesh waypoints for the stopping distance check. Previously, intermediate waypoints disabled deceleration (workers flew at max speed through collinear triangle-boundary waypoints and snapped to target).
 
 **Deposit residual speed:** After DEPOSITING_MINERALS phase ends, worker preserves 1 acceleration step (0.219 u/s) into the approach walk. SC2 starts at ~0.428 u/s (2 steps — 1 preserved + 1 from first-loop acceleration).
 
-**Deposit heading investigation (open):**
+**Deposit heading investigation (per-loop path comparison resolves mechanism):**
 
 SC2 deposit distance varies with heading. The EM uses a fixed circular 2.874u. Measured from 8w bottom base profiler (all return legs confirmed straight, P/SL=1.0):
 
@@ -1342,7 +1357,9 @@ SC2 deposit distance varies with heading. The EM uses a fixed circular 2.874u. M
 | -17° | p2 | 3.001 | 2.874 | +0.127 |
 | -74° | p3 | 3.034 | 2.874 | +0.160 |
 
-6/8 headings within ±0.053u. Two outliers at ~17° and ~73° (near-axis headings perpendicular to Nexus face) show +0.13-0.16u. Models tested and rejected: rounded rectangle (RMSE 0.47), rect+offset along heading (0.41), rect perpendicular offset (0.37), face-scaled circle (0.47). All rectangular variants overshoot at diagonal headings. The pattern suggests SC2's arrival/stopping mechanics, not simple geometry.
+6/8 headings within ±0.053u. Two outliers at ~17° and ~73° (near-axis headings perpendicular to Nexus face) show +0.13-0.16u. Models tested and rejected: rounded rectangle (RMSE 0.47), rect+offset along heading (0.41), rect perpendicular offset (0.37), face-scaled circle (0.47). All rectangular variants overshoot at diagonal headings.
+
+**Resolution (Gate B):** Per-loop comparison confirmed the mechanism is the deposit TARGET, not stopping mechanics. The EM's circular target (2.874u) gives workers more runway than SC2's actual stop point, causing 1 extra acceleration step. The overshoot + residual speed coincidentally compensate, producing 0.006u position match at p2 despite 0.127u target error. The mid-cycle path divergence (0.207u max) from the deceleration timing mismatch is the remaining signature. Next step: verify whether p3 (heading -74°, +0.160u) shows the same compensation pattern before deciding whether to fix the target model.
 
 **Dock radius varies by heading:** Reverse-engineered from SC2 8w profiler: y-edge exit (patches p0, p5) R≈0.353, x-edge exit (patches p2, p4) R≈0.365, p7 R≈0.234 (possibly obstructed by p4). Currently using constant R=0.353. Per-loop dock trace: EM (129.647, 46.916) vs SC2 (129.635, 46.922) = 0.013u on p2.
 
