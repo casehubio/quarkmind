@@ -1246,11 +1246,24 @@ Original classification (24w, 23 rerouted trips — heading-based, partially inc
 | ~~mid_walk~~ | ~~4~~ | ~~17%~~ | ~~3.12u~~ | **Reclassified as at_patch** — SC2 never redirects mid-walk |
 | ~~from_base~~ | ~~3~~ | ~~13%~~ | ~~3.09u~~ | **Reclassified as at_patch** — SC2 always walks to home dock first |
 
-**Corrected model:** All reroutes are at_patch. Workers deposit → walk to HOME dock → if occupied, walk to nearest available dock → if that dock is full (2/2 miners), walk to next nearest available dock → continue until finding a patch with room.
+**Corrected model (2026-12-11, further refined):** SC2 workers always complete their walk command. Direction changes during the reroute path are from the pathfinder routing AROUND mineral patch Minkowski rectangles, not from dock arrivals. The worker walks to its target dock through the mineral field, hitting patch boundaries (Minkowski edges) along the way. At each boundary, deceleration and direction change occur.
 
 Wait distribution is **bimodal**: 8 trips depart in 1 loop (alternative available), 5 wait 58-93 loops (all patches busy). Mean wait 30.8 loops — close to `REROUTE_THRESHOLD_LOOPS = 30`.
 
-**SC2 reroute chain evidence (mineral-16w-run1.json, tag 4354736129, trip 5):** Per-loop trace shows worker bounces between patch docks. HOME dock (loop 3744) → p2 dock d=0.88u (loop 3777) → p1/ALT dock d=0.65u (loop 3796) → p2 dock d=0.29u (loop 3824) → p1/ALT dock d=0.72u (loop 3851, success). Total path: 9.2u across 117 loops. Each turn point matches a patch dock position. Worker stops (speed 0.214 u/s = 1 accel step) and restarts in a new direction at each dock.
+**SC2 reroute path evidence (mineral-16w-run1.json, tag 4354736129, trip 5):** Per-loop trace shows speed minimums (0.214 u/s = 1 accel step) at Minkowski rectangle faces:
+
+| Loop | Position | On face of | Face | Δ to face |
+|------|----------|-----------|------|-----------|
+| 3745 | (124.94, 164.64) | p0 (HOME) | BOTTOM y=164.647 | 0.011u |
+| 3777 | (127.62, 165.12) | p2 | LEFT x=127.647 | 0.030u |
+| 3796 | (126.37, 165.30) | p0 | RIGHT x=126.353 | 0.012u |
+| 3824 | (128.65, 164.66) | p2 | BOTTOM y=164.647 | 0.011u |
+| 3851 | (126.35, 165.16) | p0 | RIGHT x=126.353 | 0.008u |
+| 3862 | (126.33, 165.66) | p1 (ALT) | BOTTOM y=165.647 | 0.012u |
+
+Every turn point is within 0.03u of a Minkowski face. The path routes AROUND mineral patches as obstacles: HOME bottom face → p2 left face → p0 right face → p2 bottom face → p0 right face → ALT bottom face (dock). The deceleration at each face is the pathfinder's obstacle avoidance, not a dock arrival. Total path: 9.2u across 117 loops.
+
+**Implication for EM:** The EM's NavMesh pathfinder should produce similar obstacle-routing paths if the Minkowski obstacles are correctly registered. The long reroute path comes from navigating around adjacent patches in the mineral line, not from bouncing between docks.
 
 Data: per-loop heading analysis of `profiler/mineral-24w-run1.json`, per-loop path trace of `profiler/mineral-16w-run1.json`.
 
