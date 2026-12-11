@@ -15,38 +15,42 @@ The application serves as a living lab -- a testbed for CaseHub, Drools, and Qua
 
 Its primary value in the application family is as a **proof of generality**: the same harness pattern that coordinates AML investigation specialists and clinical trial monitors also coordinates real-time game AI agents -- without changing the foundation. QuarkMind demonstrates that the harness holds outside regulated enterprise domains, across diverse timing characteristics (game AI operates at millisecond tick granularity vs days for case management).
 
-**Note:** Transferred from `mdproctor/quarkmind` to `casehubio/quarkmind`. A personal project using the CaseHub pattern -- does not participate in the casehubio CI pipeline.
+**Note:** Transferred from `mdproctor/quarkmind` to `casehubio/quarkmind`. Participates in the casehubio CI pipeline via overunity.
 
 ## Module Structure
 
-QuarkMind is a single-module Quarkus application (`quarkmind-agent`). Key structural areas:
+QuarkMind is a multi-module Maven project (8 root modules, 11 total including sub-modules). It has evolved from a single SC2 agent into a multi-game AI platform proving the CaseHub harness pattern across diverse game environments.
+
+| Module | What it is |
+|--------|-----------|
+| `quarkmind-core` | Agency framework — SPIs, needs, intents, tasks, spatial, interaction, moment detection, LLM request queue. Domain-agnostic; reused by all game modules |
+| `quarkmind-sc2` | StarCraft II agent — full game AI with Drools CEP, GOAP planning, CBR routing, physics simulation (EmulatedGame), replay validation, commentary/coaching pipelines, Electron visualizer |
+| `quarkmind-ville` | QuarkVille — Sims-like 3D life simulation (parent module with 3 sub-modules) |
+| `quarkmind-ville-protocol` | Shared types (VilleIntent, VillePerception) between server and agent |
+| `quarkmind-ville-server` | Game server — world state, game tick, WebSocket endpoint |
+| `quarkmind-ville-agent` | Agent client — AgencyLoop, WorldBridge, LLM integration |
+| `quarkmind-chat` | Platform-agnostic chat bot harness — multi-character management, inner life orchestration |
+| `quarkmind-minecraft` | Minecraft agent (stub — planned) |
+| `quarkmind-evennia` | MUD/text-adventure agent via Evennia (stub — planned) |
+| `quarkmind-sonaria` | Roblox/Sonaria agent (stub — planned) |
+| `quarkmind-godot-mcp` | Godot EditorPlugin MCP server (stub — planned) |
+
+### quarkmind-sc2 — Key structural areas
 
 | Area | What it covers |
 |------|---------------|
-| `domain/` | SC2 domain model -- game state, units, buildings, actions, intents; `SC2Data` (all game constants); `StrategyArchetype` (58 archetypes across all 3 races and 3 phases); `TechTree` prerequisite graph; `PhaseResolver` |
-| `agent/` | CaseHub intelligence layer -- `QuarkMindCaseFile` keys, `GameStateTranslator`, `AgentOrchestrator`, `QuarkMindCaseHub`, `TickOrchestratorWorker` |
-| `agent/plugin/` | Plugin seam interfaces -- `StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask`; scouting intel types (`ScoutingIntelType`, `ScoutingIntelPayload`, `ScoutingIntelConsumer`) |
-| `agent/cbr/` | CBR strategy routing -- `SC2StrategyRouterTask`, `SC2GameCbrCase`, `SC2CbrRetentionObserver`, `SC2ImplementationRoutingStrategy` |
-| `plugin/` | Active plugin implementations -- Drools and Flow-based |
-| `plugin/advisory/` | LLM advisory team -- `AdvisoryWorkerFactory`, `AdvisoryChannelBroker`, `QuarkMindAgentRegistrar` (12 eidos agent descriptors) |
-| `plugin/coaching/` | Coach mode -- `CoachingWorkerFactory`, `CoachingTriggerBuilder`, `CoachingComplianceEvaluator`, position-based verification |
-| `plugin/commentary/` | Commentator mode -- `CommentaryWorkerFactory`, `CommentaryAccumulator`, dual-pattern narration (reactive + narrative) |
-| `plugin/scouting/` | Drools CEP scouting -- `DroolsScoutingTask`, `CascadingPatternClassifier`, `ConfidenceRevision`, enemy strategy detection |
-| `plugin/tactics/` | GOAP planning -- `GoapPlanner`, focus fire strategies (`FocusFireStrategy`, `LowestHpFocusFireStrategy`, `OverkillRedirectFocusFireStrategy`), kite strategies (`KiteStrategy`, `DirectKiteStrategy`, `TerrainAwareKiteStrategy`) |
-| `plugin/summarisation/` | Hierarchical event summarisation -- `MomentDetectionTask`, `GamePhaseSummariser`, `GameArcSummariser`; four-level temporal abstraction |
-| `plugin/flow/` | Quarkus Flow economics -- `EconomicsFlow`, `FlowEconomicsTask`, `EconomicsDecisionService`, `GameStateTick` |
-| `plugin/drools/` | Drools Rule Units -- `StrategyRuleUnit`, `TacticsRuleUnit`, `DominanceWeightRuleUnit`; 6 DRL rule files |
-| `sc2/` | SC2 engine seam -- `SC2Engine`, `IntentQueue`, events, sealed `Intent` interface, `SC2WebSocketCodec` |
-| `sc2/intent/` | Sealed `Intent` hierarchy -- `BuildIntent`, `TrainIntent`, `AttackIntent`, `MoveIntent`, `BlinkIntent`, `MuleCalldownIntent`; `TimedIntent` (intent tagged with absolute game loop) |
-| `sc2/real/` | Live SC2 -- `QuarkusSC2Transport`, `RealSC2Engine`, `SC2BotAgent`, `ObservationTranslator`, `ActionTranslator` |
-| `sc2/emulated/` | Full physics simulation -- `EmulatedGame`, `EmulatedEngine`, `RaceModel` plugin seam (Protoss/Terran/Zerg), `EnemyBehavior`, `VisibilityGrid` |
-| `sc2/emulated/server/` | `EmulatedSC2Server` -- SC2 protocol wrapper over `EmulatedGame` with bidirectional translators (`GameStateToProtobuf`, `ProtobufToIntent`) |
-| `sc2/mock/` | Mock engine -- `SimulatedGame`, `MockEngine`, scenarios |
-| `sc2/replay/` | Replay engine -- `ReplayEngine`, `ReplayCommandExtractor`, `ReplayValidationHarness`, `GameEventStream`, `AbilityMapping`, `StrippedReplayFeatureExtractor` (synthetic tracker events from stripped replays), `BulkFeatureExtractor` (parallel batch runner) |
-| `sc2/map/` | Map terrain extraction -- `MapDownloader`, `SC2MapCache`, `SC2MapTerrainExtractor` |
-| `qa/` | QA REST endpoints -- dev/test only (`@UnlessBuildProfile("prod")`) |
-| `visualizer/` | `GameStateBroadcaster` (WebSocket push), `SpriteProxyResource` (Liquipedia CORS proxy) |
-| `electron/` | Electron wrapper -- `main.js` spawns Quarkus as subprocess |
+| `domain/` | SC2 domain model — game state, units, buildings, actions, intents; `SC2Data` (all game constants); `StrategyArchetype` (58 archetypes across all 3 races and 3 phases); `TechTree` prerequisite graph; `PhaseResolver` |
+| `agent/` | CaseHub intelligence layer — `QuarkMindCaseFile` keys, `GameStateTranslator`, `AgentOrchestrator`, `QuarkMindCaseHub`, `TickOrchestratorWorker` |
+| `agent/plugin/` | Plugin seam interfaces — `StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask` |
+| `agent/cbr/` | CBR strategy routing — `SC2StrategyRouterTask`, `SC2GameCbrCase` |
+| `plugin/advisory/` | LLM advisory team — 12 eidos agent descriptors |
+| `plugin/coaching/` | Coach mode — position-based verification |
+| `plugin/commentary/` | Commentator mode — dual-pattern narration |
+| `plugin/scouting/` | Drools CEP scouting — `CascadingPatternClassifier`, enemy strategy detection |
+| `plugin/tactics/` | GOAP planning — focus fire and kite strategies |
+| `sc2/emulated/` | Full physics simulation — `EmulatedGame`, `RaceModel` plugin seam |
+| `sc2/replay/` | Replay engine — validation harness, feature extraction |
+| `sc2/real/` | Live SC2 connection |
 
 ## Key Consumer APIs
 
