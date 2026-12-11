@@ -2,10 +2,33 @@
 
 ## Status
 
-Single-worker path tracing done for p0 and p2. Both match SC2 within 0.013u at endpoints. Single-worker geometry is solved. The open problem is multi-worker behavior at 2.0+ w/p.
+**Single-worker geometry:** DONE. Gates A and B confirmed within 0.013u at endpoints.
+**Multi-worker rerouting:** Root cause identified. EM reroute mechanism triggers correctly, but reroute PATH is too short — SC2 uses dynamic per-loop re-evaluation, EM uses one-shot selection.
 
 **Gate A (p0, heading -85°):** dock Δ0.002u, deposit Δ0.010u, cycle 105=105. Done.
 **Gate B (p2, heading -17°):** dock Δ0.013u, deposit Δ0.006u, cycle 110=110. Done.
+**Gate C (reroute mechanism):** EM correctly walks to home, detects occupied, reroutes to ALT. Done.
+**Gate D (reroute path):** SC2 reroute 9.2u/117 loops vs EM 1.3u/17 loops — 7x gap. Root cause identified below.
+
+## Root cause — reroute path too short
+
+**SC2 reroute behavior (observed in mineral-16w-run1.json, tag 4354736129, trip 5):**
+1. Worker deposits at TH, walks to HOME patch (24 loops)
+2. Arrives at HOME dock, finds it occupied → redirects
+3. **Dynamic per-loop re-evaluation:** SC2 re-evaluates the target every loop. When ALT is occupied (and it always is at 2.0 w/p — ALT has 1-2 miners continuously), the worker heads toward p2, finds THAT occupied, comes back toward ALT, finds it still occupied, goes back toward p2, etc.
+4. Three direction reversals, 117 loops, 9.2u total path
+5. Eventually ALT frees (a miner picks up and leaves), worker gets a slot
+
+**EM reroute behavior:**
+1. Worker arrives at HOME dock, finds it occupied → picks the nearest available patch ONCE
+2. If ALT has `miners.isEmpty()`, it's considered available → worker walks directly there
+3. Direct path: 17 loops, 1.3u
+
+**The gap:** SC2 checks occupancy dynamically as the worker walks. If the target becomes occupied mid-walk, the worker redirects. The EM picks the target once at the HOME dock and commits to it.
+
+**The fix:** Implement per-loop re-evaluation during reroute walks — when the worker is walking toward an alternative patch and that patch becomes occupied (miner enters), re-evaluate and redirect to the next best option. This is NOT simple distance re-evaluation — it requires checking `miners.isEmpty()` on the target patch every loop during the walk.
+
+**Evidence:** SC2 profiler shows ALT patch always has 1-2 miners during the reroute window (workers 4354998273, 4356046849, 4366008321 cycle through). W1 approaches ALT at loop 3795 (d=1.25u) but reverses because ALT is occupied. Approaches again at loop 3851 and finally gets a slot.
 
 ## Orientation — READ BEFORE DOING ANYTHING
 
@@ -43,21 +66,34 @@ This is the ONLY method that works. Everything else has failed and wasted weeks.
 
 **Why aggregates fail:** Walk distance at 2.0+ w/p is dominated by which individual worker reroutes to which alternative patch. An aggregate mean hides which worker's path is wrong. A 5% aggregate error could be 1 worker with a 40% wrong path and 7 that are perfect. Weeks were wasted calibrating shape functions against aggregate statistics. A single-worker trace found the real model gap in minutes. See `docs/sc2-physics-constants.md` §15b "Isolate to minimum data".
 
-### Next task — 2-worker contention trace
+### Next task — implement per-loop reroute re-evaluation
 
-Single-worker geometry is validated. The open problem is what happens when 2 workers share resources — the first point where rerouting can occur.
+Root cause identified: EM's one-shot reroute selection produces 1.3u paths, SC2's dynamic per-loop re-evaluation produces 9.2u paths (7x longer). The fix is in `WorkerSimulation.stepOneMineralLoop()`.
 
-**Start here:**
-1. Open `mineral-16w-run1.json` (2.0 w/p, first saturation level with reroutes)
-2. Find TWO workers that share the same home patch (one stays, one reroutes)
-3. Extract both workers' per-loop (x,y)
-4. Create a diagnostic test with just those 2 patches and 2 workers
-5. Compare each worker's (x,y) path individually against SC2
+**The change:**
+When a worker is walking toward an alternative patch (rerouted, `assignedPatch != homePatch`), check on each loop whether the target patch is still available (`miners.isEmpty()` and lock expired). If the target becomes occupied mid-walk:
+1. Stop (speed = 0)
+2. Re-evaluate: find the nearest available patch from current position
+3. If none available, walk back to HOME and wait (the SC2 worker bounces back and forth)
+4. If a new alternative is found, redirect there
 
-**What to look at:**
-- Does the EM assign both workers to the same patches as SC2?
-- When one worker arrives at an occupied patch, does it reroute to the same alternative as SC2?
-- At which exact (x,y) does the rerouted worker's path diverge from SC2?
+**Constraints:**
+- Only re-evaluate when walking to an ALTERNATIVE (not home). Home-bound walks always complete.
+- Re-evaluation should use `rerouteDistance()` (NavMesh) for patch selection, not Euclidean
+- Speed resets to 0 on each redirect (SC2 profiler shows 0.214 u/s at each turn point)
+- `homePatch` never changes during re-evaluation
+
+**Validation:**
+- Run `TwoWorkerRerouteDiagnosticTest` — reroute path should be longer
+- Compare reroute cycle length (EM vs SC2 117 loops)
+- Do NOT run the full test suite or compute aggregate walk distances
+
+**Completed:**
+- ✅ Identified SC2 workers sharing HOME: tags 4354736129, 4356308993, 4362862593
+- ✅ Created `TwoWorkerRerouteDiagnosticTest` — 4 workers, 2 patches, all 8 as obstacles
+- ✅ EM reroute mechanism triggers correctly (6 reroutes in 40 ticks)
+- ✅ Extracted SC2 per-loop reroute path (tag 4354736129, trip 5, loops 3719-3929)
+- ✅ Identified root cause: SC2 re-evaluates per-loop, EM selects once
 
 ### Key files
 
