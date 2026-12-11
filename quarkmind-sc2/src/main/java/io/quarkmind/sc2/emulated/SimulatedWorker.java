@@ -281,27 +281,33 @@ class SimulatedWorker implements PhysicsBody {
 
     boolean moveOneLoop() {
         if (targetPosition == null) {return false;}
-        double dist = position.distanceTo(targetPosition);
+        double  dist          = position.distanceTo(targetPosition);
         boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
+
+        double totalRemainingDist = dist;
+        if (!isFinalTarget) {
+            Point2d prev = targetPosition;
+            for (Point2d wp : waypoints) {
+                totalRemainingDist += prev.distanceTo(wp);
+                prev = wp;
+            }
+        }
+
         if (currentSpeed <= 0 && dist <= ARRIVAL_THRESHOLD) {
-            if (isFinalTarget) { currentSpeed = 0; position = targetPosition; }
+            if (isFinalTarget) {
+                currentSpeed = 0;
+                position     = targetPosition;
+            }
             return true;
         }
-        if (isFinalTarget) {
-            if (dist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
-                currentSpeed = Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION);
-            } else if (currentSpeed < MAX_SPEED) {
-                currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
-            }
-            if (useFixedPoint) currentSpeed = toFixed(currentSpeed);
-        } else {
-            if (currentSpeed < MAX_SPEED) {
-                currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
-            }
-            if (useFixedPoint) currentSpeed = toFixed(currentSpeed);
+        if (totalRemainingDist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
+            currentSpeed = Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION);
+        } else if (currentSpeed < MAX_SPEED) {
+            currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
         }
+        if (useFixedPoint) {currentSpeed = toFixed(currentSpeed);}
         double stepDist = currentSpeed * LOOP_DURATION;
-        if (useFixedPoint) stepDist = toFixed(stepDist);
+        if (useFixedPoint) {stepDist = toFixed(stepDist);}
         if (stepDist <= 0) {
             if (isFinalTarget && dist <= ARRIVAL_THRESHOLD) {
                 currentSpeed = 0;
@@ -310,23 +316,23 @@ class SimulatedWorker implements PhysicsBody {
             return false;
         }
         if (stepDist >= dist) {
-            if (isFinalTarget) currentSpeed = 0;
+            if (isFinalTarget) {currentSpeed = 0;}
             position = targetPosition;
             return true;
         }
-        float dx    = targetPosition.x() - position.x();
-        float dy    = targetPosition.y() - position.y();
-        double dirX = dx / dist;
-        double dirY = dy / dist;
-        float moveX = (float) toFixed(stepDist * dirX);
-        float moveY = (float) toFixed(stepDist * dirY);
-        float newX = useFixedPoint ? (float) toFixed(position.x() + moveX) : position.x() + moveX;
-        float newY = useFixedPoint ? (float) toFixed(position.y() + moveY) : position.y() + moveY;
+        float  dx    = targetPosition.x() - position.x();
+        float  dy    = targetPosition.y() - position.y();
+        double dirX  = dx / dist;
+        double dirY  = dy / dist;
+        float  moveX = (float) toFixed(stepDist * dirX);
+        float  moveY = (float) toFixed(stepDist * dirY);
+        float  newX  = useFixedPoint ? (float) toFixed(position.x() + moveX) : position.x() + moveX;
+        float  newY  = useFixedPoint ? (float) toFixed(position.y() + moveY) : position.y() + moveY;
         position = new Point2d(newX, newY);
         if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD
-                && currentSpeed <= DECELERATION * LOOP_DURATION * 2) {
+            && currentSpeed <= DECELERATION * LOOP_DURATION * 2) {
             currentSpeed = 0;
-            position = targetPosition;
+            position     = targetPosition;
             return true;
         }
         return false;
