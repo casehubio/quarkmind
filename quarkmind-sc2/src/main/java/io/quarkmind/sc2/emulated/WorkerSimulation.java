@@ -43,17 +43,19 @@ class WorkerSimulation {
     static final float DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS;
 
     static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh, float workerRadius) {
-        float dx = toward.x() - center.x();
-        float dy = toward.y() - center.y();
-        float dist = (float) Math.sqrt(dx * dx + dy * dy);
-        if (dist < 0.01f) return center;
-        float adx = Math.abs(dx), ady = Math.abs(dy);
-        float hwEff = hw + workerRadius;
-        float hhEff = hh + workerRadius;
-        float tx = adx > 0.001f ? hwEff / adx : Float.MAX_VALUE;
-        float ty = ady > 0.001f ? hhEff / ady : Float.MAX_VALUE;
-        float t = Math.min(tx, ty);
-        return new Point2d(center.x() + dx * t, center.y() + dy * t);
+        double dx = toward.x() - center.x();
+        double dy = toward.y() - center.y();
+        double dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 0.01) return center;
+        double adx = Math.abs(dx), ady = Math.abs(dy);
+        double hwEff = hw + workerRadius;
+        double hhEff = hh + workerRadius;
+        double tx = adx > 0.001 ? hwEff / adx : Double.MAX_VALUE;
+        double ty = ady > 0.001 ? hhEff / ady : Double.MAX_VALUE;
+        double t = Math.min(tx, ty);
+        double rx = SimulatedWorker.toFixed(center.x() + dx * t);
+        double ry = SimulatedWorker.toFixed(center.y() + dy * t);
+        return new Point2d((float) rx, (float) ry);
     }
 
     private Point2d returnTarget(SimulatedWorker w) {
@@ -61,7 +63,7 @@ class WorkerSimulation {
         Point2d dockPos = w.assignedPatch != null
                 ? miningTarget(w.assignedPatch, w.baseIndex)
                 : w.position;
-        return edgePoint(basePos, dockPos, DEPOSIT_DISTANCE);
+        return rectEdgePoint(basePos, dockPos, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS);
     }
 
     static boolean useEdgeToEdge = true;
