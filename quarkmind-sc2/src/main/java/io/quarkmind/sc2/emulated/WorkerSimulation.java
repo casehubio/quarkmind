@@ -201,6 +201,21 @@ class WorkerSimulation {
         }
     }
 
+    double rerouteDistance(Point2d from, Point2d to) {
+        if (pathfinder == null) {
+            return from.distanceTo(to);
+        }
+        java.util.List<Point2d> path = pathfinder.findPath(from, to);
+        if (path.size() < 2) {
+            return from.distanceTo(to);
+        }
+        double total = 0;
+        for (int i = 1; i < path.size(); i++) {
+            total += path.get(i - 1).distanceTo(path.get(i));
+        }
+        return total;
+    }
+
 
     List<Point2d> workerPositions() {
         return workers.values().stream().map(w -> w.position).toList();
@@ -712,7 +727,7 @@ class WorkerSimulation {
                         for (MineralPatch p : rBase.patches()) {
                             if (p == w.assignedPatch || p.isDepleted()) continue;
                             if (!p.miners.isEmpty() || currentLoop < p.lockEndLoop) continue;
-                            double d = w.position.distanceTo(p.position);
+                            double d = rerouteDistance(w.position, miningTarget(p, w.baseIndex));
                             if (d < bestDist) { bestDist = d; available = p; }
                         }
                         if (available != null) {
@@ -738,7 +753,7 @@ class WorkerSimulation {
                         for (MineralPatch p : rBase2.patches()) {
                             if (p == w.assignedPatch || p.isDepleted()) continue;
                             if (!p.miners.isEmpty() || currentLoop < p.lockEndLoop) continue;
-                            double d = w.position.distanceTo(p.position);
+                            double d = rerouteDistance(w.position, miningTarget(p, w.baseIndex));
                             if (d < bestDist2) { bestDist2 = d; available2 = p; }
                         }
                         if (available2 != null) {

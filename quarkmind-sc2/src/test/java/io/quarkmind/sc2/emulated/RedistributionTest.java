@@ -128,6 +128,59 @@ class RedistributionTest {
         assertEquals(8, patchesUsed, "all 8 patches should be used at 24w");
     }
 
+
+    @Test
+    void rerouteSelection_usesWalkDistance_notStraightLine() {
+        Point2d bottomBase = new Point2d(124.5f, 48.5f);
+        List<io.quarkmind.domain.Resource> bottomPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 42.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 48.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 46.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 41.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 43.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 42.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 47.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 44.5f), 1500, false));
+
+        var cachedTerrain = io.quarkmind.sc2.replay.MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid");
+        if (cachedTerrain.isEmpty()) {
+            System.out.println("SKIP — TorchesAIE pathgrid not available");
+            return;
+        }
+        io.quarkmind.domain.TerrainGrid       terrain    = cachedTerrain.get();
+        io.quarkmind.domain.NavMesh           navMesh    = io.quarkmind.domain.NavMeshBuilder.build(terrain);
+        io.quarkmind.domain.NavMeshPathfinder pathfinder = new io.quarkmind.domain.NavMeshPathfinder(navMesh, terrain);
+
+        var sim = new WorkerSimulation(terrain);
+        sim.setPathfinder(pathfinder);
+        sim.onTownHallCompleted("nexus", bottomBase, bottomPatches);
+
+        var patches = sim.bases().get(0).patches();
+
+        // Compute dock position for p7 (where a rerouting worker would stand)
+        Point2d p7Dock = WorkerSimulation.rectEdgePoint(
+                patches.get(7).position, bottomBase,
+                WorkerSimulation.PATCH_HW, WorkerSimulation.PATCH_HH, WorkerSimulation.WORKER_DOCK_RADIUS);
+
+        // Check that rerouteDistance differs from straight-line for at least one patch pair.
+        // Mineral patches are obstacles — walk paths go around them.
+        boolean foundDifference = false;
+        for (int i = 0; i < patches.size(); i++) {
+            if (i == 7) {continue;}
+            Point2d target = WorkerSimulation.rectEdgePoint(
+                    patches.get(i).position, bottomBase,
+                    WorkerSimulation.PATCH_HW, WorkerSimulation.PATCH_HH, WorkerSimulation.WORKER_DOCK_RADIUS);
+            double straightLine = p7Dock.distanceTo(target);
+            double walkDist     = sim.rerouteDistance(p7Dock, target);
+            if (Math.abs(walkDist - straightLine) > 0.1) {
+                foundDifference = true;
+            }
+        }
+
+        assertTrue(foundDifference,
+                   "Walk distance should differ from straight-line for at least one inter-patch pair on TorchesAIE");
+    }
+
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void pathTrace_1worker_topBase_vsSC2Profiler() throws Exception {
