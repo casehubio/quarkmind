@@ -82,7 +82,9 @@ The EM currently reroutes once at HOME dock and walks directly to the first avai
 
 **Key observation:** Baseline 2.0 w/p accuracy is already +5.5% (3.67u vs 3.48u SC2). The reroute rate matches SC2 (14% vs 12%). Adding dock-to-dock chains doubles reroutes and makes walks too long. The existing single-step reroute (HOME→first available) is closer to correct at 2.0 w/p.
 
-**What to try next:** Focus on 3.0 w/p gap (-33.2%, only 5 reroutes). The issue at 3.0 w/p is too FEW reroutes, not wrong reroute paths. With 24 workers on 8 patches (3/patch), `countHomeWorkers >= REROUTE_MIN_COWORKERS(2)` should fire often but only produces 5 reroutes. Investigate why — likely initial distribution is too even, preventing contention.
+**What to try next:** The reroute path is too short because the worker NavMesh has NO mineral patch obstacles — workers walk straight through patches (1.3u direct). SC2 routes around patches (9.2u, confirmed by Minkowski face analysis). Prior session (#846, commit e5960efa) tried adding mineral patch holes to the worker NavMesh but it regressed 3.0 w/p from 3.84u to 2.91u — the obstacle geometry (0.55-tile expansion from #842) merges adjacent 2×1 patches and makes docks unreachable. The fix is to add mineral obstacles with SMALLER expansion (or no expansion — raw 2×1 footprints). `mineralPatchHoles()` already exists in `EmulatedGame` but is not called by `rebuildWorkerNavMesh()`. The two-NavMesh separation from e5960efa was correct — the problem was the obstacle SIZE, not the concept.
+
+**Prerequisite:** Verify in SC2 that the reroute path really does route around mineral patches (record a 3-worker scenario and trace per-loop positions through the mineral line). The existing 16w data strongly suggests it (all 6 turn points on Minkowski faces within 0.03u) but a controlled recording would be definitive.
 
 **Completed:**
 - ✅ Identified SC2 reroute chain: HOME→p2→ALT→p2→ALT (dock-to-dock, 9.2u)
