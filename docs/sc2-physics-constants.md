@@ -1298,15 +1298,15 @@ This creates walk extension because rerouted trips walk: base → home (full dis
 - **Balanced-first initial assignment** — `onInitialWorkers` uses `assignToNearestPatch` for first `patchCount` workers (balanced, 1 per patch), then `assignWeightedPatch` for excess (distance-biased uneven distribution)
 - **Rally-position spawn** — `onWorkerProducedAtBase` spawns at `rallySpawnPos` (Nexus edge toward minerals), not base center. Workers spawning inside the Nexus footprint couldn't pathfind with NavMesh (#840 fix)
 
-**TorchesAIE walk distance profile (post-#840, no NavMesh):**
+**TorchesAIE walk distance profile (post-#847 dead patch + anchor, circular deposit, no NavMesh):**
 
 | w/p | Workers | EM | SC2 | Delta | Error | Reroutes | Status |
 |-----|---------|-----|-----|-------|-------|----------|--------|
-| 1.0 | 8 | 2.90u | 2.92u | -0.02 | **-0.7%** | 0 | Converged |
-| 1.5 | 12 | 2.96u | 2.99u | -0.03 | **-1.0%** | 0 | Converged |
-| 2.0 | 16 | 3.56u | 3.48u | +0.08 | **+2.3%** | 156 | Improved from +4.0% |
-| 3.0 | 24 | 3.84u | 4.43u | -0.59 | -13.3% | 281 | Regressed from -3.8% — distribution too spread |
-| 4.5 | 36 | 2.92u | 3.39u | -0.47 | -13.9% | 10 | Unchanged — distribution too even at 36w |
+| 1.0 | 8 | 2.77u | 2.92u | -0.15 | **-5.1%** | 0 | Circular deposit restored (was -15% with rectangular) |
+| 1.5 | 12 | 3.05u | 2.99u | +0.06 | **+2.0%** | 97 | Improved from -8.0% |
+| 2.0 | 16 | 4.19u | 3.48u | +0.71 | +20.4% | 275 | Redistribution needs recalibration with circular deposit |
+| 3.0 | 24 | 3.60u | 4.43u | -0.83 | -18.7% | 220 | Redistribution needs recalibration with circular deposit |
+| 4.5 | 36 | 3.75u | 3.39u | +0.36 | +10.6% | 209 | Redistribution needs recalibration with circular deposit |
 
 **#831 closed.** Physics layer validated: 1-probe cycle = 105 (exact SC2 match), circular deposit model confirmed, reroute suppression correct (0% at 1.5 w/p).
 
@@ -1314,7 +1314,7 @@ This creates walk extension because rerouted trips walk: base → home (full dis
 
 **Key finding from 12w analysis:** SC2 profiler data (`mineral-12w-run1.json`) confirms **0% switch rate at 1.5 w/p** with distribution [2,2,2,2,2,1,1] (7/8 patches used). Workers permanently mine from home patches at this saturation. Switching begins between 1.5 and 2.0 w/p (12.5% at 2.0 w/p, 28.3% at 3.0 w/p) and correlates with per-patch worker count exceeding 2.
 
-**Deposit model validation:** SC2 deposits on the rectangular Nexus edge, not a circle. `returnTarget` changed from circular `edgePoint(base, dock, 2.874)` to rectangular `rectEdgePoint(base, dock, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS)`. Per-loop trace comparison (p2 worker, top base): EM deposit (127.374, 47.616) vs SC2 (127.368, 47.615) = 0.006u error. Previous circular model had 0.127u error. The circular model was accurate for the nearest patch (heading ~90°, where circular ≈ rectangular) but diverged at oblique headings.
+**Deposit model validation:** Circular deposit confirmed correct. `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE = 2.874`. Validated against 8w SC2 profiler at all 8 heading angles: circular walk-to-patch RMSE=0.069u vs rectangular RMSE=0.473u — circular is 6.8× more accurate. Rectangular deposit overshoots dramatically at oblique angles (1.04u error at 42°, 0.72u error at 53°) because it pushes the deposit point up to 3.88u from base center at 45° vs constant 2.874u circular. SC2 deposit distance varies only ±6% with heading (2.836–3.024u), consistent with circular. A prior session changed to rectangular based on a single near-axis patch (p2 at 17°, 0.006u error) — but that heading happens to be where circular and rectangular converge, so the validation was misleading. The rectangular model regressed 1.0 w/p from -0.7% to -15%; reverting to circular restores -5.1%.
 
 **Dock radius varies by heading:** Reverse-engineered from SC2 8w profiler: y-edge exit (patches p0, p5) R≈0.353, x-edge exit (patches p2, p4) R≈0.365, p7 R≈0.234 (possibly obstructed by p4). Currently using constant R=0.353. Per-loop dock trace: EM (129.647, 46.916) vs SC2 (129.635, 46.922) = 0.013u on p2.
 

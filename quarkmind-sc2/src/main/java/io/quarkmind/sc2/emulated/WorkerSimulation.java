@@ -63,7 +63,7 @@ class WorkerSimulation {
         Point2d dockPos = w.assignedPatch != null
                 ? miningTarget(w.assignedPatch, w.baseIndex)
                 : w.position;
-        return rectEdgePoint(basePos, dockPos, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS);
+        return edgePoint(basePos, dockPos, DEPOSIT_DISTANCE);
     }
 
     static boolean useEdgeToEdge = true;
