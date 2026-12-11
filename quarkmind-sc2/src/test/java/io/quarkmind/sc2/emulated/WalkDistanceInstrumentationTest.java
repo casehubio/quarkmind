@@ -1580,6 +1580,146 @@ class WalkDistanceInstrumentationTest {
         }
     }
 
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void perLoopPathComparison_1worker_p0_bottomBase() throws Exception {
+        Point2d bottomBase = new Point2d(124.5f, 48.5f);
+        List<io.quarkmind.domain.Resource> singlePatch = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 42.5f), 1500, false));
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var profilerPath = java.nio.file.Path.of(System.getProperty("user.dir"),
+                                                 "src/test/resources/profiler/mineral-8w-run1.json");
+        var  profilerData = mapper.readTree(profilerPath.toFile());
+        long p0Tag        = 4356571137L;
+        var  sc2Obs       = profilerData.get("observations");
+
+        // Extract one complete SC2 cycle: deposit→deposit
+        List<double[]> sc2Cycle     = new ArrayList<>();
+        boolean        prevCarrying = false;
+        boolean        cycleStarted = false;
+        for (int i = 0; i < sc2Obs.size(); i++) {
+            var obs = sc2Obs.get(i);
+            if (obs.get("tag").asLong() != p0Tag) {continue;}
+            boolean carrying = obs.get("carrying").asBoolean();
+            if (prevCarrying && !carrying && !cycleStarted) {
+                cycleStarted = true;
+            }
+            if (cycleStarted) {
+                sc2Cycle.add(new double[]{obs.get("x").asDouble(), obs.get("y").asDouble(), carrying ? 1 : 0});
+                if (prevCarrying && !carrying && sc2Cycle.size() > 10) {
+                    break;
+                }
+            }
+            prevCarrying = carrying;
+        }
+        System.out.printf("SC2 p0 cycle: %d entries (deposit→deposit)%n", sc2Cycle.size());
+
+        // Enable fixed-point to match SC2's truncation
+        SimulatedWorker.useFixedPoint = true;
+        try {
+
+            WorkerSimulation sim;
+            var              cachedTerrain = io.quarkmind.sc2.replay.MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid");
+            if (cachedTerrain.isPresent()) {
+                var terrain    = cachedTerrain.get();
+                var navMesh    = io.quarkmind.domain.NavMeshBuilder.build(terrain);
+                var pathfinder = new io.quarkmind.domain.NavMeshPathfinder(navMesh, terrain);
+                sim = new WorkerSimulation(terrain);
+                sim.setPathfinder(pathfinder);
+                System.out.println("Using TorchesAIE terrain + NavMesh (fixed-point ON)");
+            } else {
+                sim = new WorkerSimulation();
+                System.out.println("WARN: No terrain — straight-line paths");
+            }
+            sim.onTownHallCompleted("nexus", bottomBase, singlePatch);
+            sim.onInitialWorkers(List.of("probe-1"), bottomBase, "nexus");
+
+            var worker = sim.worker("probe-1");
+            System.out.printf("EM assigned to: %s%n", worker.assignedPatch != null ? worker.assignedPatch.position : "null");
+            System.out.printf("EM dock target: %s%n", worker.targetPosition);
+            Point2d depositTarget = WorkerSimulation.edgePoint(bottomBase,
+                                                               worker.targetPosition, WorkerSimulation.DEPOSIT_DISTANCE);
+            System.out.printf("EM deposit target: %s (d=%.4f from TH)%n", depositTarget,
+                              bottomBase.distanceTo(depositTarget));
+
+            // Record EM per-loop positions + phase info
+            List<double[]> emAll = new ArrayList<>();
+            sim.setPerLoopCallback((gameLoop, tag, pos, speed, task, target) -> {
+                if (!"probe-1".equals(tag)) {return;}
+                emAll.add(new double[]{pos.x(), pos.y(), speed, task.ordinal()});
+            });
+
+            for (int t = 0; t < 20; t++) {
+                sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+            }
+
+            // Find EM's first deposit: closest approach to TH then moving away
+            int emDepIdx = -1;
+            for (int i = 1; i < emAll.size(); i++) {
+                double dth  = Math.sqrt(Math.pow(emAll.get(i)[0] - 124.5, 2) + Math.pow(emAll.get(i)[1] - 48.5, 2));
+                double pdth = Math.sqrt(Math.pow(emAll.get(i - 1)[0] - 124.5, 2) + Math.pow(emAll.get(i - 1)[1] - 48.5, 2));
+                if (dth > pdth && pdth < 3.5 && emDepIdx == -1) {
+                    emDepIdx = i - 1;
+                    break;
+                }
+            }
+
+            int            cycleLen = Math.min(sc2Cycle.size(), emAll.size() - emDepIdx);
+            List<double[]> emCycle  = emAll.subList(emDepIdx, emDepIdx + cycleLen);
+
+            System.out.printf("EM deposit at index %d: (%.4f, %.4f) d=%.4f%n",
+                              emDepIdx, emCycle.get(0)[0], emCycle.get(0)[1],
+                              Math.sqrt(Math.pow(emCycle.get(0)[0] - 124.5, 2) + Math.pow(emCycle.get(0)[1] - 48.5, 2)));
+
+            // Per-loop comparison with speed
+            System.out.printf("%n%-4s | %-22s %-6s | %-22s %-6s | %-8s%n",
+                              "Idx", "SC2 (x, y)", "SC2spd", "EM (x, y)", "EMspd", "Delta(u)");
+            System.out.println("-".repeat(80));
+
+            double maxDelta = 0;
+            for (int i = 0; i < cycleLen; i++) {
+                double sc2x  = sc2Cycle.get(i)[0], sc2y = sc2Cycle.get(i)[1];
+                double emx   = emCycle.get(i)[0], emy = emCycle.get(i)[1];
+                double delta = Math.sqrt((sc2x - emx) * (sc2x - emx) + (sc2y - emy) * (sc2y - emy));
+                maxDelta = Math.max(maxDelta, delta);
+
+                // Compute SC2 per-loop speed
+                double sc2speed = 0;
+                if (i > 0) {
+                    double dx = sc2x - sc2Cycle.get(i - 1)[0];
+                    double dy = sc2y - sc2Cycle.get(i - 1)[1];
+                    sc2speed = Math.sqrt(dx * dx + dy * dy) / SimulatedWorker.LOOP_DURATION;
+                }
+                double emSpeed = emCycle.get(i)[2]; // speed from callback
+
+                boolean sc2Carry = sc2Cycle.get(i)[2] > 0.5;
+                boolean moving = i > 0 && (Math.abs(sc2x - sc2Cycle.get(i - 1)[0]) > 0.001
+                                           || Math.abs(sc2y - sc2Cycle.get(i - 1)[1]) > 0.001);
+                boolean emMoving = i > 0 && (Math.abs(emx - emCycle.get(i - 1)[0]) > 0.001
+                                             || Math.abs(emy - emCycle.get(i - 1)[1]) > 0.001);
+                boolean phaseChange = i > 0 && sc2Cycle.get(i)[2] != sc2Cycle.get(i - 1)[2];
+                if (moving || emMoving || phaseChange || i == 0 || i == cycleLen - 1 || delta > 0.01) {
+                    System.out.printf("%-4d | (%8.4f, %8.4f)%s %5.3f | (%8.4f, %8.4f) %5.3f | %6.4f%n",
+                                      i, sc2x, sc2y, sc2Carry ? "C" : " ", sc2speed, emx, emy, emSpeed, delta);
+                }
+            }
+
+            double sc2DepDist = Math.sqrt(Math.pow(sc2Cycle.get(0)[0] - 124.5, 2) + Math.pow(sc2Cycle.get(0)[1] - 48.5, 2));
+            double emDepDist  = Math.sqrt(Math.pow(emCycle.get(0)[0] - 124.5, 2) + Math.pow(emCycle.get(0)[1] - 48.5, 2));
+            System.out.printf("%nDeposit: SC2=(%.4f, %.4f) d=%.4f  EM=(%.4f, %.4f) d=%.4f  Δ=%.4fu%n",
+                              sc2Cycle.get(0)[0], sc2Cycle.get(0)[1], sc2DepDist,
+                              emCycle.get(0)[0], emCycle.get(0)[1], emDepDist,
+                              Math.sqrt(Math.pow(sc2Cycle.get(0)[0] - emCycle.get(0)[0], 2)
+                                        + Math.pow(sc2Cycle.get(0)[1] - emCycle.get(0)[1], 2)));
+            System.out.printf("Max delta: %.4fu  Cycle: SC2=%d EM=%d%n", maxDelta, sc2Cycle.size(), cycleLen);
+
+        } finally {
+            SimulatedWorker.useFixedPoint = false;
+        }
+    }
+
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void incrementalWalkDistance_1to36_withNavMesh() {
