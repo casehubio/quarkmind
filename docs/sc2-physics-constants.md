@@ -1298,15 +1298,15 @@ This creates walk extension because rerouted trips walk: base → home (full dis
 - **Balanced-first initial assignment** — `onInitialWorkers` uses `assignToNearestPatch` for first `patchCount` workers (balanced, 1 per patch), then `assignWeightedPatch` for excess (distance-biased uneven distribution)
 - **Rally-position spawn** — `onWorkerProducedAtBase` spawns at `rallySpawnPos` (Nexus edge toward minerals), not base center. Workers spawning inside the Nexus footprint couldn't pathfind with NavMesh (#840 fix)
 
-**TorchesAIE walk distance profile (post-#847 dead patch + anchor, circular deposit, no NavMesh):**
+**TorchesAIE walk distance — bottom base, correct SC2 patch positions from profiler:**
 
 | w/p | Workers | EM | SC2 | Delta | Error | Reroutes | Status |
 |-----|---------|-----|-----|-------|-------|----------|--------|
-| 1.0 | 8 | 2.77u | 2.92u | -0.15 | **-5.1%** | 0 | Circular deposit restored (was -15% with rectangular) |
-| 1.5 | 12 | 3.05u | 2.99u | +0.06 | **+2.0%** | 97 | Improved from -8.0% |
-| 2.0 | 16 | 4.19u | 3.48u | +0.71 | +20.4% | 275 | Redistribution needs recalibration with circular deposit |
-| 3.0 | 24 | 3.60u | 4.43u | -0.83 | -18.7% | 220 | Redistribution needs recalibration with circular deposit |
-| 4.5 | 36 | 3.75u | 3.39u | +0.36 | +10.6% | 209 | Redistribution needs recalibration with circular deposit |
+| 1.0 | 8 | 2.826u | 2.829u | -0.003 | **-0.1%** | 0 | ✓ Converged — SC2 target re-extracted from profiler |
+
+SC2 targets at 1.5-4.5 w/p need re-extraction from profiler data at those saturations.
+
+**Previous SC2 target (2.92u) was wrong:** the `walkDistanceProfile_torchesAIE` test compared the top base EM against 2.92u, which was an earlier estimate not extracted per-worker from the profiler. Per-worker walk extraction from `mineral-8w-run1.json` gives mean 2.829u. The top and bottom bases have identical patch distances (180° rotational symmetry), so the same target applies to both.
 
 **#831 closed.** Physics layer validated: 1-probe cycle = 105 (exact SC2 match), circular deposit model confirmed, reroute suppression correct (0% at 1.5 w/p).
 
