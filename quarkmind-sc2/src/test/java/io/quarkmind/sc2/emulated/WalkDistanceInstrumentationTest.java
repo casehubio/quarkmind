@@ -1256,6 +1256,78 @@ class WalkDistanceInstrumentationTest {
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
+    void walkDistance_bottomBase_8workers() {
+        Point2d bottomBase = new Point2d(124.5f, 48.5f);
+        List<io.quarkmind.domain.Resource> bottomPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 42.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 48.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 46.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 41.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 43.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 42.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 47.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 44.5f), 1500, false));
+
+        var cachedTerrain = io.quarkmind.sc2.replay.MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid");
+        WorkerSimulation sim;
+        if (cachedTerrain.isPresent()) {
+            io.quarkmind.domain.TerrainGrid terrain = cachedTerrain.get();
+            io.quarkmind.domain.NavMesh navMesh = io.quarkmind.domain.NavMeshBuilder.build(terrain);
+            io.quarkmind.domain.NavMeshPathfinder pathfinder = new io.quarkmind.domain.NavMeshPathfinder(navMesh, terrain);
+            sim = new WorkerSimulation(terrain);
+            sim.setPathfinder(pathfinder);
+        } else {
+            sim = new WorkerSimulation();
+            System.out.println("WARN: TorchesAIE pathgrid not available — straight-line paths");
+        }
+        sim.onTownHallCompleted("nexus", bottomBase, bottomPatches);
+
+        java.util.Map<String, List<Double>> tripsPerWorker = new java.util.LinkedHashMap<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+            @Override public void onDelivery(String t, double m, double l) {}
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                tripsPerWorker.computeIfAbsent(workerTag, k -> new java.util.ArrayList<>()).add(distance);
+            }
+        });
+
+        sim.onInitialWorkers(
+                java.util.stream.IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
+                bottomBase, "nexus");
+
+        for (int t = 0; t < 200; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        var patches = sim.bases().get(0).patches();
+        System.out.println("=== Bottom Base Walk Distance (8w, 1.0 w/p) ===\n");
+        double totalMean = 0;
+        int workerCount = 0;
+        for (var entry : tripsPerWorker.entrySet()) {
+            double mean = entry.getValue().stream().mapToDouble(d -> d).average().orElse(0);
+            var worker = sim.worker(entry.getKey());
+            int patchIdx = worker.assignedPatch != null ? patches.indexOf(worker.assignedPatch) : -1;
+            System.out.printf("  %s → patch %d (%.1f,%.1f): mean=%.3f trips=%d%n",
+                              entry.getKey(), patchIdx,
+                              patches.get(patchIdx).position.x(), patches.get(patchIdx).position.y(),
+                              mean, entry.getValue().size());
+            totalMean += mean;
+            workerCount++;
+        }
+        int[] dist = new int[patches.size()];
+        for (var w : sim.allWorkers()) {
+            int idx = w.homePatch != null ? patches.indexOf(w.homePatch) : -1;
+            if (idx >= 0) dist[idx]++;
+        }
+        System.out.printf("\nDistribution: %s%n", java.util.Arrays.toString(dist));
+        double sc2Mean = 2.829;
+        System.out.printf("Overall mean: %.3f (SC2 target: %.3f from bottom base profiler)%n", totalMean / workerCount, sc2Mean);
+        System.out.printf("Error: %.1f%%%n", (totalMean / workerCount - sc2Mean) / sc2Mean * 100);
+    }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
     void baselineGeometryDiagnostic_8workers() {
         var sim = new WorkerSimulation();
         sim.onTownHallCompleted(BASE_TAG, BASE_POS);
