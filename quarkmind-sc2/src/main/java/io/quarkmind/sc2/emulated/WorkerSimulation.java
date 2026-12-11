@@ -822,6 +822,7 @@ class WorkerSimulation {
                 if (currentLoop >= w.phaseEndLoop) {
                     notifyPhase(w.tag, WorkerPhase.DEPOSITING, WorkerPhase.WALKING_TO_PATCH, currentLoop);
                     returnToPatchOrReassign(w, currentLoop);
+                    w.currentSpeed = SimulatedWorker.ACCELERATION * SimulatedWorker.LOOP_DURATION;
                     loopConsumed = true;
                     continue;
                 }
