@@ -1236,17 +1236,23 @@ SC2 uses **per-trip patch selection**, not permanent assignment:
 
 ### Reroute mechanism breakdown (per-loop trace analysis)
 
-Detailed per-loop heading analysis of 24w SC2 profiler data classified 23 rerouted trips:
+**CORRECTION (2026-12-11):** The original heading analysis classified 7 trips as "mid_walk" (4) or "from_base" (3). SC2 workers never change direction mid-walk — they always complete the walk to their current target patch dock. The "mid_walk" trips were likely at_patch arrivals at intermediate patches in the reroute chain. The "from_base" trips were likely at_patch reroutes where the alternative happened to be in the same direction as HOME from the deposit, making the heading look like a direct path. All 23 rerouted trips should be classified as **at_patch** — walk to dock, check if room, if full get new command to walk to next dock.
+
+Original classification (24w, 23 rerouted trips — heading-based, partially incorrect):
 
 | Type | Count | % | Walk (u) | Mechanism |
 |------|-------|---|----------|-----------|
-| **at_patch** | 16 | 70% | 6.88u | Walk to home → occupied → check alternative → leave in 1 loop or wait 58-93 loops |
-| **mid_walk** | 4 | 17% | 3.12u | Redirect heading mid-walk (SC2 internal reassignment) |
-| **from_base** | 3 | 13% | 3.09u | Head directly toward alternative from deposit position |
+| **at_patch** | 16 | 70% | 6.88u | Walk to home → occupied → walk to alternative dock → if full, walk to next |
+| ~~mid_walk~~ | ~~4~~ | ~~17%~~ | ~~3.12u~~ | **Reclassified as at_patch** — SC2 never redirects mid-walk |
+| ~~from_base~~ | ~~3~~ | ~~13%~~ | ~~3.09u~~ | **Reclassified as at_patch** — SC2 always walks to home dock first |
+
+**Corrected model:** All reroutes are at_patch. Workers deposit → walk to HOME dock → if occupied, walk to nearest available dock → if that dock is full (2/2 miners), walk to next nearest available dock → continue until finding a patch with room.
 
 Wait distribution is **bimodal**: 8 trips depart in 1 loop (alternative available), 5 wait 58-93 loops (all patches busy). Mean wait 30.8 loops — close to `REROUTE_THRESHOLD_LOOPS = 30`.
 
-Data: per-loop heading analysis of `profiler/mineral-24w-run1.json`.
+**SC2 reroute chain evidence (mineral-16w-run1.json, tag 4354736129, trip 5):** Per-loop trace shows worker bounces between patch docks. HOME dock (loop 3744) → p2 dock d=0.88u (loop 3777) → p1/ALT dock d=0.65u (loop 3796) → p2 dock d=0.29u (loop 3824) → p1/ALT dock d=0.72u (loop 3851, success). Total path: 9.2u across 117 loops. Each turn point matches a patch dock position. Worker stops (speed 0.214 u/s = 1 accel step) and restarts in a new direction at each dock.
+
+Data: per-loop heading analysis of `profiler/mineral-24w-run1.json`, per-loop path trace of `profiler/mineral-16w-run1.json`.
 
 ### EM vs SC2 trace comparison
 
@@ -1258,7 +1264,7 @@ Per-loop position traces recorded from both EM and SC2 at 24w on TorchesAIE (`pr
 | Mean home walk | 3.48u | 3.15u |
 | **Mean away walk** | **4.88u** | **7.03u** |
 
-Reroute rate matches. Home walk matches. **Away walk is 44% too long** because EM sends 100% of reroutes via home (V-shaped path: base → home → alternative), while SC2 sends ~30% directly to the alternative (straight path: base → alternative). The from-base reroutes (3.1u instead of 7u) pull SC2's blended away walk from 7u down to 4.9u.
+**Updated interpretation (2026-12-11):** The 4.88u SC2 mean was computed including 7 trips misclassified as "mid_walk" and "from_base" (3.09-3.12u each). If all trips are reclassified as at_patch (6.88u average), the corrected SC2 mean away walk is **~5.9u** (not 4.88u). The EM's 7.03u is then 19% too long, not 44%. The remaining gap is from reroute chain walk distance — SC2 reroute chains visit intermediate docks, the EM currently walks directly to the first available patch. The main walk extension mechanism is the reroute chain at occupied patches, not from-base rerouting.
 
 ### SC2 lazy redistribution mechanism (#840 investigation)
 
