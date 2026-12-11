@@ -2,47 +2,60 @@
 
 ## Last Session
 
-Extracted SC2 walk targets from profiler data at all saturations. Per-patch walk geometry confirmed correct (deposit/dock match SC2 within 0.003-0.016u, identical straight-line paths). The "corrected" 2.829u target was wrong — the original 2.92u was correct all along (profiler extraction gives 2.919u). The mean difference was entirely distribution, not walk physics.
+Three fixes, all with TDD, full suite green (3603 tests, 0 failures):
 
-**Fixed:** Removed geometric dead-patch detection algorithm (`computeDeadPatches`). SC2 profiler (mineral-8w-run1.json) confirms 8 workers on 8 patches with 1 per patch — no patch is "dead" at 1.0 w/p. The EM was producing [1,2,1,1,1,1,0,1] instead of [1,1,1,1,1,1,1,1]. Removal also fixed 97 spurious reroutes at 1.5 w/p (now 0, matching SC2). Full suite green (3602 tests, 0 failures).
+1. **Removed geometric dead-patch detection** — SC2 profiler confirms 8w distribution [1,1,1,1,1,1,1,1]. EM was incorrectly killing p6 → [1,2,1,1,1,1,0,1]. Also eliminated 97 spurious reroutes at 1.5 w/p.
 
-**TDD tests added:**
-- `initialDistribution_8workers_allPatchesGetOneWorker` — asserts [1,1,1,1,1,1,1,1]
-- `zeroRerouteRate_12workers_atOnePointFiveWP` — asserts 0 reroutes at 1.5 w/p
-- Updated `RedistributionTest` assertions from "p6 is dead" to "all patches used"
+2. **Fixed weighted assignment scoring** — changed from deposit-to-dock distance to worker-to-dock distance. SC2 assigns from rally point, not deposit point. 12w distribution now matches SC2: [1,1,2,1,2,2,1,2] (doubles the 4 patches nearest to rally).
 
-**SC2 walk targets re-extracted from profiler:**
+3. **Fixed reroute selection** — changed from straight-line `distanceTo(p.position)` to `rerouteDistance()` using NavMesh pathfinder. SC2 picks nearest patch by walk distance, not straight-line.
 
-| w/p | Old Target | Profiler Extraction | Status |
-|-----|-----------|-------------------|--------|
-| 1.0 | 2.92 (prev session wrongly said 2.829) | 2.919 | Old target was correct |
-| 1.5 | 2.99 | 2.955 | Correct within 1.2% |
-| 2.0 | 3.48 | 3.482 | Correct within 0.1% |
-| 3.0 | 4.43 | 4.300 | Close, 2.9% off |
-| 4.5 | 3.39 | 2.983 | Sparse data (16 trips), unreliable |
+**SC2 walk targets re-extracted from profiler** — old targets were approximately correct:
+
+| w/p | Old Target | Profiler | 
+|-----|-----------|---------|
+| 1.0 | 2.92 | 2.919 |
+| 1.5 | 2.99 | 2.955 |
+| 2.0 | 3.48 | 3.482 |
+| 3.0 | 4.43 | 4.300 |
 
 ## Immediate Next Step
 
-**Fix reroute selection to use walk distance, not straight-line.**
+**Investigate heading-dependent deposit distance.**
 
-Lines 715 and 741 in `WorkerSimulation.java` use `w.position.distanceTo(p.position)` (straight-line Euclidean) to pick which patch to reroute to. SC2 profiler shows non-straight reroute paths (P/SL up to 4.86 at 2.0 w/p) — workers walk around mineral obstacles. SC2 picks the nearest patch by **walk distance** (pathfinding), not straight-line.
+SC2 deposit distance varies from 2.845 to 3.034 with heading. The EM uses a fixed circular 2.874. 6 of 8 headings fit within ±0.053u. Two outliers at ~17° and ~73° show +0.13-0.16u — these are headings nearly perpendicular to a Nexus face.
 
-The walk itself (`setTargetWithPath`) already uses the NavMesh pathfinder. Only the **selection** of which patch is "nearest" is wrong.
+Data (from 8w bottom base profiler, all return legs confirmed straight P/SL=1.0):
 
-**Fix:**
-1. Add `rerouteDistance(Point2d from, Point2d to)` method to `WorkerSimulation` — returns pathfinder distance when available, falls back to straight-line
-2. Replace `w.position.distanceTo(p.position)` at lines 715 and 741 with `rerouteDistance(w.position, miningTarget(p, w.baseIndex))`
-3. TDD: test that `rerouteDistance` returns different values from straight-line on TorchesAIE with NavMesh
+| Heading | Patch | SC2 Dep Dist | Circ (2.874) | Delta |
+|---------|-------|-------------|-------------|-------|
+| -85° | p0 | 2.874 | 2.874 | +0.000 |
+| -53° | p5 | 2.877 | 2.874 | +0.003 |
+| -42° | p4 | 2.845 | 2.874 | -0.029 |
+| 0° | p1 | 2.861 | 2.874 | -0.013 |
+| -8° | p6 | 2.906 | 2.874 | +0.032 |
+| -32° | p7 | 2.927 | 2.874 | +0.053 |
+| -17° | p2 | 3.001 | 2.874 | +0.127 |
+| -74° | p3 | 3.034 | 2.874 | +0.160 |
 
-**IntelliJ MCP disconnected during this session** — the test was drafted but couldn't be inserted. Resume with IntelliJ MCP or use Edit directly.
+**Models tested and rejected:**
+- Rounded rectangle (Minkowski sum rect+circle): RMSE 0.47 — overshoots at diagonal
+- Rectangular exit + offset: RMSE 0.37-0.41 — same problem
+- Face-scaled circle (R/max(cos,sin)): RMSE 0.47
 
-## Method
+The user's insight: "SC2 does simple things once you figure it out." The two outlier headings (~17° and ~73°) are where the approach is nearly perpendicular to a Nexus face. Something in SC2's arrival/stopping mechanics creates this. Return legs are straight (no NavMesh deflection).
 
-Read `docs/sc2-physics-constants.md` before making any changes. The physics MD documents what's been tried and resolved — multiple sessions have re-investigated solved problems.
+## Path Verification Status
+
+| w/p | Paths Verified | Status |
+|-----|---------------|--------|
+| 1.0 | Deposit/dock match within 0.003-0.016u, identical straight lines | ✓ except deposit heading variation |
+| 1.5 | 0 reroutes, all straight, distribution matches SC2 | ✓ same deposit caveat |
+| 2.0+ | Not traced yet — reroute paths need per-loop comparison | Pending |
 
 ## References
 
-- `docs/sc2-physics-constants.md` §15b — walk distance profile, reroute mechanism
-- `WorkerSimulation.java` lines 704-750 — arrival reroute and secondary reroute code
-- `WalkDistanceInstrumentationTest.java` — TDD tests for distribution and reroute rate
-- `RedistributionTest.java` — distribution tests (updated: no dead patches)
+- `docs/sc2-physics-constants.md` §15b — walk distance, deposit model
+- `/tmp/deposit_heading.py` — deposit distance vs heading extraction script
+- `quarkmind-sc2/src/test/resources/profiler/mineral-8w-run1.json` — 8 headings, 1 worker per patch
+- `WalkDistanceInstrumentationTest.java` — TDD tests for distribution and reroute
