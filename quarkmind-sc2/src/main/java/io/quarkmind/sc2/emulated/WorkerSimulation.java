@@ -1081,8 +1081,7 @@ class WorkerSimulation {
             if (p.isDepleted()) {continue;}
             int     assigned = countAssignedWorkers(p, w);
             Point2d dock     = miningTarget(p, w.baseIndex);
-            Point2d deposit  = edgePoint(basePos, dock, DEPOSIT_DISTANCE);
-            double  d        = deposit.distanceTo(dock);
+            double  d        = w.position.distanceTo(dock);
             double  score    = d + assignmentDistanceWeight * assigned;
             if (score < bestScore) {
                 bestScore = score;

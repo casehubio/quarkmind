@@ -1243,6 +1243,35 @@ class WalkDistanceInstrumentationTest {
                           .containsExactly(1, 1, 1, 1, 1, 1, 1, 1);
     }
 
+    @Test
+    void initialDistribution_12workers_matchesSC2() {
+        // Top base — matches SC2 profiler mineral-12w-run1.json (debug_create, all 12 at once)
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 12).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        int[] dist = sim.homePatchDistribution(0);
+
+        // SC2 profiler (mineral-12w-run1.json): [1,1,2,1,2,2,1,2]
+        // Doubles on p2, p4, p5, p7 — the four patches farthest from base along the mineral arc
+        assertThat(dist).as("12w distribution — SC2 profiler confirmed")
+                        .containsExactly(1, 1, 2, 1, 2, 2, 1, 2);
+    }
+
 
     @Test
     void zeroRerouteRate_12workers_atOnePointFiveWP() {
