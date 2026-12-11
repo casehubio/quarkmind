@@ -1314,7 +1314,18 @@ This creates walk extension because rerouted trips walk: base → home (full dis
 
 **#831 closed.** Physics layer validated: 1-probe cycle = 105 (exact SC2 match), reroute suppression correct (0% at 1.5 w/p).
 
-**#840 in progress.** Distribution and reroute selection fixed. Remaining: heading-dependent deposit distance, per-loop path verification at 2.0+ w/p.
+**#840 in progress.** Distribution, reroute selection, deceleration, and deposit residual speed fixed. Remaining: heading-dependent deposit distance (p2 heading -17° is +0.127u off circular), per-loop path verification at 2.0+ w/p.
+
+**Per-loop path comparison (1 worker, p0, bottom base TorchesAIE):**
+- Dock: EM 0.002u from SC2 (124.929, 43.353 vs 124.927, 43.353)
+- Deposit: EM 0.010u from SC2 (2.884u vs 2.874u from TH center)
+- Return leg: 0.002–0.046u per loop (excellent)
+- Approach leg: 0.003–0.117u per loop (remaining gap from deposit timing — EM starts 1 accel step behind SC2)
+- Cycle length: both 105 loops (match)
+
+**Deceleration fix:** `moveOneLoop` now computes `totalRemainingDist` through all NavMesh waypoints for the stopping distance check. Previously, intermediate waypoints disabled deceleration (workers flew at max speed through collinear triangle-boundary waypoints and snapped to target).
+
+**Deposit residual speed:** After DEPOSITING_MINERALS phase ends, worker preserves 1 acceleration step (0.219 u/s) into the approach walk. SC2 starts at ~0.428 u/s (2 steps — 1 preserved + 1 from first-loop acceleration).
 
 **Deposit heading investigation (open):**
 
