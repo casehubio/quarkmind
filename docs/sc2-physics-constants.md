@@ -1314,7 +1314,9 @@ This creates walk extension because rerouted trips walk: base → home (full dis
 
 **Key finding from 12w analysis:** SC2 profiler data (`mineral-12w-run1.json`) confirms **0% switch rate at 1.5 w/p** with distribution [2,2,2,2,2,1,1] (7/8 patches used). Workers permanently mine from home patches at this saturation. Switching begins between 1.5 and 2.0 w/p (12.5% at 2.0 w/p, 28.3% at 3.0 w/p) and correlates with per-patch worker count exceeding 2.
 
-**Deposit model validation:** SC2 8w profiler data at 8 heading angles confirms circular deposit geometry. Rectangular model gives up to 1.03u error at 42° heading. `WORKER_DEPOSIT_RADIUS` corrected from 0.364 to 0.374 — the original was derived from the y-component of the deposit vector (2.864), missing the x-component (0.242); actual distance from center = sqrt(0.242² + 2.864²) = 2.874.
+**Deposit model validation:** SC2 deposits on the rectangular Nexus edge, not a circle. `returnTarget` changed from circular `edgePoint(base, dock, 2.874)` to rectangular `rectEdgePoint(base, dock, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS)`. Per-loop trace comparison (p2 worker, top base): EM deposit (127.374, 47.616) vs SC2 (127.368, 47.615) = 0.006u error. Previous circular model had 0.127u error. The circular model was accurate for the nearest patch (heading ~90°, where circular ≈ rectangular) but diverged at oblique headings.
+
+**Dock radius varies by heading:** Reverse-engineered from SC2 8w profiler: y-edge exit (patches p0, p5) R≈0.353, x-edge exit (patches p2, p4) R≈0.365, p7 R≈0.234 (possibly obstructed by p4). Currently using constant R=0.353. Per-loop dock trace: EM (129.647, 46.916) vs SC2 (129.635, 46.922) = 0.013u on p2.
 
 ---
 
