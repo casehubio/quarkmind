@@ -76,11 +76,13 @@ The EM currently reroutes once at HOME dock and walks directly to the first avai
 **Key insight:** The reroute target selection currently requires `miners.isEmpty()`. SC2 checks for a free SLOT (room for 1 more miner), not an empty patch. Change the selection criterion from "empty" to "has room."
 
 **Attempted and reverted this session:**
-- Per-loop re-evaluation: too aggressive (228 reroutes, +21% walk). SC2 never redirects mid-walk.
-- Arrival-at-full chain with `findAvailableReroutePatch` requiring `miners.isEmpty()`: 176 reroutes, +28.7%. All patches have miners at 2.0 w/p → too many redirects because "empty" is too strict.
-- Root cause of cascade: selecting the nearest EMPTY patch means the rerouting worker walks to a momentarily-empty patch that gets re-occupied → arrives at full dock → bounces again.
+1. Per-loop re-evaluation: too aggressive (228 reroutes, +21% walk). SC2 never redirects mid-walk.
+2. Arrival-at-full chain + `findEmptyPatch` (miners.isEmpty): 176 reroutes, +28.7%. Doubles reroute count.
+3. Arrival-at-full chain + `findPatchWithRoom` (miners.size < MAX_MINERS): same result (176, +28.7%). Both empty and has-room produce cascading bounces because the worker bounces to a patch that ALSO becomes full by arrival.
 
-**What to try next:** Change `findAvailableReroutePatch` to find nearest patch with `miners.size() < MAX_MINERS` (has room) instead of `miners.isEmpty()` (empty). Then add the arrival-at-full-dock redirect. This should produce stable reroute chains without cascading.
+**Key observation:** Baseline 2.0 w/p accuracy is already +5.5% (3.67u vs 3.48u SC2). The reroute rate matches SC2 (14% vs 12%). Adding dock-to-dock chains doubles reroutes and makes walks too long. The existing single-step reroute (HOME→first available) is closer to correct at 2.0 w/p.
+
+**What to try next:** Focus on 3.0 w/p gap (-33.2%, only 5 reroutes). The issue at 3.0 w/p is too FEW reroutes, not wrong reroute paths. With 24 workers on 8 patches (3/patch), `countHomeWorkers >= REROUTE_MIN_COWORKERS(2)` should fire often but only produces 5 reroutes. Investigate why — likely initial distribution is too even, preventing contention.
 
 **Completed:**
 - ✅ Identified SC2 reroute chain: HOME→p2→ALT→p2→ALT (dock-to-dock, 9.2u)
