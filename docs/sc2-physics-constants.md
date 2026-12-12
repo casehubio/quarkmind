@@ -1214,6 +1214,28 @@ Ignoring distance: the chosen patch is one with the fewest workers at its dock i
 
 **Conclusion: there is no verified selection rule.** "Fewest workers, then nearest" explains about 70%. Do not implement it as SC2 behaviour.
 
+**Repeatability test (2026-12-12) — the choice is NOT random among equal candidates.** The `gate1-8w-p0` scenario (8 probes, one `HARVEST_GATHER` to p0) recorded five more times: `profiler/repeat-8w-p0-{a,b,c,d,e}-run1.json`. Runs a, b, d spawned at the top base like the original; runs c and e spawned at the bottom base (the start location is not fixed between launches), so patch labels in c and e are not comparable with the top-base runs.
+
+Top base, four runs (original, a, b, d), by probe start position — order target and loops after the command:
+
+| Probe start | original | a | b | d |
+|---|---|---|---|---|
+| (126.10,162.49) | keeps p0 | keeps p0 | keeps p0 | keeps p0 |
+| (126.85,162.06) | p3 @31 | p3 @31 | p3 @31 | p3 @31 |
+| (126.11,161.75) | p4 @33 | p4 @33 | p4 @33 | **p5** @33 |
+| (127.60,162.12) | p5 @33 | p5 @33 | p5 @33 | **p4** @33 |
+| (126.85,161.37) | p7 @34 | p7 @34 | p7 @34 | p7 @34 |
+| (127.22,160.62) | **p2** @40 | p1 @40 | p1 @40 | p1 @40 |
+| (127.54,161.37) | **p1** @40 | p2 @40 | p2 @40 | p2 @40 |
+| (127.97,160.62) | p6 @45 | p6 @45 | p6 @45 | p6 @45 |
+
+- Every retarget happens on the same loop in every run.
+- A probe that is the only one retargeted on its loop gets the same patch in every run (p3, p7, p6), even though 7, 4 and 1 patches respectively had no worker targeting them at that moment.
+- Two probes retargeted on the same loop always receive the same two patches between them, but which probe gets which differs between runs (loop 33 in run d, loop 40 in the original).
+- The two bottom-base runs agree with each other in the same way: identical except that the loop-33 pair is swapped.
+
+So the set of patches handed out on each loop repeats exactly; only the pairing within a loop varies, which is what a per-loop processing order that differs between runs would produce (§1b). The selection itself is repeatable, so a deterministic rule exists and is still to be found. In this scenario the order handed out (p3, then p4 and p5, then p7, then p1 and p2, then p6) is increasing centre distance from p0, as Finding 5 already notes; that ordering does not hold across all 260 retargets.
+
 **Finding 3 — Retargets chain dock to dock.** A retargeted worker walks to the new patch's dock; if it is retargeted again, that also happens at that dock. Observed chains within one trip (order targets): `p0>p4>p0>p5>p0>p3>p1` (6 hops), `p0>p5>p0>p2>p0`, `p2>p1>p6>p1`, `p3>p5>p4>p5`, `p0>p3>p5>p4>p3`. Chains can return to a patch already visited in the same trip.
 
 **Finding 4 — There is no separate "home patch". The next trip targets the patch last mined.** In `sustained-order-16w`, 179/179 trips begin with the gather order targeting the patch the worker picked up from on the previous trip, and 186/186 pickups happen at the final order target of the trip. The A-B-A-B alternation seen in position data is two things: chains that end back on the starting patch (`p1>p6>p1`), and workers that are retargeted between two neighbouring patches on consecutive trips (`p2>p1`, then `p1>p2`, …). In the explicit-command recordings the same rule holds (e.g. `gate1-16w-p0` W14: `p0 p0 p0 p0>p3>p5>p4>p3 p3 p3 …`).
