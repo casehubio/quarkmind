@@ -1285,6 +1285,18 @@ No rule is verified. The next experiment has to control the worker's dock positi
 - This replaces the earlier statement that both outcomes occur "with the occupant at similar points in its harvest" — that was not measured per arrival. The exact threshold, and the mixed rows (30–44 loops; early occupant with no less-busy patch), are **not determined**.
 - Across all these recordings an arrival with 2 or more already at the dock leaves in 130 of 135 (30 of 30 in the four recordings tabulated above). The 5 stays have not been examined individually.
 
+**An interrupted harvest keeps nothing (VERIFIED 2026-12-12).** `HarvestInterruptProfilerTest`, one probe, nothing else mining, `profiler/interrupt-{-1,10,25,40}-regather-run1.json` and `interrupt-25-return-run1.json`. Loops counted from the probe coming to rest at the dock:
+
+| Run | First stay at dock | Carry buff when pulled off | Second stay at dock until carry buff |
+|---|---|---|---|
+| Not interrupted | carry buff at +45 | — | — |
+| MOVE away at +10, then gather again | 10 loops | none | 45 loops (+81 → +126) |
+| MOVE away at +25, then gather again | 25 loops | none | 45 loops (+98 → +143) |
+| MOVE away at +40, then gather again | 40 loops | none | 45 loops (+113 → +158) |
+| MOVE away at +25, then `HARVEST_RETURN` | 25 loops | none | order not accepted (probe stays idle), minerals stay at 50 |
+
+The harvest is a fixed 45-loop timer that restarts from zero; there is no partial cargo and no stored progress. The `CARRY_MINERAL_FIELD_MINERALS` buff appears only when the 45 loops complete, the probe then stays at rest 8 more loops before moving, and a delivery is always 5. So the only per-worker harvest state is "loops into the current 45", and it is lost when the worker leaves the patch.
+
 **Still open:** the tie-break. It is deterministic, depends on the worker's dock position and is different at the two bases. A unit-order tie-break (the patches' internal index, which differs between the bases) would fit the asymmetry; with "straight-line distance rounded down, ties to the lower patch tag" the only misses are from p2 with the worker at y 161.68–161.95, where the top base picks p6 and the bottom base p4. Not verified.
 
 So the set of patches handed out on each loop repeats exactly; only the pairing within a loop varies, which is what a per-loop processing order that differs between runs would produce (§1b). The selection itself is repeatable, so a deterministic rule exists and is still to be found. In this scenario the order handed out (p3, then p4 and p5, then p7, then p1 and p2, then p6) is increasing centre distance from p0, as Finding 5 already notes; that ordering does not hold across all 260 retargets.
