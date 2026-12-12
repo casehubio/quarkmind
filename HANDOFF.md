@@ -3,77 +3,64 @@
 ## Status
 
 **Single-worker geometry:** DONE. Gates A and B confirmed within 0.013u.
-**Multi-worker rerouting:** Mechanisms documented but need systematic SC2 verification. Session 2026-12-11/12 added SC2 recordings but also introduced contradictory claims into the docs. Next session must verify each claim against SC2 data before making code changes.
+**Multi-worker rerouting:** SC2 mechanism now VERIFIED from SC2's own unit orders (session 2026-12-12, verification only — no EM code changed). The EM does not yet implement it.
 
-## HARD RULE FOR NEXT SESSION
+**Read first:** `docs/sc2-physics-constants.md` §15b, subsection "VERIFIED — patch retargeting mechanism". It is the authority; older §15b passages that disagree are marked SUPERSEDED / NOT REPRODUCED / UNVERIFIED in place.
 
-**Do NOT make code changes until the SC2 mechanisms are verified.** This session tried 3 implementation approaches (all reverted) based on wrong theories. The next session must:
-1. Read the physics doc §15b thoroughly
-2. Design SC2 experiments to verify specific claims
-3. Run SC2 experiments
-4. Only then propose code changes
+## What SC2 does (verified, order-tag recordings)
 
-## Current accuracy
+1. A worker's patch only ever changes at the dock of the patch it is currently targeting. 76/76 retargets (49 production-flow, 27 explicit-command) at gap 0.000u. None at source, none at the deposit point, none mid-walk.
+2. A retarget only happens on arrival at a dock where another worker is already standing, within 1–3 loops of arrival. Otherwise the worker queues and is never retargeted later. 197 occupied arrivals in the production-flow run: 49 retargeted, 148 stayed.
+3. Retargets chain dock to dock (up to 6 hops in one trip) and can revisit a patch.
+4. No sticky home patch. The next trip targets the patch last mined (179/179 trips).
+5. Workers sharing a patch use the same dock point (≤0.035u apart, same face). No per-worker dock slots. The "1.33u apart on p0" finding was p0's worker and p3's worker — p3's dock lies inside p0's Minkowski rectangle at that corner.
+6. N probes sent to p0: the first to arrive keeps it, all others are retargeted at p0's dock. 8 probes → one per patch on all 8 patches (the old `[2,1,1,1,1,1,1,0]` table was not reproduced).
 
-| w/p | SC2 | EM | Error | Status |
-|-----|-----|-----|-------|--------|
-| 1.0 | 2.92u | 2.90u | -0.7% | Converged |
-| 1.5 | 2.99u | 2.96u | -1.0% | Converged |
-| 2.0 | 3.48u | 3.56u | +2.3% | Near-converged |
-| 3.0 | 4.43u | 3.84u | **-13.3%** | Too few reroutes |
-| 4.5 | 3.39u | 2.92u | **-13.9%** | Distribution too even |
+## What is NOT known — isolate in SC2 before any code change
 
-## What needs SC2 verification
+- What decides stay vs retarget on arrival at an occupied dock. Both happen with the occupant at similar points in its harvest.
+- How the new target patch is chosen during sustained mining.
+- Whether the first-trip assignment order (roughly nearest untargeted patch by centre distance from p0, one exception at 16w) holds for target patches other than p0.
+- The 24w and 36w scenarios have not been re-recorded with order tags.
 
-The physics doc §15b documents two SC2 mechanisms. Both need systematic verification with controlled SC2 recordings to confirm they are correct and that the EM matches:
+## Where the EM differs from verified SC2
 
-### 1. Initial HARVEST_GATHER redistribution (§15b "debug-create" section)
+| EM | SC2 |
+|---|---|
+| `homePatch` sticky across trips | Next trip targets the patch last mined |
+| Reroute only from home | Dock-to-dock chains |
+| Secondary reroute after 30 loops waiting | Retarget within 1–3 loops of arrival or never |
+| `REROUTE_MIN_COWORKERS` gate | Rule not determined |
 
-**Documented claim:** When N probes are sent to one patch via HARVEST_GATHER, SC2 immediately redistributes excess to other patches. Workers walk straight to their assigned patch — some never visit the target patch.
+## Current accuracy (unchanged — no code changes)
 
-**Already recorded (2026-12-09):** debug-create-{1-8}w-run1.json
+| w/p | SC2 | EM | Error |
+|-----|-----|-----|-------|
+| 1.0 | 2.92u | 2.90u | -0.7% |
+| 1.5 | 2.99u | 2.96u | -1.0% |
+| 2.0 | 3.48u | 3.56u | +2.3% |
+| 3.0 | 4.43u | 3.84u | -13.3% |
+| 4.5 | 3.39u | 2.92u | -13.9% |
 
-**Needs verification:**
-- Do ALL excess workers get reassigned at source, or do some walk to the target and get redirected at dock? The 5-probe test (2026-12-12) showed a mix: 2 redirected at source, 2 redirected at dock, 1 stayed.
-- What is the dock slot geometry? Two workers at the same patch dock at different positions (1.33u apart in the 5-probe test). How are these positions computed?
-- Send 3, 4, 5, 6, 7, 8 probes to the SAME patch (not nearest — specific patch) and record per-loop positions from loop 0. For each worker: does it touch the target dock or go straight to its reassigned patch?
+**Labelling caveat:** the `mineral-16w` window holds 23 probes (2.9 w/p) and `mineral-24w` holds 30. The "2.0" and "3.0 w/p" rows are playbook names, not measured worker counts. Check that the EM side of each comparison runs the same worker count before trusting these errors.
 
-### 2. Sustained auto-mining rerouting (§15b "lazy redistribution" section)
+## Recorders and data added
 
-**Documented claim:** During sustained mining, workers always walk to their home patch first. If home is occupied on arrival, they walk to the nearest available alternative. Home patch is sticky.
-
-**Already recorded:** mineral-{8,12,16,24,36}w-run1.json, clean-24w-run1.json
-
-**Needs verification:**
-- At 3.0 w/p, SC2 has 29% reroute rate. The EM has only 5 reroutes. Why? Is the initial distribution wrong, or is the reroute trigger wrong?
-- The reroute type classification (at_patch 70%, mid_walk 17%, from_base 13%) was questioned but never verified. Do any sustained-mining reroutes skip the home patch?
-- When a rerouted worker arrives at the alternative and it's also full, does it bounce to the next dock? (The W1 trip 5 outlier had 6 stops — is this dock-to-dock bouncing?)
-
-### 3. Dock position geometry
-
-**New finding (2026-12-12):** Two workers at the same patch dock at different positions on different Minkowski faces (1.33u apart). The 36w data shows 2-3 dock clusters per patch with 0.3-1.2u between clusters.
-
-**Needs:** Systematic recording — send 2, 3, 4, 5+ probes to the same patch, record exactly where each docks. Determine the algorithm for dock position assignment.
-
-## SC2 recordings from this session
-
-| File | What it shows |
-|------|--------------|
-| walk-crossing-p1-run1.json | 1 probe to p1: walks straight through p0 Minkowski zone. Mineral patches NOT pathfinding obstacles. |
-| redistrib-path-2w-p0-run1.json | 2 probes to p0: one stays, one redirected at dock (d=0.159u, 114° turn). |
-| dock-slots-5w-p0-run1.json | 5 probes to p0: 1 stays, 2 redirected at dock, 2 redirected at source. Mixed source/dock redistribution. |
-| clean-24w-run1.json | 24w sustained mining: 15 workers with 3+ stops. Dock arrivals at 0.077-0.175u from computed docks. |
+- `HarvestGatherOrderTraceProfilerTest` — N probes to one patch, per-loop order target. `-Dtrace.workers=N -Dtrace.patch=I -Dtrace.loops=L -Dtrace.name=NAME`
+- `SustainedMiningOrderTraceProfilerTest` — playbook production flow, per-loop order target. `-Dtrace.playbook=... -Dtrace.workers=N -Dtrace.stabTicks=T -Dtrace.measureTicks=T -Dtrace.name=NAME`
+- Run: `mvn test -Psc2 -pl quarkmind-sc2 -Dtest=<class> -Dstarcraft.sc2.executable-path=$HOME/.quarkmind/sc2-96883/Versions/Base96883/SC2.app/Contents/MacOS/SC2` (about 30 s each)
+- Data: `profiler/gate1-{2,3,4,5,8,9,12,16}w-p0-run1.json`, `gate1-8w-p0-long-run1.json`, `sustained-order-16w-run1.json`
 
 ## What NOT to do
 
-- Do NOT add mineral patches as NavMesh obstacles for worker movement. SC2 workers walk straight through patches (#846, plus 1-probe SC2 test confirms). Already tried, confirmed regression.
-- Do NOT add per-loop re-evaluation during walks. Workers walk straight, direction changes only at dock arrivals. Already tried, 228 reroutes, +21% regression.
-- Do NOT add dock-to-dock reroute chains without first verifying the dock-bouncing mechanism in SC2. Already tried 3 approaches, all regressed 2.0 w/p.
-- Do NOT build theories from one outlier trip. The W1 trip 5 (6 direction changes, 9.2u) is one of only 6 trips with any direction changes out of hundreds.
+- Do NOT infer a worker's patch from position, heading or walk distance. Record the order target. Position-only attribution near the p0/p3 corner is wrong.
+- Do NOT add from-base or mid-walk rerouting. SC2 has neither.
+- Do NOT add mineral patches as NavMesh obstacles for worker movement (#846, confirmed regression).
+- Do NOT implement a stay-vs-retarget rule or target-selection rule from the existing data. Neither is determined.
 
 ## Key files
 
-- `docs/sc2-physics-constants.md` §15b — documented mechanisms (needs cleanup from this session's edits)
-- `quarkmind-sc2/src/test/resources/profiler/` — all SC2 recordings
-- `quarkmind-sc2/src/test/java/.../WorkerPhysicsProfilerTest.java` — SC2 profiler tests
+- `docs/sc2-physics-constants.md` §15b
+- `quarkmind-sc2/src/test/resources/profiler/`
+- `quarkmind-sc2/src/test/java/io/quarkmind/sc2/real/` — the two order-trace recorders, `WorkerPhysicsProfilerTest`
 - `quarkmind-sc2/src/main/java/.../WorkerSimulation.java` — EM reroute logic
