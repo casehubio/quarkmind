@@ -742,28 +742,8 @@ class WorkerSimulation {
                         w.waitingSinceLoop = currentLoop;
                         notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.WAITING_FOR_PATCH, currentLoop);
                     }
-                    // Secondary reroute: if waiting at home and wait exceeds threshold, re-check
-                    // Same saturation guard — at ≤2 workers per patch, wait is short enough
-                    if (w.waitingSinceLoop > 0 && w.assignedPatch == w.homePatch
-                            && countHomeWorkers(w.homePatch, w) >= REROUTE_MIN_COWORKERS
-                            && currentLoop - w.waitingSinceLoop > SimulatedWorker.REROUTE_THRESHOLD_LOOPS) {
-                        BaseEntry rBase2 = bases.get(w.baseIndex);
-                        MineralPatch available2 = null;
-                        double bestDist2 = Double.MAX_VALUE;
-                        for (MineralPatch p : rBase2.patches()) {
-                            if (p == w.assignedPatch || p.isDepleted()) continue;
-                            if (!p.miners.isEmpty() || currentLoop < p.lockEndLoop) continue;
-                            double d = rerouteDistance(w.position, miningTarget(p, w.baseIndex));
-                            if (d < bestDist2) { bestDist2 = d; available2 = p; }
-                        }
-                        if (available2 != null) {
-                            w.assignedPatch = available2;
-                            setTargetWithPath(w, miningTarget(available2, w.baseIndex));
-                            w.waitingSinceLoop = 0;
-                            rerouteCount++;
-                            continue;
-                        }
-                    }
+                    // No later retarget: SC2 retargets within 1–3 loops of arrival at an occupied dock
+                    // or not at all (physics doc §15b VERIFIED, Finding 2). A queued worker stays queued.
                     if (w.waitingSinceLoop <= 0 && currentLoop < w.assignedPatch.lockEndLoop) {return income;}
                     tryStartMining(w, currentLoop);
                     if (!w.assignedPatch.miners.contains(w)) {return income;}

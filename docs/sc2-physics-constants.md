@@ -65,7 +65,7 @@ SC2 uses **lazy redistribution**: workers always walk to their targeted patch fi
 - **`homePatch`** on `SimulatedWorker` — stable home assignment, **sticky** across trips (reroute is a temporary detour, home doesn't change)
 - **No from-base reroute** (#840) — `returnToPatchOrReassign` always walks to home. SC2 workers don't check occupancy before walking
 - **Arrival-time reroute** — on arrival at occupied home, reroute to nearest available by **walk distance** (NavMesh pathfinder via `rerouteDistance`). `homePatch` unchanged. Only reroute FROM home (not alternatives), preventing cascade
-- **Secondary wait reroute** — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check for alternatives via walk distance; `homePatch` unchanged
+- **Secondary wait reroute — REMOVED (#840, 2026-12-12).** The EM no longer re-checks for alternatives after `REROUTE_THRESHOLD_LOOPS` (30) of waiting; a queued worker stays queued, as in SC2 (§15b VERIFIED Finding 2). Test: `DockRetargetTest#queuedWorker_isNeverRetargetedLater`. The `REROUTE_THRESHOLD_LOOPS` constant and its config property are now unread by the reroute code
 - **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS=2`: reroute paths gated by `countHomeWorkers >= 2`. At ≤2 workers per patch, workers wait (SC2: 0% switch at 1.5 w/p)
 - **Balanced-first initial assignment** — `assignToNearestPatch` for first `patchCount` workers (all patches, 1 per patch); `assignWeightedPatch` for excess (worker-to-dock distance scoring from rally position)
 - **8w distribution: `[1,1,1,1,1,1,1,1]`** — SC2 profiler confirmed, all patches used. No dead-patch detection (removed — SC2 assigns evenly at 1.0 w/p)
@@ -1214,7 +1214,7 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 |---|---|
 | `homePatch` sticky — next trip always walks to home | Next trip targets the patch last mined (Finding 4) |
 | Reroute only FROM home, never from an alternative | Dock-to-dock chains, up to 6 hops (Finding 3) |
-| Secondary reroute after waiting `REROUTE_THRESHOLD_LOOPS` (30) | Retarget happens within 1–3 loops of arrival or not at all (Finding 2) |
+| ~~Secondary reroute after waiting `REROUTE_THRESHOLD_LOOPS` (30)~~ — removed 2026-12-12; the EM now retargets on arrival or not at all | Retarget happens within 1–3 loops of arrival or not at all (Finding 2) |
 | Reroute gated by `REROUTE_MIN_COWORKERS` | Stay-vs-retarget rule not determined (Finding 2) |
 | Reroute target = nearest available by NavMesh walk distance from the worker | Not determined for sustained mining. First-trip order from p0 follows centre distance from p0 (Finding 5) |
 

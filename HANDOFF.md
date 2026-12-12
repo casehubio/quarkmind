@@ -29,7 +29,7 @@
 |---|---|
 | `homePatch` sticky across trips | Next trip targets the patch last mined |
 | Reroute only from home | Dock-to-dock chains |
-| Secondary reroute after 30 loops waiting | Retarget within 1–3 loops of arrival or never |
+| ~~Secondary reroute after 30 loops waiting~~ — removed 2026-12-12 (`DockRetargetTest`) | Retarget within 1–3 loops of arrival or never |
 | `REROUTE_MIN_COWORKERS` gate | Rule not determined |
 
 ## Next session — implement the three verified items only
@@ -53,6 +53,8 @@ Then back to SC2: why p7 is passed over in the Manhattan misses, then stay-vs-re
 | 2.0 | 16 | 3.48u | 3.56u | 3.6735u | 175 |
 | 3.0 | 24 | 4.43u | 3.84u | 2.9129u | 5 |
 | 4.5 | 36 | 3.39u | 2.92u | 2.9120u | 5 |
+
+After deleting the 30-loop secondary reroute (2026-12-12): 1.0 = 2.9009u / 0 reroutes, 1.5 = 2.9542u / 0, 2.0 = 3.5851u / 160, 3.0 = 2.9129u / 4, 4.5 = 2.9120u / 4; 1-probe cycle 105.
 
 1-probe cycle (`#singleWorker_torchesAIE_perLoopTrace`, read from output — the test asserts nothing): 105.
 
