@@ -2286,6 +2286,17 @@ class WorkerPhysicsProfilerTest {
         recordDebugCreateDistribution(2, "redistrib-path-2w-p0", 0, 300, PatchTarget.NEAREST);
     }
 
+    /**
+     * Refs #840 — 5 probes ALL sent to p0 (nearest). Records where each docks.
+     * Tests dock slot hypothesis: does SC2 assign workers to discrete dock positions?
+     * With MAX_MINERS=2, 2 should dock and 3 should redistribute.
+     * Key question: do the 2 that dock use different positions?
+     */
+    @Test
+    void profileDockSlots_5probes_sameTarget() throws Exception {
+        recordDebugCreateByIndex(5, "dock-slots-5w-p0", 0, 500, 0);
+    }
+
     private void recordDebugCreateByIndex(int workerCount, String scenarioName,
                                           int stabilisationLoops, int measurementLoops,
                                           int patchIndex) throws Exception {
