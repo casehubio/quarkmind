@@ -368,7 +368,7 @@ class WorkerSimulation {
         Point2d spawnPos = rallySpawnPos(basePosition);
         SimulatedWorker w = new SimulatedWorker(tag, spawnPos, baseIdx);
         workers.put(tag, w);
-        if (allPatchesHaveHomeWorkers(baseIdx, w)) {
+        if (allPatchesHaveTargetingWorkers(baseIdx, w)) {
             assignWeightedPatch(w, currentTickStartLoop);
         } else {
             assignToNearestPatch(w, currentTickStartLoop);
@@ -717,10 +717,13 @@ class WorkerSimulation {
                 }
                 if (w.currentSpeed > 0) { w.currentSpeed = 0; w.position = w.targetPosition; }
                 if (!w.assignedPatch.miners.contains(w)) {
-                    if (w.waitingSinceLoop <= 0 && w.assignedPatch == w.homePatch && !w.assignedPatch.miners.isEmpty()
-                            && countHomeWorkers(w.homePatch, w) >= REROUTE_MIN_COWORKERS) {
-                        // Arrival at HOME patch with active miner — reroute to nearest available
-                        // Only when 3+ workers share this patch; at ≤2, workers wait (SC2: 0% switch at 1.5 w/p)
+                    if (w.waitingSinceLoop <= 0 && !w.assignedPatch.miners.isEmpty()
+                            && countAssignedWorkers(w.assignedPatch, w) >= REROUTE_MIN_COWORKERS) {
+                        // Arrival at the dock of ANY targeted patch with an active miner — retarget from this
+                        // dock (SC2 chains dock to dock, physics doc §15b VERIFIED Findings 1-3).
+                        // UNVERIFIED gate: SC2's stay-vs-retarget rule is not determined. The EM retargets only
+                        // when REROUTE_MIN_COWORKERS other workers currently target this patch.
+                        // UNVERIFIED pick: nearest free patch by walk distance; SC2's selection rule is not determined.
                         BaseEntry rBase = bases.get(w.baseIndex);
                         MineralPatch available = null;
                         double bestDist = Double.MAX_VALUE;
@@ -960,18 +963,10 @@ class WorkerSimulation {
         return count;
     }
 
-    private int countHomeWorkers(MineralPatch p, SimulatedWorker exclude) {
-        int count = 0;
-        for (SimulatedWorker other : workers.values()) {
-            if (other != exclude && other.homePatch == p) {count++;}
-        }
-        return count;
-    }
-
-    private boolean allPatchesHaveHomeWorkers(int baseIndex, SimulatedWorker exclude) {
+    private boolean allPatchesHaveTargetingWorkers(int baseIndex, SimulatedWorker exclude) {
         if (baseIndex < 0 || baseIndex >= bases.size()) {return false;}
         for (MineralPatch p : bases.get(baseIndex).patches()) {
-            if (!p.isDepleted() && countHomeWorkers(p, exclude) == 0) {return false;}
+            if (!p.isDepleted() && countAssignedWorkers(p, exclude) == 0) {return false;}
         }
         return true;
     }
@@ -979,14 +974,14 @@ class WorkerSimulation {
 
     private void returnToPatchOrReassign(SimulatedWorker w, double currentLoop) {
         w.walkToPatchAccum = 0;
-        if (w.homePatch == null || w.homePatch.isDepleted()) {
+        if (w.assignedPatch == null || w.assignedPatch.isDepleted()) {
             assignToNearestPatch(w, currentLoop);
             return;
         }
-        // SC2 always walks to home patch — contention is resolved on arrival (#840).
-        // No from-base reroute: workers don't check patch occupancy before walking.
-        w.assignedPatch = w.homePatch;
-        setTargetWithPath(w, miningTarget(w.homePatch, w.baseIndex));
+        // No home patch: the next trip targets the patch last mined (physics doc §15b VERIFIED,
+        // Finding 4 — 179/179 SC2 trips). assignedPatch still holds it from the trip just finished.
+        // No from-base reroute: workers don't check patch occupancy before walking (#840).
+        setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1020,9 +1015,6 @@ class WorkerSimulation {
         }
 
         w.assignedPatch = nearest;
-        if (w.homePatch == null || w.homePatch.isDepleted()) {
-            w.homePatch = nearest;
-        }
         w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(nearest, w.baseIndex));
         w.task = WorkerTask.MINING_MINERALS;
@@ -1077,7 +1069,6 @@ class WorkerSimulation {
         }
 
         w.assignedPatch    = best;
-        w.homePatch        = best;
         w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(best, w.baseIndex));
         w.task = WorkerTask.MINING_MINERALS;
@@ -1104,7 +1095,6 @@ class WorkerSimulation {
                 freeOnArrival = miningEndsAt <= currentLoop + walkLoops;
             }
             if (!freeOnArrival) {continue;}
-            int    homeCount = countHomeWorkers(p, w);
             double score     = d;
             if (score < bestScore) {
                 bestScore = score;
@@ -1118,9 +1108,6 @@ class WorkerSimulation {
         }
 
         w.assignedPatch = best;
-        if (w.homePatch == null || w.homePatch.isDepleted()) {
-            w.homePatch = best;
-        }
         w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(best, w.baseIndex));
         w.task = WorkerTask.MINING_MINERALS;
@@ -1564,13 +1551,13 @@ class WorkerSimulation {
 
     List<BaseEntry> bases() {return java.util.Collections.unmodifiableList(bases);}
 
-    int[] homePatchDistribution(int baseIndex) {
+    int[] assignedPatchDistribution(int baseIndex) {
         List<MineralPatch> patches = bases.get(baseIndex).patches();
         int[]              dist    = new int[patches.size()];
         for (SimulatedWorker w : workers.values()) {
-            if (w.homePatch == null) {continue;}
+            if (w.assignedPatch == null) {continue;}
             for (int i = 0; i < patches.size(); i++) {
-                if (w.homePatch == patches.get(i)) {
+                if (w.assignedPatch == patches.get(i)) {
                     dist[i]++;
                     break;
                 }

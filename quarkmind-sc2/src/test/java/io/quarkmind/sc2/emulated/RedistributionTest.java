@@ -40,7 +40,7 @@ class RedistributionTest {
     void initialAssignment_2workers_balanced() {
         var sim = createSim();
         sim.onInitialWorkers(List.of("w-1", "w-2"), TORCHES_BASE, "nexus");
-        int[] dist = sim.homePatchDistribution(0);
+        int[] dist = sim.assignedPatchDistribution(0);
         printDist("2w", dist);
         assertEquals(2, IntStream.of(dist).sum());
         for (int count : dist) {
@@ -54,7 +54,7 @@ class RedistributionTest {
         sim.onInitialWorkers(
                 IntStream.rangeClosed(1, 7).mapToObj(i -> "w-" + i).toList(),
                 TORCHES_BASE, "nexus");
-        int[] dist = sim.homePatchDistribution(0);
+        int[] dist = sim.assignedPatchDistribution(0);
         printDist("7w", dist);
         assertEquals(7, IntStream.of(dist).sum());
         for (int count : dist) {
@@ -68,7 +68,7 @@ class RedistributionTest {
         sim.onInitialWorkers(
                 IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
                 TORCHES_BASE, "nexus");
-        int[] dist = sim.homePatchDistribution(0);
+        int[] dist = sim.assignedPatchDistribution(0);
         printDist("8w", dist);
 
         // SC2 profiler (mineral-8w-run1.json): 1 worker per patch, all 8 patches used.
@@ -86,7 +86,7 @@ class RedistributionTest {
         for (int i = 9; i <= 12; i++) {
             sim.onWorkerProducedAtBase("w-" + i, TORCHES_BASE);
         }
-        int[] dist = sim.homePatchDistribution(0);
+        int[] dist = sim.assignedPatchDistribution(0);
         printDist("12w", dist);
 
         assertEquals(12, IntStream.of(dist).sum(), "total workers");
@@ -103,7 +103,7 @@ class RedistributionTest {
         for (int i = 9; i <= 16; i++) {
             sim.onWorkerProducedAtBase("w-" + i, TORCHES_BASE);
         }
-        int[] dist = sim.homePatchDistribution(0);
+        int[] dist = sim.assignedPatchDistribution(0);
         printDist("16w", dist);
 
         assertEquals(16, IntStream.of(dist).sum(), "total workers");
@@ -120,7 +120,7 @@ class RedistributionTest {
         for (int i = 9; i <= 24; i++) {
             sim.onWorkerProducedAtBase("w-" + i, TORCHES_BASE);
         }
-        int[] dist = sim.homePatchDistribution(0);
+        int[] dist = sim.assignedPatchDistribution(0);
         printDist("24w", dist);
 
         assertEquals(24, IntStream.of(dist).sum(), "total workers");
@@ -200,11 +200,11 @@ class RedistributionTest {
 
         sim.onInitialWorkers(List.of("w-1"), topBase, "nexus");
 
-        int[] dist = sim.homePatchDistribution(0);
+        int[] dist = sim.assignedPatchDistribution(0);
         printDist("1w top base", dist);
 
         var w1 = sim.worker("w-1");
-        System.out.printf("  w-1 homePatch: (%.1f, %.1f)%n", w1.homePatch.position.x(), w1.homePatch.position.y());
+        System.out.printf("  w-1 homePatch: (%.1f, %.1f)%n", w1.assignedPatch.position.x(), w1.assignedPatch.position.y());
         System.out.printf("  w-1 target:    (%.3f, %.3f)%n", w1.targetPosition.x(), w1.targetPosition.y());
         System.out.printf("  w-1 position:  (%.3f, %.3f)%n", w1.position.x(), w1.position.y());
 

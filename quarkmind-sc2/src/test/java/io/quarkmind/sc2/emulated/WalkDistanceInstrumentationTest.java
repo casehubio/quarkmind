@@ -167,7 +167,7 @@ class WalkDistanceInstrumentationTest {
         int[] counts  = new int[patches.size()];
         for (var w : sim.allWorkers()) {
             for (int i = 0; i < patches.size(); i++) {
-                if (w.homePatch == patches.get(i)) {
+                if (w.assignedPatch == patches.get(i)) {
                     counts[i]++;
                     break;
                 }
@@ -271,7 +271,7 @@ class WalkDistanceInstrumentationTest {
         int[] counts  = new int[patches.size()];
         for (var w : sim.allWorkers()) {
             for (int i = 0; i < patches.size(); i++) {
-                if (w.homePatch == patches.get(i)) {
+                if (w.assignedPatch == patches.get(i)) {
                     counts[i]++;
                     break;
                 }
@@ -356,7 +356,7 @@ class WalkDistanceInstrumentationTest {
             if (w != null) {
                 int patchIdx = -1;
                 for (int j = 0; j < patches.size(); j++) {
-                    if (w.homePatch == patches.get(j)) {
+                    if (w.assignedPatch == patches.get(j)) {
                         patchIdx = j;
                         break;
                     }
@@ -384,7 +384,7 @@ class WalkDistanceInstrumentationTest {
             int patchIdx = -1;
             if (worker != null) {
                 for (int j = 0; j < patches.size(); j++) {
-                    if (worker.homePatch == patches.get(j)) {
+                    if (worker.assignedPatch == patches.get(j)) {
                         patchIdx = j;
                         break;
                     }
@@ -401,7 +401,7 @@ class WalkDistanceInstrumentationTest {
         int[] counts = new int[patches.size()];
         for (var w : sim.allWorkers()) {
             for (int i = 0; i < patches.size(); i++) {
-                if (w.homePatch == patches.get(i)) {
+                if (w.assignedPatch == patches.get(i)) {
                     counts[i]++;
                     break;
                 }
@@ -466,7 +466,7 @@ class WalkDistanceInstrumentationTest {
             int[] counts  = new int[patches.size()];
             for (var w : sim.allWorkers()) {
                 for (int i = 0; i < patches.size(); i++) {
-                    if (w.homePatch == patches.get(i)) {
+                    if (w.assignedPatch == patches.get(i)) {
                         counts[i]++;
                         break;
                     }
@@ -709,9 +709,15 @@ class WalkDistanceInstrumentationTest {
             }
 
             double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
-            System.out.printf("%-6s | %-8d | %10.4f | %10.2f | %+8.4f | %8d%n",
+            var   patchList    = sim.bases().get(0).patches();
+            int[] targetCounts = new int[patchList.size()];
+            for (var w : sim.allWorkers()) {
+                int idx = patchList.indexOf(w.assignedPatch);
+                if (idx >= 0) {targetCounts[idx]++;}
+            }
+            System.out.printf("%-6s | %-8d | %10.4f | %10.2f | %+8.4f | %8d | %s%n",
                               wpLabels[i], workerCounts[i], emMean, sc2Targets[i],
-                              emMean - sc2Targets[i], sim.rerouteCount);
+                              emMean - sc2Targets[i], sim.rerouteCount, java.util.Arrays.toString(targetCounts));
         }
     }
 
@@ -765,7 +771,7 @@ class WalkDistanceInstrumentationTest {
         for (var w : sim.allWorkers()) {
             var a = new java.util.LinkedHashMap<String, Object>();
             a.put("tag", w.tag);
-            a.put("homePatch", w.homePatch != null ? w.homePatch.position.toString() : "null");
+            a.put("homePatch", w.assignedPatch != null ? w.assignedPatch.position.toString() : "null");
             a.put("assignedPatch", w.assignedPatch != null ? w.assignedPatch.position.toString() : "null");
             assignments.add(a);
         }
@@ -1233,7 +1239,7 @@ class WalkDistanceInstrumentationTest {
         int[] counts  = new int[patches.size()];
         for (var w : sim.allWorkers()) {
             for (int i = 0; i < patches.size(); i++) {
-                if (w.homePatch == patches.get(i)) {
+                if (w.assignedPatch == patches.get(i)) {
                     counts[i]++;
                     break;
                 }
@@ -1267,7 +1273,7 @@ class WalkDistanceInstrumentationTest {
                 IntStream.rangeClosed(1, 12).mapToObj(i -> "w-" + i).toList(),
                 torchesBase, "nexus");
 
-        int[] dist = sim.homePatchDistribution(0);
+        int[] dist = sim.assignedPatchDistribution(0);
 
         // SC2 profiler (mineral-12w-run1.json): [1,1,2,1,2,2,1,2]
         // Doubles on p2, p4, p5, p7 — the four patches farthest from base along the mineral arc
@@ -1417,7 +1423,7 @@ class WalkDistanceInstrumentationTest {
         }
         int[] dist = new int[patches.size()];
         for (var w : sim.allWorkers()) {
-            int idx = w.homePatch != null ? patches.indexOf(w.homePatch) : -1;
+            int idx = w.assignedPatch != null ? patches.indexOf(w.assignedPatch) : -1;
             if (idx >= 0) dist[idx]++;
         }
         System.out.printf("\nDistribution: %s%n", java.util.Arrays.toString(dist));

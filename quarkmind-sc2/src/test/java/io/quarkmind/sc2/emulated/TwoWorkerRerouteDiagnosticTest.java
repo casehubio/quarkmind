@@ -89,7 +89,7 @@ class TwoWorkerRerouteDiagnosticTest {
             var w = sim.worker(tag);
             System.out.printf("%s home: %s  assigned: %s  spawn: (%.3f, %.3f)%n",
                               tag,
-                              w.homePatch != null ? w.homePatch.position : "null",
+                              w.assignedPatch != null ? w.assignedPatch.position : "null",
                               w.assignedPatch != null ? w.assignedPatch.position : "null",
                               w.position.x(), w.position.y());
         }
