@@ -32,6 +32,16 @@
 | Secondary reroute after 30 loops waiting | Retarget within 1–3 loops of arrival or never |
 | `REROUTE_MIN_COWORKERS` gate | Rule not determined |
 
+## Next session — implement the three verified items only
+
+In this order, test-first, one at a time, re-running the §0 walk-distance hard gates after each. Stop and revert if 1.0 w/p moves (it has no reroutes).
+
+1. No sticky home patch — next trip targets the patch last mined.
+2. Retarget only at the dock — remove reroute-from-home and the 30-loop secondary reroute.
+3. Dock point — straight line from worker to patch centre meeting the Minkowski outline; stop on the first loop inside it (verified for straight approaches only).
+
+Then back to SC2: why p7 is passed over in the Manhattan misses, then stay-vs-retarget.
+
 ## Current accuracy (unchanged — no code changes)
 
 | w/p | SC2 | EM | Error |
@@ -49,14 +59,15 @@
 - `HarvestGatherOrderTraceProfilerTest` — N probes to one patch, per-loop order target. `-Dtrace.workers=N -Dtrace.patch=I -Dtrace.loops=L -Dtrace.name=NAME`
 - `SustainedMiningOrderTraceProfilerTest` — playbook production flow, per-loop order target. `-Dtrace.playbook=... -Dtrace.workers=N -Dtrace.stabTicks=T -Dtrace.measureTicks=T -Dtrace.name=NAME`
 - Run: `mvn test -Psc2 -pl quarkmind-sc2 -Dtest=<class> -Dstarcraft.sc2.executable-path=$HOME/.quarkmind/sc2-96883/Versions/Base96883/SC2.app/Contents/MacOS/SC2` (about 30 s each)
-- Data: `profiler/gate1-{2,3,4,5,8,9,12,16}w-p0-run1.json`, `gate1-8w-p0-long-run1.json`, `sustained-order-16w-run1.json`
+- Data: `profiler/gate1-{2,3,4,5,8,9,12,16}w-p0-run1.json`, `gate1-8w-p0-long-run1.json`, `sustained-order-16w-run1.json`, `group-{5,8}w-p0-run1.json`, `side-{3,5,7,8}w-p{0..7}-run1.json` (8w has p1–p7 only; p0 is `gate1-8w-p0`)
+- `GroupHarvestGatherOrderTraceProfilerTest` — same as the first recorder but one command carrying all unit tags
 
 ## What NOT to do
 
 - Do NOT infer a worker's patch from position, heading or walk distance. Record the order target. Position-only attribution near the p0/p3 corner is wrong.
 - Do NOT add from-base or mid-walk rerouting. SC2 has neither.
 - Do NOT add mineral patches as NavMesh obstacles for worker movement (#846, confirmed regression).
-- Do NOT implement a stay-vs-retarget rule or target-selection rule from the existing data. Neither is determined.
+- Do NOT invent a stay-vs-retarget rule; leave the EM's existing gate until SC2 gives one. For target selection the Manhattan candidate above may be used only as a placeholder marked UNVERIFIED.
 
 ## Key files
 
