@@ -27,15 +27,17 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * Refs #840 — times a probe's arrival at an occupied mineral dock against the loops left on the
  * occupant's harvest, many trials in one game, with every other patch empty.
  *
- * Probe A mines one patch continuously and is never touched. A test probe T is parked; on each
- * trial it is sent to A's patch so that it arrives with a chosen number of loops left on the
- * occupant's harvest, its order target is recorded for three loops, and it is moved back to its
- * parking point (whether it stayed or was retargeted).
+ * Every trial starts with all probes parked and idle. Probe A is sent to the patch; a test probe
+ * T is sent so that it arrives with a chosen number of loops left on the occupant's harvest. No
+ * probe is interrupted while it waits or harvests: each is moved back to its parking point only
+ * after it has delivered its cargo (wherever it ended up mining). The first version of this
+ * recorder moved T away three loops after arrival; after one such interruption the same arrival
+ * that had stayed left on every later trial (profiler/arrive-unq-p0-run1.json), so it was changed.
  *
  *   -Dtrace.mode=unq    the occupant is A, which arrived at an idle patch (default)
- *   -Dtrace.mode=chain  a second parked probe B is first sent to arrive with about 12 loops left
- *                       on A's harvest, so it waits and takes over; T is timed against B, an
- *                       occupant that queued first. B is parked again after it has delivered.
+ *   -Dtrace.mode=chain  a second probe B is sent to arrive with about 12 loops left on A's
+ *                       harvest, so it waits and takes over; T is timed against B, an occupant
+ *                       that queued first.
  *   -Dtrace.rems=22,23,...   loops-left targets, cycled (default 21..29)
  *   -Dtrace.trials=N    number of trials (default 18)
  *   -Dtrace.patch=I     patch index by town-hall distance (default 0)
@@ -63,7 +65,7 @@ class DockArrivalTimingProfilerTest {
         boolean chain      = "chain".equals(mode);
         int     patchIndex = Integer.getInteger("trace.patch", 0);
         int     trialCount = Integer.getInteger("trace.trials", 18);
-        String  name       = System.getProperty("trace.name", "arrive-" + mode + "-p" + patchIndex);
+        String  name       = System.getProperty("trace.name", "timed-" + mode + "-p" + patchIndex);
         var     rems       = new ArrayList<Integer>();
         for (String s : System.getProperty("trace.rems", "21,22,23,24,25,26,27,28,29").split(",")) {
             rems.add(Integer.parseInt(s.trim()));
@@ -96,18 +98,25 @@ class DockArrivalTimingProfilerTest {
         long[]                    targetTag      = {-1};
         long[]                    tagA           = {-1}, tagB = {-1}, tagT = {-1};
 
-        // Trial state.
-        boolean[] aAtDockPrev = {false};
-        int[]     trialsDone  = {0};
-        int[]     travelT     = {35}, travelB = {35};
-        boolean[] trialActive = {false};
-        int[]     tSendAt     = {-1}, bSendAt = {-1};
-        int[]     tSentLoop   = {-1}, bSentLoop = {-1};
-        int[]     tArriveLoop = {-1}, bArriveLoop = {-1};
-        int[]     tMoveLoop   = {-1}, bMoveLoop = {-1};
-        boolean[] bCarried    = {false};
-        int[]     plannedRem  = {0};
-        int[]     endLoop     = {-1};
+        // Trial state. Index 0 = A, 1 = B (chain mode only), 2 = T.
+        // Loops from the gather command to arrival, per probe (A,B,T). Measured on each trial and
+        // reused on the next; for a single-trial run give the values from an earlier recording.
+        int[]     travel        = {35, 35, 35};
+        String[]  travelProp    = System.getProperty("trace.travel", "").split(",");
+        for (int i = 0; i < 3 && travelProp.length == 3; i++) {
+            travel[i] = Integer.parseInt(travelProp[i].trim());
+        }
+        int[]     sendAt        = {-1, -1, -1};
+        int[]     sentLoop      = {-1, -1, -1};
+        int[]     arriveLoop    = {-1, -1, -1};
+        int[]     parkLoop      = {-1, -1, -1};
+        boolean[] carried       = {false, false, false};
+        boolean[] trialActive   = {false};
+        boolean[] logged        = {false};
+        int[]     trialsDone    = {0};
+        int[]     nextTrialLoop = {0};
+        int[]     plannedRem    = {0};
+        int[]     endLoop       = {-1};
 
         transport.runGameLoop(new SC2FrameCallback() {
             @Override
@@ -235,7 +244,6 @@ class DockArrivalTimingProfilerTest {
                         var u = probes.get(t);
                         home.put(t, new float[]{u.getPosition().getX(), u.getPosition().getY()});
                     }
-                    gather(tagA[0]);
                     commandLoop[0] = loop;
                     System.out.printf("[Arrive-%s] loop %d: A=%d B=%d T=%d -> patch %d (%.1f, %.1f)%n",
                                       name, loop, tagA[0], tagB[0], tagT[0], patchIndex, target.x(), target.y());
@@ -243,80 +251,86 @@ class DockArrivalTimingProfilerTest {
 
                 if (commandLoop[0] < 0) {return;}
 
-                Unit a = probes.get(tagA[0]), b = probes.get(tagB[0]), t = probes.get(tagT[0]);
+                Unit[] unit = {probes.get(tagA[0]), probes.get(tagB[0]), probes.get(tagT[0])};
+                long[] tags = {tagA[0], tagB[0], tagT[0]};
 
-                // A new A cycle: plan a trial if the parked probes are idle at home.
-                boolean aAtDock = atDock(a);
-                boolean tIdle   = t != null && t.getOrders().isEmpty();
-                boolean bIdle   = !chain || (b != null && b.getOrders().isEmpty());
-                if (aAtDock && !aAtDockPrev[0] && !trialActive[0] && tIdle && bIdle
-                    && trialsDone[0] < trialCount && loop > commandLoop[0] + 2) {
+                boolean allIdle = true;
+                for (int i = 0; i < 3; i++) {
+                    if (i == 1 && !chain) {continue;}
+                    if (unit[i] == null || !unit[i].getOrders().isEmpty()) {allIdle = false;}
+                }
+
+                // Every trial starts with all probes parked and idle. Nothing is interrupted while it
+                // waits or harvests: each probe is parked only after it has delivered its cargo.
+                if (!trialActive[0] && allIdle && trialsDone[0] < trialCount
+                    && loop >= nextTrialLoop[0] && loop > commandLoop[0] + 2) {
                     plannedRem[0] = rems.get(trialsDone[0] % rems.size());
-                    int occupantCarry = loop + HARVEST_LOOPS + (chain ? HARVEST_LOOPS : 0);
-                    tSendAt[0]     = occupantCarry - plannedRem[0] - travelT[0];
-                    bSendAt[0]     = chain ? loop + HARVEST_LOOPS - 12 - travelB[0] : -1;
-                    tSentLoop[0]   = -1;
-                    bSentLoop[0]   = -1;
-                    tArriveLoop[0] = -1;
-                    bArriveLoop[0] = -1;
-                    tMoveLoop[0]   = -1;
-                    bMoveLoop[0]   = -1;
-                    bCarried[0]    = false;
+                    int start   = loop + 2;
+                    int aArrive = start + travel[0];
+                    sendAt[0] = start;
+                    sendAt[1] = chain ? aArrive + HARVEST_LOOPS - 12 - travel[1] : -1;
+                    sendAt[2] = aArrive + (chain ? 2 : 1) * HARVEST_LOOPS - plannedRem[0] - travel[2];
+                    for (int i = 0; i < 3; i++) {
+                        sentLoop[i]   = -1;
+                        arriveLoop[i] = -1;
+                        parkLoop[i]   = -1;
+                        carried[i]    = false;
+                    }
+                    logged[0]      = false;
                     trialActive[0] = true;
                 }
-                aAtDockPrev[0] = aAtDock;
 
                 if (trialActive[0]) {
-                    if (chain && bSentLoop[0] < 0 && loop >= bSendAt[0]) {
-                        gather(tagB[0]);
-                        bSentLoop[0] = loop;
-                    }
-                    if (tSentLoop[0] < 0 && loop >= tSendAt[0]) {
-                        gather(tagT[0]);
-                        tSentLoop[0] = loop;
-                    }
-                    if (chain && bSentLoop[0] >= 0 && bMoveLoop[0] < 0 && b != null) {
-                        if (bArriveLoop[0] < 0 && atDock(b)) {
-                            bArriveLoop[0] = loop;
-                            travelB[0]     = loop - bSentLoop[0];
+                    boolean done = true;
+                    for (int i = 0; i < 3; i++) {
+                        if (i == 1 && !chain) {continue;}
+                        Unit u = unit[i];
+                        if (sentLoop[i] < 0) {
+                            if (loop >= sendAt[i]) {
+                                gather(tags[i]);
+                                sentLoop[i] = loop;
+                            }
+                            done = false;
+                            continue;
                         }
-                        if (carrying(b)) {bCarried[0] = true;}
-                        boolean retargeted = !carrying(b) && !b.getOrders().isEmpty() && loop > bSentLoop[0] + 1
-                                             && b.getOrders().get(0).getTargetedUnitTag()
-                                                 .map(x -> x.getValue() != targetTag[0]).orElse(false);
-                        if ((bCarried[0] && !carrying(b)) || retargeted) {
-                            park(tagB[0]);
-                            bMoveLoop[0] = loop;
-                        }
-                    }
-                    if (tSentLoop[0] >= 0 && tMoveLoop[0] < 0 && t != null) {
-                        if (tArriveLoop[0] < 0 && atDock(t)) {
-                            tArriveLoop[0] = loop;
-                            travelT[0]     = loop - tSentLoop[0];
-                        }
-                        if (tArriveLoop[0] >= 0 && loop >= tArriveLoop[0] + 3) {
-                            boolean stayed = !t.getOrders().isEmpty()
-                                             && t.getOrders().get(0).getTargetedUnitTag()
-                                                 .map(x -> x.getValue() == targetTag[0]).orElse(false);
-                            park(tagT[0]);
-                            tMoveLoop[0] = loop;
-                            var tr = new LinkedHashMap<String, Object>();
-                            tr.put("trial", trialsDone[0]);
-                            tr.put("plannedRem", plannedRem[0]);
-                            tr.put("tSentLoop", tSentLoop[0]);
-                            tr.put("tArriveLoop", tArriveLoop[0]);
-                            tr.put("bArriveLoop", bArriveLoop[0]);
-                            tr.put("stayed", stayed);
-                            trials.add(tr);
-                            System.out.printf("[Arrive-%s] trial %d planned rem %d: T arrives loop %d -> %s%n",
-                                              name, trialsDone[0], plannedRem[0], tArriveLoop[0], stayed ? "STAY" : "LEAVE");
+                        if (parkLoop[i] < 0) {
+                            done = false;
+                            if (u == null) {continue;}
+                            if (arriveLoop[i] < 0 && atDock(u)) {
+                                arriveLoop[i] = loop;
+                                travel[i]     = loop - sentLoop[i];
+                            }
+                            if (carrying(u)) {carried[i] = true;}
+                            if ((carried[i] && !carrying(u)) || loop > sentLoop[i] + 600) {
+                                park(tags[i]);
+                                parkLoop[i] = loop;
+                            }
+                        } else if (loop <= parkLoop[i] + 2 || u == null || !u.getOrders().isEmpty()) {
+                            done = false;
                         }
                     }
-                    boolean bDone = !chain || bMoveLoop[0] >= 0;
-                    if (tMoveLoop[0] >= 0 && bDone && loop > tMoveLoop[0] + 2 && loop > bMoveLoop[0] + 2) {
-                        trialActive[0] = false;
+                    if (!logged[0] && arriveLoop[2] >= 0 && loop >= arriveLoop[2] + 3 && unit[2] != null) {
+                        boolean stayed = !unit[2].getOrders().isEmpty()
+                                         && unit[2].getOrders().get(0).getTargetedUnitTag()
+                                                   .map(x -> x.getValue() == targetTag[0]).orElse(false);
+                        var tr = new LinkedHashMap<String, Object>();
+                        tr.put("trial", trialsDone[0]);
+                        tr.put("plannedRem", plannedRem[0]);
+                        tr.put("aArriveLoop", arriveLoop[0]);
+                        tr.put("bArriveLoop", arriveLoop[1]);
+                        tr.put("tArriveLoop", arriveLoop[2]);
+                        tr.put("stayed", stayed);
+                        trials.add(tr);
+                        logged[0] = true;
+                        System.out.printf("[Arrive-%s] trial %d planned rem %d: A arrives %d, T arrives %d -> %s%n",
+                                          name, trialsDone[0], plannedRem[0], arriveLoop[0], arriveLoop[2],
+                                          stayed ? "STAY" : "LEAVE");
+                    }
+                    if (done) {
+                        trialActive[0]   = false;
+                        nextTrialLoop[0] = loop + 10;
                         trialsDone[0]++;
-                        if (trialsDone[0] >= trialCount) {endLoop[0] = loop + 60;}
+                        if (trialsDone[0] >= trialCount) {endLoop[0] = loop + 20;}
                     }
                 }
 

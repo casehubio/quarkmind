@@ -27,9 +27,24 @@ SC2 measurement only, existing recordings, no emulator change, no SC2 run. Evide
 - With two or more at the dock the arrival leaves in 140 of 142 (corrected arrival definition), and 12 of those leaves go to a patch that is not acceptable by the definition above — leaving a longer queue uses weaker conditions.
 - Number that did not reproduce: §15b old table, row "0–4 loops, no less-busy patch" was 13 / 2; the recount is 3 / 2 (annotated in place). Both headline counts (153 of 157, 188 of 208) reproduce.
 
-## Immediate next step — needs a go-ahead for SC2 runs
+## SC2 timed-arrival runs (2026-12-12, third pass)
 
-Settle the one-loop question with the smallest recording: three probes on one patch, every other patch empty, third probe sent so that it arrives with 24, 25, 26 and 27 loops left on the occupant's harvest (four runs, same base). Stay at 25 and leave at 26 confirms the extra loop for a queued occupant. The matching two-probe sweep (23, 24, 25, 26 left) measures the boundary for an occupant that did not queue, which today rests on one arrival each side. Both need a recorder option to delay the second command (test code only). Repeat at the bottom base for the stay branch.
+New recorder `DockArrivalTimingProfilerTest` (test code only) and recordings `profiler/timed-*`, `arrive-unq-p0`. Details in §15b "Timed-arrival runs in SC2".
+
+- Two probes, other patches empty: stays at 13–24 loops left (11 arrivals, both bases), leaves at 26–27 (4). Nothing landed on 25.
+- Three probes: the arrival leaves at 13, 14 and 20 loops left (and at 26, 29). So "24 or fewer → stays" is not the whole rule. Lead, not verified: it also leaves when an acceptable patch has 3 or more fewer workers; no earlier recording had that situation at 24 or fewer.
+- The queued-occupant question (stay at 25?) is still open: the three-probe design cannot show it, because the arrival leaves whatever the time.
+- A probe pulled off with MOVE changes later decisions at the patches it was tied to. Only the first trial after a launch is clean; use one launch per trial.
+- Planned loops-left in the file names is not what happened; read it from the recording. Travel time depends on the spawn slot a probe gets, which varies per launch.
+
+## Immediate next step — needs a decision
+
+Two open measurements, both one launch per trial (about 30 s each):
+
+1. The worker-count condition at 24 or fewer loops left: three probes on one patch with one other patch pre-occupied by 1 worker and the rest also occupied, so the best acceptable patch has exactly 2 fewer; then 3 fewer with a non-empty target. Needs a recorder option to pre-place miners on other patches.
+2. The queued-occupant threshold (24 vs 25), which needs the same pre-placed miners so the arrival does not leave on worker count alone.
+
+Run a recorder: `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=DockArrivalTimingProfilerTest -Dtrace.mode=unq|chain -Dtrace.name=<stem> -Dtrace.rems=<n> -Dtrace.trials=1 -Dtrace.travel=35,35,30 -Dstarcraft.sc2.executable-path=...` (`39,35,30` for chain).
 
 Analysis scripts were in the session scratchpad and are not kept; the definitions needed to rebuild them are the bullet list at the top of the §15b subsection.
 
