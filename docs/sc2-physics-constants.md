@@ -70,7 +70,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 - Harvest is a fixed 45-loop timer followed by an 8-loop pause. An interrupted harvest keeps nothing: no partial cargo, and the next harvest takes the full 45 loops.
 - With two or more workers already at the dock, the arrival leaves (130 of 135 arrivals; the 5 stays are unexamined).
 - With exactly one worker at the dock, what decides it is the loops remaining on that worker's harvest: 24 or fewer → the arrival stays (173 of 173). With 25 or more it leaves if an acceptable patch exists (220 of 223) and stays if none does (19 of 20). Acceptable = no retargeted worker already walking to it, and its dock is empty or holds one worker with 24 or fewer loops remaining. The patch moved to is acceptable in 220 of 221 leaves. Four exceptions, each described in §15b: three stays at exactly 25 remaining behind an occupant that had queued, and one leave to a patch with a worker waiting.
-- SC2 timed-arrival runs (two fresh probes, other patches empty): stays at 13–24 loops left (11, both bases), leaves at 26–27 (4). With a third worker tied to the patch the arrival leaves at 13, 14 and 20 loops left, so the time rule applies only while no acceptable patch has 3 or more fewer workers (lead from 3 arrivals, not verified).
+- SC2 controlled runs (one launch per arrival, §15b "Pre-occupied runs"): stays at 24 loops left, leaves at 25, for an occupant that queued and one that did not, at both bases. At 24 or fewer it still leaves when another patch has 3 fewer workers than its own counting itself (6 leaves, all 3 against 0, to that patch even when it is the farthest; 24 stays at a difference of 2 or less). A worker on its first walk to a patch does not count for it. Not separated from "an unused patch exists": needs 4 against 1.
 - A probe pulled off with a MOVE order changes later stay-or-leave decisions at the patches it was tied to (what persists is not determined). Test setups that park probes with MOVE are not clean after the first trial.
 - The retarget shows on the loop after arrival, every time (374 of 374), where arrival is the first loop within 0.375u of the 2×1 footprint — the outline has rounded corners.
 - A retarget never goes to a busier patch (374 of 374), often goes to a patch that already has a worker at its dock, and when one patch is clearly nearest it is always chosen. The choice among near-equal patches is repeatable but not understood: it depends on the worker's dock position and is not mirror-symmetric between the two bases.
@@ -1313,7 +1313,7 @@ Definitions used here (two of them correct the ones above):
 - **Claimed patch** = a worker that was retargeted on its current trip is walking to it and has not arrived.
 - **Acceptable patch** = not claimed, and either nobody at its dock or exactly one worker there with 24 or fewer loops remaining. Workers walking to a patch on an ordinary trip (not retargeted) and workers carrying back from it do not make it unacceptable.
 
-**Read with the SC2 timed-arrival runs further down:** they confirm the 24/26 boundary with two probes at both bases, and show that with three workers tied to the patch and an empty patch available the arrival leaves even at 13 loops left — so the "24 or fewer → stays" line below holds only when no acceptable patch has 3 or more fewer workers.
+**Read with the SC2 timed-arrival runs further down:** they put the boundary at 24 / 25 for queued and unqueued occupants alike at both bases, and show that at 24 or fewer the arrival still leaves when another patch has 3 fewer workers (3 against 0 in every recorded case). The three stays at exactly 25 listed below as exceptions 1–3 were not reproduced by a controlled queued occupant and are still unexplained.
 
 **The rule, as far as the recordings determine it:** an arrival that finds exactly one worker at the dock stays if that worker has 24 or fewer loops remaining. With 25 or more remaining it leaves if an acceptable patch exists, and it always goes to an acceptable patch; if none exists it stays.
 
@@ -1363,10 +1363,39 @@ Three probes — A harvests, B arrives next, T arrives while B harvests and A is
 
 - **With a third worker tied to the patch the arrival leaves at 13, 14 and 20 loops left.** "24 or fewer → stays" is therefore not the whole rule. In these runs p0 has three workers counting the arrival (A, B, T) and the patch moved to has none.
 - This does not contradict the 173 stays above: counting the workers tied to a patch (targeting it or carrying back from it), no stay at 24 or fewer in the earlier recordings had an acceptable patch with 3 or more fewer workers than its own patch including the arrival — the largest surplus is 2 (24 arrivals). The two-probe stays here are also surplus 2 (2 against 0).
-- **Lead, not verified (3 arrivals):** at 24 or fewer loops left the arrival still leaves when an acceptable patch has 3 or more fewer workers. Surplus 2 stays (24 earlier arrivals and the 11 two-probe stays); surplus 3 leaves (3 arrivals); nothing between is possible, and no case with surplus 3 where the target is not empty has been recorded.
-- **The queued-occupant question (25 vs 24) is not answered by these runs**: with three probes and an empty patch available the arrival leaves whatever the time, so the threshold cannot be seen. It needs an arrival behind a queued occupant where the best acceptable patch has at most 2 fewer workers — for example the same three probes with one extra probe already mining each of the other seven patches.
+- Both follow-up questions (what makes it leave, and the queued-occupant threshold) are answered in "Pre-occupied runs" below.
+- Caveat on `timed-chain-r24` (13 left): A delivered on the loop T arrived and the recorder sent A a MOVE on that same loop, so that row is not clean. `timed-chain-r27` and `-r25` are clean (A still carrying).
 
 **Moving a probe away with a MOVE order leaves something behind (recorder artefact, and a finding).** In `arrive-unq-p0` the waiting T was moved away three loops after each arrival; the identical arrival (same position, 16 loops left) stays on trial 0 and leaves on the next 17. In `timed-unq-a` no probe is interrupted while waiting or harvesting — each is moved to its parking point only after delivering — and still trial 0 stays (21 left) while the next 14 leave at 16–27 left, alternating p3, p5, p3, p5. So a probe that has been pulled off with MOVE (while waiting, or on its ordinary walk back after a delivery) changes later decisions at the patches it was tied to. What state persists was not determined. Consequences: only the first trial after a launch is clean; one launch per trial is the only safe design; and the alternation suggests the moved probe still counts on the patch it last mined.
+
+**Pre-occupied runs in SC2 (2026-12-12, fourth pass) — `profiler/fill-*`, `fill6-*`, `clean-*`, `ctl-*` (32 recordings).** Same recorder with `-Dtrace.fill=N` (N more probes each sent once to its own patch, never touched) and `-Dtrace.walkers=K` (K probes sent to p0 after T, still on their first walk to it when T arrives). One launch per arrival; no MOVE order is issued in any of these runs. The recorder now times arrivals from a table of measured walk times per spawn position (same position gave the same loop count every time), so the loops-left in the `q<NN>` file names is what happened; in the other names it is not. Every row below has exactly one worker at the p0 dock when T arrives.
+
+Time boundary, every other patch holding one worker (`fill=7`):
+
+| Occupant | Stays at (loops left) | Leaves at (loops left) |
+|---|---|---|
+| Arrived at an idle patch | 2, 13, 17, 20, 20, 24 | 25, 25, 26, 29, 38, 38 |
+| Queued behind A first (A away carrying) | 16, 23, 24, 24 | 25, 25, 26, 31, 36, 37 |
+| No acceptable patch (every other dock holds a harvester with 25 or more left) | 33, 40 | — |
+
+- **The boundary is 24 / 25 for both kinds of occupant**, at both bases (queued: stay at 24 `fill-chain-q24`, `-q24b` bottom; leave at 25 `-q25` top, `-q25b` bottom. Not queued: stay at 24 `fill-unq-q24` bottom; leave at 25 `fill-unq-w1-b` bottom, `fill-unq-q25` top).
+- **A queued occupant does not get an extra loop.** The three stays at exactly 25 in `sustained-order-16w` (loops 3466, 3927, 3973) are not reproduced and remain unexplained. One difference seen at loop 3466: the occupant is in a continuous three-worker rotation on that patch (the worker it queued behind had itself queued, and a third is 0.53 from the dock); in the controlled runs the occupant queued behind a worker that arrived at an idle patch. Not tested.
+- Every leave goes to an acceptable patch (dock empty, or one harvester with 24 or fewer left — twice exactly 24). With no acceptable patch the arrival stays at 33 and 40 left.
+
+Worker count, arrival at 24 or fewer loops left:
+
+| Workers on p0 counting the arrival | Other patches | Loops left → outcome |
+|---|---|---|
+| 2 | none used | 13–24 stay (11, earlier table) |
+| 2, plus 1 on its first walk to p0 | none used | 11, 18, 23 stay (`ctl-unq-w1-b/c/d`) |
+| 2, plus 1 or 2 on their first walk | one worker each | 2, 20, 20 stay; 17 stay with two walkers (`fill-unq-w1-*`, `-w2-a`) |
+| 3 (third has mined p0 and is carrying or walking back) | one worker each | 16, 23, 24, 24 stay (`fill-chain-b`, `-q23`, `-q24`, `-q24b`); 13 stay (`fill-chain-w1-a`) |
+| 3 (same) | none used | 10, 14, 20, 20 leave → p3 (`clean-chain-q10`, `timed-chain-r27`, `-r25`, `clean-chain-q20`) |
+| 3 (same) | six with one worker, p7 unused (`fill=6`) | 12, 20 leave → **p7**, the unused patch and the farthest (`fill6-chain-q12`, `-q20`) |
+
+- **At 24 or fewer loops left the arrival stays, unless another patch has 3 fewer workers than its own patch counting itself; then it leaves to that patch** (6 clean leaves, to the patch with none each time; 24 stays where the difference is 2 or less).
+- **A worker on its first walk to a patch does not count for it** (3 stays at 2-plus-a-walker against unused patches; had the walker counted these would be 3 against 0). A worker that has mined the patch and is carrying back or walking back to it does count.
+- **Not separated:** "3 fewer workers" against "a patch nobody is using, and 3 on its own". Every leave here is 3 against 0. The recording that separates them is 4 on p0 against 1 everywhere else (three workers that have all mined p0, one of them alone at the dock with 24 or fewer left, when the fourth arrives). Not recorded: getting exactly one at the dock with two others away needs the returning workers' timing controlled.
 
 **An interrupted harvest keeps nothing (VERIFIED 2026-12-12).** `HarvestInterruptProfilerTest`, one probe, nothing else mining, `profiler/interrupt-{-1,10,25,40}-regather-run1.json` and `interrupt-25-return-run1.json`. Loops counted from the probe coming to rest at the dock:
 

@@ -38,6 +38,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *   -Dtrace.mode=chain  a second probe B is sent to arrive with about 12 loops left on A's
  *                       harvest, so it waits and takes over; T is timed against B, an occupant
  *                       that queued first.
+ *   -Dtrace.fill=N      N more probes, each sent once to its own patch (the nearest N patches other
+ *                       than the target) at the start and never touched again
+ *   -Dtrace.walkers=K   K more probes sent to the target patch trace.walklag (default 12) loops after
+ *                       T, so they are still walking to it when T arrives
+ *   With -Dtrace.trials=1 no MOVE order is ever issued and the run ends 80 loops after T arrives.
  *   -Dtrace.rems=22,23,...   loops-left targets, cycled (default 21..29)
  *   -Dtrace.trials=N    number of trials (default 18)
  *   -Dtrace.patch=I     patch index by town-hall distance (default 0)
@@ -49,6 +54,21 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  */
 @Tag("sc2")
 class DockArrivalTimingProfilerTest {
+
+    /**
+     * Recorder timing aid only. Loops from the first loop a gather order to patch 0 shows on a
+     * parked probe until it arrives at the dock, by the probe's spawn position {x, y, loops}.
+     * Read from the timed-*, fill-* and ctl-* recordings: the same position gave the same count
+     * every time (top base y about 162, bottom base y about 46).
+     */
+    private static final float[][] TRAVEL_P0 = {
+            {126.10f, 45.50f, 25}, {126.11f, 46.24f, 31}, {126.84f, 45.13f, 27}, {126.84f, 45.94f, 29},
+            {126.84f, 46.62f, 34}, {127.22f, 47.37f, 38}, {127.25f, 48.12f, 43}, {127.53f, 46.62f, 38},
+            {127.59f, 45.88f, 31}, {127.97f, 47.37f, 43}, {128.34f, 46.63f, 40},
+            {126.10f, 162.50f, 25}, {126.11f, 161.76f, 31}, {126.84f, 161.38f, 32}, {126.84f, 162.06f, 29},
+            {126.84f, 162.87f, 27}, {127.22f, 160.63f, 38}, {127.53f, 161.38f, 38}, {127.59f, 162.12f, 31},
+            {127.97f, 160.62f, 43}, {128.34f, 161.37f, 39},
+    };
 
     private static final Set<Units> MINERAL_FIELDS = Set.of(
             Units.NEUTRAL_MINERAL_FIELD, Units.NEUTRAL_MINERAL_FIELD750,
@@ -70,7 +90,13 @@ class DockArrivalTimingProfilerTest {
         for (String s : System.getProperty("trace.rems", "21,22,23,24,25,26,27,28,29").split(",")) {
             rems.add(Integer.parseInt(s.trim()));
         }
-        int workerCount = chain ? 3 : 2;
+        int fill        = Integer.getInteger("trace.fill", 0);
+        int walkers     = Integer.getInteger("trace.walkers", 0);
+        int walkLag     = Integer.getInteger("trace.walklag", 12);
+        int workerCount = (chain ? 3 : 2) + fill + walkers;
+        List<Long>      walkerTags  = new ArrayList<>();
+        Map<Long, Long> fillerPatch = new LinkedHashMap<>();
+        boolean[]       walkersSent = {false};
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
         transport.executablePathOverride = Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
@@ -240,6 +266,20 @@ class DockArrivalTimingProfilerTest {
                     tagA[0] = sorted.get(0);
                     tagT[0] = sorted.get(sorted.size() - 1);
                     if (chain) {tagB[0] = sorted.get(1);}
+                    // Walkers and fillers come from the probes between A/B and T in tag order.
+                    var middle = new ArrayList<>(sorted.subList(chain ? 2 : 1, sorted.size() - 1));
+                    for (int i = 0; i < walkers; i++) {walkerTags.add(middle.remove(0));}
+                    var fillCmds = new ArrayList<ResolvedCommand>();
+                    int pi       = 0;
+                    for (long t : middle) {
+                        if (pi == patchIndex) {pi++;}
+                        fillerPatch.put(t, candidates.get(pi).tag());
+                        fillCmds.add(ResolvedCommand.targetUnit(
+                                com.github.ocraft.s2client.protocol.unit.Tag.of(t), Abilities.HARVEST_GATHER,
+                                candidates.get(pi).tag()));
+                        pi++;
+                    }
+                    if (!fillCmds.isEmpty()) {transport.sendActions(fillCmds);}
                     for (long t : sorted) {
                         var u = probes.get(t);
                         home.put(t, new float[]{u.getPosition().getX(), u.getPosition().getY()});
@@ -264,6 +304,17 @@ class DockArrivalTimingProfilerTest {
                 // waits or harvests: each probe is parked only after it has delivered its cargo.
                 if (!trialActive[0] && allIdle && trialsDone[0] < trialCount
                     && loop >= nextTrialLoop[0] && loop > commandLoop[0] + 2) {
+                    if (patchIndex == 0) {
+                        for (int i = 0; i < 3; i++) {
+                            if (unit[i] == null) {continue;}
+                            for (float[] row : TRAVEL_P0) {
+                                if (Math.abs(row[0] - unit[i].getPosition().getX()) < 0.05
+                                    && Math.abs(row[1] - unit[i].getPosition().getY()) < 0.05) {
+                                    travel[i] = (int) row[2] + 1;   // the order shows one loop after it is sent
+                                }
+                            }
+                        }
+                    }
                     plannedRem[0] = rems.get(trialsDone[0] % rems.size());
                     int start   = loop + 2;
                     int aArrive = start + travel[0];
@@ -301,7 +352,8 @@ class DockArrivalTimingProfilerTest {
                                 travel[i]     = loop - sentLoop[i];
                             }
                             if (carrying(u)) {carried[i] = true;}
-                            if ((carried[i] && !carrying(u)) || loop > sentLoop[i] + 600) {
+                            // A single-trial run never issues a MOVE: nothing is parked.
+                            if (trialCount > 1 && ((carried[i] && !carrying(u)) || loop > sentLoop[i] + 600)) {
                                 park(tags[i]);
                                 parkLoop[i] = loop;
                             }
@@ -325,6 +377,23 @@ class DockArrivalTimingProfilerTest {
                         System.out.printf("[Arrive-%s] trial %d planned rem %d: A arrives %d, T arrives %d -> %s%n",
                                           name, trialsDone[0], plannedRem[0], arriveLoop[0], arriveLoop[2],
                                           stayed ? "STAY" : "LEAVE");
+                    }
+                    if (walkers > 0 && !walkersSent[0] && sentLoop[2] >= 0 && loop >= sentLoop[2] + walkLag) {
+                        var cmds = new ArrayList<ResolvedCommand>();
+                        for (long w : walkerTags) {
+                            cmds.add(ResolvedCommand.targetUnit(
+                                    com.github.ocraft.s2client.protocol.unit.Tag.of(w), Abilities.HARVEST_GATHER,
+                                    targetTag[0]));
+                        }
+                        transport.sendActions(cmds);
+                        walkersSent[0] = true;
+                    }
+                    if (trialCount == 1 && endLoop[0] < 0) {
+                        if (arriveLoop[2] >= 0) {
+                            endLoop[0] = arriveLoop[2] + 80;
+                        } else if (sentLoop[2] >= 0 && loop > sentLoop[2] + 300) {
+                            endLoop[0] = loop;
+                        }
                     }
                     if (done) {
                         trialActive[0]   = false;
@@ -384,6 +453,8 @@ class DockArrivalTimingProfilerTest {
         out.put("probeA", tagA[0]);
         out.put("probeB", tagB[0]);
         out.put("probeT", tagT[0]);
+        out.put("walkers", walkerTags);
+        out.put("fillers", fillerPatch);
         out.put("createLoop", createLoop[0]);
         out.put("commandLoop", commandLoop[0]);
         out.put("thPosition", thPos[0]);
