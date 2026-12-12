@@ -31,6 +31,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *   -Dtrace.patch=I     patch index by town-hall distance, 0 = nearest (default 0)
  *   -Dtrace.loops=L     loops recorded from the command loop (default 500)
  *   -Dtrace.name=NAME   output file stem (default gate1-{N}w-p{I})
+ *   -Dtrace.spawnDx=X -Dtrace.spawnDy=Y   offset added to the default spawn point, in the top
+ *                       base's frame (dy is negated at the bottom base); default 0,0
  */
 @Tag("sc2")
 class HarvestGatherOrderTraceProfilerTest {
@@ -47,6 +49,8 @@ class HarvestGatherOrderTraceProfilerTest {
         int    workerCount = Integer.getInteger("trace.workers", 2);
         int    patchIndex  = Integer.getInteger("trace.patch", 0);
         int    loops       = Integer.getInteger("trace.loops", 500);
+        double spawnDx     = Double.parseDouble(System.getProperty("trace.spawnDx", "0"));
+        double spawnDy     = Double.parseDouble(System.getProperty("trace.spawnDy", "0"));
         String name        = System.getProperty("trace.name",
                                                 "gate1-" + workerCount + "w-p" + patchIndex);
 
@@ -130,8 +134,12 @@ class HarvestGatherOrderTraceProfilerTest {
                     centY /= near;
                     double dirX   = centX - thPos[0][0], dirY = centY - thPos[0][1];
                     double dirLen = Math.hypot(dirX, dirY);
-                    float  spawnX = (float) (thPos[0][0] + 3.0 * dirX / dirLen);
-                    float  spawnY = (float) (thPos[0][1] + 3.0 * dirY / dirLen);
+                    // Optional spawn offset, given in the TOP base's frame. The bottom base is the
+                    // top base mirrored in y (y -> 208 - y), so dy is negated there to keep the
+                    // spawn point at the mirror-image position.
+                    boolean bottomBase = thPos[0][1] < 104;
+                    float  spawnX = (float) (thPos[0][0] + 3.0 * dirX / dirLen + spawnDx);
+                    float  spawnY = (float) (thPos[0][1] + 3.0 * dirY / dirLen + (bottomBase ? -spawnDy : spawnDy));
                     transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
                             .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
                                               .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
