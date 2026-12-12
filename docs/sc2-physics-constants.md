@@ -69,10 +69,11 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 - Workers sharing a patch use the same dock point; the dock point is where the worker's straight approach line meets the patch outline (footprint 2×1 expanded by 0.375), first loop inside.
 - Harvest is a fixed 45-loop timer followed by an 8-loop pause. An interrupted harvest keeps nothing: no partial cargo, and the next harvest takes the full 45 loops.
 - With two or more workers already at the dock, the arrival leaves (130 of 135 arrivals; the 5 stays are unexamined).
-- With exactly one worker at the dock, the main variable is how long that worker has been there: 45 loops or more → the arrival stays (153 of 157); under 30 loops and a patch with at least two fewer workers exists → it leaves (188 of 208). The exact threshold is not determined.
+- With exactly one worker at the dock, what decides it is the loops remaining on that worker's harvest: 24 or fewer → the arrival stays (173 of 173). With 25 or more it leaves if an acceptable patch exists (220 of 223) and stays if none does (19 of 20). Acceptable = no retargeted worker already walking to it, and its dock is empty or holds one worker with 24 or fewer loops remaining. The patch moved to is acceptable in 220 of 221 leaves. Four exceptions, each described in §15b: three stays at exactly 25 remaining behind an occupant that had queued, and one leave to a patch with a worker waiting.
+- The retarget shows on the loop after arrival, every time (374 of 374), where arrival is the first loop within 0.375u of the 2×1 footprint — the outline has rounded corners.
 - A retarget never goes to a busier patch (374 of 374), often goes to a patch that already has a worker at its dock, and when one patch is clearly nearest it is always chosen. The choice among near-equal patches is repeatable but not understood: it depends on the worker's dock position and is not mirror-symmetric between the two bases.
 
-**SC2, not determined:** the exact stay-or-leave threshold; the tie-break among near-equal patches.
+**SC2, not determined:** whether a queued occupant gets one extra loop at the stay-or-leave threshold (25 instead of 24); the tie-break among near-equal patches; why a dock holding two or more is left under weaker conditions. The stay branch of the one-occupant rule has top-base evidence only.
 
 **EM as built on the #840 branch (WIP commit `18c2164b`, four tests red — see HANDOFF):**
 
@@ -1195,7 +1196,7 @@ Over the full recordings (first trip and all later trips): 27/27 retargets in `g
 
 In `sustained-order-16w` (23 probes on 8 patches, 1100 loops): 197 arrivals at a dock with another worker already there → 49 retargeted (within 1–3 loops), 148 stayed and queued. No retarget was observed at an unoccupied dock, and none later than 3 loops after arrival. In `gate1-16w-p0` the three workers that ended on p3 each arrive at an occupied dock on every trip for ~1000 loops, wait ~17 loops each time, and are never retargeted.
 
-**What decides stay vs retarget — partly determined.** ~~Both outcomes occur with the occupant at similar points in its 45-loop harvest.~~ SUPERSEDED: measured per arrival, the occupant's time at the dock is the main variable — see "Stay vs leave with exactly one worker at the dock" below. The exact threshold is not determined; do not model a threshold until it is.
+**What decides stay vs retarget — partly determined.** ~~Both outcomes occur with the occupant at similar points in its 45-loop harvest.~~ SUPERSEDED: measured per arrival, what decides it is the loops remaining on the occupant's harvest (24 or fewer → stay) and, above that, whether an acceptable other patch exists — see "Stay vs leave with exactly one worker at the dock — rule from loops remaining" below. One loop of ambiguity remains at the threshold for an occupant that queued first; do not implement until that is settled.
 
 **Stay vs retarget by how many workers are already at the dock (counted 2026-12-12 from existing order-tag recordings).** Per arrival at a dock; "at the dock" = gather order targeting that patch, not carrying, within 0.02u of the patch's Minkowski outline; "retargeted" = order target changes within the next 3 loops.
 
@@ -1282,7 +1283,7 @@ No rule is verified. The next experiment has to control the worker's dock positi
 
 | Occupant already at dock for | Less-busy patch exists: stay / leave | No less-busy patch: stay / leave |
 |---|---|---|
-| 0–4 loops | 13 / 93 | 13 / 2 |
+| 0–4 loops | 13 / 93 | 3 / 2 (was written 13 / 2; a recount gives 3, and the stay total of 235 only adds up with 3) |
 | 5–9 | 2 / 63 | 5 / 8 |
 | 10–14 | 4 / 18 | 4 / 10 |
 | 15–19 | 0 / 10 | 5 / 3 |
@@ -1298,6 +1299,41 @@ No rule is verified. The next experiment has to control the worker's dock positi
 - Occupant at the dock under 30 loops and a less-busy patch exists: the arrival leaves in 188 of 208.
 - This replaces the earlier statement that both outcomes occur "with the occupant at similar points in its harvest" — that was not measured per arrival. The exact threshold, and the mixed rows (30–44 loops; early occupant with no less-busy patch), are **not determined**.
 - Across all these recordings an arrival with 2 or more already at the dock leaves in 130 of 135 (30 of 30 in the four recordings tabulated above). The 5 stays have not been examined individually.
+- **SUPERSEDED as the measure (same day, second pass):** the occupant's time at the dock mixes two cases, because an occupant that queued first started harvesting later than it docked. The table above reproduces (153 of 157 and 188 of 208) but is not the rule. Use the next subsection.
+
+**Stay vs leave with exactly one worker at the dock — rule from loops remaining (2026-12-12, second pass; existing recordings only).** All order-tag recordings (`gate1`, `group`, `side`, `repeat`, `pick`, `sustained`), read per arrival.
+
+Definitions used here (two of them correct the ones above):
+
+- **Arrival loop A** = the first loop the worker is within 0.375u of the footprint of the patch its order targets (footprint 2×1; so the outline has **rounded corners**, not the square-cornered 1.375 × 0.875 rectangle). With this outline the order change of every retarget appears on loop A+1: **374 of 374**. With the square-cornered rectangle 39 of the 374 appear 2–4 loops after "arrival", all of them corner approaches. The worker is still moving on loop A (its last decelerating step), so a retargeted worker never comes to rest.
+- **At the dock** = gather order on that patch, not carrying, has arrived (as above) on an earlier loop and not left.
+- **Loops remaining** = the loop the occupant's `carrying` turns on, minus A. A worker whose carry comes 46 loops after its own arrival loop did not wait (1307 harvests; none is shorter than 46). A worker that queued carries 46 loops after the previous harvester's carry turned on (184 of 184 where a previous carry falls inside its wait; 25 longer harvests have no such carry — the worker ahead left instead — and were not examined).
+- **Claimed patch** = a worker that was retargeted on its current trip is walking to it and has not arrived.
+- **Acceptable patch** = not claimed, and either nobody at its dock or exactly one worker there with 24 or fewer loops remaining. Workers walking to a patch on an ordinary trip (not retargeted) and workers carrying back from it do not make it unacceptable.
+
+**The rule, as far as the recordings determine it:** an arrival that finds exactly one worker at the dock stays if that worker has 24 or fewer loops remaining. With 25 or more remaining it leaves if an acceptable patch exists, and it always goes to an acceptable patch; if none exists it stays.
+
+416 arrivals with exactly one worker already at the dock (workers arriving on the same loop are counted separately below):
+
+| Case | Stay | Leave |
+|---|---|---|
+| Occupant has 24 or fewer loops remaining | 173 | 0 |
+| 25 or more remaining, an acceptable patch exists | 3 | 220 |
+| 25 or more remaining, no acceptable patch | 19 | 1 |
+
+412 of 416 follow the rule. This is **a rule with four individually described exceptions, one of which is not explained** — not yet a rule to implement.
+
+- **The patch moved to is acceptable in 220 of 221 leaves**: nobody at its dock in 188, a single worker with 24 or fewer loops remaining in 32 (remaining 1–24; four cases at exactly 24, none above).
+- **The 19 stays with no acceptable patch**, each checked: in 6 no other patch has an empty dock or a single worker with 24 or fewer remaining; in 13 the only such patches are claimed. `gate1-9w-p0` loop 90 is the clearest: occupant has 28 remaining, all seven other patches have an empty dock and one retargeted worker walking to each → stays. The same arrival in `gate1-8w-p0` (same loop, same 28 remaining, p6 with nobody) leaves to p6. In `sustained-order-16w` loop 3494 the arrival stays (31 remaining) although p0 has a single unclaimed worker with 25 remaining; unclaimed single-worker patches with 27 remaining are passed over in four more stays. A patch with two at its dock is passed over even when its harvester is nearly done (`gate1-16w-p0` loop 133: other docks at 4, 13 and 22 remaining, each with a second worker waiting → stays).
+- **Where the threshold sits:** stays reach 24 remaining (`sustained`, `gate1`; one arrival at exactly 24, the next at 22), leaves start at 25 (`gate1-16w-p0` loop 253: occupant arrived at an idle p4 on loop 232, carry on at 278, arrival on 253 → leaves to p5). On the target side the same number appears: accepted at 24 (4), refused at 25 (1).
+- **Exceptions 1–3 — three stays at exactly 25 remaining with an acceptable patch available, all with an occupant that had queued** (`sustained-order-16w`): loop 3466 W3 at p4 (p0 has an empty dock, unclaimed); loop 3927 W20 at p2 (p1 has one worker with 1 remaining; p4 and p7 with 24); loop 3973 W19 at p2 (p1 with 13 remaining; p4 and p7 with 24). In all three the previous harvester's carry turned on exactly 21 loops before the arrival. The only leave at 25 remaining (`gate1-16w-p0` loop 253 above) has an occupant that arrived at an idle patch 21 loops earlier. **Giving a queued occupant one extra loop (stay at 25 or fewer) makes all three follow the rule and breaks no other arrival** — but it is fitted to these three and is not verified. There is no queued-occupant arrival at 26 remaining, and only one at 27 (no acceptable patch, so it decides nothing).
+- **Exception 4 — one leave to a patch with two at its dock** (`sustained-order-16w` loop 3640, W20 at p1, 35 remaining → p6). p6's harvester (W7) turns carrying on loop 3641, the same loop W20's order changes, and W9 is waiting behind it. No other patch was acceptable. Not explained; it is the only arrival in the set where a harvest ends on the decision loop with a worker waiting.
+- **Arrival during the previous harvester's 8-loop pause** (it is carrying and still standing at the dock): with nobody else at the dock the arrival stays in 97 of 97, at every point of the pause (0–7 loops in). A worker in its pause does not count as an occupant. When a queued worker has just taken over as well (10 arrivals), the one-occupant rule above applies to that worker: 8 leave, 2 stay with no acceptable patch. More generally an arrival at a dock with no other gathering worker stays in 1475 of 1475.
+- **Not scored as arrivals:** two workers reaching an empty dock on the same loop — one stays and one leaves in 13 of 13 pairs (and one of three in the single triple). When two arrive on the same loop at a dock that already holds one harvester (all with 33 or more remaining), both leave in 55 of 56 pairs; the exception is `gate1-12w-p0` loop 85, where one of the two stays.
+- **Bases, not pooled:** every stay above is from the top base (`sustained`, `gate1`). The bottom-base recordings contribute 82 arrivals, all with 25 or more remaining and an acceptable patch, all leaves (82 of 82). The stay branch has no bottom-base evidence, for or against.
+- With the corrected arrival definition an arrival that finds two or more at the dock (counting same-loop arrivals) leaves in 140 of 142. Twelve of those leaves go to a patch that is not acceptable by the definition above (ten to a claimed patch when every other patch was claimed; one to a single worker with 33 remaining; one to a worker that arrived on the same loop). So with two or more at the dock the worker leaves under weaker conditions than with one. Not examined further.
+
+**Smallest SC2 recording that would settle exceptions 1–3** (needs approval — no SC2 run was made for this): three probes on one patch with every other patch empty, so the occupant has always queued; send the third probe so that it arrives with 24, 25, 26 and 27 loops remaining (four runs, about 30 s each, same base). Stay at 25 and leave at 26 confirms the extra loop; leave at 25 means something else held the three stays. The matching two-probe sweep (occupant arrives at an idle patch; second probe arrives at 23, 24, 25, 26 remaining) would turn the single stay at 24 and single leave at 25 into a measured boundary. Both need a recorder option to delay the second command; no emulator change.
 
 **An interrupted harvest keeps nothing (VERIFIED 2026-12-12).** `HarvestInterruptProfilerTest`, one probe, nothing else mining, `profiler/interrupt-{-1,10,25,40}-regather-run1.json` and `interrupt-25-return-run1.json`. Loops counted from the probe coming to rest at the dock:
 
@@ -1347,11 +1383,11 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 | ~~`homePatch` sticky~~ — removed; next trip targets the patch last mined | Next trip targets the patch last mined (Finding 4) |
 | ~~Reroute only from home~~ — condition removed, but no chain occurs in any EM run (9–48 workers) | Dock-to-dock chains, up to 6 hops (Finding 3) |
 | ~~Secondary reroute after 30 loops~~ — removed; retarget on arrival or not at all | Retarget within 1–3 loops of arrival or not at all (Finding 2) |
-| Retarget when `REROUTE_MIN_COWORKERS` other workers target the patch (UNVERIFIED) | 2+ at the dock → leaves; exactly 1 → depends mainly on how long the occupant has been at the dock; threshold not determined |
+| Retarget when `REROUTE_MIN_COWORKERS` other workers target the patch (UNVERIFIED) | 2+ at the dock → leaves; exactly 1 → stays if the occupant has 24 or fewer loops remaining, otherwise leaves if an acceptable patch exists (unclaimed, dock empty or one worker with 24 or fewer remaining); one loop of ambiguity for a queued occupant |
 | New patch = nearest by NavMesh walk distance among patches with no miner and no lock (UNVERIFIED) | Never a busier patch; often an occupied one; clearly-nearest always chosen; tie-break among near-equal patches not determined |
 | Dock = fixed per-patch point, radius 0.353, snap | Per-worker approach line, radius 0.375, first loop inside |
 
-**Open — the two things still to find in SC2:** (1) the exact stay-or-leave threshold with one worker at the dock, measured from the occupant's true harvest start; (2) the tie-break among near-equal patches. Evidence so far for both is in the dated subsections below. Earlier candidate, superseded as a description of the full rule: nearest untargeted patch by Manhattan distance between patch centres from the patch the worker was sent to (141 of 156 first redirects; 106 of 114 retargets that are alone on their loop).
+**Open — what is still to find in SC2:** (1) whether an occupant that queued first gets one extra loop at the stay-or-leave threshold (25 instead of 24) — three stays depend on it, and the recording that settles it is described in "rule from loops remaining" above; (2) the one leave to a patch with a worker waiting (`sustained-order-16w` loop 3640); (3) the tie-break among near-equal patches; (4) the weaker conditions under which a worker leaves a dock holding two or more. Evidence so far for both is in the dated subsections below. Earlier candidate, superseded as a description of the full rule: nearest untargeted patch by Manhattan distance between patch centres from the patch the worker was sent to (141 of 156 first redirects; 106 of 114 retargets that are alone on their loop).
 
 **Data files (all in `quarkmind-sc2/src/test/resources/profiler/`):** `gate1-{2,3,4,5,8,9,12,16}w-p0`, `gate1-8w-p0-long`, `group-{5,8}w-p0`, `side-{3,5,7,8}w-p{0..7}`, `sustained-order-16w`, `repeat-8w-p0-{a..e}` (repeatability), `pick-p{0..7}-s{0,1,2}-{top,bot}{n}` (single retargeting probe), `interrupt-{-1,10,25,40}-regather` and `interrupt-25-return` (interrupted harvest). Recorders: `HarvestGatherOrderTraceProfilerTest` (with `-Dtrace.spawnDx/-Dtrace.spawnDy`), `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`. The start base is not fixed between SC2 launches — check `thPosition` (y≈159.5 top, y≈48.5 bottom) before comparing runs.
 

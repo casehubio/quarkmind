@@ -8,17 +8,32 @@ Set out to implement three SC2-verified changes in the EM worker simulation. Two
 
 **Read first:** `docs/sc2-physics-constants.md` §0 "Auto-mining contention — what SC2 does and what the EM does" (one-page summary of both), then §15b "VERIFIED — patch retargeting mechanism" (the evidence).
 
-## Immediate next step
+## Measurement session (2026-12-12, second session) — one-occupant stay-or-leave rule
 
-Find the exact stay-or-leave threshold for an arrival at a dock holding exactly one worker, from the existing recordings (no new SC2 runs needed).
+SC2 measurement only, existing recordings, no emulator change, no SC2 run. Evidence and every exception are in physics doc §15b "Stay vs leave with exactly one worker at the dock — rule from loops remaining".
 
-- Measure per arrival: loops remaining on the occupant's harvest = loop at which the occupant's `carrying` turns on, minus the arrival loop. Use this, not the occupant's time at the dock — an occupant that queued first started its harvest later than it docked.
-- Harvest is a fixed 45 loops, then an 8-loop pause before the worker moves (verified, `interrupt-*` recordings). Check separately what an arrival during the 8-loop pause does.
-- Split by whether a less-busy patch exists (some other patch with at least 2 fewer workers). Current table, by occupant's time at dock: 45+ loops → stays 153 of 157; under 30 loops with a less-busy patch → leaves 188 of 208; the middle is mixed.
-- Start from one arrival's per-loop trace, not from the aggregate.
-- Starting script (session scratchpad, may be gone): logic is reproduced in §15b "Stay vs leave with exactly one worker at the dock"; "at the dock" = gather order on that patch, not carrying, within 0.02u of the patch outline (half-extents 1.375 × 0.875).
+**The rule as far as the recordings determine it:** an arrival that finds exactly one worker at the dock stays if that worker has 24 or fewer loops left on its harvest (173 of 173). With 25 or more left it leaves if an acceptable patch exists (220 of 223) and stays if none does (19 of 20); the patch it moves to is acceptable in 220 of 221 leaves. Acceptable = no retargeted worker already walking to it, and its dock is empty or holds one worker with 24 or fewer loops left.
 
-Then: the tie-break among near-equal patches (dense sweep of dock positions on p2, p4, p7 at both bases with `-Dtrace.spawnDx/-Dtrace.spawnDy`; lead, not verified: straight-line distance to patch centre rounded down, ties to lower patch tag — only misses are from p2). Then the 5 unexamined stays with 2+ at the dock.
+**Not a rule to implement yet — 412 of 416, four exceptions:**
+
+- Three stays at exactly 25 loops left with an acceptable patch available (`sustained-order-16w` loops 3466, 3927, 3973). In all three the occupant had queued first. Giving a queued occupant one extra loop explains all three and breaks nothing else, but it is fitted to those three. The one leave at 25 (`gate1-16w-p0` loop 253) has an occupant that arrived at an idle patch.
+- One leave to a patch with a worker waiting (`sustained-order-16w` loop 3640); that patch's harvester finishes on the very loop the order changes. Not explained.
+
+**Also found:**
+
+- Arrival = first loop within 0.375u of the 2×1 footprint (rounded corners). With that, the retarget shows on the next loop in 374 of 374. The square-cornered 1.375 × 0.875 rectangle with a 0.02u tolerance used before puts 39 corner approaches 2–4 loops early.
+- An arrival during the previous harvester's 8-loop pause stays (97 of 97); a pausing worker is not an occupant.
+- Every stay is top-base. Bottom-base recordings hold only leaves (82 of 82), so the stay branch has no bottom-base evidence.
+- With two or more at the dock the arrival leaves in 140 of 142 (corrected arrival definition), and 12 of those leaves go to a patch that is not acceptable by the definition above — leaving a longer queue uses weaker conditions.
+- Number that did not reproduce: §15b old table, row "0–4 loops, no less-busy patch" was 13 / 2; the recount is 3 / 2 (annotated in place). Both headline counts (153 of 157, 188 of 208) reproduce.
+
+## Immediate next step — needs a go-ahead for SC2 runs
+
+Settle the one-loop question with the smallest recording: three probes on one patch, every other patch empty, third probe sent so that it arrives with 24, 25, 26 and 27 loops left on the occupant's harvest (four runs, same base). Stay at 25 and leave at 26 confirms the extra loop for a queued occupant. The matching two-probe sweep (23, 24, 25, 26 left) measures the boundary for an occupant that did not queue, which today rests on one arrival each side. Both need a recorder option to delay the second command (test code only). Repeat at the bottom base for the stay branch.
+
+Analysis scripts were in the session scratchpad and are not kept; the definitions needed to rebuild them are the bullet list at the top of the §15b subsection.
+
+Then: the tie-break among near-equal patches (dense sweep of dock positions on p2, p4, p7 at both bases with `-Dtrace.spawnDx/-Dtrace.spawnDy`; lead, not verified: straight-line distance to patch centre rounded down, ties to lower patch tag — only misses are from p2). Then arrivals at a dock holding 2 or more (2 stays of 142 with the corrected arrival definition; 12 leaves to a patch that is not acceptable).
 
 Only after SC2 gives both rules: replace the EM gate and pick together, then dock point (radius 0.375, first loop inside), then deposit point from the actual dock position (only if a recorded SC2 return leg confirms it).
 
