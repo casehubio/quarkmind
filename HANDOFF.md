@@ -50,6 +50,8 @@
 
 **Target selection is still open.** Scored against all 260 recorded retargets (§15b "Target selection — candidate rules scored"): the chosen patch has the fewest workers at its dock in 254, the fewest targeting it in 243; the best count-then-distance rule explains 187. No rule is verified, and identical setups have given different choices between runs. The 2+-at-dock gate (30 of 30 in SC2) was NOT implemented: with the current free-patch-only pick it changes nothing, and it cannot be tested until the pick exists. Repeatability tested (`repeat-8w-p0-{a..e}`, §15b "Repeatability test"): the patches handed out on each loop repeat exactly across runs; only which of two same-loop probes gets which patch varies. The selection is deterministic, not random among equal candidates — the rule is still to be found. Note the start base is not fixed between SC2 launches (2 of 5 runs spawned at the bottom base).
 
+Misses read one worker at a time (§15b "What the misses show"): on the 114 cleanest retargets, nearest-untargeted by Manhattan between centres explains 106; the 8 misses all pass over the nearest patch (p7 in 6) for the second-nearest. The rule is not mirror-symmetric between the bases (same mirrored worker position, same candidates: bottom picks p4, top picks p6) and depends on the worker's position, not only the origin patch. Next: an SC2 experiment with one retargeting probe at a controlled dock position, at a known base.
+
 ## Next session — implement the three verified items only
 
 In this order, test-first, one at a time, re-running the §0 walk-distance hard gates after each. Stop and revert if 1.0 w/p moves (it has no reroutes).

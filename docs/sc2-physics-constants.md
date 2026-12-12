@@ -1234,6 +1234,16 @@ Top base, four runs (original, a, b, d), by probe start position — order targe
 - Two probes retargeted on the same loop always receive the same two patches between them, but which probe gets which differs between runs (loop 33 in run d, loop 40 in the original).
 - The two bottom-base runs agree with each other in the same way: identical except that the loop-33 pair is swapped.
 
+**What the misses show (2026-12-12, read one worker at a time).** Same-loop retargets hide the processing order, so the cleanest cases are retargets that are alone on their loop and choose a patch nobody targets: 114 across all order-tag recordings.
+
+- Nearest untargeted patch by Manhattan distance between patch centres, from the patch the worker was sent to, explains 106 of the 114 (ties counted as explained; 74 are unique predictions). Manhattan from the worker's position explains 98, Euclidean between centres 93.
+- The 8 misses all have one shape: the nearest untargeted patch is passed over, the second-nearest is taken, and the passed-over patch goes to another probe later. In 6 of the 8 the passed-over patch is p7; 7 of the 8 are bottom-base recordings. Cases: `gate1-16w-p0` +30 (p0→p2, p7 passed over), `side-5w-p3` +43, `side-5w-p5` +40, `side-5w-p6` +38, `side-7w-p1` and `side-8w-p1` +33, `side-7w-p2` +26, `side-8w-p7` +34.
+- The passed-over patch is not held by an earlier arrival: in `side-5w-p6` the probe that later takes p7 reaches the dock three loops after p7 was passed over.
+- **The rule is not mirror-symmetric between the two bases.** `side-7w-p2` (bottom) and `side-8w-p2` (top): the first retarget is on loop +26 in both, from the mirror-image worker position (129.625, 161.751), with all seven other patches untargeted — bottom chooses p4, top chooses p6. `repeat-8w-p0` with the same 8 probes: top hands out p1 and p2 on loop +40 then p6; bottom hands out p2 and p6 then p1. Whatever breaks the choice depends on something that differs between the bases (real map coordinates or the patches' unit order), not only on distances.
+- **The worker's position matters, not only the origin patch.** From p7 at the top base the first pick is p4 in `side-3w-p7` and p2 in `side-7w-p7`.
+
+No rule is verified. The next experiment has to control the worker's dock position and the base, one retargeting probe at a time.
+
 So the set of patches handed out on each loop repeats exactly; only the pairing within a loop varies, which is what a per-loop processing order that differs between runs would produce (§1b). The selection itself is repeatable, so a deterministic rule exists and is still to be found. In this scenario the order handed out (p3, then p4 and p5, then p7, then p1 and p2, then p6) is increasing centre distance from p0, as Finding 5 already notes; that ordering does not hold across all 260 retargets.
 
 **Finding 3 — Retargets chain dock to dock.** A retargeted worker walks to the new patch's dock; if it is retargeted again, that also happens at that dock. Observed chains within one trip (order targets): `p0>p4>p0>p5>p0>p3>p1` (6 hops), `p0>p5>p0>p2>p0`, `p2>p1>p6>p1`, `p3>p5>p4>p5`, `p0>p3>p5>p4>p3`. Chains can return to a patch already visited in the same trip.
