@@ -1020,6 +1020,8 @@ N probes all sent to p0 (`gate1-{N}w-p0-run1.json`), first trip only:
 
 Every probe's order stays on p0 for the whole walk. Each retargeted probe decelerates normally onto p0's south face (last step 0.056 u/loop, gap 0.000u), and its order target changes 1–2 loops after arrival; it is already accelerating toward the new patch on the next loop. There is no waiting period before the retarget.
 
+**Group command gives the same result.** The rows above send N single-unit commands on one loop. Sending ONE `ActionRawUnitCommand` carrying all N unit tags (what "select N probes, right-click a mineral" produces — `GroupHarvestGatherOrderTraceProfilerTest`, `group-{5,8}w-p0-run1.json`) behaves identically: all N orders target p0, the first arrival keeps it, the other 4 (N=5) / 7 (N=8) are retargeted at p0's dock at the same loops and positions as the single-unit runs, 0 at source. 8 probes again end one per patch on all 8.
+
 Over the full recordings (first trip and all later trips): 27/27 retargets in `gate1-16w-p0`, and 49/49 retargets in production-flow `sustained-order-16w`, occur at gap 0.000u from the old target. Zero retargets occur at the deposit point or anywhere along a walk.
 
 **Finding 2 — A retarget only happens on arrival at a dock where another worker is already standing. Arriving at an occupied dock does not always retarget.**
