@@ -2,100 +2,78 @@
 
 ## Status
 
-**Single-worker geometry:** DONE. Gates A and B confirmed within 0.013u at endpoints.
-**Multi-worker rerouting:** EM reroute mechanism triggers correctly. Remaining gaps are reroute RATE at 3.0+ w/p and away walk DISTANCE.
+**Single-worker geometry:** DONE. Gates A and B confirmed within 0.013u.
+**Multi-worker rerouting:** Mechanisms documented but need systematic SC2 verification. Session 2026-12-11/12 added SC2 recordings but also introduced contradictory claims into the docs. Next session must verify each claim against SC2 data before making code changes.
 
-**Gate A (p0, heading -85°):** dock Δ0.002u, deposit Δ0.010u, cycle 105=105. Done.
-**Gate B (p2, heading -17°):** dock Δ0.013u, deposit Δ0.006u, cycle 110=110. Done.
-**Gate C (reroute mechanism):** EM correctly walks to home, detects occupied, reroutes to ALT. Done.
+## HARD RULE FOR NEXT SESSION
 
-## Current accuracy (from CLAUDE.md and RerouteDiagnosticTest)
+**Do NOT make code changes until the SC2 mechanisms are verified.** This session tried 3 implementation approaches (all reverted) based on wrong theories. The next session must:
+1. Read the physics doc §15b thoroughly
+2. Design SC2 experiments to verify specific claims
+3. Run SC2 experiments
+4. Only then propose code changes
 
-| w/p | SC2 | EM | Error | Reroutes | Gap cause |
-|-----|-----|-----|-------|----------|-----------|
-| 1.0 | 2.92u | 2.90u | -0.7% | 0 | Converged |
-| 1.5 | 2.99u | 2.96u | -1.0% | 0 | Converged |
-| 2.0 | 3.48u | 3.56u | +2.3% | 88 | Near-converged |
-| 3.0 | 4.43u | 3.84u | **-13.3%** | 5 | Too few reroutes |
-| 4.5 | 3.39u | 2.92u | **-13.9%** | 5 | Distribution too even |
+## Current accuracy
 
-## What SC2 does (verified from profiler data)
+| w/p | SC2 | EM | Error | Status |
+|-----|-----|-----|-------|--------|
+| 1.0 | 2.92u | 2.90u | -0.7% | Converged |
+| 1.5 | 2.99u | 2.96u | -1.0% | Converged |
+| 2.0 | 3.48u | 3.56u | +2.3% | Near-converged |
+| 3.0 | 4.43u | 3.84u | **-13.3%** | Too few reroutes |
+| 4.5 | 3.39u | 2.92u | **-13.9%** | Distribution too even |
 
-1. **Workers walk straight lines.** Zero direction changes at 1.0 and 1.5 w/p. Only 6 out of hundreds at 3.0 w/p. Workers do NOT route around mineral patches during mining.
-2. **EM correctly matches this.** Worker NavMesh has no mineral patch obstacles. Workers walk straight. #846 confirmed adding mineral obstacles REGRESSES accuracy.
-3. **Reroute is arrival-time contention.** Worker deposits → walks HOME → if HOME occupied → walks to nearest available alternative (straight line).
-4. **homePatch is sticky.** Next trip, worker walks HOME again regardless.
-5. **Reroute rates scale with saturation:** 0% at ≤1.5 w/p, 12% at 2.0, 29% at 3.0, ~0% at 4.5.
-6. **Away walks are 32-43% longer** than home walks (4.41u vs 3.33u at 2.0 w/p).
+## What needs SC2 verification
 
-## Open question — mid_walk and from_base reroutes
+The physics doc §15b documents two SC2 mechanisms. Both need systematic verification with controlled SC2 recordings to confirm they are correct and that the EM matches:
 
-The physics doc §15b classifies 30% of rerouted trips as "mid_walk" (4) or "from_base" (3) based on heading analysis. These have shorter walks (3.1u) than at_patch reroutes (6.88u). If real, they explain why EM away walk is 44% too long at 24w (EM 7.03u vs SC2 4.88u) — the EM sends ALL reroutes via HOME.
+### 1. Initial HARVEST_GATHER redistribution (§15b "debug-create" section)
 
-**NOT VERIFIED IN SC2.** A previous session (2026-12-11) incorrectly reclassified these as at_patch, then as obstacle-routing waypoints. Neither conclusion was validated. The classification needs SC2 verification before acting on it.
+**Documented claim:** When N probes are sent to one patch via HARVEST_GATHER, SC2 immediately redistributes excess to other patches. Workers walk straight to their assigned patch — some never visit the target patch.
 
-## What to do next
+**Already recorded (2026-12-09):** debug-create-{1-8}w-run1.json
 
-1. **Verify mid_walk/from_base in SC2.** Record a controlled 16w or 24w scenario. Track specific workers that reroute. Do any walk directly to the alternative from TH (from_base)? Do any change heading mid-walk (mid_walk)? This determines whether the EM needs from-base rerouting.
-2. **Investigate 3.0 w/p reroute rate.** Only 5 reroutes where SC2 has 29%. The distribution at 3.0 w/p should be uneven (SC2: [6,6,5,5,5,3,0,0]) but the EM's balanced-first assignment + weighted excess may produce too-even distribution, preventing contention.
-3. **Do NOT add mineral obstacles to worker NavMesh.** Already tried in #846, confirmed regression.
-4. **Do NOT add dock-to-dock reroute chains.** Tried 3 approaches this session (2026-12-11), all regressed 2.0 w/p from +5.5% to +21-29%.
+**Needs verification:**
+- Do ALL excess workers get reassigned at source, or do some walk to the target and get redirected at dock? The 5-probe test (2026-12-12) showed a mix: 2 redirected at source, 2 redirected at dock, 1 stayed.
+- What is the dock slot geometry? Two workers at the same patch dock at different positions (1.33u apart in the 5-probe test). How are these positions computed?
+- Send 3, 4, 5, 6, 7, 8 probes to the SAME patch (not nearest — specific patch) and record per-loop positions from loop 0. For each worker: does it touch the target dock or go straight to its reassigned patch?
 
-## Session 2026-12-11 implementation attempts (all reverted)
+### 2. Sustained auto-mining rerouting (§15b "lazy redistribution" section)
 
-| Approach | Result | Why it failed |
-|----------|--------|--------------|
-| Per-loop re-evaluation mid-walk | 228 reroutes, +21% | Too aggressive — fires every loop |
-| Arrival-at-full chain + empty check | 176 reroutes, +28.7% | Cascading bounces |
-| Arrival-at-full chain + has-room check | 176 reroutes, +28.7% | Same cascade |
+**Documented claim:** During sustained mining, workers always walk to their home patch first. If home is occupied on arrival, they walk to the nearest available alternative. Home patch is sticky.
 
-All reverted. Baseline restored: 88 reroutes, +5.5% at 2.0 w/p.
+**Already recorded:** mineral-{8,12,16,24,36}w-run1.json, clean-24w-run1.json
 
-## Orientation — READ BEFORE DOING ANYTHING
+**Needs verification:**
+- At 3.0 w/p, SC2 has 29% reroute rate. The EM has only 5 reroutes. Why? Is the initial distribution wrong, or is the reroute trigger wrong?
+- The reroute type classification (at_patch 70%, mid_walk 17%, from_base 13%) was questioned but never verified. Do any sustained-mining reroutes skip the home patch?
+- When a rerouted worker arrives at the alternative and it's also full, does it bounce to the next dock? (The W1 trip 5 outlier had 6 stops — is this dock-to-dock bouncing?)
 
-<HARD-GATE>
-**Step 0: Read the docs.** Before writing any code or running any test:
+### 3. Dock position geometry
 
-1. Read `CLAUDE.md` — Walk Distance Accuracy section and EmulatedGame Design Rules
-2. Read `docs/sc2-physics-constants.md` §15b — the full walk distance section
-</HARD-GATE>
+**New finding (2026-12-12):** Two workers at the same patch dock at different positions on different Minkowski faces (1.33u apart). The 36w data shows 2-3 dock clusters per patch with 0.3-1.2u between clusters.
 
-### The methodology — individual probe path tracing
+**Needs:** Systematic recording — send 2, 3, 4, 5+ probes to the same patch, record exactly where each docks. Determine the algorithm for dock position assignment.
 
-This is the ONLY method that works. Everything else has failed and wasted weeks.
+## SC2 recordings from this session
 
-**The method:**
-1. Pick ONE worker from SC2 profiler data (by tag ID)
-2. Extract that worker's per-loop (x,y) from the JSON
-3. Run the EM with the SAME single patch setup
-4. Print both (x,y) streams side by side
-5. Look at WHERE they differ — which (x,y), which loop
-6. If they diverge: make ONE fix, re-run, re-compare
+| File | What it shows |
+|------|--------------|
+| walk-crossing-p1-run1.json | 1 probe to p1: walks straight through p0 Minkowski zone. Mineral patches NOT pathfinding obstacles. |
+| redistrib-path-2w-p0-run1.json | 2 probes to p0: one stays, one redirected at dock (d=0.159u, 114° turn). |
+| dock-slots-5w-p0-run1.json | 5 probes to p0: 1 stays, 2 redirected at dock, 2 redirected at source. Mixed source/dock redistribution. |
+| clean-24w-run1.json | 24w sustained mining: 15 workers with 3+ stops. Dock arrivals at 0.077-0.175u from computed docks. |
 
-**RED FLAGS — if you catch yourself doing any of these, STOP:**
+## What NOT to do
 
-| You're about to... | Instead... |
-|---|---|
-| Run `mvn test -pl quarkmind-sc2` (full suite) | Run `mvn test -Dtest=SpecificTestName -Pdiagnostic` |
-| Compute a mean walk distance | Look at one worker's exact (x,y) path |
-| Compute a percentage (economy %, reroute %, error %) | Count which individual worker diverged and at which (x,y) |
-| Run 8+ workers to see aggregate behavior | Run 1-2 workers and trace their individual paths |
-| Propose a geometry model or theory | Show per-loop trace evidence first |
-| Add mineral patches as NavMesh obstacles | Already tried (#846), confirmed regression |
-| Add dock-to-dock reroute chains | Already tried (3 approaches), all regressed |
+- Do NOT add mineral patches as NavMesh obstacles for worker movement. SC2 workers walk straight through patches (#846, plus 1-probe SC2 test confirms). Already tried, confirmed regression.
+- Do NOT add per-loop re-evaluation during walks. Workers walk straight, direction changes only at dock arrivals. Already tried, 228 reroutes, +21% regression.
+- Do NOT add dock-to-dock reroute chains without first verifying the dock-bouncing mechanism in SC2. Already tried 3 approaches, all regressed 2.0 w/p.
+- Do NOT build theories from one outlier trip. The W1 trip 5 (6 direction changes, 9.2u) is one of only 6 trips with any direction changes out of hundreds.
 
-### Key files
+## Key files
 
-- `docs/sc2-physics-constants.md` §15b — all prior investigation results
-- `quarkmind-sc2/src/test/resources/profiler/mineral-{8,12,16,24}w-run1.json` — SC2 per-loop positions
-- `quarkmind-sc2/src/test/java/.../TwoWorkerRerouteDiagnosticTest.java` — reroute per-loop tracing
-- `quarkmind-sc2/src/test/java/.../WalkDistanceInstrumentationTest.java` — single-worker path comparison
-- `quarkmind-sc2/src/main/java/.../WorkerSimulation.java` — `returnToPatchOrReassign()`, reroute logic
-
-### Key files
-
-- `docs/sc2-physics-constants.md` §15b — all prior investigation results
-- `quarkmind-sc2/src/test/resources/profiler/mineral-{8,12,16,24}w-run1.json` — SC2 per-loop positions
-- `quarkmind-sc2/src/test/java/.../WalkDistanceInstrumentationTest.java` — diagnostic tests
-- `quarkmind-sc2/src/main/java/.../SimulatedWorker.java` — `moveOneLoop()` movement
-- `quarkmind-sc2/src/main/java/.../WorkerSimulation.java` — `returnTarget()`, reroute logic
+- `docs/sc2-physics-constants.md` §15b — documented mechanisms (needs cleanup from this session's edits)
+- `quarkmind-sc2/src/test/resources/profiler/` — all SC2 recordings
+- `quarkmind-sc2/src/test/java/.../WorkerPhysicsProfilerTest.java` — SC2 profiler tests
+- `quarkmind-sc2/src/main/java/.../WorkerSimulation.java` — EM reroute logic
