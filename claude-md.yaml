@@ -1,0 +1,55 @@
+name: casehub-quarkmind
+stack: Java 21 (on Java 26 JVM), Quarkus 3.39.3
+github: casehubio/quarkmind
+work_tracking: true
+documentation_index:
+- topic: Module structure
+  document: docs/guides/contributor-guide.md
+  section: §Module Structure
+- topic: Agentic harness structure
+  document: docs/guides/contributor-guide.md
+  section: §Agentic Harness Structure
+- topic: Plugin system internals
+  document: docs/guides/contributor-guide.md
+  section: §Plugin System Internals
+- topic: Emulation engine
+  document: docs/guides/contributor-guide.md
+  section: §Emulation Engine
+- topic: Replay infrastructure
+  document: docs/guides/contributor-guide.md
+  section: §Replay Infrastructure
+- topic: Plugin seam interfaces
+  document: docs/guides/consumer-guide.md
+  section: §Plugin Seam Interfaces
+- topic: SC2 engine seam
+  document: docs/guides/consumer-guide.md
+  section: §SC2 Engine Seam
+- topic: CBR strategy routing
+  document: docs/guides/consumer-guide.md
+  section: §CBR Strategy Routing
+- topic: Chat agency system
+  document: docs/guides/consumer-guide.md
+  section: §Chat Agency System
+build:
+  commands:
+  - 'mvn install -DskipTests -q              # install all modules'
+  - 'mvn verify                               # full test suite'
+  notes:
+  - '**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`. Bump together across all repos.'
+  - '**GitHub Packages:** `server-id: github` at `https://maven.pkg.github.com/casehubio/*`'
+  - '**Use `mvn` not `./mvnw`** — wrapper not configured.'
+repo_sections:
+- title: Application Layer Rule
+  content: 'This is an application, not a framework. QuarkMind is a StarCraft II AI coaching
+
+    and strategy analysis platform. Domain-specific strategy classification, emulation,
+
+    and CBR belong here. Foundation primitives stay in the foundation.
+
+
+    ---'
+critical_gotchas:
+- '**Emulation engine is compute-intensive.** `EmulatedSC2Server` runs full game simulation. Tests must set appropriate timeouts.'
+- '**Plugin system uses sealed interfaces.** New plugin types require updating the sealed hierarchy in `api/`.'
+repo_key: quarkmind
+project_type: java
