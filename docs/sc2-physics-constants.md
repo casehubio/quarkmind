@@ -1022,6 +1022,18 @@ Every probe's order stays on p0 for the whole walk. Each retargeted probe decele
 
 **Group command gives the same result.** The rows above send N single-unit commands on one loop. Sending ONE `ActionRawUnitCommand` carrying all N unit tags (what "select N probes, right-click a mineral" produces — `GroupHarvestGatherOrderTraceProfilerTest`, `group-{5,8}w-p0-run1.json`) behaves identically: all N orders target p0, the first arrival keeps it, the other 4 (N=5) / 7 (N=8) are retargeted at p0's dock at the same loops and positions as the single-unit runs, 0 at source. 8 probes again end one per patch on all 8.
 
+**Dock position on arrival (before any retarget) — each probe has its own, on the straight line from where it started to the patch centre.** 5 probes to p0 (centre (125.0,165.5), footprint south edge y=165.000), `group-5w-p0` and `gate1-5w-p0` identical:
+
+| Start | Arrives | Dock position | Below footprint S edge | Line start→centre at that y | Lateral error | Outcome |
+|---|---|---|---|---|---|---|
+| (126.848,162.055) | +30 | (125.463,164.639) | 0.361 | x=125.462 | +0.001 | keeps p0 |
+| (126.110,161.753) | +32 | (125.253,164.656) | 0.344 | x=125.250 | +0.003 | → p3 |
+| (126.848,161.367) | +33 | (125.385,164.644) | 0.356 | x=125.383 | +0.003 | → p5 |
+| (127.223,160.617) | +39 | (125.394,164.641) | 0.359 | x=125.391 | +0.003 | → p4 or p7 |
+| (127.537,161.367) | +39 | (125.534,164.630) | 0.370 | x=125.534 | +0.000 | → p7 or p4 |
+
+The 8-probe run gives the same: all 8 dock points lie within 0.003u of the start→centre line, 0.344–0.370u below the footprint edge, spread over x=125.25–125.65. The probes do not converge on one dock point and do not queue behind each other; each walks its own straight line to p0's centre, stops at the footprint edge plus 0.344–0.370u, and is retargeted from that exact point. The two probes arriving on loop +39 swap targets (p4/p7) between runs. What sets the 0.344–0.370u stop depth for a given approach is not determined here (see "Dock radius varies by heading" at the end of §15b).
+
 Over the full recordings (first trip and all later trips): 27/27 retargets in `gate1-16w-p0`, and 49/49 retargets in production-flow `sustained-order-16w`, occur at gap 0.000u from the old target. Zero retargets occur at the deposit point or anywhere along a walk.
 
 **Finding 2 — A retarget only happens on arrival at a dock where another worker is already standing. Arriving at an occupied dock does not always retarget.**
