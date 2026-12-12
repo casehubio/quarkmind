@@ -1199,6 +1199,21 @@ In `sustained-order-16w` (23 probes on 8 patches, 1100 loops): 197 arrivals at a
 
 **The new target is often an occupied dock.** Of the 93 retargets above, 51 went to a patch with nobody at its dock and 42 to a patch with at least one worker at its dock (35 when no other dock was empty, 7 although an empty dock existed). By workers at the new dock, for arrivals with 1 already there: 0 → 28, 1 → 34, 2 → 1; for arrivals with 2+ already there: 0 → 23, 1 → 7. So SC2 does not restrict the new target to free patches. How it chooses among occupied ones is not determined.
 
+**Target selection — candidate rules scored, none verified (2026-12-12).** Every retarget at a dock in all order-tag recordings (`gate1-*`, `group-*`, `side-*`, `sustained-order-16w`; 260 retargets in 42 files; state taken on the loop before the order changes). Each rule picks the patch with the lowest count, then the lowest distance; "tie-ok" counts the choice as explained when it is among equal best candidates.
+
+| Rule (count, then distance) | The 93 above: tie-ok / unique | All 260: tie-ok / unique |
+|---|---|---|
+| Distance only, Manhattan between patch centres | 38 / 11 | 94 / 29 |
+| Distance only, Euclidean from the worker | 30 / 30 | 68 / 68 |
+| Fewest workers targeting, then Manhattan between centres | 61 / 51 | 187 / 127 |
+| Fewest workers targeting, then Euclidean from the worker | 58 / 58 | 165 / 165 |
+| Fewest workers at dock, then Manhattan between centres | 48 / 29 | 111 / 52 |
+| Fewest targeting or returning from that patch, then Manhattan between centres | 60 / 52 | 177 / 120 |
+
+Ignoring distance: the chosen patch is one with the fewest workers at its dock in 254 of 260 retargets (87 of the 93), and one with the fewest workers targeting it in 243 of 260 (76 of the 93; the other 17 chose a patch with 1 or 2 more than the minimum). When the choice was a minimum-targeting patch, 2 to 7 patches were tied at that minimum in 212 of 243 cases, and no distance measure tried explains the choice among them. Identical setups have produced different choices between runs (the two probes arriving on loop +39 swap p4/p7 between `group-5w-p0` and `gate1-5w-p0`), so the choice among equal candidates may not be repeatable; this has not been tested by repeating a recording.
+
+**Conclusion: there is no verified selection rule.** "Fewest workers, then nearest" explains about 70%. Do not implement it as SC2 behaviour.
+
 **Finding 3 — Retargets chain dock to dock.** A retargeted worker walks to the new patch's dock; if it is retargeted again, that also happens at that dock. Observed chains within one trip (order targets): `p0>p4>p0>p5>p0>p3>p1` (6 hops), `p0>p5>p0>p2>p0`, `p2>p1>p6>p1`, `p3>p5>p4>p5`, `p0>p3>p5>p4>p3`. Chains can return to a patch already visited in the same trip.
 
 **Finding 4 — There is no separate "home patch". The next trip targets the patch last mined.** In `sustained-order-16w`, 179/179 trips begin with the gather order targeting the patch the worker picked up from on the previous trip, and 186/186 pickups happen at the final order target of the trip. The A-B-A-B alternation seen in position data is two things: chains that end back on the starting patch (`p1>p6>p1`), and workers that are retargeted between two neighbouring patches on consecutive trips (`p2>p1`, then `p1>p2`, …). In the explicit-command recordings the same rule holds (e.g. `gate1-16w-p0` W14: `p0 p0 p0 p0>p3>p5>p4>p3 p3 p3 …`).

@@ -48,6 +48,8 @@
 
 **Why the EM under-retargets:** the reroute pick only accepts a patch with no miner and no lock. Once workers stop returning to a sticky home the distribution evens out and no such patch exists, so arrivals at a dock already holding two workers stay (hundreds per run at 23–24 workers). SC2 always retargets those (30 of 30) and sends 42 of 93 retargets to a dock that already has a worker at it — see §15b "Stay vs retarget by how many workers are already at the dock". Replacing the gate alone changes nothing; the missing piece is how SC2 chooses among occupied patches, which is not determined.
 
+**Target selection is still open.** Scored against all 260 recorded retargets (§15b "Target selection — candidate rules scored"): the chosen patch has the fewest workers at its dock in 254, the fewest targeting it in 243; the best count-then-distance rule explains 187. No rule is verified, and identical setups have given different choices between runs. The 2+-at-dock gate (30 of 30 in SC2) was NOT implemented: with the current free-patch-only pick it changes nothing, and it cannot be tested until the pick exists. Next evidence step: repeat one recording several times (for example `gate1-8w-p0`) to see whether the choice among equal candidates repeats.
+
 ## Next session — implement the three verified items only
 
 In this order, test-first, one at a time, re-running the §0 walk-distance hard gates after each. Stop and revert if 1.0 w/p moves (it has no reroutes).
