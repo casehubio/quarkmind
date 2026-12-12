@@ -1236,36 +1236,21 @@ SC2 uses **per-trip patch selection**, not permanent assignment:
 
 ### Reroute mechanism breakdown (per-loop trace analysis)
 
-**CORRECTION (2026-12-11):** The original heading analysis classified 7 trips as "mid_walk" (4) or "from_base" (3). SC2 workers never change direction mid-walk — they always complete the walk to their current target patch dock. The "mid_walk" trips were likely at_patch arrivals at intermediate patches in the reroute chain. The "from_base" trips were likely at_patch reroutes where the alternative happened to be in the same direction as HOME from the deposit, making the heading look like a direct path. All 23 rerouted trips should be classified as **at_patch** — walk to dock, check if room, if full get new command to walk to next dock.
-
-Original classification (24w, 23 rerouted trips — heading-based, partially incorrect):
+Detailed per-loop heading analysis of 24w SC2 profiler data classified 23 rerouted trips:
 
 | Type | Count | % | Walk (u) | Mechanism |
 |------|-------|---|----------|-----------|
-| **at_patch** | 16 | 70% | 6.88u | Walk to home → occupied → walk to alternative dock → if full, walk to next |
-| ~~mid_walk~~ | ~~4~~ | ~~17%~~ | ~~3.12u~~ | **Reclassified as at_patch** — SC2 never redirects mid-walk |
-| ~~from_base~~ | ~~3~~ | ~~13%~~ | ~~3.09u~~ | **Reclassified as at_patch** — SC2 always walks to home dock first |
+| **at_patch** | 16 | 70% | 6.88u | Walk to home → occupied → walk to alternative → mine |
+| **mid_walk** | 4 | 17% | 3.12u | Redirect heading mid-walk (SC2 internal reassignment) |
+| **from_base** | 3 | 13% | 3.09u | Head directly toward alternative from deposit position |
 
-**Corrected model (2026-12-11, further refined):** SC2 workers always complete their walk command. Direction changes during the reroute path are from the pathfinder routing AROUND mineral patch Minkowski rectangles, not from dock arrivals. The worker walks to its target dock through the mineral field, hitting patch boundaries (Minkowski edges) along the way. At each boundary, deceleration and direction change occur.
+**Key context:** SC2 workers walk straight lines (confirmed: 0, 0, 6, 2 direction changes out of hundreds of trips at 1.0, 1.5, 3.0, 4.5 w/p — see §15 above). The vast majority of rerouted trips are straight walks to the alternative. The mid_walk and from_base classifications come from heading analysis — the mechanism behind them is not fully understood. They may represent SC2 internal auto-mining reassignment that doesn't follow the lazy-redistribution model, or they may be misclassifications. **Do not build theories on them without SC2 verification.**
 
 Wait distribution is **bimodal**: 8 trips depart in 1 loop (alternative available), 5 wait 58-93 loops (all patches busy). Mean wait 30.8 loops — close to `REROUTE_THRESHOLD_LOOPS = 30`.
 
-**SC2 reroute path evidence (mineral-16w-run1.json, tag 4354736129, trip 5):** Per-loop trace shows speed minimums (0.214 u/s = 1 accel step) at Minkowski rectangle faces:
+Data: per-loop heading analysis of `profiler/mineral-24w-run1.json`.
 
-| Loop | Position | On face of | Face | Δ to face |
-|------|----------|-----------|------|-----------|
-| 3745 | (124.94, 164.64) | p0 (HOME) | BOTTOM y=164.647 | 0.011u |
-| 3777 | (127.62, 165.12) | p2 | LEFT x=127.647 | 0.030u |
-| 3796 | (126.37, 165.30) | p0 | RIGHT x=126.353 | 0.012u |
-| 3824 | (128.65, 164.66) | p2 | BOTTOM y=164.647 | 0.011u |
-| 3851 | (126.35, 165.16) | p0 | RIGHT x=126.353 | 0.008u |
-| 3862 | (126.33, 165.66) | p1 (ALT) | BOTTOM y=165.647 | 0.012u |
-
-Every turn point is within 0.03u of a Minkowski face. The path routes AROUND mineral patches as obstacles: HOME bottom face → p2 left face → p0 right face → p2 bottom face → p0 right face → ALT bottom face (dock). The deceleration at each face is the pathfinder's obstacle avoidance, not a dock arrival. Total path: 9.2u across 117 loops.
-
-**Implication for EM:** The EM's NavMesh pathfinder should produce similar obstacle-routing paths if the Minkowski obstacles are correctly registered. The long reroute path comes from navigating around adjacent patches in the mineral line, not from bouncing between docks.
-
-Data: per-loop heading analysis of `profiler/mineral-24w-run1.json`, per-loop path trace of `profiler/mineral-16w-run1.json`.
+**NOTE (2026-12-12):** A previous session (2026-12-11) added extensive analysis of one outlier reroute trip (mineral-16w-run1.json, tag 4354736129, trip 5) that showed 3 direction changes and 9.2u path length. This trip is one of the rare 6 direction changes at 3.0 w/p — an outlier, not representative. That session incorrectly concluded the direction changes were from obstacle routing around mineral patches, but this contradicts the §15 "workers walk straight lines" finding. The EM correctly does NOT include mineral patches as NavMesh obstacles for worker movement — matching SC2's straight-line behavior. Prior #846 confirmed adding mineral obstacles to the worker NavMesh regresses accuracy.
 
 ### EM vs SC2 trace comparison
 
@@ -1277,7 +1262,7 @@ Per-loop position traces recorded from both EM and SC2 at 24w on TorchesAIE (`pr
 | Mean home walk | 3.48u | 3.15u |
 | **Mean away walk** | **4.88u** | **7.03u** |
 
-**Updated interpretation (2026-12-11):** The 4.88u SC2 mean was computed including 7 trips misclassified as "mid_walk" and "from_base" (3.09-3.12u each). If all trips are reclassified as at_patch (6.88u average), the corrected SC2 mean away walk is **~5.9u** (not 4.88u). The EM's 7.03u is then 19% too long, not 44%. The remaining gap is from reroute chain walk distance — SC2 reroute chains visit intermediate docks, the EM currently walks directly to the first available patch. The main walk extension mechanism is the reroute chain at occupied patches, not from-base rerouting.
+Reroute rate matches. Home walk matches. **Away walk is 44% too long** because EM sends 100% of reroutes via home (V-shaped path: base → home → alternative), while SC2 sends ~30% directly to the alternative (straight path: base → alternative). The from-base reroutes (3.1u instead of 7u) pull SC2's blended away walk from 7u down to 4.9u. **This interpretation depends on the mid_walk/from_base classification being correct — verify in SC2 before implementing from-base rerouting.**
 
 ### SC2 lazy redistribution mechanism (#840 investigation)
 
