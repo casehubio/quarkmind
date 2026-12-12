@@ -1244,6 +1244,26 @@ Top base, four runs (original, a, b, d), by probe start position — order targe
 
 No rule is verified. The next experiment has to control the worker's dock position and the base, one retargeting probe at a time.
 
+**Single-probe pick experiment (2026-12-12): `profiler/pick-p{0..7}-s{0,1,2}-{top,bot}{n}-run1.json`, 68 recordings.** Two probes sent to one patch; the first keeps it, the second is the only probe retargeted and every other patch is untargeted. `s0/s1/s2` are spawn offsets (0,0), (+1.5,0), (0,+1.5) in the top base's frame (`-Dtrace.spawnDx/-Dtrace.spawnDy` on `HarvestGatherOrderTraceProfilerTest`), so the retargeted probe docks at different points. Coordinates below are in the top base's frame; the bottom base is the mirror image in y.
+
+| Origin | Pick | Notes |
+|---|---|---|
+| p0 | p3 in 7 of 7 | both bases, all three spawn points |
+| p3 | p0 in 8 of 8 | both bases |
+| p5 | p4 in 7 of 7 | both bases |
+| p1 | p2 in 8 of 8 | both bases; p6 is equally near by Manhattan and nearer in a straight line between centres |
+| p6 | p2 in 11 of 11 | both bases; p1 is equally near |
+| p4 | top: p7 from (129.139,163.644) and (129.540,163.636), p5 from (128.890,163.681). Bottom: p5 from (129.139,163.644) and (129.505,163.643) | same mirrored position (129.139,163.644) gives p7 at the top and p5 at the bottom |
+| p7 | top: p2 from (129.699,162.830) and (130.188,162.636), p4 from (129.665,163.073). Bottom: p4 from (129.699,162.830), (129.950,162.655), (129.641,163.522) | same mirrored position (129.699,162.830) gives p2 at the top and p4 at the bottom |
+| p2 | top: p1 from y=161.453, p6 from y=161.951. Bottom: p1 from y=161.430 and 161.453, p4 from y=161.684 and 161.787, p7 from y=162.163 (worker x≈129.64 throughout) | p4 is not among the Manhattan-nearest from p2's centre |
+
+- A given base and worker position always gives the same pick (every repeat agrees).
+- Where one patch is clearly nearest (p0, p3, p5) it is always picked.
+- Where two or more are about equally near, the pick depends on the worker's position **and on the base**, in a way that is not the mirror image.
+- Rules scored against these 68 picks, in real map coordinates: Manhattan from the worker to the patch centre 62; nearest by Manhattan between centres, ties allowed, 63. The best of about 38,000 combinations tried (reference point, distance measure, rounding of the distance, two tie-breaks) is "straight-line distance from the worker to the patch centre, rounded down to a whole number, ties to the lower real y" at 65 of 68; its 3 misses are all from p2. A rule found by search over that many combinations and still missing cases is a lead, **not verified** — do not implement it.
+
+**Still open:** the tie-break. It is deterministic, depends on the worker's dock position and is different at the two bases.
+
 So the set of patches handed out on each loop repeats exactly; only the pairing within a loop varies, which is what a per-loop processing order that differs between runs would produce (§1b). The selection itself is repeatable, so a deterministic rule exists and is still to be found. In this scenario the order handed out (p3, then p4 and p5, then p7, then p1 and p2, then p6) is increasing centre distance from p0, as Finding 5 already notes; that ordering does not hold across all 260 retargets.
 
 **Finding 3 — Retargets chain dock to dock.** A retargeted worker walks to the new patch's dock; if it is retargeted again, that also happens at that dock. Observed chains within one trip (order targets): `p0>p4>p0>p5>p0>p3>p1` (6 hops), `p0>p5>p0>p2>p0`, `p2>p1>p6>p1`, `p3>p5>p4>p5`, `p0>p3>p5>p4>p3`. Chains can return to a patch already visited in the same trip.
