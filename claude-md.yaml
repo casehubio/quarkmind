@@ -46,6 +46,15 @@ documentation_index:
 - topic: Quarkus profiles
   document: docs/guides/consumer-guide.md
   section: §Quarkus Profiles
+- topic: EmulatedGame physics rules, hard gates, SC2 baseline recording
+  document: docs/sc2-physics-constants.md
+  section: §0 Standing Rules, Hard Gates and SC2 Recording
+- topic: Economy accuracy — resolved issues and constants
+  document: docs/sc2-physics-constants.md
+  section: §Resolved Issues — Quick Scan
+- topic: SC2 worker patch retargeting (verified mechanism)
+  document: docs/sc2-physics-constants.md
+  section: §15b VERIFIED — patch retargeting mechanism
 build:
   commands:
   - 'mvn install -DskipTests -q              # install all modules'
@@ -65,5 +74,8 @@ repo_sections:
 critical_gotchas:
 - '**Emulation engine is compute-intensive.** `EmulatedSC2Server` runs full game simulation. Tests must set appropriate timeouts.'
 - '**Plugin system uses sealed interfaces.** New plugin types require updating the sealed hierarchy in `api/`.'
+- '**Read `docs/sc2-physics-constants.md` §0 before any EmulatedGame physics or economy-accuracy work.** It holds the permanent rules (no approximations, no compensation constants, SC2 profiler data before geometry changes) and the walk-distance hard gates. Many issues are already root-caused there.'
+- '**Never infer a worker''s mineral patch from positions.** Record SC2 order targets with `HarvestGatherOrderTraceProfilerTest` / `SustainedMiningOrderTraceProfilerTest`. See physics doc §15b VERIFIED.'
+- '**Real SC2 on macOS needs the sideloaded Base96883 engine** at `~/.quarkmind/sc2-96883/`. Run recorders with `-Psc2`; rebuild steps are in physics doc §0 Recording SC2 Baselines.'
 repo_key: quarkmind
 project_type: java

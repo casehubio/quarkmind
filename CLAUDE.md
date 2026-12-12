@@ -82,6 +82,9 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | Coach mode pipeline | `docs/guides/contributor-guide.md` | §Coach Mode Pipeline |
 | QA REST API | `docs/guides/consumer-guide.md` | §QA REST API |
 | Quarkus profiles | `docs/guides/consumer-guide.md` | §Quarkus Profiles |
+| EmulatedGame physics rules, hard gates, SC2 baseline recording | `docs/sc2-physics-constants.md` | §0 Standing Rules, Hard Gates and SC2 Recording |
+| Economy accuracy — resolved issues and constants | `docs/sc2-physics-constants.md` | §Resolved Issues — Quick Scan |
+| SC2 worker patch retargeting (verified mechanism) | `docs/sc2-physics-constants.md` | §15b VERIFIED — patch retargeting mechanism |
 
 ---
 
@@ -115,6 +118,9 @@ These cause silent failures — read before making changes in the relevant area.
 
 - **Emulation engine is compute-intensive.** `EmulatedSC2Server` runs full game simulation. Tests must set appropriate timeouts.
 - **Plugin system uses sealed interfaces.** New plugin types require updating the sealed hierarchy in `api/`.
+- **Read `docs/sc2-physics-constants.md` §0 before any EmulatedGame physics or economy-accuracy work.** It holds the permanent rules (no approximations, no compensation constants, SC2 profiler data before geometry changes) and the walk-distance hard gates. Many issues are already root-caused there.
+- **Never infer a worker's mineral patch from positions.** Record SC2 order targets with `HarvestGatherOrderTraceProfilerTest` / `SustainedMiningOrderTraceProfilerTest`. See physics doc §15b VERIFIED.
+- **Real SC2 on macOS needs the sideloaded Base96883 engine** at `~/.quarkmind/sc2-96883/`. Run recorders with `-Psc2`; rebuild steps are in physics doc §0 Recording SC2 Baselines.
 
 ---
 
