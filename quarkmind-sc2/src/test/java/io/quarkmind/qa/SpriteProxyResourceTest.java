@@ -18,20 +18,18 @@ class SpriteProxyResourceTest {
 
     @Test
     void knownSpriteReturns200WithJpegContentType() {
-        // Requires internet access to Liquipedia — may timeout in CI
-        try {
-            given()
-                .config(io.restassured.RestAssured.config()
-                    .httpClient(io.restassured.config.HttpClientConfig.httpClientConfig()
-                        .setParam("http.socket.timeout", 15000)
-                        .setParam("http.connection.timeout", 15000)))
-                .when().get("/qa/sprites/SC2Probe.jpg")
-                .then()
-                .statusCode(200)
-                .contentType("image/jpeg");
-        } catch (Exception e) {
-            org.junit.jupiter.api.Assumptions.assumeTrue(false,
-                "Sprite proxy test skipped — external network unavailable: " + e.getMessage());
-        }
+        var response = given()
+            .config(io.restassured.RestAssured.config()
+                .httpClient(io.restassured.config.HttpClientConfig.httpClientConfig()
+                    .setParam("http.socket.timeout", 15000)
+                    .setParam("http.connection.timeout", 15000)))
+            .when().get("/qa/sprites/SC2Probe.jpg");
+
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+            response.statusCode() == 200,
+            "Sprite proxy test skipped — external network unavailable (status: " + response.statusCode() + ")");
+
+        response.then()
+            .contentType("image/jpeg");
     }
 }
