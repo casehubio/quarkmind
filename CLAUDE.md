@@ -9,7 +9,7 @@
 
 ## CaseHub Platform Context
 
-**This repo:** AI strategy game, emergent agent behaviour
+**This repo:** StarCraft II AI coaching and strategy platform — emulation engine, replay analysis, CBR strategy routing, emergent agent behaviour
 
 **CaseHub** is a 31-repo Quarkus/Java platform for accountable multi-agent AI systems.
 Four tiers:
@@ -77,6 +77,11 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | SC2 engine seam | `docs/guides/consumer-guide.md` | §SC2 Engine Seam |
 | CBR strategy routing | `docs/guides/consumer-guide.md` | §CBR Strategy Routing |
 | Chat agency system | `docs/guides/consumer-guide.md` | §Chat Agency System |
+| Visualizer | `docs/guides/contributor-guide.md` | §Visualizer |
+| Enemy strategy classifier | `docs/guides/contributor-guide.md` | §Enemy Strategy Classifier |
+| Coach mode pipeline | `docs/guides/contributor-guide.md` | §Coach Mode Pipeline |
+| QA REST API | `docs/guides/consumer-guide.md` | §QA REST API |
+| Quarkus profiles | `docs/guides/consumer-guide.md` | §Quarkus Profiles |
 
 ---
 
@@ -86,8 +91,6 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 mvn install -DskipTests -q              # install all modules
 mvn verify                               # full test suite
 ```
-
-**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`. Bump together across all repos.
 
 **GitHub Packages:** `server-id: github` at `https://maven.pkg.github.com/casehubio/*`
 
@@ -103,7 +106,6 @@ This is an application, not a framework. QuarkMind is a StarCraft II AI coaching
 and strategy analysis platform. Domain-specific strategy classification, emulation,
 and CBR belong here. Foundation primitives stay in the foundation.
 
----
 
 ---
 

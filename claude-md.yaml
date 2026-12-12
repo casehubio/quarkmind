@@ -1,4 +1,5 @@
 name: casehub-quarkmind
+description: "StarCraft II AI coaching and strategy platform — emulation engine, replay analysis, CBR strategy routing, emergent agent behaviour"
 stack: Java 21 (on Java 26 JVM), Quarkus 3.39.3
 github: casehubio/quarkmind
 work_tracking: true
@@ -30,12 +31,26 @@ documentation_index:
 - topic: Chat agency system
   document: docs/guides/consumer-guide.md
   section: §Chat Agency System
+- topic: Visualizer
+  document: docs/guides/contributor-guide.md
+  section: §Visualizer
+- topic: Enemy strategy classifier
+  document: docs/guides/contributor-guide.md
+  section: §Enemy Strategy Classifier
+- topic: Coach mode pipeline
+  document: docs/guides/contributor-guide.md
+  section: §Coach Mode Pipeline
+- topic: QA REST API
+  document: docs/guides/consumer-guide.md
+  section: §QA REST API
+- topic: Quarkus profiles
+  document: docs/guides/consumer-guide.md
+  section: §Quarkus Profiles
 build:
   commands:
   - 'mvn install -DskipTests -q              # install all modules'
   - 'mvn verify                               # full test suite'
   notes:
-  - '**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`. Bump together across all repos.'
   - '**GitHub Packages:** `server-id: github` at `https://maven.pkg.github.com/casehubio/*`'
   - '**Use `mvn` not `./mvnw`** — wrapper not configured.'
 repo_sections:
@@ -46,8 +61,7 @@ repo_sections:
 
     and CBR belong here. Foundation primitives stay in the foundation.
 
-
-    ---'
+    '
 critical_gotchas:
 - '**Emulation engine is compute-intensive.** `EmulatedSC2Server` runs full game simulation. Tests must set appropriate timeouts.'
 - '**Plugin system uses sealed interfaces.** New plugin types require updating the sealed hierarchy in `api/`.'
