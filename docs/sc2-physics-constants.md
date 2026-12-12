@@ -1206,7 +1206,7 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 | Reroute gated by `REROUTE_MIN_COWORKERS` | Stay-vs-retarget rule not determined (Finding 2) |
 | Reroute target = nearest available by NavMesh walk distance from the worker | Not determined for sustained mining. First-trip order from p0 follows centre distance from p0 (Finding 5) |
 
-**Open — needs an isolated SC2 experiment before any code change:** (1) what decides stay vs retarget on arrival at an occupied dock; (2) how the new target is chosen during sustained mining; (3) whether the first-trip order of Finding 5 holds for target patches other than p0.
+**Open — needs an isolated SC2 experiment before any code change:** (1) what decides stay vs retarget on arrival at an occupied dock; (2) how the new target is chosen during sustained mining; (3) the exact target-selection rule. Recorded for every target patch (`side-{3,5,7,8}w-p*`). Candidate, NOT verified: nearest untargeted patch by Manhattan distance (|dx|+|dy|) between patch centres, from the patch the worker was sent to — explains 141 of 156 first redirects (ties counted as explained), against 116 for Euclidean from the worker and 117 of 163 for shortest measured walked path. Most of the 15 misses pass over p7 for a farther patch; cause unknown, tie-break order unknown.
 
 **Data files:** `profiler/gate1-{2,3,4,5,8,9,12,16}w-p0-run1.json`, `profiler/gate1-8w-p0-long-run1.json`, `profiler/sustained-order-16w-run1.json`.
 

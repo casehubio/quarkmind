@@ -20,7 +20,7 @@
 
 - What decides stay vs retarget on arrival at an occupied dock. Both happen with the occupant at similar points in its harvest.
 - How the new target patch is chosen during sustained mining.
-- Whether the first-trip assignment order (roughly nearest untargeted patch by centre distance from p0, one exception at 16w) holds for target patches other than p0.
+- The exact rule for choosing the new patch. Best candidate so far, NOT verified: **nearest untargeted patch by Manhattan distance (|dx|+|dy|) between patch centres, measured from the patch the worker was sent to.** Scored over the first redirect of every probe in the `side-{3,5,7,8}w-p*` and `gate1-{3,5,8}w-p0` recordings (ties counted as explained): 141 of 156. Other rules on the same data: Manhattan from worker position 125, Euclidean from worker position 116, Euclidean between patch centres 114, shortest measured walked path 117 of 163. In most of the 15 misses p7 is passed over for a farther patch, so the rule is incomplete — find what is different about p7 before implementing. Tie-break order among equal distances is also unknown.
 - The 24w and 36w scenarios have not been re-recorded with order tags.
 
 ## Where the EM differs from verified SC2
