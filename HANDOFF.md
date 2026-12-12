@@ -42,15 +42,23 @@ In this order, test-first, one at a time, re-running the §0 walk-distance hard 
 
 Then back to SC2: why p7 is passed over in the Manhattan misses, then stay-vs-retarget.
 
-## Current accuracy (unchanged — no code changes)
+## Current accuracy
 
-| w/p | SC2 | EM | Error |
-|-----|-----|-----|-------|
-| 1.0 | 2.92u | 2.90u | -0.7% |
-| 1.5 | 2.99u | 2.96u | -1.0% |
-| 2.0 | 3.48u | 3.56u | +2.3% |
-| 3.0 | 4.43u | 3.84u | -13.3% |
-| 4.5 | 3.39u | 2.92u | -13.9% |
+**The "EM (STALE)" column is not what the branch produces.** It was carried over from the post-#831 table. The "EM 2026-12-12" column is `WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE` (`-Pdiagnostic`) run on this branch before any reroute change; it is the "before" baseline for the gates.
+
+| w/p | EM workers | SC2 (test target) | EM (STALE) | EM 2026-12-12 | Reroutes 2026-12-12 |
+|-----|-----|-----|-----|-----|-----|
+| 1.0 | 8 | 2.92u | 2.90u | 2.9009u | 0 |
+| 1.5 | 12 | 2.99u | 2.96u | 2.9542u | 0 |
+| 2.0 | 16 | 3.48u | 3.56u | 3.6735u | 175 |
+| 3.0 | 24 | 4.43u | 3.84u | 2.9129u | 5 |
+| 4.5 | 36 | 3.39u | 2.92u | 2.9120u | 5 |
+
+1-probe cycle (`#singleWorker_torchesAIE_perLoopTrace`, read from output — the test asserts nothing): 105.
+
+**Two sets of SC2 targets exist and have not been reconciled.** Physics doc §0: 2.919 / 2.955 / 3.482 / 4.300 / ~2.98. The test and this table: 2.92 / 2.99 / 3.48 / 4.43 / 3.39.
+
+**Gates in use for #840:** 1-probe cycle = 105; 1.0 row unchanged to four decimals with 0 reroutes; 1.5 row walk distance unchanged to four decimals (reroutes appearing at 1.5 is a stop-and-report, not pass or fail — 12 probes have not been recorded with order tags). 2.0 / 3.0 / 4.5 are reported before and after as information only: the EM runs 16 / 24 / 36 workers spawned at once, the SC2 windows held 23 / 30 probes in production flow.
 
 **Labelling caveat:** the `mineral-16w` window holds 23 probes (2.9 w/p) and `mineral-24w` holds 30. The "2.0" and "3.0 w/p" rows are playbook names, not measured worker counts. Check that the EM side of each comparison runs the same worker count before trusting these errors.
 

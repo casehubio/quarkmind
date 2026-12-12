@@ -153,6 +153,18 @@ python3 -m venv /tmp/mpsc2-env
 
 ## Current Accuracy (post-#831)
 
+**STALE (2026-12-12, #840) — the five mineral-walk rows below are not what the code produces.** `WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE` (`-Pdiagnostic`) on the #840 branch, before any reroute change:
+
+| w/p | EM workers | EM mean | Reroutes |
+|---|---|---|---|
+| 1.0 | 8 | 2.9009u | 0 |
+| 1.5 | 12 | 2.9542u | 0 |
+| 2.0 | 16 | 3.6735u | 175 |
+| 3.0 | 24 | 2.9129u | 5 |
+| 4.5 | 36 | 2.9120u | 5 |
+
+Two sets of SC2 walk targets exist and have not been reconciled: §0 gives 2.919 / 2.955 / 3.482 / 4.300 / ~2.98; that test and the table below use 2.92 / 2.99 / 3.48 / 4.43 / 3.39. Only the 1.0 and 1.5 rows compare like with like — the EM runs 16 / 24 workers spawned at once against SC2 windows that held 23 / 30 probes in production flow (§15b "Scenario labelling caveat").
+
 | Metric | SC2 | EM | Error | Status |
 |---|---|---|---|---|
 | Mineral walk 1.0 w/p (TorchesAIE) | 2.92u | 2.90u | **-0.7%** | Converged |

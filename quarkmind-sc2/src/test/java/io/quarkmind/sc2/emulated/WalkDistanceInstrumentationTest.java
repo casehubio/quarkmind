@@ -709,7 +709,7 @@ class WalkDistanceInstrumentationTest {
             }
 
             double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
-            System.out.printf("%-6s | %-8d | %10.2f | %10.2f | %+8.2f | %8d%n",
+            System.out.printf("%-6s | %-8d | %10.4f | %10.2f | %+8.4f | %8d%n",
                               wpLabels[i], workerCounts[i], emMean, sc2Targets[i],
                               emMean - sc2Targets[i], sim.rerouteCount);
         }
