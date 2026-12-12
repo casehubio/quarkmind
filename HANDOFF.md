@@ -27,10 +27,26 @@
 
 | EM | SC2 |
 |---|---|
-| `homePatch` sticky across trips | Next trip targets the patch last mined |
-| Reroute only from home | Dock-to-dock chains |
+| ~~`homePatch` sticky across trips~~ — removed in WIP `18c2164b` | Next trip targets the patch last mined |
+| ~~Reroute only from home~~ — condition removed in WIP `18c2164b`, but no chain occurs in any run | Dock-to-dock chains |
+| Reroute pick accepts only a patch with no miner and no lock | 42 of 93 retargets go to a dock that already has a worker at it |
 | ~~Secondary reroute after 30 loops waiting~~ — removed 2026-12-12 (`DockRetargetTest`) | Retarget within 1–3 loops of arrival or never |
 | `REROUTE_MIN_COWORKERS` gate | Rule not determined |
+
+## State of the branch (2026-12-12) — WIP, four tests red
+
+`18c2164b` (WIP, not accepted) removes `homePatch`: the next trip targets the patch last mined, a retarget may happen at any occupied dock, the `REROUTE_MIN_COWORKERS` gate counts workers currently targeting the patch (UNVERIFIED), initial assignment uses `assignedPatch`. Hard gates hold (105 cycle; 1.0 = 2.9009u / 0 reroutes; 1.5 = 2.9542u / 0 reroutes). Informational: 2.0 = 2.9044u / 4 reroutes `[2,2,2,2,2,2,2,2]`; 3.0 = 2.9115u / 4 `[3,4,3,2,4,3,2,3]`; 4.5 = 2.9116u / 4 `[6,6,5,4,5,3,3,4]`.
+
+**Red tests — left red on purpose, do not disable or tune:**
+
+| Test | Why it is red |
+|---|---|
+| `DockRetargetTest#retargetedWorker_canBeRetargetedAgainAtTheNextDock` | No worker is retargeted twice in one trip at any worker count from 9 to 48. SC2 chains up to 6 hops |
+| `WalkDistanceInstrumentationTest#walkDistance_increasesWithSaturation` | 2.0 w/p no longer walks further than 1.0 — the EM has almost stopped retargeting |
+| `WalkDistanceInstrumentationTest#walkDistance_matchesSC2ProfilerAt1_5and2_0wp` | Same, 2.0 w/p assertion |
+| `WalkDistanceInstrumentationTest#perTripPatchSelection_walkDistanceIncreasesAtModerateSaturation` | Same, 3.0 vs 1.0 = 1.00x |
+
+**Why the EM under-retargets:** the reroute pick only accepts a patch with no miner and no lock. Once workers stop returning to a sticky home the distribution evens out and no such patch exists, so arrivals at a dock already holding two workers stay (hundreds per run at 23–24 workers). SC2 always retargets those (30 of 30) and sends 42 of 93 retargets to a dock that already has a worker at it — see §15b "Stay vs retarget by how many workers are already at the dock". Replacing the gate alone changes nothing; the missing piece is how SC2 chooses among occupied patches, which is not determined.
 
 ## Next session — implement the three verified items only
 

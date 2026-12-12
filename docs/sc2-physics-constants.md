@@ -1183,6 +1183,22 @@ In `sustained-order-16w` (23 probes on 8 patches, 1100 loops): 197 arrivals at a
 
 **What decides stay vs retarget is NOT determined.** Both outcomes occur with the occupant at similar points in its 45-loop harvest. Do not model this until it is isolated in SC2.
 
+**Stay vs retarget by how many workers are already at the dock (counted 2026-12-12 from existing order-tag recordings).** Per arrival at a dock; "at the dock" = gather order targeting that patch, not carrying, within 0.02u of the patch's Minkowski outline; "retargeted" = order target changes within the next 3 loops.
+
+| Recording | 0 at dock: stay / retarget | 1 at dock: stay / retarget | 2+ at dock: stay / retarget |
+|---|---|---|---|
+| `sustained-order-16w` | 37 / 0 | 160 / 41 | 0 / 8 |
+| `gate1-9w-p0` | 76 / 0 | 1 / 4 | 0 / 3 |
+| `gate1-12w-p0` | 90 / 0 | 11 / 4 | 0 / 6 |
+| `gate1-16w-p0` | 141 / 0 | 56 / 14 | 0 / 13 |
+| **Total** | **344 / 0** | **228 / 63** | **0 / 30** |
+
+- Two or more workers already at the dock: the arrival is always retargeted (30 of 30).
+- Exactly one already there: stays in 228, retargeted in 63. **UNVERIFIED-INCOMPLETE — the rule for this case is not known.**
+- Unoccupied dock: never retargeted.
+
+**The new target is often an occupied dock.** Of the 93 retargets above, 51 went to a patch with nobody at its dock and 42 to a patch with at least one worker at its dock (35 when no other dock was empty, 7 although an empty dock existed). By workers at the new dock, for arrivals with 1 already there: 0 → 28, 1 → 34, 2 → 1; for arrivals with 2+ already there: 0 → 23, 1 → 7. So SC2 does not restrict the new target to free patches. How it chooses among occupied ones is not determined.
+
 **Finding 3 — Retargets chain dock to dock.** A retargeted worker walks to the new patch's dock; if it is retargeted again, that also happens at that dock. Observed chains within one trip (order targets): `p0>p4>p0>p5>p0>p3>p1` (6 hops), `p0>p5>p0>p2>p0`, `p2>p1>p6>p1`, `p3>p5>p4>p5`, `p0>p3>p5>p4>p3`. Chains can return to a patch already visited in the same trip.
 
 **Finding 4 — There is no separate "home patch". The next trip targets the patch last mined.** In `sustained-order-16w`, 179/179 trips begin with the gather order targeting the patch the worker picked up from on the previous trip, and 186/186 pickups happen at the final order target of the trip. The A-B-A-B alternation seen in position data is two things: chains that end back on the starting patch (`p1>p6>p1`), and workers that are retargeted between two neighbouring patches on consecutive trips (`p2>p1`, then `p1>p2`, …). In the explicit-command recordings the same rule holds (e.g. `gate1-16w-p0` W14: `p0 p0 p0 p0>p3>p5>p4>p3 p3 p3 …`).
