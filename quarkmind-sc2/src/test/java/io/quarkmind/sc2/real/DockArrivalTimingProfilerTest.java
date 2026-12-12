@@ -38,6 +38,10 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *   -Dtrace.mode=chain  a second probe B is sent to arrive with about 12 loops left on A's
  *                       harvest, so it waits and takes over; T is timed against B, an occupant
  *                       that queued first.
+ *   -Dtrace.mode=chain2 as chain, and the first walker is a third probe C timed with
+ *                       -Dtrace.walkat=N to arrive N loops after A arrives (while B harvests), so
+ *                       it queues behind B; T is timed against C, an occupant that queued behind
+ *                       a worker that had itself queued.
  *   -Dtrace.fill=N      N more probes, each sent once to its own patch (the nearest N patches other
  *                       than the target) at the start and never touched again
  *   -Dtrace.walkers=K   K more probes sent to the target patch trace.walklag (default 12) loops after
@@ -70,6 +74,16 @@ class DockArrivalTimingProfilerTest {
             {127.97f, 160.62f, 43}, {128.34f, 161.37f, 39},
     };
 
+    /** Same for patch 3. */
+    private static final float[][] TRAVEL_P3 = {
+            {126.10f, 45.50f, 30}, {126.11f, 46.24f, 36}, {126.85f, 45.12f, 27}, {126.85f, 45.94f, 35},
+            {126.85f, 46.62f, 38}, {127.22f, 47.37f, 41}, {127.25f, 48.12f, 46}, {127.53f, 46.62f, 38},
+            {127.60f, 45.87f, 34}, {127.97f, 47.37f, 46}, {128.34f, 46.62f, 41},
+            {126.10f, 162.50f, 30}, {126.11f, 161.76f, 36}, {126.85f, 161.38f, 38}, {126.85f, 162.06f, 35},
+            {126.85f, 162.88f, 27}, {127.22f, 160.63f, 41}, {127.25f, 159.88f, 46}, {127.53f, 161.38f, 38},
+            {127.60f, 162.13f, 34}, {127.97f, 160.63f, 46}, {128.34f, 161.38f, 41},
+    };
+
     private static final Set<Units> MINERAL_FIELDS = Set.of(
             Units.NEUTRAL_MINERAL_FIELD, Units.NEUTRAL_MINERAL_FIELD750,
             Units.NEUTRAL_RICH_MINERAL_FIELD, Units.NEUTRAL_RICH_MINERAL_FIELD750);
@@ -82,7 +96,11 @@ class DockArrivalTimingProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         String  mode       = System.getProperty("trace.mode", "unq");
-        boolean chain      = "chain".equals(mode);
+        int     links      = "chain2".equals(mode) ? 2 : "chain".equals(mode) ? 1 : 0;
+        boolean chain      = links >= 1;
+        int     walkAt     = Integer.getInteger("trace.walkat", -1);
+        int[]     walkSendAt = new int[16];
+        boolean[] walkerSent = new boolean[16];
         int     patchIndex = Integer.getInteger("trace.patch", 0);
         int     trialCount = Integer.getInteger("trace.trials", 18);
         String  name       = System.getProperty("trace.name", "timed-" + mode + "-p" + patchIndex);
@@ -160,6 +178,19 @@ class DockArrivalTimingProfilerTest {
 
             private boolean carrying(Unit u) {
                 return u != null && u.getBuffs().stream().anyMatch(b -> b.toString().contains("CARRY"));
+            }
+
+            /** Loops from sending a gather command to dock arrival, from the table; dflt if unknown. */
+            private int travelFor(Unit u, int dflt) {
+                float[][] table = patchIndex == 0 ? TRAVEL_P0 : patchIndex == 3 ? TRAVEL_P3 : new float[0][];
+                if (u == null) {return dflt;}
+                for (float[] row : table) {
+                    if (Math.abs(row[0] - u.getPosition().getX()) < 0.05
+                        && Math.abs(row[1] - u.getPosition().getY()) < 0.05) {
+                        return (int) row[2] + 1;   // the order shows one loop after it is sent
+                    }
+                }
+                return dflt;
             }
 
             private void gather(long tag) throws InterruptedException {
@@ -304,23 +335,18 @@ class DockArrivalTimingProfilerTest {
                 // waits or harvests: each probe is parked only after it has delivered its cargo.
                 if (!trialActive[0] && allIdle && trialsDone[0] < trialCount
                     && loop >= nextTrialLoop[0] && loop > commandLoop[0] + 2) {
-                    if (patchIndex == 0) {
-                        for (int i = 0; i < 3; i++) {
-                            if (unit[i] == null) {continue;}
-                            for (float[] row : TRAVEL_P0) {
-                                if (Math.abs(row[0] - unit[i].getPosition().getX()) < 0.05
-                                    && Math.abs(row[1] - unit[i].getPosition().getY()) < 0.05) {
-                                    travel[i] = (int) row[2] + 1;   // the order shows one loop after it is sent
-                                }
-                            }
-                        }
+                    for (int i = 0; i < 3; i++) {
+                        travel[i] = travelFor(unit[i], travel[i]);
                     }
                     plannedRem[0] = rems.get(trialsDone[0] % rems.size());
                     int start   = loop + 2;
                     int aArrive = start + travel[0];
                     sendAt[0] = start;
                     sendAt[1] = chain ? aArrive + HARVEST_LOOPS - 12 - travel[1] : -1;
-                    sendAt[2] = aArrive + (chain ? 2 : 1) * HARVEST_LOOPS - plannedRem[0] - travel[2];
+                    sendAt[2] = aArrive + (links + 1) * HARVEST_LOOPS - plannedRem[0] - travel[2];
+                    for (int w = 0; w < walkerTags.size(); w++) {
+                        walkSendAt[w] = aArrive + walkAt - travelFor(probes.get(walkerTags.get(w)), 35);
+                    }
                     for (int i = 0; i < 3; i++) {
                         sentLoop[i]   = -1;
                         arriveLoop[i] = -1;
@@ -378,7 +404,15 @@ class DockArrivalTimingProfilerTest {
                                           name, trialsDone[0], plannedRem[0], arriveLoop[0], arriveLoop[2],
                                           stayed ? "STAY" : "LEAVE");
                     }
-                    if (walkers > 0 && !walkersSent[0] && sentLoop[2] >= 0 && loop >= sentLoop[2] + walkLag) {
+                    if (walkers > 0 && walkAt >= 0) {
+                        // Timed walkers: each arrives trace.walkat loops after A arrives.
+                        for (int w = 0; w < walkerTags.size(); w++) {
+                            if (!walkerSent[w] && loop >= walkSendAt[w]) {
+                                gather(walkerTags.get(w));
+                                walkerSent[w] = true;
+                            }
+                        }
+                    } else if (walkers > 0 && !walkersSent[0] && sentLoop[2] >= 0 && loop >= sentLoop[2] + walkLag) {
                         var cmds = new ArrayList<ResolvedCommand>();
                         for (long w : walkerTags) {
                             cmds.add(ResolvedCommand.targetUnit(

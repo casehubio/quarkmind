@@ -27,24 +27,25 @@ SC2 measurement only, existing recordings, no emulator change, no SC2 run. Evide
 - With two or more at the dock the arrival leaves in 140 of 142 (corrected arrival definition), and 12 of those leaves go to a patch that is not acceptable by the definition above — leaving a longer queue uses weaker conditions.
 - Number that did not reproduce: §15b old table, row "0–4 loops, no less-busy patch" was 13 / 2; the recount is 3 / 2 (annotated in place). Both headline counts (153 of 157, 188 of 208) reproduce.
 
-## SC2 controlled arrival runs (2026-12-12, third and fourth pass)
+## SC2 controlled arrival runs (2026-12-12, third to fifth pass)
 
-Recorder `DockArrivalTimingProfilerTest` (test code only); recordings `profiler/timed-*`, `arrive-unq-p0`, `fill-*`, `fill6-*`, `clean-*`, `ctl-*`. Details in §15b "Timed-arrival runs" and "Pre-occupied runs". All with exactly one worker at the dock.
+Recorder `DockArrivalTimingProfilerTest` (test code only); recordings `profiler/timed-*`, `arrive-unq-p0`, `fill-*`, `fill6-*`, `clean-*`, `ctl-*`, `rot-p0-*`, `wait-p0-*`, `four-p3-*`, `cal-p3-*`. Details in §15b "Timed-arrival runs" and "Pre-occupied runs". All with exactly one worker at the dock.
 
-- Boundary is 24 / 25 loops left for a queued and an unqueued occupant alike, both bases: stay at 24 (3 runs), leave at 25 (4 runs).
-- A queued occupant gets no extra loop. The three stays at exactly 25 in `sustained-order-16w` are not reproduced and are still unexplained. At loop 3466 the occupant is in a continuous three-worker rotation; the controlled occupant queued behind a worker that arrived at an idle patch. Not tested.
-- At 24 or fewer the arrival still leaves when another patch has 3 fewer workers than its own counting itself: 6 leaves (all 3 against 0, to that patch even when farthest), 24 stays at a difference of 2 or less.
-- A worker on its first walk to a patch does not count for it (3 runs); one that has mined it and is away does.
-- Not separated: "3 fewer" against "an unused patch exists". Needs 4 against 1.
+- 24 or fewer loops left: stays. 26 or more: leaves (to an acceptable patch; stays if there is none). Both bases, every controlled run.
+- Exactly 25: leaves behind an occupant that arrived at an idle patch (3 controlled + 1 old) and behind one that queued behind such a worker (2).
+- **Exactly 25 behind an occupant that queued behind a queued worker is undetermined**: 4 stays and 5 leaves in controlled runs, plus the 3 old stays in `sustained-order-16w` (which are this same situation: a three-worker rotation). Two runs with identical arrival, carry and retarget loops for all four probes go opposite ways (`rot-p0-q25` stays, `wait-p0-w84-2644` leaves). What was recorded per loop does not contain the deciding variable.
+- At 24 or fewer the arrival still leaves when its own patch has 3 workers counting itself and some patch has none: 6 leaves, to that patch even when farthest. **4 against 1 stays** (3 runs on p3), so it is not a difference of 3.
+- A worker on its first walk to a patch does not count for it (3 runs); one that has mined it and is carrying or walking back does.
+- Not separated: "no worker tied to that patch now" against "never mined this game".
 - A probe pulled off with MOVE changes later decisions. Single-trial runs issue no MOVE; use `-Dtrace.trials=1`.
-- Arrival timing is exact for patch 0 (walk-time table per spawn position in the recorder). File names with `q<NN>` carry the real loops-left; older names do not.
+- Arrival timing is exact for patches 0 and 3 (walk-time tables per spawn position in the recorder). File names with `q<NN>` carry the real loops-left; older names do not. `cal-p3-*` are calibration only.
 
 ## Immediate next step — needs a decision
 
-1. Four against one (separates the two worker-count readings): three workers that have all mined p0, one alone at the dock with 24 or fewer left, fourth arrives, one worker on every other patch. Needs the returning workers' timing controlled in the recorder.
-2. The three stays at 25: an occupant that queued behind a worker that had itself queued (continuous rotation), arrival at 24, 25, 26, other patches occupied. Check the other two exceptions (loops 3927, 3973) for the same rotation first; that needs no SC2.
+1. The 25 case: repeat the same `chain2` launch with more per-unit fields written each loop (order progress, buffs and their remaining time, weapon cooldown) and look for a field that differs between a stay and a leave. Needs a few more output fields in the recorder.
+2. Empty patch: "no worker tied now" against "never mined" — a patch mined once by a probe that has since moved to another patch, then the 3-against-0 arrival.
 
-Run a recorder: `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=DockArrivalTimingProfilerTest -Dtrace.mode=unq|chain -Dtrace.name=<stem> -Dtrace.rems=<loops left> -Dtrace.trials=1 -Dtrace.fill=<0-7> -Dtrace.walkers=<n> -Dstarcraft.sc2.executable-path=...`
+Run a recorder: `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=DockArrivalTimingProfilerTest -Dtrace.mode=unq|chain|chain2 -Dtrace.name=<stem> -Dtrace.rems=<loops left> -Dtrace.trials=1 -Dtrace.patch=<0|3> -Dtrace.fill=<0-7> -Dtrace.walkers=<n> [-Dtrace.walkat=75 with chain2] -Dstarcraft.sc2.executable-path=...`
 
 Analysis scripts were in the session scratchpad and are not kept; the definitions needed to rebuild them are the bullet list at the top of the §15b subsection.
 
