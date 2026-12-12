@@ -2264,6 +2264,28 @@ class WorkerPhysicsProfilerTest {
                           workerCount, loopData.size(), outPath);
     }
 
+    /**
+     * Refs #840 — verify whether HARVEST_GATHER walks route around mineral patches.
+     *
+     * 1 probe sent to p1 (126.0, 166.5) — patch index 3 by TH distance.
+     * The direct TH→p1 dock path crosses p0's footprint at (125.0, 165.5).
+     * If the probe routes around p0 → mineral patches are pathfinding obstacles.
+     * If the probe walks straight through → they are not.
+     */
+    @Test
+    void profileWalkCrossingPatch_1probe_toP1() throws Exception {
+        recordDebugCreateByIndex(1, "walk-crossing-p1", 0, 300, 3);
+    }
+
+    /**
+     * Refs #840 — 2 probes sent to p0, SC2 redistributes one.
+     * Records the redistributed probe's walk path.
+     */
+    @Test
+    void profileRedistributionPath_2probes_toP0() throws Exception {
+        recordDebugCreateDistribution(2, "redistrib-path-2w-p0", 0, 300, PatchTarget.NEAREST);
+    }
+
     private void recordDebugCreateByIndex(int workerCount, String scenarioName,
                                           int stabilisationLoops, int measurementLoops,
                                           int patchIndex) throws Exception {
