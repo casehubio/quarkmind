@@ -1264,6 +1264,27 @@ No rule is verified. The next experiment has to control the worker's dock positi
 
 **Never to a busier patch (2026-12-12).** Over all 374 retargets at a dock in the order-tag recordings, counting for each patch the other workers targeting it plus those carrying back from it: the new patch has fewer workers than the old one (old count includes the retargeting worker) in 360, the same number in 14, and more in 0.
 
+**Stay vs leave with exactly one worker at the dock — the occupant's time at the dock is the main variable (2026-12-12).** All order-tag recordings (`gate1`, `group`, `side`, `repeat`, `pick`, `sustained`), arrivals at a dock holding exactly one other worker. "Less-busy patch exists" = some other patch has at least 2 fewer workers (targeting or carrying back from it) than this patch counting the arrival.
+
+| Occupant already at dock for | Less-busy patch exists: stay / leave | No less-busy patch: stay / leave |
+|---|---|---|
+| 0–4 loops | 13 / 93 | 13 / 2 |
+| 5–9 | 2 / 63 | 5 / 8 |
+| 10–14 | 4 / 18 | 4 / 10 |
+| 15–19 | 0 / 10 | 5 / 3 |
+| 20–24 | 1 / 4 | 3 / 4 |
+| 25–29 | — | 1 / 4 |
+| 30–34 | 2 / 2 | 4 / 1 |
+| 35–39 | — | 15 / 2 |
+| 40–44 | 1 / 0 | 19 / 1 |
+| 45–49 | 30 / 0 | 108 / 0 |
+| 50–54 | 2 / 0 | 13 / 4 |
+
+- Occupant at the dock 45 loops or more (its harvest is nearly finished): the arrival stays in 153 of 157.
+- Occupant at the dock under 30 loops and a less-busy patch exists: the arrival leaves in 188 of 208.
+- This replaces the earlier statement that both outcomes occur "with the occupant at similar points in its harvest" — that was not measured per arrival. The exact threshold, and the mixed rows (30–44 loops; early occupant with no less-busy patch), are **not determined**.
+- Across all these recordings an arrival with 2 or more already at the dock leaves in 130 of 135 (30 of 30 in the four recordings tabulated above). The 5 stays have not been examined individually.
+
 **Still open:** the tie-break. It is deterministic, depends on the worker's dock position and is different at the two bases. A unit-order tie-break (the patches' internal index, which differs between the bases) would fit the asymmetry; with "straight-line distance rounded down, ties to the lower patch tag" the only misses are from p2 with the worker at y 161.68–161.95, where the top base picks p6 and the bottom base p4. Not verified.
 
 So the set of patches handed out on each loop repeats exactly; only the pairing within a loop varies, which is what a per-loop processing order that differs between runs would produce (§1b). The selection itself is repeatable, so a deterministic rule exists and is still to be found. In this scenario the order handed out (p3, then p4 and p5, then p7, then p1 and p2, then p6) is increasing centre distance from p0, as Finding 5 already notes; that ordering does not hold across all 260 retargets.
