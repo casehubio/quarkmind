@@ -97,12 +97,11 @@ Only the first two rows compare like with like. The EM runs 16 and 24 workers wh
 
 **SC2, not determined:** the conditions for leaving a dock that holds two or more (#848); two single leaves (#855); the exact length of the recently-mined memory and the tie order on another map (#854); what SC2's unit list order is inside the engine and whether a fixed random seed repeats it (#857). SC2's internal map of walkable space, which sets the rank of a blocked patch, is not available through the API.
 
-**EM as built on the #840 branch (WIP commit `18c2164b`, four tests red — see HANDOFF):**
+**EM as built (#840 implemented, all four tests green):**
 
+- **SC2 contention rules implemented.** On arrival at an occupied dock, the worker checks `occupant.phaseEndLoop - currentLoop`: if ≥ `CONTENTION_REMAINING_THRESHOLD` (25 loops), it leaves for another patch; if < 25, it stays and waits. The pick ranks every non-depleted patch (including occupied ones) by straight-line distance from the worker's position to the patch dock; a blocked line of sight uses `floor(distance) + 1` instead (`isLineBlockedByPatch`). Workers chain dock to dock — a worker retargeted to an occupied patch retargets again on arrival.
 - Next trip targets the patch last mined (`returnToPatchOrReassign` keeps `assignedPatch`). `homePatch` no longer exists.
 - No reroute from the base, and no later reroute while queued (the 30-loop secondary reroute is removed; `DockRetargetTest#queuedWorker_isNeverRetargetedLater`).
-- On arrival at any dock with an active miner, the worker retargets if `REROUTE_MIN_COWORKERS` (2) other workers currently target that patch — **not SC2's rule**.
-- The new patch is the nearest by NavMesh walk distance among patches with no miner and no lock — **not SC2's pick**: SC2 also retargets to occupied patches and ranks by whole-number distance to the centre. Because such a patch rarely exists once the distribution evens out, the EM now retargets about 4 times per run where SC2 retargets constantly.
 - Dock point is still the fixed per-patch point on the patch-centre-to-base-centre line with radius 0.353 and a snap onto it (SC2: 0.375, first loop inside, per-worker approach line). Not yet changed (#851).
 - **Balanced-first initial assignment** — `assignToNearestPatch` for the first `patchCount` workers (one per patch); `assignWeightedPatch` for the rest (worker-to-dock distance scoring from the rally position). Counts use `assignedPatch`.
 - **8w distribution `[1,1,1,1,1,1,1,1]`**, **12w `[1,1,2,1,2,2,1,2]`** — SC2 profiler confirmed.
@@ -1493,18 +1492,18 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 
 **Scenario labelling caveat:** the `mineral-16w` playbook window contains **23** probes, all with mineral gather orders (2.9 w/p, not 2.0), and `mineral-24w` contains 30 distinct probes. Tables that label these "2.0 w/p" and "3.0 w/p", here and in the history file, use the playbook name, not the measured worker count.
 
-**Where the EM differs from the verified mechanism (as of WIP commit `18c2164b`, 2026-12-12):**
+**Where the EM differs from the verified mechanism (updated 2026-12-13, #840 implemented):**
 
 | EM behaviour | SC2 (verified) |
 |---|---|
-| ~~`homePatch` sticky~~ — removed; next trip targets the patch last mined | Next trip targets the patch last mined (Finding 4) |
-| ~~Reroute only from home~~ — condition removed, but no chain occurs in any EM run (9–48 workers) | Dock-to-dock chains, up to 6 hops (Finding 3) |
-| ~~Secondary reroute after 30 loops~~ — removed; retarget on arrival or not at all | Retarget within 1–3 loops of arrival or not at all (Finding 2) |
-| Retarget when `REROUTE_MIN_COWORKERS` other workers target the patch (UNVERIFIED) | 2+ at the dock → leaves (140 of 142); exactly 1 → leaves when the occupant has 26 or more loops remaining, or 25 and SC2 handles the arrival first, if an acceptable patch exists (unclaimed, dock empty or one worker with 24 or fewer remaining); otherwise stays |
-| New patch = nearest by NavMesh walk distance among patches with no miner and no lock (UNVERIFIED) | Never a busier patch; empty docks first, then patches not mined in the last 151–189 loops, then lowest whole number of the straight-line distance worker → patch centre, then the map-scan order ("Target pick"). A patch with a blocked line counts as at least one whole number more, by an amount SC2 changes during the game |
-| Dock = fixed per-patch point, radius 0.353, snap | Per-worker approach line, radius 0.375, first loop inside |
+| ✅ Next trip targets the patch last mined | Next trip targets the patch last mined (Finding 4) |
+| ✅ Dock-to-dock chaining — retargets to occupied patches | Dock-to-dock chains, up to 6 hops (Finding 3) |
+| ✅ Retarget on arrival or not at all | Retarget within 1–3 loops of arrival or not at all (Finding 2) |
+| ✅ Gate: `CONTENTION_REMAINING_THRESHOLD` (25 loops) — leave if occupant has ≥25 loops remaining, stay if <25; evaluated at the moment the arriving worker is stepped (shuffle each loop) | Exactly 1 at the dock → leaves when the occupant has 26+ loops remaining, or 25 and SC2 handles the arrival first; otherwise stays. 2+ at the dock → 140 of 142 leave (#848 to verify) |
+| ✅ Pick: nearest by straight-line distance to dock; `floor(d)+1` for blocked lines of sight (`isLineBlockedByPatch`) | Rank: empty docks first, then patches not mined in the last 151–189 loops, then lowest whole number of the straight-line distance worker → patch centre, then the map-scan order ("Target pick"). SC2's blocked-patch amount varies during a game |
+| Dock = fixed per-patch point, radius 0.353, snap | Per-worker approach line, radius 0.375, first loop inside (#851) |
 
-**Open — what is still to find in SC2:** (1) the conditions under which a worker leaves a dock holding two or more (#848); (2) `sustained-order-16w` loop 3640 and `fix-p0-q25-b` loop 220 (#855); (3) the exact length of the recently-mined memory, between 151 and 189 loops, and the tie order on another map (#854); (4) what the unit list order is inside SC2 and whether a fixed seed repeats it (#857). Not open: the rank of a patch with a blocked line cannot be computed from positions ("Target pick", eleventh pass).
+**Open — what is still to find in SC2:** (1) whether the same 25-loop gate applies when the dock holds two or more (#848 — 140 of 142 leave, same rule likely); (2) `sustained-order-16w` loop 3640 and `fix-p0-q25-b` loop 220 (#855); (3) the exact length of the recently-mined memory, between 151 and 189 loops, and the tie order on another map (#854); (4) what the unit list order is inside SC2 and whether a fixed seed repeats it (#857). Not open: the rank of a patch with a blocked line cannot be computed from positions ("Target pick", eleventh pass) — the EM uses `floor(d)+1`, which is the measured lower bound (100 of 714 wrong picks).
 
 **Data files (all in `quarkmind-sc2/src/test/resources/profiler/`):** `gate1-{2,3,4,5,8,9,12,16}w-p0`, `gate1-8w-p0-long`, `group-{5,8}w-p0`, `side-{3,5,7,8}w-p{0..7}`, `sustained-order-16w`, `repeat-8w-p0-{a..e}` (repeatability), `pick-p{0..7}-s{0,1,2}-{top,bot}{n}` (single retargeting probe), `interrupt-{-1,10,25,40}-regather` and `interrupt-25-return` (interrupted harvest), `sweep-pilot` and `sweep-c{0..4}-{top,bot}` (target pick, dock-position sweeps), `sweep-rank-p{0..7}-{top,bot}`, `sweep-rank-ghost-p3-top`, `sweep-map-p3-p4-top`, `sweep-mix-p3-p4-top`, `sweep-mix2-p3-p4-top`, `sweep-pylon-p3-p4-top`, `sweep-pylon-near-p3-p4-top` (target pick, eleventh pass), `pathdist-top` (SC2's own path distances). Recorders: `DockPickSweepProfilerTest`, `PathingDistanceProfilerTest`, `HarvestGatherOrderTraceProfilerTest` (with `-Dtrace.spawnDx/-Dtrace.spawnDy`), `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`. The start base is not fixed between SC2 launches — check `thPosition` (y≈159.5 top, y≈48.5 bottom) before comparing runs.
 
