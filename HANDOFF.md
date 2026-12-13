@@ -13,7 +13,7 @@ SC2's behaviour at an occupied mineral patch is measured. The emulator does not 
 | When can a worker's patch change | Measured: only on arrival at an occupied dock, 374 of 374 |
 | Stay or leave, one worker at the dock | Measured: 151 of 151 with SC2's unit list recorded |
 | Which patch, clear line to it | Measured: 829 of 829 sweep arrivals |
-| Which patch, line blocked by another patch | No rule can be had from outside SC2; the emulator needs an approximation (decision 1) |
+| Which patch, line blocked by another patch | Decided: `floor(distance) + 1` (decision 1 below) |
 | Stay or leave, two or more at the dock | **Open**, #848: leaves in 140 of 142, 12 of those to a patch the one-worker rule would refuse |
 | Two single leaves | Open, small, #855 |
 | SC2 walk distances above 1.5 workers per patch | **Not usable as targets**, #850: the recordings hold 23 and 28 to 30 probes where the emulator runs 16 and 24 |
@@ -21,32 +21,23 @@ SC2's behaviour at an occupied mineral patch is measured. The emulator does not 
 ## Next session, in this order
 
 1. **#848** — arrivals with two or more at the dock. Existing recordings only, no SC2 run. Stays on this branch, as part of #840.
-2. **Two decisions** by the project owner, below.
-3. **#849** — a test that puts the recorded SC2 arrivals through the emulator's own decision code. Written first, red.
-4. **#840 itself** — replace the gate and the patch choice in `WorkerSimulation.stepOneMineralLoop` together. Done when #849 and the four red tests are green.
-5. **#859** — workers do not mine when the physics engine is on. `%emulated` and `%emulated-sc2` run that way, so nothing calibrated so far reaches production. Every accuracy number comes from tests with the engine off.
-6. **#860** — the replay baseline measures only 130 of 236 player runs. Until it covers the rest it cannot show whether #840 made games better or worse.
-7. **#861** — new workers spawn 5.62u from the Nexus centre, SC2's 2.75u. Small, and it changes the first trip of every worker.
-8. **#850** — like-for-like SC2 walk baselines (needs SC2 runs, ask first). Needed before #841 and #844 mean anything.
-9. Then geometry, one change at a time: **#851** dock point, **#852** deposit point. Then the re-measurements #841, #844, #845.
+2. **#849** — a test that puts the recorded SC2 arrivals through the emulator's own decision code. Written first, red.
+3. **#840 itself** — replace the gate and the patch choice in `WorkerSimulation.stepOneMineralLoop` together. Both decisions are made (see below). Done when #849 and the four red tests are green.
+4. **#859** — workers do not mine when the physics engine is on. `%emulated` and `%emulated-sc2` run that way, so nothing calibrated so far reaches production. Every accuracy number comes from tests with the engine off.
+5. **#860** — the replay baseline measures only 130 of 236 player runs. Until it covers the rest it cannot show whether #840 made games better or worse.
+6. **#861** — new workers spawn 5.62u from the Nexus centre, SC2's 2.75u. Small, and it changes the first trip of every worker.
+7. **#850** — like-for-like SC2 walk baselines (needs SC2 runs, ask first). Needed before #841 and #844 mean anything.
+8. Then geometry, one change at a time: **#851** dock point, **#852** deposit point. Then the re-measurements #841, #844, #845.
 
 The rest of the queue is in `.notes/.plan`. Before any plain `mvn test`, know that one untagged test, `MiningAnimationMeasurementTest#measureMiningAnimationDuration`, starts real SC2 where it is installed. Until #864 gives it the tag, run named tests only (`-Dtest=A,B`).
 
-### Decision 1 — how far away a blocked patch counts
+### Decision 1 — how far away a blocked patch counts — DECIDED
 
-SC2 changes the amount during a game, so every choice is an approximation and needs explicit approval under the standing rules. Counted on the 714 picks in the ranking recordings that involve a blocked patch. That is a far higher share than in real mining, where 55 of 567 leaves do.
+**`floor(distance) + 1`** — one whole number more than the straight-line distance. 100 of 714 wrong picks; the measured minimum with no tuning. The ~1–2% approximation is documented. Approved 2026-12-13.
 
-| A blocked patch counts as | Wrong picks of 714 | Basis |
-|---|---|---|
-| **One whole number more than its straight distance (recommended)** | 100 | The measured minimum; not tuned |
-| Walk distance round the patches, nothing added | 133 | Geometry, but below SC2's measured minimum |
-| Two whole numbers more | 55 | Chosen because it fits best: tuning |
-| Walk distance plus 2.1 | 47 | Fitted constant |
-| After every clear patch | 123 | Contradicted by the recordings |
+### Decision 2 — what the emulator does at exactly 25 loops remaining — DECIDED
 
-### Decision 2 — what the emulator does at exactly 25 loops remaining
-
-SC2 decides it by the order it handles units in that loop, which cannot be predicted. Recommended: compare the occupant's remaining loops at the moment the arriving worker is stepped. `WorkerSimulation` already shuffles its workers every loop, so 25 then goes either way with no special case and no constant. The cost: one emulator run cannot be matched with one SC2 run arrival by arrival at 25 (4 of 416 one-worker arrivals in the old recordings).
+**Compare `occupant.remainingLoops >= 25` at the moment the arriving worker is stepped.** No special-case logic or constants. `WorkerSimulation` shuffles workers every loop, so at exactly 25 the outcome varies naturally. Cost: 4 of 416 one-worker arrivals can't be matched one-to-one with SC2. Approved 2026-12-13.
 
 ## State of the branch — four tests red on purpose
 
