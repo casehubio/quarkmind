@@ -86,6 +86,9 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | Economy accuracy — resolved issues and constants | `docs/sc2-physics-constants.md` | §Resolved Issues — Quick Scan |
 | SC2 worker patch retargeting (verified mechanism) | `docs/sc2-physics-constants.md` | §15b VERIFIED — patch retargeting mechanism |
 | Worker contention — what SC2 does vs what the EM does (one page) | `docs/sc2-physics-constants.md` | §0 Auto-mining contention |
+| Calibration process | `docs/guides/emulator-calibration-process.md` | whole document |
+| What is calibrated, against which data, with which numbers | `docs/calibration-catalogue.md` | whole document |
+| Which tests exist, what they measure, how to run the SC2 recorders | `docs/guides/test-catalog.md` | whole document |
 
 ---
 
@@ -123,6 +126,7 @@ These cause silent failures — read before making changes in the relevant area.
 - **Never infer a worker's mineral patch from positions.** Record SC2 order targets with `HarvestGatherOrderTraceProfilerTest` / `SustainedMiningOrderTraceProfilerTest`. See physics doc §15b VERIFIED.
 - **`-Pdiagnostic` runs only `@Tag("diagnostic")` tests.** An untagged test named in `-Dtest` under that profile is silently skipped and the build is green. Run untagged tests in a separate invocation without the profile.
 - **SC2's start base varies between launches, and the two TorchesAIE bases are not behavioural mirror images.** Check `thPosition` in each recording and compare runs from the same base only. `HarvestInterruptProfilerTest` records a single probe pulled off mid-harvest.
+- **SC2 remembers earlier trials inside one launch.** A probe pulled off with a MOVE order changes later decisions, and a patch mined in the last 151–189 loops ranks behind one that was not. Use one trial per launch for stay-or-leave recordings (`-Dtrace.trials=1`).
 - **Real SC2 on macOS needs the sideloaded Base96883 engine** at `~/.quarkmind/sc2-96883/`. Run recorders with `-Psc2`; rebuild steps are in physics doc §0 Recording SC2 Baselines.
 
 ---
