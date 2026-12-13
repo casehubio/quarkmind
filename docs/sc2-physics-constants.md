@@ -51,6 +51,16 @@ Inter-launch spread is 8–19% (SC2 randomises processing order per loop). Trip 
 
 **Old recordings superseded:** `mineral-16w-run1` had 23 probes (not 16), `mineral-24w-run1` had 28–30 (not 24), `mineral-36w-run1` was 206 loops (under two mining cycles). The old 3.48u/4.43u/3.39u targets are not comparable to the EM's 16/24/36 workers and should not be used.
 
+**Debug bulk-spawn cross-validation (#850).** Separate benchmark: debug_create exact N workers at the Nexus, kill enemies, HARVEST_GATHER to nearest patch, 1100 loops per launch. Workers arrive simultaneously at one patch and SC2 redistributes — a different initial condition from production flow, producing a different steady-state distribution. Not an EM calibration target (EM simulates production flow), but validates SC2's walk physics independently and stress-tests simultaneous-influx handling (#848).
+
+| w/p | Workers | Debug mean | Launches | Trips | Bottom | Top | vs Prod |
+|---|---|---|---|---|---|---|---|
+| 2.0 | 16 | 3.03u | 2 | 190 | 2.99u | 3.07u | -11% |
+| 3.0 | 24 | 3.91u | 4 | 465 | 3.73–4.18u | 4.01u | +7% |
+| 4.5 | 36 | 4.13u | 2 | 220 | 4.16u | 4.10u | +20% |
+
+Production flow trains workers sequentially (~272 loops apart), so they fill close patches first and settle into staggered cycles. Debug bulk-spawn creates a simultaneous-arrival wave that forces a different patch distribution via dock collisions on the first loops. The divergence is largest at 4.5 w/p where contention dynamics dominate.
+
 #### Walk physics — implemented and validated
 
 - **Fixed-point direction decomposition** — movement deltas truncated to 20.12 fixed-point per component, matching SC2's vector decomposition. 1-probe cycle: 103→105 (exact SC2 match)
