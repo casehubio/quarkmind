@@ -1,6 +1,6 @@
 # Handoff — quarkmind
 
-Issue #848 on branch `issue-840-initial-assignment-distribution`. **#848 done.** Last updated 2026-12-13.
+Issue #849 on branch `issue-849-test-em-arrival-decisions`. **#849 done.** Last updated 2026-12-13.
 
 **Read first:** `docs/sc2-physics-constants.md` §0 "Auto-mining contention" (the SC2 rules and what the emulator does, about one page). The evidence is in §15b.
 
@@ -35,12 +35,20 @@ Analysis of all order-tag recordings for arrivals where 2+ workers are already a
 - 18 leaves to unacceptable patches (1-worker definition) — all forced (no acceptable patch existed)
 - Never to a busier patch: 189 of 189
 - Physics doc updated: §0 summary, §15b detail, comparison table, open/closed lists
-- **EM change deferred to #849**: applying "always leave at 2+" with the current nearest-patch pick causes cascading reroutes at ≥3 w/p (walk distance 3.68 → 12.86u). The pick must filter for less-busy patches before the 2+ rule can be enabled
+- **EM change deferred to #850**: the 2+ at dock rule is validated in ArrivalDecisionTest (191 agree-leave) but causes cascading reroutes in the EM's live simulation at ≥3 w/p. `buildPatchInfos` counts only `miners.size()` for `workersAtDock` until like-for-like SC2 walk baselines are available
+
+## What was done for #849
+
+- Extracted `evaluateArrival()` with `PatchInfo` — testable static method with acceptable-patch gate, 2+ at dock, recently-mined + map-scan tiebreaker pick
+- `ArrivalDecisionTest` replays 3557 arrivals: 2802 agree-leave at lr>=26 (0 disagree), 437 agree at lr<=24, 191 agree-leave at 2+ dock, 1780 pick agreements
+- Wired `evaluateArrival` into `stepOneMineralLoop` for the stay/leave decision; EM keeps its own dock-distance pick
+- Made `isLineBlockedByPatch` static
+- 68 tests pass, 0 regressions
 
 ## Next in the queue
 
 1. ~~**#848**~~ — **done**: always leaves at 2+ at dock, no threshold (189 of 191, 2 stays explained)
-2. **#849** — test recorded SC2 arrivals against the emulator's decision code
+2. ~~**#849**~~ — **done**: ArrivalDecisionTest validates 3557 arrivals, evaluateArrival wired into EM
 3. **#859** — workers do not mine when the physics engine is on. `%emulated` and `%emulated-sc2` run that way, so nothing calibrated so far reaches production. Every accuracy number comes from tests with the engine off.
 5. **#860** — the replay baseline measures only 130 of 236 player runs. Until it covers the rest it cannot show whether #840 made games better or worse.
 6. **#861** — new workers spawn 5.62u from the Nexus centre, SC2's 2.75u. Small, and it changes the first trip of every worker.
