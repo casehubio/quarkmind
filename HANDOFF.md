@@ -58,11 +58,28 @@ Recorder `DockArrivalTimingProfilerTest` (test code only); recordings `profiler/
 - A probe pulled off with MOVE changes later decisions. Single-trial runs issue no MOVE; use `-Dtrace.trials=1`.
 - Arrival timing is exact for patches 0 and 3 (walk-time tables per spawn position in the recorder). File names with `q<NN>` carry the real loops-left; older names do not. `cal-p3-*` are calibration only.
 
+## SC2 target pick — which patch a leaving worker goes to (2026-12-13, tenth pass)
+
+Recorder `DockPickSweepProfilerTest` (test code only): many arrivals per launch, one test probe each, every other patch unused. Recordings `profiler/sweep-pilot`, `sweep-c{0..4}-{top,bot}`. Full evidence, counts and exceptions: §15b "Target pick".
+
+**Measured, 829 of 829 sweep arrivals** (407 top, 422 bottom, all eight origin patches):
+
+1. Empty docks before a dock with one nearly finished worker, whatever the distance.
+2. Then the lowest whole-number part of the straight-line distance from the worker's position on the arrival loop to the patch centre. Not the footprint edge, not centre to centre.
+3. In the same whole number, a patch whose straight line is not blocked by another patch before one whose line is.
+4. Then a fixed order of the patches, different at the two bases. Top: p1, p2, p6, p7, p5, p4, p3, with p0 somewhere before p4. Bottom: p3 and p5 before p4, p4 before p2 and p7, p2 before p6, p6 and p7 before p1, p3 before p0. Read off the recordings, not predicted. It is neither SC2's unit list order nor the unit tags.
+
+**Old and controlled recordings:** 433 of 434 leaves where these steps give an answer. The one miss is `fix-p0-q25-b` loop 220 (the chosen patch has a harvester on its last loop and a second worker waiting; not explained).
+
+**Not known:** how a patch with a blocked line is ranked when it is nearer than every clear one (55 leaves in the old recordings; the sweeps do not contain the case). It ranks as if farther, not as excluded. No single added distance fits: one leave needs at least +3.8, another less than +2.5. A fitted +2.2 leaves 6 misses; it is a fit, do not implement it. Also not known: what produces the fixed order, and the pairs never seen tied.
+
+SC2's own path distance was asked for all positions (`PathingDistanceProfilerTest`, `profiler/pathdist-top`, top base only) and does not explain the picks (70 misses of 407 at best). That test calls the transport's private `sendSync` by reflection; `QuarkusSC2Transport` is unchanged.
+
 ## Immediate next step — on the user's "go"
 
 The one-occupant threshold is measured (section above). Nothing further is planned for it.
 
-1. Next, as agreed: the tie-break among near-equal patches (dense sweep described below). Needs SC2 runs, so it needs a "go".
+1. Next: one more sweep in which the clear near patches are held by a worker that has just started harvesting, so a blocked patch competes directly with farther ones — from p6 (p1 and p2 held), p3 (p0 and p5 held), p5 (p4 held), both bases. It settles the blocked-line ranking and can show more pairs of the fixed order. Needs SC2 runs, and two edits to `DockPickSweepProfilerTest`: an option for the extra keepers, and leaving the test probe alone once it has started harvesting at its new patch (removing it there made the next arrival avoid that patch; 22 arrivals set aside).
 2. Optional, separate: a fixed `random_seed` in the create-game request, to see whether SC2's list order and the 25 outcomes then repeat from launch to launch. Needs an option on `QuarkusSC2Transport.createGame` (not emulator code, not test code; needs approval). Only useful if repeatable SC2 baselines are wanted; it does not change the rule.
 3. Optional, small: two probes reaching an empty dock on the same loop with the list recorded, to see whether the one listed first is the one that stays. It would turn the "handled in list order" reading from an inference into an observation.
 
@@ -74,7 +91,9 @@ The seventh-pass launches were `-Dtrace.mode=chain2 -Dtrace.patch=3 -Dtrace.rems
 
 Analysis scripts were in the session scratchpad and are not kept; the definitions needed to rebuild them are the bullet list at the top of the §15b subsection.
 
-Then: the tie-break among near-equal patches (dense sweep of dock positions on p2, p4, p7 at both bases with `-Dtrace.spawnDx/-Dtrace.spawnDy`; lead, not verified: straight-line distance to patch centre rounded down, ties to lower patch tag — only misses are from p2). Then arrivals at a dock holding 2 or more (2 stays of 142 with the corrected arrival definition; 12 leaves to a patch that is not acceptable).
+Sweep recorder: `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=DockPickSweepProfilerTest -Dpick.name=<stem> -Dpick.file=<lines "patchIndex x y" in the top base's frame> [-Dpick.skipbase=top|bottom] -Dstarcraft.sc2.executable-path=...`. The points files were in the session scratchpad; every point used is in the recordings.
+
+After the blocked-line ranking: arrivals at a dock holding 2 or more (2 stays of 142 with the corrected arrival definition; 12 leaves to a patch that is not acceptable).
 
 Only after SC2 gives both rules: replace the EM gate and pick together, then dock point (radius 0.375, first loop inside), then deposit point from the actual dock position (only if a recorded SC2 return leg confirms it).
 
@@ -126,6 +145,6 @@ Before any change this session the rows were 2.9009 / 2.9542 / 3.6735 (175 rerou
 - `docs/sc2-physics-constants.md` — §0 (rules, hard gates, recording SC2 baselines), §15b VERIFIED
 - `quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/WorkerSimulation.java` — arrival/retarget logic in `stepOneMineralLoop`, `returnToPatchOrReassign`
 - `quarkmind-sc2/src/test/java/io/quarkmind/sc2/emulated/DockRetargetTest.java`
-- `quarkmind-sc2/src/test/java/io/quarkmind/sc2/real/` — recorders: `HarvestGatherOrderTraceProfilerTest`, `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`
-- `quarkmind-sc2/src/test/resources/profiler/` — `gate1-*`, `group-*`, `side-*`, `sustained-order-16w`, `repeat-8w-p0-*`, `pick-*`, `interrupt-*`
+- `quarkmind-sc2/src/test/java/io/quarkmind/sc2/real/` — recorders: `HarvestGatherOrderTraceProfilerTest`, `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`, `DockArrivalTimingProfilerTest`, `DockPickSweepProfilerTest`, `PathingDistanceProfilerTest`
+- `quarkmind-sc2/src/test/resources/profiler/` — `gate1-*`, `group-*`, `side-*`, `sustained-order-16w`, `repeat-8w-p0-*`, `pick-*`, `interrupt-*`, `sweep-*`, `pathdist-top`
 - Run a recorder (about 30 s): `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=<class> -Dstarcraft.sc2.executable-path=$HOME/.quarkmind/sc2-96883/Versions/Base96883/SC2.app/Contents/MacOS/SC2`. The start base varies between launches; check `thPosition`.
