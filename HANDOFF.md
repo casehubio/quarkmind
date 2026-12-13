@@ -1,6 +1,6 @@
 # Handoff — quarkmind
 
-**#848 and #849 landed on main. #859 fixed on branch.** Last updated 2026-12-13.
+**#848 and #849 landed on main. #859, #860, #861 fixed on stacked branches, ready to land.** Last updated 2026-12-13.
 
 **Read first:** `docs/sc2-physics-constants.md` §0 "Auto-mining contention" (the SC2 rules and what the emulator does, about one page). The evidence is in §15b.
 
