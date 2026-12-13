@@ -250,8 +250,7 @@ public class EmulatedGame {
             .filter(b -> playerRaceModel.townHallTypes().contains(b.type()) && b.isComplete())
             .findFirst().orElse(null);
         if (mainBase != null && !initialWorkerTags.isEmpty()) {
-            Point2d rallyPos = workerRallySpawnPos(mainBase.position());
-            workerSimulation.onInitialWorkers(initialWorkerTags, rallyPos, mainBase.tag());
+            workerSimulation.onInitialWorkers(initialWorkerTags, mainBase.position(), mainBase.tag());
         }
 
         // Seed enemy player with effectively unlimited supply and gas so TrainIntents are never
@@ -1968,10 +1967,11 @@ public class EmulatedGame {
         Building nexus = friendly.buildings().stream()
                                  .filter(b -> playerRaceModel.townHallTypes().contains(b.type()) && b.isComplete())
                                  .findFirst().orElse(null);
-        Point2d spawnPos = nexus != null ? workerRallySpawnPos(nexus.position()) : new Point2d(9, 9);
+        Point2d basePos = nexus != null ? nexus.position() : new Point2d(9, 9);
+        Point2d spawnPos = nexus != null ? workerRallySpawnPos(basePos) : basePos;
         friendly.addUnit(new Unit(tag, workerType, spawnPos, hp, hp,
                                   SC2Data.maxShields(workerType), SC2Data.maxShields(workerType), 0, 0));
-        workerSimulation.onWorkerProducedAtBase(tag, spawnPos);
+        workerSimulation.onWorkerProducedAtBase(tag, basePos);
         economyTracker.recordTrainSpending(workerType, mCost, 0);
     }
 
@@ -1991,7 +1991,7 @@ public class EmulatedGame {
         Point2d spawnPos = workerRallySpawnPos(basePosition);
         friendly.addUnit(new Unit(tag, workerType, spawnPos, hp, hp,
                                   SC2Data.maxShields(workerType), SC2Data.maxShields(workerType), 0, 0));
-        workerSimulation.onWorkerProducedAtBase(tag, spawnPos);
+        workerSimulation.onWorkerProducedAtBase(tag, basePosition);
         economyTracker.recordTrainSpending(workerType, mCost, 0);
     }
 

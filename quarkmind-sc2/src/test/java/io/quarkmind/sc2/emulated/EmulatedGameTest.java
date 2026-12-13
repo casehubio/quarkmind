@@ -91,6 +91,22 @@ class EmulatedGameTest {
                 .isGreaterThan(0);
     }
 
+    @Test
+    void initialWorkers_spawnNearNexusEdge_notDoubleOffset() {
+        game.reset();
+        Point2d nexusPos = game.snapshot().myBuildings().stream()
+                               .filter(b -> b.type() == BuildingType.NEXUS)
+                               .findFirst().orElseThrow().position();
+        for (SimulatedWorker w : game.workerSimulation().allWorkers()) {
+            double dist = Math.sqrt(
+                    Math.pow(w.position.x() - nexusPos.x(), 2) +
+                    Math.pow(w.position.y() - nexusPos.y(), 2));
+            assertThat(dist)
+                    .as("Worker %s should spawn near Nexus edge (~2.9u), not at double offset (~5.6u)", w.tag)
+                    .isLessThan(4.0);
+        }
+    }
+
 
     @Test
     void pausedWorkers_yieldNoMineralGain() {
