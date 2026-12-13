@@ -761,27 +761,19 @@ class WorkerSimulation {
                 if (w.currentSpeed > 0) { w.currentSpeed = 0; w.position = w.targetPosition; }
                 if (!w.assignedPatch.miners.contains(w)) {
                     if (w.waitingSinceLoop <= 0 && !w.assignedPatch.miners.isEmpty()) {
-                        // SC2 25-loop gate (physics doc §0 "Auto-mining contention"):
-                        // if the occupant has ≥25 loops left, leave for another patch;
-                        // if <25 loops left, stay and wait — the occupant finishes soon.
-                        // Decision 2: compare at the moment this worker is stepped (#840).
-                        // At 2+ at dock SC2 always leaves (#848), but the EM's pick
-                        // must also filter for less-busy patches to avoid cascading
-                        // reroutes at high saturation — deferred to #849.
-                        SimulatedWorker occupant = w.assignedPatch.miners.get(0);
-                        double remainingLoops = occupant.phaseEndLoop - currentLoop;
-                        if (remainingLoops >= CONTENTION_REMAINING_THRESHOLD) {
-                            // Pick the nearest patch by distance. A blocked line of sight
-                            // uses floor(distance)+1 instead (decision 1, #840). Workers
-                            // CAN go to occupied patches — SC2 chains dock to dock.
-                            BaseEntry rBase = bases.get(w.baseIndex);
+                        BaseEntry rBase = bases.get(w.baseIndex);
+                        List<MineralPatch> patches = rBase.patches();
+                        int currentIdx = patches.indexOf(w.assignedPatch);
+                        PatchInfo[] pInfos = buildPatchInfos(patches, w, currentLoop);
+                        ArrivalDecision decision = evaluateArrival(w.position, currentIdx, pInfos);
+                        if (decision.leave()) {
                             MineralPatch best = null;
                             double bestDist = Double.MAX_VALUE;
-                            for (MineralPatch p : rBase.patches()) {
+                            for (MineralPatch p : patches) {
                                 if (p == w.assignedPatch || p.isDepleted()) continue;
                                 Point2d dock = miningTarget(p, w.baseIndex);
                                 double d = w.position.distanceTo(dock);
-                                if (isLineBlockedByPatch(w.position, dock, rBase.patches(), w.assignedPatch, p)) {
+                                if (isLineBlockedByPatch(w.position, dock, patches, w.assignedPatch, p)) {
                                     d = Math.floor(d) + 1;
                                 }
                                 if (d < bestDist) { bestDist = d; best = p; }
@@ -1111,6 +1103,27 @@ class WorkerSimulation {
             return workersAtDock == 0
                     || (workersAtDock == 1 && !Double.isNaN(harvesterLr) && harvesterLr <= 24);
         }
+    }
+
+
+    private PatchInfo[] buildPatchInfos(List<MineralPatch> patches, SimulatedWorker arrival, double currentLoop) {
+        PatchInfo[] infos = new PatchInfo[patches.size()];
+        for (int i = 0; i < patches.size(); i++) {
+            MineralPatch p           = patches.get(i);
+            int          atDock      = p.miners.size();
+            double       harvesterLr = Double.NaN;
+            if (!p.miners.isEmpty()) {
+                harvesterLr = p.miners.get(0).phaseEndLoop - currentLoop;
+            }
+            int     totalWorkers = 0;
+            for (SimulatedWorker other : workers.values()) {
+                if (other == arrival) {continue;}
+                if (other.assignedPatch == p) {totalWorkers++;}
+            }
+            infos[i] = new PatchInfo(p.position, p.isDepleted(), atDock, harvesterLr,
+                                     false, totalWorkers, false);
+        }
+        return infos;
     }
 
     static ArrivalDecision evaluateArrival(Point2d arrivalPos,
