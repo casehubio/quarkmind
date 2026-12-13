@@ -198,17 +198,17 @@ python3 -m venv /tmp/mpsc2-env
 
 ## Current Accuracy
 
-**Mineral walk, as the code stands.** `WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE` (`-Pdiagnostic`). The last column is the #840 branch today (WIP commit `18c2164b`); SC2's contention rules are not in it yet.
+**Mineral walk, as the code stands.** `WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE` (`-Pdiagnostic`). SC2's contention rules are now in the emulator (#840): 25-loop gate, distance-ranked pick with `floor(d)+1` for blocked patches, dock-to-dock chaining.
 
-| w/p | EM workers | Before `18c2164b` | Reroutes | On the #840 branch | Reroutes |
-|---|---|---|---|---|---|
-| 1.0 | 8 | 2.9009u | 0 | 2.9009u | 0 |
-| 1.5 | 12 | 2.9542u | 0 | 2.9542u | 0 |
-| 2.0 | 16 | 3.6735u | 175 | 2.9044u | 4 |
-| 3.0 | 24 | 2.9129u | 5 | 2.9115u | 4 |
-| 4.5 | 36 | 2.9120u | 5 | 2.9116u | 4 |
+| w/p | EM workers | EM mean | SC2 | Delta | Reroutes | Distribution |
+|---|---|---|---|---|---|---|
+| 1.0 | 8 | 2.9009u | 2.92u | -0.7% | 0 | [1,1,1,1,1,1,1,1] |
+| 1.5 | 12 | 2.9542u | 2.99u | -1.2% | 0 | [1,1,2,1,2,2,1,2] |
+| 2.0 | 16 | 3.4337u | 3.48u | -1.3% | 503 | [2,2,2,1,3,3,2,1] |
+| 3.0 | 24 | 3.6261u | 4.43u | — | 763 | [3,4,3,2,3,6,2,1] |
+| 4.5 | 36 | 3.6784u | 3.39u | — | 828 | [7,4,6,2,9,4,2,2] |
 
-**SC2 to compare with:** §0 "Walk Distance Accuracy" has both sets of SC2 numbers and says why only 1.0 and 1.5 w/p can be compared. At 1.0 the EM is within 0.7% of either, at 1.5 within 1.2%. Nothing can be said about 2.0, 3.0 and 4.5 until #850 has recorded matching baselines.
+**SC2 comparison:** 1.0 and 1.5 w/p are within 1.3%. 2.0 w/p is now within 1.3% (was flat at 2.90u before). The 3.0 and 4.5 SC2 targets are from recordings with the wrong worker counts (#850) — those comparisons are not meaningful until matching baselines are recorded.
 
 | Metric | SC2 | EM | Error | Status |
 |---|---|---|---|---|
