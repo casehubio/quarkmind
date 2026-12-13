@@ -41,6 +41,16 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *   -Dpick.keeper=x,y  keeper spawn point, top base's frame (default 127.6,162.4)
  *   -Dpick.skipbase=top|bottom  end at once, writing nothing, if the game starts on that base (the
  *                      start base cannot be chosen; this avoids recording the same base twice)
+ *   -Dpick.rank=N      read SC2's ranking of the patches from each point (default 0 = off): after every
+ *                      pick the patch just picked is held for the following arrivals at the same point,
+ *                      until N patches are held. A held patch gets a fresh probe of its own, timed to
+ *                      start harvesting just before the test probe arrives (so it has well over 25 loops
+ *                      left), which is removed once it has finished that harvest and walked off.
+ *   -Dpick.holdoffset=N loops after the keeper's arrival that the holding probes are timed to arrive (default -4)
+ *
+ * A test probe that is already inside the outline of the patch it picked starts harvesting there at
+ * once; it is left to finish before it is removed, because removing it mid-harvest makes the next
+ * arrival avoid that patch.
  *
  * The arrival is timed from an estimate of the walk; an arrival that does not leave (the keeper was
  * away or nearly finished) is repeated with the walk time just measured. Per-loop rows are kept
@@ -59,7 +69,19 @@ class DockPickSweepProfilerTest {
 
     private enum KeeperState {NONE, CREATING, MINING, RETIRING}
 
-    private enum TestState {IDLE, CREATING, WAITING, WALKING, ARRIVED, KILLING}
+    private enum TestState {IDLE, CREATING, WAITING, WALKING, ARRIVED, FINISHING, KILLING}
+
+    /** Spawn point of the holding probe per patch index, top base's frame: a short unobstructed walk to the dock. */
+    private static final float[][] HOLD_SPAWN = {
+            {124.68f, 163.14f}, {128.14f, 159.12f}, {128.13f, 161.71f}, {123.14f, 166.96f},
+            {127.12f, 164.46f}, {126.72f, 163.00f}, {128.42f, 160.50f}, {128.17f, 162.80f}};
+
+    /** A probe that keeps one patch occupied for one arrival of the test probe. */
+    private static final class Holder {
+        int     patchIndex, sendAt, createLoop = -1, sentLoop = -1, arriveLoop = -1;
+        long    patchTag, tag = -1;
+        boolean killed;
+    }
 
     @Test
     void recordPickSweep() throws Exception {
@@ -68,6 +90,8 @@ class DockPickSweepProfilerTest {
 
         String name   = System.getProperty("pick.name", "sweep");
         int    offset = Integer.getInteger("pick.offset", 10);
+        int    rank       = Integer.getInteger("pick.rank", 0);
+        int    holdOffset = Integer.getInteger("pick.holdoffset", -4);
         String skipBase = System.getProperty("pick.skipbase", "");
         String[] kp   = System.getProperty("pick.keeper", "127.6,162.4").split(",");
         float  keeperX = Float.parseFloat(kp[0].trim()), keeperY = Float.parseFloat(kp[1].trim());
@@ -135,6 +159,11 @@ class DockPickSweepProfilerTest {
             List<Map<String, Object>> frameRows = new ArrayList<>();
             List<Map<String, Object>> framePm   = new ArrayList<>();
 
+            final List<Integer>         held         = new ArrayList<>();
+            final List<Holder>          holders      = new ArrayList<>();
+            final List<Holder>          trialHolders = new ArrayList<>();
+            final Map<Integer, Integer> holdTravel   = new HashMap<>();
+
             @Override
             public void onGameStart(ResponseGameInfo info) {}
 
@@ -149,17 +178,87 @@ class DockPickSweepProfilerTest {
                 return u.getOrders().get(0).getTargetedUnitTag().map(x -> x.getValue()).orElse(null);
             }
 
-            private double gap(float x, float y) {
-                double dx = Math.max(Math.abs(x - patchPos[0]) - 1.0, 0);
-                double dy = Math.max(Math.abs(y - patchPos[1]) - 0.5, 0);
+            private double gapTo(long patch, float x, float y) {
+                float[] c  = patchPositions.get(patch);
+                double  dx = Math.max(Math.abs(x - c[0]) - 1.0, 0);
+                double  dy = Math.max(Math.abs(y - c[1]) - 0.5, 0);
                 return Math.hypot(dx, dy) - 0.375;
             }
 
-            private boolean atDock(Unit u) {
+            private double gap(float x, float y) {return gapTo(targetTag, x, y);}
+
+            private boolean atDockOf(Unit u, long patch) {
                 if (u == null || carrying(u)) {return false;}
                 Long t = target(u);
-                if (t == null || t != targetTag) {return false;}
-                return gap(u.getPosition().getX(), u.getPosition().getY()) <= 0;
+                if (t == null || t != patch) {return false;}
+                return gapTo(patch, u.getPosition().getX(), u.getPosition().getY()) <= 0;
+            }
+
+            private boolean atDock(Unit u) {return atDockOf(u, targetTag);}
+
+            /** Carrying and walked off the patch: a probe removed any earlier leaves the patch marked busy for the next arrival. */
+            private boolean leftWithCargo(Unit u, long patch) {
+                return carrying(u) && gapTo(patch, u.getPosition().getX(), u.getPosition().getY()) > 0.3;
+            }
+
+            /** The probe nearest to a requested spawn point that is not yet known to be the keeper, the test probe or a holder. */
+            private long newProbeNear(Map<Long, Unit> probes, float x, float y) {
+                long   best  = -1;
+                double bestD = 0.7;
+                for (var e : probes.entrySet()) {
+                    long tag = e.getKey();
+                    if (tag == keeperTag || tag == tTag || holders.stream().anyMatch(h -> h.tag == tag)) {continue;}
+                    double d = Math.hypot(e.getValue().getPosition().getX() - x, e.getValue().getPosition().getY() - y);
+                    if (d < bestD) {
+                        bestD = d;
+                        best  = tag;
+                    }
+                }
+                return best;
+            }
+
+            private void stepHolders(int loop, Map<Long, Unit> probes) throws InterruptedException {
+                for (var it = holders.iterator(); it.hasNext(); ) {
+                    Holder h  = it.next();
+                    float  hx = HOLD_SPAWN[h.patchIndex][0], hy = my(HOLD_SPAWN[h.patchIndex][1]);
+                    if (h.createLoop < 0) {
+                        if (loop >= h.sendAt - 5) {
+                            create(hx, hy);
+                            h.createLoop = loop;
+                        }
+                        continue;
+                    }
+                    if (h.tag < 0) {
+                        h.tag = newProbeNear(probes, hx, hy);
+                        if (h.tag < 0 && loop > h.createLoop + 10) {it.remove();}
+                        continue;
+                    }
+                    Unit u = probes.get(h.tag);
+                    if (u == null) {
+                        it.remove();
+                        continue;
+                    }
+                    if (h.sentLoop < 0) {
+                        if (loop >= h.sendAt) {
+                            gather(h.tag, h.patchTag);
+                            h.sentLoop = loop;
+                        }
+                        continue;
+                    }
+                    if (h.arriveLoop < 0 && atDockOf(u, h.patchTag)) {
+                        h.arriveLoop = loop;
+                        holdTravel.put(h.patchIndex, loop - h.sentLoop);
+                    }
+                    if (!h.killed && (leftWithCargo(u, h.patchTag) || loop > h.sentLoop + 200)) {
+                        kill(h.tag);
+                        h.killed = true;
+                    }
+                }
+            }
+
+            private void killHolders() throws InterruptedException {
+                for (Holder h : holders) {if (h.tag >= 0) {kill(h.tag);}}
+                holders.clear();
             }
 
             private void create(float x, float y) throws InterruptedException {
@@ -185,9 +284,11 @@ class DockPickSweepProfilerTest {
                         .build());
             }
 
-            private void gather(long tag) throws InterruptedException {
+            private void gather(long tag) throws InterruptedException {gather(tag, targetTag);}
+
+            private void gather(long tag, long patch) throws InterruptedException {
                 transport.sendActions(List.of(ResolvedCommand.targetUnit(
-                        com.github.ocraft.s2client.protocol.unit.Tag.of(tag), Abilities.HARVEST_GATHER, targetTag)));
+                        com.github.ocraft.s2client.protocol.unit.Tag.of(tag), Abilities.HARVEST_GATHER, patch)));
             }
 
             private void closeKeeper(int loop) {
@@ -326,6 +427,7 @@ class DockPickSweepProfilerTest {
                 boolean bounced = !kCarry && kTarget != null && kTarget != targetTag && basePatches.contains(kTarget);
 
                 Unit t = tTag >= 0 ? probes.get(tTag) : null;
+                stepHolders(loop, probes);
 
                 // ---- test probe ----
                 var pts = groupPoints.get(group);
@@ -334,10 +436,12 @@ class DockPickSweepProfilerTest {
                         if (bounced) {
                             // The keeper is on its way to another patch: start this patch's keeper again.
                             kill(keeperTag);
+                            killHolders();
                             closeKeeper(loop);
                             kState = KeeperState.RETIRING;
                             return;
                         }
+                        if (sendAt < 0 && !holders.isEmpty()) {break;}
                         if (point >= pts.size()) {
                             kill(keeperTag);
                             closeKeeper(loop);
@@ -352,10 +456,24 @@ class DockPickSweepProfilerTest {
                             float[] p = pts.get(point);
                             int travel = knownTravel > 0 ? knownTravel
                                     : (int) Math.round(9.5 + 7.8 * Math.max(gap(p[0], my(p[1])), 0));
+                            trialHolders.clear();
+                            int lead = travel - offset;
+                            for (int q : held) {
+                                Holder h = new Holder();
+                                h.patchIndex = q;
+                                h.patchTag   = basePatches.get(q);
+                                // Until it is known the walk is estimated; kept here as the send loop relative to the keeper's arrival.
+                                h.sendAt = holdOffset - holdTravel.getOrDefault(q, (int) Math.round(9.5 + 7.8 * Math.max(
+                                        gapTo(h.patchTag, HOLD_SPAWN[q][0], my(HOLD_SPAWN[q][1])), 0)));
+                                lead = Math.max(lead, -h.sendAt);
+                                trialHolders.add(h);
+                            }
                             int nextK = last + period;
-                            while (nextK + offset - travel < loop + 7) {nextK += period;}
+                            while (nextK - lead < loop + 7) {nextK += period;}
                             sendAt   = nextK + offset - travel;
                             plannedK = nextK;
+                            for (Holder h : trialHolders) {h.sendAt += nextK;}
+                            holders.addAll(trialHolders);
                         }
                         if (loop >= sendAt - 5) {
                             float[] p = pts.get(point);
@@ -365,9 +483,7 @@ class DockPickSweepProfilerTest {
                         }
                     }
                     case CREATING -> {
-                        for (long tag : probes.keySet()) {
-                            if (tag != keeperTag) {tTag = tag;}
-                        }
+                        tTag = newProbeNear(probes, pts.get(point)[0], my(pts.get(point)[1]));
                         if (tTag >= 0) {
                             var sp = probes.get(tTag).getPosition();
                             spawnX      = sp.getX();
@@ -403,6 +519,16 @@ class DockPickSweepProfilerTest {
                         if (loop >= tArriveLoop + 2) {
                             Long tgt = target(t);
                             picked = (tgt != null && tgt != targetTag) ? tgt : null;
+                            if (picked != null && atDockOf(t, picked)) {
+                                tState = TestState.FINISHING;
+                            } else {
+                                kill(tTag);
+                                tState = TestState.KILLING;
+                            }
+                        }
+                    }
+                    case FINISHING -> {
+                        if (t == null || (picked != null && leftWithCargo(t, picked)) || loop > tArriveLoop + 160) {
                             kill(tTag);
                             tState = TestState.KILLING;
                         }
@@ -465,24 +591,46 @@ class DockPickSweepProfilerTest {
                     tr.put("keeperArrive", kArrivals.isEmpty() ? null : kArrivals.get(kArrivals.size() - 1));
                     tr.put("pickedTag", picked);
                     tr.put("keeperBounced", bounced);
+                    if (rank > 0) {
+                        var hs = new ArrayList<Map<String, Object>>();
+                        for (Holder h : trialHolders) {
+                            var hm = new LinkedHashMap<String, Object>();
+                            hm.put("patchIndex", h.patchIndex);
+                            hm.put("patchTag", h.patchTag);
+                            hm.put("tag", h.tag);
+                            hm.put("sentLoop", h.sentLoop);
+                            hm.put("arriveLoop", h.arriveLoop);
+                            hs.add(hm);
+                        }
+                        tr.put("holders", hs);
+                    }
                     trials.add(tr);
                     flushFrames();
                     System.out.printf("[Pick-%s] patch %d point %d attempt %d: spawn (%.3f, %.3f) arrive %d (keeper %s) -> %s%n",
                                       name, groupPatch.get(group), point, attempt, spawnX, spawnY, tArriveLoop,
                                       tr.get("keeperArrive"), picked == null ? "no pick" : "p" + basePatches.indexOf(picked));
-                    if (picked != null || attempt >= 3) {
+                    int walked = tArriveLoop >= 0 && tSentLoop >= 0 ? tArriveLoop - tSentLoop : -1;
+                    int pi     = picked == null ? -1 : basePatches.indexOf(picked);
+                    if (rank > 0 && pi >= 0 && !held.contains(pi) && held.size() < rank) {
+                        // Same point again with the patch just picked held as well.
+                        held.add(pi);
+                        attempt     = 0;
+                        knownTravel = walked;
+                    } else if ((pi >= 0 && !held.contains(pi)) || attempt >= (held.isEmpty() ? 3 : 2)) {
                         point++;
+                        held.clear();
                         attempt     = 0;
                         knownTravel = -1;
                     } else {
                         attempt++;
-                        knownTravel = tArriveLoop >= 0 && tSentLoop >= 0 ? tArriveLoop - tSentLoop : -1;
+                        knownTravel = walked;
                     }
                     sendAt = -1;
                     tTag   = -1;
                     tState = TestState.IDLE;
                     if (bounced) {
                         kill(keeperTag);
+                        killHolders();
                         closeKeeper(loop);
                         kState = KeeperState.RETIRING;
                     }
@@ -513,6 +661,7 @@ class DockPickSweepProfilerTest {
         out.put("scenario", name);
         out.put("map", "TorchesAIE_v4");
         out.put("offset", offset);
+        out.put("rank", rank);
         out.put("thPosition", thPos[0]);
         out.put("patchPositions", base);
         out.put("patchOrder", basePatches);
