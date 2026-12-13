@@ -7,16 +7,16 @@ Each entry documents value, source, and confidence level.
 
 ## 0. Standing Rules, Hard Gates and SC2 Recording
 
-Moved here from `CLAUDE.md` when that file became generated (`claude-md.yaml`). These are the permanent rules for all EmulatedGame physics work, the walk-distance hard gates, the remaining fix path, and how to record SC2 baselines. Where the auto-mining bullets below describe a sticky `homePatch`, they describe the EM as built — §15b "VERIFIED" is the authority on what SC2 does.
+Moved here from `CLAUDE.md` when that file became generated (`claude-md.yaml`). These are the permanent rules for all EmulatedGame physics work, the walk-distance hard gates, the remaining fix path, and how to record SC2 baselines. §15b "VERIFIED" holds the evidence for how SC2 workers choose patches; the auto-mining part below summarises it.
 
 ### EmulatedGame Design Rules
 
 These rules are permanent — they apply to all EmulatedGame physics work, regardless of the current priority.
 
-**Before any economy accuracy investigation, read `docs/sc2-physics-constants.md` first.** It documents all resolved issues, starting conditions, calibration results, and known gaps. Many problems have been investigated and fixed in prior sessions — check the resolved-issues index at the top of the doc before re-investigating.
+**Before any economy accuracy investigation, read this section and the "Resolved Issues — Quick Scan" index below it.** This document records all resolved issues, starting conditions, calibration results and known gaps. Many problems have been investigated and fixed in prior sessions.
 
 - **No approximations. Replicate SC2's actual mechanisms.** If SC2 uses rectangular tile footprints, use rectangular tile footprints. If SC2 uses per-loop simulation, simulate per-loop. If SC2 uses a flow-field pathfinder, don't substitute a formula. Every approximation — a radius for a rectangle, a formula for a simulation, a constant for a dynamic system — is a compensation by another name. It can never be exactly correct and it creates a treadmill of re-calibration. When you don't know how SC2 does something, investigate first. If investigation is infeasible, document the approximation explicitly as a known gap with an issue to replace it.
-- **SC2 profiler data before geometry changes.** Never change dock, deposit, or interaction geometry based on documentation alone ("§3 says circular"). Record per-loop SC2 positions at the affected heading angles and verify the actual geometry. Use `mineral-8w-run1.json` (8 workers at different headings) or record new data. See `docs/sc2-physics-constants.md` §20 "Validation Gates".
+- **SC2 profiler data before geometry changes.** Never change dock, deposit, or interaction geometry based on documentation alone ("§3 says circular"). Record per-loop SC2 positions at the affected heading angles and verify the actual geometry. Use `mineral-8w-run1.json` (8 workers at different headings) or record new data. See §20 "Validation Gates for Walk Geometry Changes".
 - Never use compensation constants. If the EM doesn't match SC2, fix the root cause.
 - Always use `double` arithmetic. No integer truncation in the income path.
 - **Real SC2 is available.** The SC2 client is installed and `PlaybookSC2RecorderTest` drives it via the API. Always record controlled baselines from real SC2 — never approximate.
@@ -25,11 +25,11 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 - **Use real maps and real terrain.** The TorchesAIE 160×208 pathing grid is recorded at `terrain/Torches AIE.pathgrid` and loaded via `MapTerrainCache`. The EM must run on the same map terrain as SC2 — flat grids, synthetic maps, or coordinate offsets create noise that masks real physics errors. If a comparison runs the EM on different terrain from SC2, the results are not valid for calibration.
 - **Empirical over Liquipedia.** Liquipedia values are reference points for sanity-checking, not calibration targets. Liquipedia rates assume idealised conditions (close distances, no contention) that diverge 5-30%+ from real SC2 at standard map distances. When empirical SC2 data conflicts with Liquipedia, record both values and the delta in `docs/sc2-physics-constants.md`, but always use the empirical value.
 - Per-tick delivery deltas must be exact multiples of 5 (mineral cargo). Non-5-multiples indicate a compensation factor artifact.
-- SC2 randomises event processing order per game loop ([PySC2 docs](https://github.com/google-deepmind/pysc2/blob/master/docs/environment.md#determinism-and-randomness)). The EM shuffles worker processing order per loop via `Random(42)` in `WorkerSimulation` (#634) — three shuffle points: mineral worker step, patch acquisition, collision resolution. See `docs/sc2-physics-constants.md` §1b.
+- SC2 randomises event processing order per game loop ([PySC2 docs](https://github.com/google-deepmind/pysc2/blob/master/docs/environment.md#determinism-and-randomness)). The EM shuffles worker processing order per loop via `Random(42)` in `WorkerSimulation` (#634): mineral workers and gas workers on every loop, and mineral workers once more at the end of a tick, when waiting workers take free patches. See §1b.
 - **Rectangular footprints, not radii.** SC2 buildings and resources have rectangular tile footprints on the pathing grid — never radii. Use radii only where SC2 genuinely uses radii (unit-unit collision). For pathing grid obstacles, building collision (`enforceWall`), and edge-point calculations, use rectangular tile footprints from `SC2Data.buildingFootprint()`. See #733.
-- **Mining workers do NOT collide with other workers.** SC2 per-loop recording (#826) confirmed: workers walk straight through other workers (0.131u closest approach vs 0.75u collision diameter, 10 consecutive cycles, both gather and return legs). Walk extension at moderate saturation (2.0-3.0 w/p) is from SC2 auto-mining patch selection — workers that arrive at occupied patches wait then switch to less-saturated patches, adding walk distance. Workers route around terrain obstacles (buildings, mineral patches, walls) only. All steering code (`applyApproachSteering`, `empiricalShape`, `returnShape`, K/R constants) has been removed (#826). See §15 in `docs/sc2-physics-constants.md`.
+- **Mining workers do NOT collide with other workers.** SC2 per-loop recording (#826) confirmed: workers walk straight through other workers (0.131u closest approach vs 0.75u collision diameter, 10 consecutive cycles, both gather and return legs). The longer walks at moderate saturation come from workers being sent on to another patch when they reach an occupied dock (§15b VERIFIED). SC2 units route around terrain obstacles (buildings, mineral patches, walls) only; the EM deliberately leaves mineral patches out of its worker NavMesh, because adding them made accuracy worse (#846). All steering code (`applyApproachSteering`, `empiricalShape`, `returnShape`, K/R constants) has been removed (#826). See §15.
 - **Isolate to minimum data before calibrating.** Always start physics debugging from one worker, no obstacles, per-loop trace. Add complexity incrementally: one obstacle, then two workers, then full saturation. Never calibrate aggregate statistics (mean walk distance across 36 workers) without first understanding single-worker behavior. Shape-function calibration from aggregate data wasted weeks — a single-worker-plus-obstacle trace revealed the fundamental model gap in minutes.
-- **For non-determinism: incremental feature isolation, then collection ordering check.** Test progressively more complex scenarios (economy only → +training → +buildings → +expansion) until the divergence appears — the first failing scenario identifies the trigger. Run three instances, not two (the three-run pattern reveals whether it's a static leak, JIT, or identity-hash ordering). Then search for `IdentityHashMap`, `HashMap`/`HashSet` keyed by objects without `hashCode()` override, and `.values()`/`.keySet()` iteration on them. See `docs/sc2-physics-constants.md` §23 for the full methodology.
+- **For non-determinism: incremental feature isolation, then collection ordering check.** Test progressively more complex scenarios (economy only → +training → +buildings → +expansion) until the divergence appears — the first failing scenario identifies the trigger. Run three instances, not two (the three-run pattern reveals whether it's a static leak, JIT, or identity-hash ordering). Then search for `IdentityHashMap`, `HashMap`/`HashSet` keyed by objects without `hashCode()` override, and `.values()`/`.keySet()` iteration on them. See §23 for the full methodology.
 
 ---
 
@@ -37,20 +37,22 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 **1-probe cycle: EM=105 = SC2=105.** Fixed-point direction decomposition + speed-gated arrival. Physics layer validated.
 
-**SC2 walk targets (from profiler data extraction):**
+**SC2 walk distances (mean trip, deposit to pickup).** Two extractions of the same recordings exist. They agree where nobody is sent on to another patch and differ where that happens; they have not been reconciled (#850).
 
-| w/p | SC2 | Source |
-|-----|-----|--------|
-| 1.0 | 2.919u | mineral-8w-run1.json per-worker extraction |
-| 1.5 | 2.955u | mineral-12w-run1.json |
-| 2.0 | 3.482u | mineral-16w-run1.json |
-| 3.0 | 4.300u | mineral-24w-run1.json |
-| 4.5 | ~2.98u | mineral-36w-run1.json (sparse — only 16 trips) |
+| Recording | Named | Probes in the window | Base | This extraction | `WalkDistanceInstrumentationTest` |
+|---|---|---|---|---|---|
+| `mineral-8w-run1` | 1.0 w/p | 8 | bottom | 2.919u (73 trips) | 2.92u |
+| `mineral-12w-run1` | 1.5 w/p | 12 | top | 2.955u (107 trips) | 2.99u |
+| `mineral-16w-run1` | 2.0 w/p | **23** | top | 3.482u (173 trips) | 3.48u |
+| `mineral-24w-run1` | 3.0 w/p | **28 to 30** | bottom | 4.300u (102 trips) | 4.43u |
+| `mineral-36w-run1` | 4.5 w/p | 36 | bottom | ~2.98u (16 trips) | 3.39u |
+
+Only the first two rows compare like with like. The EM runs 16 and 24 workers where the SC2 windows held 23 and 28 to 30, and the `mineral-36w` window is 206 loops long, under two mining cycles. Do not judge a contention change by the last three rows until #850 has recorded matching baselines.
 
 #### Walk physics — implemented and validated
 
 - **Fixed-point direction decomposition** — movement deltas truncated to 20.12 fixed-point per component, matching SC2's vector decomposition. 1-probe cycle: 103→105 (exact SC2 match)
-- **Circular deposit model** — `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE=2.874`. SC2 deposit distance varies ±6% with heading (2.845–3.034u). Circular RMSE=0.076u. Heading-dependent variation not yet modelled — see §15b in physics MD
+- **Circular deposit model** — `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE=2.874`. SC2 deposit distance varies ±6% with heading (2.845–3.034u). Circular RMSE=0.076u. Heading-dependent variation is not modelled (#852) — see §15b "Per-loop path comparison"
 - **Return target uses dock direction** (#838) — deposit toward docking point (via `miningTarget`), not toward patch center. Confirmed by SC2 profiler: deposit heading matches dock heading at all 8 measured angles
 - **Residual speed at deposit** (#839) — workers preserve 1 acceleration step of speed through deposit→walk transition. Applied after both DEPOSIT_DURATION_LOOPS=0 (immediate) and DEPOSIT_DURATION_LOOPS>0 (phased) transitions
 - **Total-path deceleration** — `moveOneLoop` computes `totalRemainingDist` through all NavMesh waypoints for the stopping distance check. Workers decelerate based on distance to final destination, not to intermediate triangle-boundary waypoints
@@ -62,32 +64,50 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 **SC2, verified from unit orders:**
 
+**When a worker's patch changes**
+
 - A worker always walks to the patch its order targets. Nothing is checked before it sets out and nothing changes mid-walk.
-- Its target can change only on arrival at that patch's dock, within 1–3 loops, and only if another worker is already at that dock. A worker that queues is never retargeted later.
+- Its target can change only on arrival at that patch's dock, and only if another worker is already there. The new target shows on the next loop (374 of 374). A worker that queues is never retargeted later.
+- Arrival is the first loop within 0.375u of the 2×1 footprint, so the outline has rounded corners. The dock point is where the worker's own straight approach line crosses that outline, first loop inside. Workers sharing a patch have no separate dock slots.
 - Retargets chain dock to dock (up to 6 hops in one trip).
 - There is no home patch. The next trip targets the patch last mined.
-- Workers sharing a patch use the same dock point; the dock point is where the worker's straight approach line meets the patch outline (footprint 2×1 expanded by 0.375), first loop inside.
-- Harvest is a fixed 45-loop timer followed by an 8-loop pause. An interrupted harvest keeps nothing: no partial cargo, and the next harvest takes the full 45 loops.
-- With two or more workers already at the dock, the arrival leaves (130 of 135 arrivals; the 5 stays are unexamined).
-- With exactly one worker at the dock, what decides it is the loops remaining on that worker's harvest: 24 or fewer → the arrival stays (173 of 173). 26 or more → it leaves if an acceptable patch exists (219 of 219). With no acceptable patch it stays (19 of 20 at 25 or more). Exactly 25 → either (3 stays, 1 leave; next bullet). Acceptable = no retargeted worker already walking to it, and its dock is empty or holds one worker with 24 or fewer loops remaining. The patch moved to is acceptable in 220 of 221 leaves. One exception, described in §15b: a leave to a patch with a worker waiting.
-- SC2 controlled runs (one launch per arrival, §15b "Pre-occupied runs"): stays at 24 loops left or fewer, leaves at 26 or more (120 of 120 with an acceptable patch; 7 stays of 7 with none). **At exactly 25 it goes either way — 27 stays and 28 leaves — whatever the occupant's history** (arrived at an idle patch: 4 stays, 8 leaves; queued once: 4 and 3; queued behind a queued worker: 19 and 17). **What separates them is SC2's own unit list on the arrival loop: the arrival leaves when SC2 lists it before the occupant and stays when it is listed after — 24 of 24 where that list was recorded (11 leaves, 13 stays; p3 and p0, occupant queued or not, both bases; §15b eighth and ninth pass).** With the list recorded, 24 left stays even when the arrival is listed first (4 of 4) and 26 left leaves even when it is listed second (3 of 3). One statement therefore covers all 151 one-occupant arrivals recorded with the list: **the arrival leaves when loops left, plus one if SC2 lists it before the occupant on that loop, is 26 or more.** SC2 reorders that list on every loop and differently on every launch, so at 25 the outcome cannot be told from positions or timing: launches in which all eleven probes' positions are identical on every loop go both ways (p3: 5 and 5; p0: 2 and 2). At 24 or fewer it still leaves when its own patch has 3 workers counting itself and some patch has none tied to it now, mined before or not (8 leaves, to that patch even when it is the farthest); 4 against 1 stays (3 runs), so it is not a difference of 3. A worker on its first walk to a patch does not count for it.
-- A probe pulled off with a MOVE order changes later stay-or-leave decisions at the patches it was tied to (what persists is not determined). Test setups that park probes with MOVE are not clean after the first trial.
-- The retarget shows on the loop after arrival, every time (374 of 374), where arrival is the first loop within 0.375u of the 2×1 footprint — the outline has rounded corners.
-- A retarget never goes to a busier patch (374 of 374), often goes to a patch that already has a worker at its dock, and when one patch is clearly nearest it is always chosen.
-- **Which patch it goes to (2026-12-13, §15b "Target pick").** An acceptable patch with an empty dock is taken before one with a nearly finished worker, however much farther it is. Among those, the lowest whole-number part of the straight-line distance from the worker's position on the arrival loop to the patch **centre** wins; a patch whose line is blocked by another patch loses to a clear one in the same whole number; what is left is settled by a scan of the map (rows two cells high by map y, then x). 829 of 829 sweep arrivals, and 1,235 of 1,235 comparisons between clear patches in the ranking runs. **Between an empty dock and distance comes one more step:** a patch mined in the last 151–189 loops ranks below one that was not (144 of 144). In steady mining every patch is recently mined, so it matters only while workers spread out. **A blocked patch has no exact rule:** it counts as at least one whole number more than its straight distance, by an amount that SC2 changes during the game at an identical position, mostly when a building is removed (13 of 24 removals, 7 of 130 other steps).
+- Harvest is a fixed 45-loop timer followed by an 8-loop pause. An interrupted harvest keeps nothing: no partial cargo, and the next harvest takes the full 45 loops. A worker in its pause does not count as an occupant.
 
-**SC2, not determined:** what SC2's per-loop unit list order is inside the engine and whether it repeats when the unit tags or the random seed repeat (it separates stay from leave at exactly 25 loops left; §15b "Pre-occupied runs", eighth and ninth pass); the exact length of the recently-mined memory, and SC2's internal map of walkable space, which sets the rank of a patch whose straight line is blocked (§15b "Target pick", eleventh pass); why a dock holding two or more is left under weaker conditions.
+**Stay or leave**
+
+- *One worker at the dock:* **the arrival leaves when that worker's loops remaining, plus one if SC2 lists the arrival before it in its unit list on that loop, come to 26 or more, and an acceptable patch exists. Otherwise it stays.** So 24 or fewer stays, 26 or more leaves, and 25 goes either way. 151 of 151 arrivals where the list was recorded. Without the list, at 24 or fewer 173 of 173 stay in the old recordings and 261 of 271 in the controlled runs (the ten are the next-but-one bullet); at 26 or more with an acceptable patch 219 of 219 and 120 of 120 leave.
+- *Acceptable* = no retargeted worker already walking to it, and its dock is empty or holds one worker with 24 or fewer loops remaining.
+- At 24 or fewer the arrival still leaves when its own patch has 3 workers counting itself and some patch has none tied to it, mined before or not (8 clean leaves, always to that patch). 4 against 1 stays (3 runs), so it is not a difference of 3. A worker on its first walk to a patch does not count for it.
+- At exactly 25 the outcome cannot be told from positions or timing. SC2 reorders its unit list on every loop and differently on every launch, and launches with identical positions go both ways (p3: 5 and 5; p0: 2 and 2).
+- *Two or more workers at the dock:* the arrival leaves in 140 of 142. Twelve of those leaves go to a patch that is not acceptable by the definition above, so the conditions are weaker than with one worker. The rule is not known (#848).
+- One leave is unexplained: `sustained-order-16w` loop 3640, to a patch with a worker waiting (#855).
+
+**Which patch it goes to** — the first of these steps that separates the acceptable patches decides:
+
+1. Empty dock before a dock with one nearly finished worker, whatever the distance.
+2. A patch not mined in the last 151–189 loops before one that was (144 of 144). In steady mining every patch is recently mined, so this matters only while workers spread out.
+3. Lowest whole-number part of the straight-line distance from the worker's position on the arrival loop to the patch **centre**. A patch whose line is blocked by another patch counts as at least one whole number more.
+4. A scan of the map: rows two cells high by map y, then x. One map only.
+
+829 of 829 sweep arrivals, 1,235 of 1,235 comparisons between clear patches in the ranking runs where step 2 does not decide, 433 of 434 leaves in the old and controlled recordings (the miss is `fix-p0-q25-b` loop 220, #855). **How much a blocked patch counts has no exact rule:** SC2 changes the amount during a game at an identical position, mostly when a building is removed (13 of 24 removals, 7 of 130 other steps). A leave never goes to a busier patch (374 of 374) and often goes to one that already has a worker at its dock.
+
+**Recording traps**
+
+- A probe pulled off with a MOVE order changes later stay-or-leave decisions at the patches it was tied to (what persists is not determined). Test setups that park probes with MOVE are not clean after the first trial.
+
+**SC2, not determined:** the conditions for leaving a dock that holds two or more (#848); two single leaves (#855); the exact length of the recently-mined memory and the tie order on another map (#854); what SC2's unit list order is inside the engine and whether a fixed random seed repeats it (#857). SC2's internal map of walkable space, which sets the rank of a blocked patch, is not available through the API.
 
 **EM as built on the #840 branch (WIP commit `18c2164b`, four tests red — see HANDOFF):**
 
 - Next trip targets the patch last mined (`returnToPatchOrReassign` keeps `assignedPatch`). `homePatch` no longer exists.
 - No reroute from the base, and no later reroute while queued (the 30-loop secondary reroute is removed; `DockRetargetTest#queuedWorker_isNeverRetargetedLater`).
-- On arrival at any dock with an active miner, the worker retargets if `REROUTE_MIN_COWORKERS` (2) other workers currently target that patch — **UNVERIFIED gate, not SC2's rule**.
-- The new patch is the nearest by NavMesh walk distance among patches with no miner and no lock — **UNVERIFIED pick, and known to differ from SC2**, which also retargets to occupied patches. Because such a patch rarely exists once the distribution evens out, the EM now retargets about 4 times per run where SC2 retargets constantly.
-- Dock point is still the fixed per-patch point on the patch-centre-to-base-centre line with radius 0.353 and a snap onto it (SC2: 0.375, first loop inside, per-worker approach line). Not yet changed.
+- On arrival at any dock with an active miner, the worker retargets if `REROUTE_MIN_COWORKERS` (2) other workers currently target that patch — **not SC2's rule**.
+- The new patch is the nearest by NavMesh walk distance among patches with no miner and no lock — **not SC2's pick**: SC2 also retargets to occupied patches and ranks by whole-number distance to the centre. Because such a patch rarely exists once the distribution evens out, the EM now retargets about 4 times per run where SC2 retargets constantly.
+- Dock point is still the fixed per-patch point on the patch-centre-to-base-centre line with radius 0.353 and a snap onto it (SC2: 0.375, first loop inside, per-worker approach line). Not yet changed (#851).
 - **Balanced-first initial assignment** — `assignToNearestPatch` for the first `patchCount` workers (one per patch); `assignWeightedPatch` for the rest (worker-to-dock distance scoring from the rally position). Counts use `assignedPatch`.
 - **8w distribution `[1,1,1,1,1,1,1,1]`**, **12w `[1,1,2,1,2,2,1,2]`** — SC2 profiler confirmed.
-- **Rally-position spawn** (#840) — `onWorkerProducedAtBase` spawns at `rallySpawnPos` (Nexus edge), not base centre.
+- **Rally-position spawn** (#840) — `onInitialWorkers` and `onWorkerProducedAtBase` spawn at `rallySpawnPos` (Nexus edge towards the minerals), not at the base centre.
+- **Settings that do nothing** (#856) — `REROUTE_THRESHOLD_LOOPS` (`starcraft.physics.steering.reroute-threshold-loops`), `WAIT_ABSORPTION_THRESHOLD` and `MIN_APPROACH_AFTER_WAIT` are read by no simulation code. `RerouteDiagnosticTest` and parts of `ContentionCalibrationDiagnosticTest` still sweep them, so those sweeps show no difference whatever the value.
 
 #### Hard Gates — Violation = Stop and Revert
 
@@ -103,18 +123,24 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 #### Remaining fix path
 
-| # | Issue | Scale | What |
-|---|-------|-------|------|
-| 1 | **#840** | M/Med | Heading-dependent deposit distance — SC2 varies 2.845–3.034u, EM uses fixed 2.874u. Two outlier headings at ~17° and ~73° show +0.13-0.16u. Simple geometric models tested and rejected. Next: investigate SC2 arrival/stopping mechanics |
-| 2 | **#840** | M/High | Dock retargeting — SC2's one-occupant stay-or-leave threshold is measured, and so is the target pick for patches with a clear line; the rank of a blocked patch changes inside SC2 and needs a decision on what the EM does there. Then replace the EM's unverified gate and pick. See §15b VERIFIED and HANDOFF |
-| 2b | **#840** | S/Med | Dock point — radius 0.375, first loop inside, per-worker approach line (verified for straight approaches); then deposit point from the worker's actual dock, only if a recorded SC2 return leg confirms it |
-| 3 | **#841** | S/Low | 2.0 w/p reroute timing — assess after path matching complete |
-| 4 | **#844** | S/Low | 3.0 w/p reroute rate — assess after path matching complete |
-| 5 | **#834** | S/Low | Validate interaction distance rules on other building types (CC, Hatchery) |
-| 6 | **#845** | S/Med | Return-leg 2wp residual gap after shape fix |
-| 7 | **#782** | M/Med | Record gas walk at multiple distances (gas 3w +22.5%) |
+In working order (2026-12-13). The queue in `.notes/.plan` follows it.
 
-**Closed:** #847 (dead-patch detection — removed, SC2 assigns evenly), #846 (NavMesh mineral patch obstacles), #843 (NavMeshBuilder IdentityHashMap non-determinism), #842 (NavMesh hole boundaries), #831 (walk distance contention), #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention), #810 (NavMesh wall-graze DP), #813 (NavMesh spatial index), #815 (economy path comparison), #620 (delivery timing)
+| # | Issue | Scale | What | Blocked by |
+|---|-------|-------|------|---|
+| 1 | **#848** | S/Med | SC2 measurement: when a worker leaves a dock that holds two or more. Existing recordings first | — |
+| 2 | **#849** | M/Med | A test that runs the recorded SC2 arrivals through the emulator's own decision code | #848, and two decisions in HANDOFF |
+| 3 | **#840** | M/High | Put SC2's stay-or-leave rule and patch choice into the EM together; turns the four red tests green | #849 |
+| 4 | **#850** | M/Med | Like-for-like SC2 walk baselines at 16, 24 and 36 workers, with order targets | SC2 runs |
+| 5 | **#851** | S/Med | Dock point: radius 0.375, first loop inside, per-worker approach line | #840 |
+| 6 | **#852** | M/Med | Deposit point: SC2 varies 2.845–3.034u with heading, EM uses a fixed 2.874u | #851 |
+| 7 | **#841**, **#844** | S/Low | Measure again at 2.0 and 3.0 workers per patch; may already be closed by then | #840, #850 |
+| 8 | **#845** | S/Med | Return leg at 2.0 workers per patch | #850, #852 |
+| 9 | **#834** | S/Low | Interaction distance on other town halls (CC, Hatchery) | #852 |
+| 10 | **#782** | M/Med | Gas walk at several distances (gas 3 workers +22.5%) | SC2 runs |
+
+Small and separate: #856 (settings nothing reads), #853 and #858 (recorder faults), #854 (recent-mining length, tie order on a second map), #855 (two unexplained leaves), #857 (fixed random seed).
+
+**Closed:** #846 (NavMesh mineral patch obstacles — tried, made accuracy worse), #843 (NavMeshBuilder IdentityHashMap non-determinism), #842 (NavMesh hole boundaries), #831 (walk distance contention), #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention), #810 (NavMesh wall-graze DP), #813 (NavMesh spatial index), #815 (economy path comparison), #620 (delivery timing). **#847** (global redistribution, anchor and dead patches) is still open but its premise was disproved; superseded by #840.
 
 ---
 
@@ -1152,13 +1178,13 @@ SC2 workers route around buildings, mineral patches, and walls — but NOT other
 
 ---
 
-## 15b. Auto-Mining Patch Selection — Closed (#831)
+## 15b. Auto-Mining Patch Selection — measured in SC2, not yet in the emulator (#840)
 
-**#831 closed; #840 in progress.** The `homePatch` mechanism that #831 implemented has since been found not to exist in SC2 and is removed on the #840 branch. Read the VERIFIED subsection below before working on walk distance at moderate or high saturation; §0 "Auto-mining contention" has the one-page summary of SC2 and of the EM as built.
+§0 "Auto-mining contention" has the rules on one page and what the EM does today. This section holds the evidence, in the order it was gathered, so later passes correct earlier ones; each correction is marked where it applies. `docs/benchmarks/sc2-patch-selection-history.md` holds the earlier work that this replaced (home patches, per-trip selection, the first target-selection rules), none of it current.
 
 ### VERIFIED — patch retargeting mechanism (SC2 order-tag recordings, 2026-12-12, #840)
 
-**This subsection is the authority for §15b.** Everything in it is read directly from SC2's own per-loop unit orders (`orders[0].ability` + `orders[0].targetUnitTag`), not inferred from positions, headings or walk distances. Where a later subsection disagrees, the later subsection is wrong — each such passage is marked **SUPERSEDED** or **NOT REPRODUCED** in place.
+**This subsection is the authority for §15b.** Everything in it is read directly from SC2's own per-loop unit orders (`orders[0].ability` + `orders[0].targetUnitTag`), not inferred from positions, headings or walk distances. It replaces every position-derived account, including those in the history file.
 
 Recorders: `HarvestGatherOrderTraceProfilerTest` (debug-create N probes, one `HARVEST_GATHER` to a single patch, recorded from the command loop) and `SustainedMiningOrderTraceProfilerTest` (playbook production flow, same scenario as `mineral-16w`). "At dock" below means the probe's position is on the Minkowski rectangle of the patch its order currently targets (patch footprint 2×1 expanded by probe radius 0.375 — gap 0.000u). Patch indices are by town-hall distance, top base: p0 (125.0,165.5), p1 (131.0,159.5), p2 (131.0,161.5), p3 (126.0,166.5), p4 (130.0,164.5), p5 (129.0,165.5), p6 (132.0,160.5), p7 (131.0,163.5).
 
@@ -1199,7 +1225,7 @@ Over the full recordings (first trip and all later trips): 27/27 retargets in `g
 
 In `sustained-order-16w` (23 probes on 8 patches, 1100 loops): 197 arrivals at a dock with another worker already there → 49 retargeted (within 1–3 loops), 148 stayed and queued. No retarget was observed at an unoccupied dock, and none later than 3 loops after arrival. In `gate1-16w-p0` the three workers that ended on p3 each arrive at an occupied dock on every trip for ~1000 loops, wait ~17 loops each time, and are never retargeted.
 
-**What decides stay vs retarget — partly determined.** ~~Both outcomes occur with the occupant at similar points in its 45-loop harvest.~~ SUPERSEDED: measured per arrival, what decides it is the loops remaining on the occupant's harvest (24 or fewer → stay) and, above that, whether an acceptable other patch exists — see "Stay vs leave with exactly one worker at the dock — rule from loops remaining" below. One loop of ambiguity remains at the threshold for an occupant that queued first; do not implement until that is settled.
+**What decides stay or leave** with one worker at the dock is the loops remaining on that worker's harvest and whether an acceptable patch exists: "Stay vs leave with exactly one worker at the dock — rule from loops remaining" and "Pre-occupied runs" below.
 
 **Stay vs retarget by how many workers are already at the dock (counted 2026-12-12 from existing order-tag recordings).** Per arrival at a dock; "at the dock" = gather order targeting that patch, not carrying, within 0.02u of the patch's Minkowski outline; "retargeted" = order target changes within the next 3 loops.
 
@@ -1211,98 +1237,15 @@ In `sustained-order-16w` (23 probes on 8 patches, 1100 loops): 197 arrivals at a
 | `gate1-16w-p0` | 141 / 0 | 56 / 14 | 0 / 13 |
 | **Total** | **344 / 0** | **228 / 63** | **0 / 30** |
 
-- Two or more workers already at the dock: the arrival is always retargeted (30 of 30).
-- Exactly one already there: stays in 228, retargeted in 63. **UNVERIFIED-INCOMPLETE — the rule for this case is not known.**
+- Two or more workers already at the dock: the arrival is always retargeted here (30 of 30); over all recordings it leaves in 140 of 142 (below).
+- Exactly one already there: stays in 228, retargeted in 63. What separates them is measured below.
 - Unoccupied dock: never retargeted.
 
-**The new target is often an occupied dock.** Of the 93 retargets above, 51 went to a patch with nobody at its dock and 42 to a patch with at least one worker at its dock (35 when no other dock was empty, 7 although an empty dock existed). By workers at the new dock, for arrivals with 1 already there: 0 → 28, 1 → 34, 2 → 1; for arrivals with 2+ already there: 0 → 23, 1 → 7. So SC2 does not restrict the new target to free patches. How it chooses among occupied ones is not determined.
+**The new target is often an occupied dock.** Of the 93 retargets above, 51 went to a patch with nobody at its dock and 42 to a patch with at least one worker at its dock (35 when no other dock was empty, 7 although an empty dock existed). By workers at the new dock, for arrivals with 1 already there: 0 → 28, 1 → 34, 2 → 1; for arrivals with 2+ already there: 0 → 23, 1 → 7. So SC2 does not restrict the new target to free patches. How it chooses is under "Target pick" below.
 
-**Target selection — candidate rules scored, none verified (2026-12-12).** Every retarget at a dock in all order-tag recordings (`gate1-*`, `group-*`, `side-*`, `sustained-order-16w`; 260 retargets in 42 files; state taken on the loop before the order changes). Each rule picks the patch with the lowest count, then the lowest distance; "tie-ok" counts the choice as explained when it is among equal best candidates.
-
-| Rule (count, then distance) | The 93 above: tie-ok / unique | All 260: tie-ok / unique |
-|---|---|---|
-| Distance only, Manhattan between patch centres | 38 / 11 | 94 / 29 |
-| Distance only, Euclidean from the worker | 30 / 30 | 68 / 68 |
-| Fewest workers targeting, then Manhattan between centres | 61 / 51 | 187 / 127 |
-| Fewest workers targeting, then Euclidean from the worker | 58 / 58 | 165 / 165 |
-| Fewest workers at dock, then Manhattan between centres | 48 / 29 | 111 / 52 |
-| Fewest targeting or returning from that patch, then Manhattan between centres | 60 / 52 | 177 / 120 |
-
-Ignoring distance: the chosen patch is one with the fewest workers at its dock in 254 of 260 retargets (87 of the 93), and one with the fewest workers targeting it in 243 of 260 (76 of the 93; the other 17 chose a patch with 1 or 2 more than the minimum). When the choice was a minimum-targeting patch, 2 to 7 patches were tied at that minimum in 212 of 243 cases, and no distance measure tried explains the choice among them. Identical setups have produced different choices between runs (the two probes arriving on loop +39 swap p4/p7 between `group-5w-p0` and `gate1-5w-p0`), so the choice among equal candidates may not be repeatable; this has not been tested by repeating a recording.
-
-**Conclusion: there is no verified selection rule.** "Fewest workers, then nearest" explains about 70%. Do not implement it as SC2 behaviour.
-
-**Repeatability test (2026-12-12) — the choice is NOT random among equal candidates.** The `gate1-8w-p0` scenario (8 probes, one `HARVEST_GATHER` to p0) recorded five more times: `profiler/repeat-8w-p0-{a,b,c,d,e}-run1.json`. Runs a, b, d spawned at the top base like the original; runs c and e spawned at the bottom base (the start location is not fixed between launches), so patch labels in c and e are not comparable with the top-base runs.
-
-Top base, four runs (original, a, b, d), by probe start position — order target and loops after the command:
-
-| Probe start | original | a | b | d |
-|---|---|---|---|---|
-| (126.10,162.49) | keeps p0 | keeps p0 | keeps p0 | keeps p0 |
-| (126.85,162.06) | p3 @31 | p3 @31 | p3 @31 | p3 @31 |
-| (126.11,161.75) | p4 @33 | p4 @33 | p4 @33 | **p5** @33 |
-| (127.60,162.12) | p5 @33 | p5 @33 | p5 @33 | **p4** @33 |
-| (126.85,161.37) | p7 @34 | p7 @34 | p7 @34 | p7 @34 |
-| (127.22,160.62) | **p2** @40 | p1 @40 | p1 @40 | p1 @40 |
-| (127.54,161.37) | **p1** @40 | p2 @40 | p2 @40 | p2 @40 |
-| (127.97,160.62) | p6 @45 | p6 @45 | p6 @45 | p6 @45 |
-
-- Every retarget happens on the same loop in every run.
-- A probe that is the only one retargeted on its loop gets the same patch in every run (p3, p7, p6), even though 7, 4 and 1 patches respectively had no worker targeting them at that moment.
-- Two probes retargeted on the same loop always receive the same two patches between them, but which probe gets which differs between runs (loop 33 in run d, loop 40 in the original).
-- The two bottom-base runs agree with each other in the same way: identical except that the loop-33 pair is swapped.
-
-**What the misses show (2026-12-12, read one worker at a time).** Same-loop retargets hide the processing order, so the cleanest cases are retargets that are alone on their loop and choose a patch nobody targets: 114 across all order-tag recordings.
-
-- Nearest untargeted patch by Manhattan distance between patch centres, from the patch the worker was sent to, explains 106 of the 114 (ties counted as explained; 74 are unique predictions). Manhattan from the worker's position explains 98, Euclidean between centres 93.
-- The 8 misses all have one shape: the nearest untargeted patch is passed over, the second-nearest is taken, and the passed-over patch goes to another probe later. In 6 of the 8 the passed-over patch is p7; 7 of the 8 are bottom-base recordings. Cases: `gate1-16w-p0` +30 (p0→p2, p7 passed over), `side-5w-p3` +43, `side-5w-p5` +40, `side-5w-p6` +38, `side-7w-p1` and `side-8w-p1` +33, `side-7w-p2` +26, `side-8w-p7` +34.
-- The passed-over patch is not held by an earlier arrival: in `side-5w-p6` the probe that later takes p7 reaches the dock three loops after p7 was passed over.
-- **The rule is not mirror-symmetric between the two bases.** `side-7w-p2` (bottom) and `side-8w-p2` (top): the first retarget is on loop +26 in both, from the mirror-image worker position (129.625, 161.751), with all seven other patches untargeted — bottom chooses p4, top chooses p6. `repeat-8w-p0` with the same 8 probes: top hands out p1 and p2 on loop +40 then p6; bottom hands out p2 and p6 then p1. Whatever breaks the choice depends on something that differs between the bases (real map coordinates or the patches' unit order), not only on distances.
-- **The worker's position matters, not only the origin patch.** From p7 at the top base the first pick is p4 in `side-3w-p7` and p2 in `side-7w-p7`.
-
-No rule is verified. The next experiment has to control the worker's dock position and the base, one retargeting probe at a time.
-
-**Single-probe pick experiment (2026-12-12): `profiler/pick-p{0..7}-s{0,1,2}-{top,bot}{n}-run1.json`, 68 recordings.** Two probes sent to one patch; the first keeps it, the second is the only probe retargeted and every other patch is untargeted. `s0/s1/s2` are spawn offsets (0,0), (+1.5,0), (0,+1.5) in the top base's frame (`-Dtrace.spawnDx/-Dtrace.spawnDy` on `HarvestGatherOrderTraceProfilerTest`), so the retargeted probe docks at different points. Coordinates below are in the top base's frame; the bottom base is the mirror image in y.
-
-| Origin | Pick | Notes |
-|---|---|---|
-| p0 | p3 in 7 of 7 | both bases, all three spawn points |
-| p3 | p0 in 8 of 8 | both bases |
-| p5 | p4 in 7 of 7 | both bases |
-| p1 | p2 in 8 of 8 | both bases; p6 is equally near by Manhattan and nearer in a straight line between centres |
-| p6 | p2 in 11 of 11 | both bases; p1 is equally near |
-| p4 | top: p7 from (129.139,163.644) and (129.540,163.636), p5 from (128.890,163.681). Bottom: p5 from (129.139,163.644) and (129.505,163.643) | same mirrored position (129.139,163.644) gives p7 at the top and p5 at the bottom |
-| p7 | top: p2 from (129.699,162.830) and (130.188,162.636), p4 from (129.665,163.073). Bottom: p4 from (129.699,162.830), (129.950,162.655), (129.641,163.522) | same mirrored position (129.699,162.830) gives p2 at the top and p4 at the bottom |
-| p2 | top: p1 from y=161.453, p6 from y=161.951. Bottom: p1 from y=161.430 and 161.453, p4 from y=161.684 and 161.787, p7 from y=162.163 (worker x≈129.64 throughout) | p4 is not among the Manhattan-nearest from p2's centre |
-
-- A given base and worker position always gives the same pick (every repeat agrees).
-- Where one patch is clearly nearest (p0, p3, p5) it is always picked.
-- Where two or more are about equally near, the pick depends on the worker's position **and on the base**, in a way that is not the mirror image.
-- Rules scored against these 68 picks, in real map coordinates: Manhattan from the worker to the patch centre 62; nearest by Manhattan between centres, ties allowed, 63. The best of about 38,000 combinations tried (reference point, distance measure, rounding of the distance, two tie-breaks) is "straight-line distance from the worker to the patch centre, rounded down to a whole number, ties to the lower real y" at 65 of 68; its 3 misses are all from p2. A rule found by search over that many combinations and still missing cases is a lead, **not verified** — do not implement it. (Superseded 2026-12-13 by "Target pick", tenth pass: the distance part held; the missing part was the blocked line, and the tie-break is neither real y nor the tag.)
+**Repeated launches (2026-12-12, `repeat-8w-p0-{a..e}`).** The same scenario retargets on the same loops and hands out the same set of patches on each loop in every launch on a base. Two probes that arrive on the same loop can swap patches between launches. The first attempts at a target-selection rule, which this and the single-probe runs (`pick-*`) were made for, are in the history file.
 
 **Never to a busier patch (2026-12-12).** Over all 374 retargets at a dock in the order-tag recordings, counting for each patch the other workers targeting it plus those carrying back from it: the new patch has fewer workers than the old one (old count includes the retargeting worker) in 360, the same number in 14, and more in 0.
-
-**Stay vs leave with exactly one worker at the dock — the occupant's time at the dock is the main variable (2026-12-12).** All order-tag recordings (`gate1`, `group`, `side`, `repeat`, `pick`, `sustained`), arrivals at a dock holding exactly one other worker. "Less-busy patch exists" = some other patch has at least 2 fewer workers (targeting or carrying back from it) than this patch counting the arrival.
-
-| Occupant already at dock for | Less-busy patch exists: stay / leave | No less-busy patch: stay / leave |
-|---|---|---|
-| 0–4 loops | 13 / 93 | 3 / 2 (was written 13 / 2; a recount gives 3, and the stay total of 235 only adds up with 3) |
-| 5–9 | 2 / 63 | 5 / 8 |
-| 10–14 | 4 / 18 | 4 / 10 |
-| 15–19 | 0 / 10 | 5 / 3 |
-| 20–24 | 1 / 4 | 3 / 4 |
-| 25–29 | — | 1 / 4 |
-| 30–34 | 2 / 2 | 4 / 1 |
-| 35–39 | — | 15 / 2 |
-| 40–44 | 1 / 0 | 19 / 1 |
-| 45–49 | 30 / 0 | 108 / 0 |
-| 50–54 | 2 / 0 | 13 / 4 |
-
-- Occupant at the dock 45 loops or more (its harvest is nearly finished): the arrival stays in 153 of 157.
-- Occupant at the dock under 30 loops and a less-busy patch exists: the arrival leaves in 188 of 208.
-- This replaces the earlier statement that both outcomes occur "with the occupant at similar points in its harvest" — that was not measured per arrival. The exact threshold, and the mixed rows (30–44 loops; early occupant with no less-busy patch), are **not determined**.
-- Across all these recordings an arrival with 2 or more already at the dock leaves in 130 of 135 (30 of 30 in the four recordings tabulated above). The 5 stays have not been examined individually.
-- **SUPERSEDED as the measure (same day, second pass):** the occupant's time at the dock mixes two cases, because an occupant that queued first started harvesting later than it docked. The table above reproduces (153 of 157 and 188 of 208) but is not the rule. Use the next subsection.
 
 **Stay vs leave with exactly one worker at the dock — rule from loops remaining (2026-12-12, second pass; existing recordings only).** All order-tag recordings (`gate1`, `group`, `side`, `repeat`, `pick`, `sustained`), read per arrival.
 
@@ -1336,9 +1279,7 @@ Definitions used here (two of them correct the ones above):
 - **Arrival during the previous harvester's 8-loop pause** (it is carrying and still standing at the dock): with nobody else at the dock the arrival stays in 97 of 97, at every point of the pause (0–7 loops in). A worker in its pause does not count as an occupant. When a queued worker has just taken over as well (10 arrivals), the one-occupant rule above applies to that worker: 8 leave, 2 stay with no acceptable patch. More generally an arrival at a dock with no other gathering worker stays in 1475 of 1475.
 - **Not scored as arrivals:** two workers reaching an empty dock on the same loop — one stays and one leaves in 13 of 13 pairs (and one of three in the single triple). When two arrive on the same loop at a dock that already holds one harvester (all with 33 or more remaining), both leave in 55 of 56 pairs; the exception is `gate1-12w-p0` loop 85, where one of the two stays.
 - **Bases, not pooled:** every stay above is from the top base (`sustained`, `gate1`). The bottom-base recordings contribute 82 arrivals, all with 25 or more remaining and an acceptable patch, all leaves (82 of 82). The stay branch has no bottom-base evidence, for or against.
-- With the corrected arrival definition an arrival that finds two or more at the dock (counting same-loop arrivals) leaves in 140 of 142. Twelve of those leaves go to a patch that is not acceptable by the definition above (ten to a claimed patch when every other patch was claimed; one to a single worker with 33 remaining; one to a worker that arrived on the same loop). So with two or more at the dock the worker leaves under weaker conditions than with one. Not examined further.
-
-**Smallest SC2 recording that would settle exceptions 1–3** (needs approval — no SC2 run was made for this): three probes on one patch with every other patch empty, so the occupant has always queued; send the third probe so that it arrives with 24, 25, 26 and 27 loops remaining (four runs, about 30 s each, same base). Stay at 25 and leave at 26 confirms the extra loop; leave at 25 means something else held the three stays. The matching two-probe sweep (occupant arrives at an idle patch; second probe arrives at 23, 24, 25, 26 remaining) would turn the single stay at 24 and single leave at 25 into a measured boundary. Both need a recorder option to delay the second command; no emulator change.
+- With the corrected arrival definition an arrival that finds two or more at the dock (counting same-loop arrivals) leaves in 140 of 142. Twelve of those leaves go to a patch that is not acceptable by the definition above (ten to a claimed patch when every other patch was claimed; one to a single worker with 33 remaining; one to a worker that arrived on the same loop). So with two or more at the dock the worker leaves under weaker conditions than with one. Not examined further (#848).
 
 **Timed-arrival runs in SC2 (2026-12-12, third pass) — `DockArrivalTimingProfilerTest`, `profiler/timed-*` and `arrive-unq-p0`.** Fresh debug-created probes, one patch (p0), every other patch empty and never used. Loops left and outcome are read from each recording, not from the planned value in the file name (travel time depends on which spawn slot a probe gets, so the planned value is off by up to 11 loops).
 
@@ -1501,25 +1442,23 @@ No single addition satisfies the last row (p4 is 1.03 farther than p7). Adding 2
 
 Set aside in the sweeps: 22 arrivals (origins p3 and p6) where the previous test probe was removed while already harvesting at the patch it had picked; that patch was then passed over by the next arrival. Explained in the next block: a recently mined patch ranks last.
 
-**Target pick, continued — recently mined patches, and what a blocked patch counts (2026-12-13, eleventh pass).** Ranking runs: at one dock position the patch just picked is held by a fresh worker and another test probe arrives at the same spot, until SC2 has ranked all seven patches. `profiler/sweep-rank-p{0..7}-{top,bot}` (ten positions per patch, both bases), `sweep-rank-ghost-p3-top` (the passed-over patches were mined about 60 loops earlier and nobody stands there), `sweep-map-p3-p4-top` (89 positions, one pick each), `sweep-mix-p3-p4-top` and `sweep-mix2-p3-p4-top` (the same 38 positions twice per game, with SC2's path distances asked on every arrival loop), `sweep-pylon-p3-p4-top` and `sweep-pylon-near-p3-p4-top` (one position 78 times while a pylon is added and removed).
+**Target pick, continued — recently mined patches, and what a blocked patch counts (2026-12-13, eleventh pass).** Ranking runs: at one dock position the patch just picked is held by a fresh worker and another test probe arrives at the same spot, until SC2 has ranked all seven patches. `profiler/sweep-rank-p{0..7}-{top,bot}` (ten positions per patch, both bases), `sweep-rank-ghost-p3-top` (the passed-over patches were mined about 60 loops earlier and nobody stands there), `sweep-map-p3-p4-top` (89 arrivals at 85 positions; the run ended early because the origin patch was mined out, 180 loads of 5), `sweep-mix-p3-p4-top` and `sweep-mix2-p3-p4-top` (the same 38 positions twice per game, with SC2's path distances asked on every arrival loop), `sweep-pylon-p3-p4-top` and `sweep-pylon-near-p3-p4-top` (one position 78 times while a pylon is added and removed).
 
-1. **The rule for clear patches holds.** 1,235 comparisons between two patches that both have a clear line: no contradiction.
-2. **A patch mined recently ranks below one that was not, whatever the distance.** In the ranking runs the first arrival at each new position went to the one patch not used in the round before in 144 of 144 (72 per base), with the others empty and last mined about 86 loops earlier. With 260 loops or more between rounds the effect is gone (`sweep-rank-ghost-p3-top`, nearest patch first at all ten positions). It is a yes or no, not a count of workers. It still applies 129 and 151 loops after the last harvest ended (`aband-chain` loop 249, `aband-chain-q20b` loop 268) and no longer at 189, 192 and 198 (old "3 against none" leaves), so it lasts between 151 and 189 loops. The exact length, and whether it runs from the start or the end of the harvest, is not measured. An empty dock still comes first: empty, then not recently mined, then distance. It explains `aband-chain-q12` loop 199, `-q20` loop 199 and `-q20b` loop 203 (p7 passed over for p0). With one worker or more per patch every patch is mined again within about 105 loops, so in steady mining all patches count as recently mined and this does not separate them; it matters while workers are still spreading out.
-3. **The tie order is a scan of the map: rows two cells high in real map y (edges at even y), lowest first, then x.** Top: p1, p2, p6, p7, p0, p5, p4, p3. Bottom: p3, p0, p5, p4, p7, p2, p6, p1. This was a lead fitted to the tenth-pass pairs. The ranking runs show eleven pairs not seen before (top 2>0, 2>5, 6>0, 6>3; bottom 0>2, 0>4, 0>6, 3>2, 5>2, 7>2, 7>6) and all eleven agree; three of them are independent of each other and of the earlier pairs. Never seen tied: p0 with p5 and p7 at the top, p5 with p0 and p3 at the bottom. One map only.
+1. **The rule for clear patches holds.** 1,235 comparisons between two patches that both have a clear line: no contradiction. The first arrival at each position after the first is left out, because there the recent-mining step (item 2) decides, not distance.
+2. **A patch mined recently ranks below one that was not, whatever the distance.** In the ranking runs the first arrival at each new position went to the one patch not used in the round before in 144 of 144 (72 per base), with the others empty and last mined 70 to 94 loops earlier. With `-Dpick.gap=260` the effect is gone (`sweep-rank-ghost-p3-top`, nearest patch first at all ten positions; the last harvest on those patches had ended at least 424 loops earlier). Whether being mined several times counts for more than once is not known: every recorded arrival had a patch to go to that was not recently mined. It still applies 129 and 151 loops after the last harvest ended (`aband-chain` loop 249, `aband-chain-q20b` loop 268) and no longer at 189, 192 and 198 (old "3 against none" leaves), so it lasts between 151 and 189 loops. The exact length, and whether it runs from the start or the end of the harvest, is not measured. An empty dock still comes first: empty, then not recently mined, then distance. It explains `aband-chain-q12` loop 199, `-q20` loop 199 and `-q20b` loop 203 (p7 passed over for p0). With one worker or more per patch every patch is mined again within about 105 loops, so in steady mining all patches count as recently mined and this does not separate them; it matters while workers are still spreading out.
+3. **The tie order is a scan of the map: rows two cells high in real map y (edges at even y), lowest first, then x.** Top: p1, p2, p6, p7, p0, p5, p4, p3. Bottom: p3, p0, p5, p4, p7, p2, p6, p1. This was a lead fitted to the tenth-pass pairs. The ranking runs show eleven pairs not seen before (top 2>0, 2>5, 6>0, 6>3; bottom 0>2, 0>4, 0>6, 3>2, 5>2, 7>2, 7>6) and all eleven agree; three of them are independent of each other and of the earlier pairs. Nine pairs per base were never seen tied. Most follow from pairs that were; p0 with p5 and p7 at the top, and p5 with p0 and p3 at the bottom, do not, so three full orders per base fit the recordings and the scan rule is what picks one. One map only (#854).
 4. **A blocked patch is ranked by a number that SC2 changes during the game, so its rank cannot be computed from positions.**
-   - It counts as at least the next whole number above its straight distance (none of the 158 cases where a blocked patch was taken before a clear one needs less), which is why a clear patch in the same whole number wins (step 3 above). Examples: p4 from p3 (top) at 3.64–3.82 counts as 6; p7 from p1 (top) counts as 5 at 3.31–4.05, 6 at 4.39–4.78 and 7 or 8 at 4.95; p7 from p2 (top) counts as 4 at 2.67–3.05.
+   - It counts as at least the next whole number above its straight distance (none of the 158 cases where a blocked patch was taken before a clear one needs less), which is why a clear patch in the same whole number wins (step 3 above). Examples: p4 from p3 (top) at 3.64–3.82 counts as 6 in `sweep-rank-p3-top` but as 5 or less at 3.63–3.72 in most arrivals of `sweep-mix-p3-p4-top`; p7 from p1 (top) counts as 5 at 3.31–4.05, 6 at 4.39–4.78 and 7 or 8 at 4.95; p7 from p2 (top) counts as 4 at 2.67–3.05.
    - Not a separate tier after the clear patches: blocked patches rank between clear ones. Not a fixed addition: p4 from p3 needs +2.36 or more at (126.548, 165.648), p7 from p1 less than +2.0 at (129.652, 159.680). Not a whole-number step: +3 for the first, +1 for the second.
-   - Not the way round the other patches: with footprints grown by 0 to 0.75 and the best single addition, 33 of 1,158 comparisons fail at best. Not SC2's own queried path distance to any of ten points round the patch plus a constant: 18 failures at best, with only 413 comparisons usable. These additions were fitted; **not findings, must not be implemented**.
+   - Not the way round the other patches: with footprints grown by 0 to 0.75 and the best single addition, 33 of 1,158 comparisons fail at best (every comparison with at least one blocked patch, first position of each run left out). Not SC2's own queried path distance to any of ten points round the patch plus a constant: 18 failures at best, with only 413 of those comparisons usable. These additions were fitted; **not findings, must not be implemented**.
    - **At one identical position the pick changes during a game.** Of 38 arrivals repeated at the same position to the last digit, 15 in `sweep-mix-p3-p4-top` and 12 in `sweep-mix2-p3-p4-top` pick p4 once and p2 once. The picks come in blocks: in the first game p4 for 2 arrivals, p2 for 4, p4 for 41, p2 for 1, p4 for 18, p2 for 10. The clear patch p2 does not move (6.07 to 6.15 throughout), so it is p4's number that crosses 6.
-   - **Removing a building sets it off.** With a pylon added and removed every three arrivals at one position, the pick flipped on 13 of 24 removals, 1 of 26 additions and 6 of 104 other steps (two runs; removal against the rest, p = 4e-8). The pylon was asked for 18.5 and 6.6 cells from the arrival point, on no worker's path. Flips without a pylon also occur, one of them between loops 699 and 939 in all four of these games; what causes those is not known.
-   - SC2's path distance to a point east of p7 from a fixed start also switches between two values (7.081 and 7.111) during these games although nothing near it changes, sometimes on the same arrival as the pick (4 of 5 pick flips in the first game, 2 of 6 in the second). The two are related but one does not predict the other.
-   - Reading (inferred): SC2 ranks by the length of a path through its own map of walkable space, which for a clear line is the straight distance. It rebuilds that map when footprints change, and the rebuilt map can give a blocked patch a slightly different length. The map is not available through the API.
+   - **Removing a building often sets it off.** With a pylon added and removed every three arrivals at one position, the pick flipped on 13 of 24 removals, 1 of 26 additions and 6 of 104 other steps (two runs; removal against the rest, p = 4e-8). The pylon was asked for 18.5 and 6.6 cells from the arrival point, on no worker's path. At the same steps in the two games without a pylon the pick flipped 3 times in 24 (against 13 of 24, p = 0.0025, though those games used several positions). Shown for a pylon killed by debug command, at two spots, for one arrival position. Flips without a pylon of ours also occur, one of them between loops 698 and 939 in all four of these games. What causes those is not known; the opponent's own buildings are neither prevented nor recorded (the recorder kills only enemies in view), so they are a candidate.
+   - SC2's path distance to a point east of p7 from a fixed start also switches between two values (7.081 and 7.111) during these games, and on 10 of 24 pylon removals against 7 of 130 other steps in the pylon games, sometimes on the same arrival as the pick (4 of 5 pick flips in the first game, 2 of 6 in the second). The two are related but one does not predict the other.
+   - Reading (inferred): SC2 ranks by the length of a path through its own map of walkable space, which for a clear line is the straight distance. It rebuilds that map when a building goes away, and the rebuilt map can give a blocked patch a slightly different length. (Adding the near pylon changed SC2's queried distances as well, but flipped the pick only once in 26.) The map is not available through the API.
    - It matters when a blocked patch competes with a farther one near a whole number. Of 567 leaves in the old and controlled recordings, 55 depend on a blocked patch at all.
 5. **Remaining single leaves:** `fix-p0-q25-b` loop 220 (p5 over p0) is still not explained. `side-5w-p6` loop 83 (p4 over a nearer blocked p7) matches what the ranking run at p6 bottom shows at its first position only, and is consistent with item 4.
 
 Smallest recordings for what is left: the memory length, one launch per base with `-Dpick.holdoffset` stepped so that the nearest patch was mined 150 to 190 loops earlier; the tie order on another map, one ranking launch per base.
-
-So the set of patches handed out on each loop repeats exactly; only the pairing within a loop varies, which is what a per-loop processing order that differs between runs would produce (§1b). Leaves that share a loop with another leave have not been tested against a processing order. In this scenario the order handed out (p3, then p4 and p5, then p7, then p1 and p2, then p6) is increasing centre distance from p0, as Finding 5 already notes; that ordering does not hold across all 260 retargets.
 
 **Finding 3 — Retargets chain dock to dock.** A retargeted worker walks to the new patch's dock; if it is retargeted again, that also happens at that dock. Observed chains within one trip (order targets): `p0>p4>p0>p5>p0>p3>p1` (6 hops), `p0>p5>p0>p2>p0`, `p2>p1>p6>p1`, `p3>p5>p4>p5`, `p0>p3>p5>p4>p3`. Chains can return to a patch already visited in the same trip.
 
@@ -1544,7 +1483,7 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 
 **Finding 7 — `mineral-16w-run1.json` position trace agrees (Gate 2).** Worker 4354736129, every speed minimum over 1100 loops: each is either the deposit point (2.87–3.03u from the Nexus centre) or on a patch Minkowski rectangle (gap ≤0.016u). The multi-stop trip (loops 3745–3939) is p0 south face → p5 west face → p0 east face → p4 west face → p0 east face → (126.327,165.659) pickup: a dock-to-dock chain, 3 loops at each intermediate dock. No stop is away from a dock. Worker 4362862593's multi-stop trip is the same shape (p2 → p1 → p7 → p1 → p0 pickup).
 
-**Scenario labelling caveat:** the `mineral-16w` playbook window contains **23** probes, all with mineral gather orders (2.9 w/p, not 2.0), and `mineral-24w` contains 30 distinct probes. Tables below that label these "2.0 w/p" and "3.0 w/p" are labelled by playbook name, not by measured worker count.
+**Scenario labelling caveat:** the `mineral-16w` playbook window contains **23** probes, all with mineral gather orders (2.9 w/p, not 2.0), and `mineral-24w` contains 30 distinct probes. Tables that label these "2.0 w/p" and "3.0 w/p", here and in the history file, use the playbook name, not the measured worker count.
 
 **Where the EM differs from the verified mechanism (as of WIP commit `18c2164b`, 2026-12-12):**
 
@@ -1553,120 +1492,23 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 | ~~`homePatch` sticky~~ — removed; next trip targets the patch last mined | Next trip targets the patch last mined (Finding 4) |
 | ~~Reroute only from home~~ — condition removed, but no chain occurs in any EM run (9–48 workers) | Dock-to-dock chains, up to 6 hops (Finding 3) |
 | ~~Secondary reroute after 30 loops~~ — removed; retarget on arrival or not at all | Retarget within 1–3 loops of arrival or not at all (Finding 2) |
-| Retarget when `REROUTE_MIN_COWORKERS` other workers target the patch (UNVERIFIED) | 2+ at the dock → leaves; exactly 1 → stays if the occupant has 24 or fewer loops remaining, otherwise leaves if an acceptable patch exists (unclaimed, dock empty or one worker with 24 or fewer remaining); one loop of ambiguity for a queued occupant |
+| Retarget when `REROUTE_MIN_COWORKERS` other workers target the patch (UNVERIFIED) | 2+ at the dock → leaves (140 of 142); exactly 1 → leaves when the occupant has 26 or more loops remaining, or 25 and SC2 handles the arrival first, if an acceptable patch exists (unclaimed, dock empty or one worker with 24 or fewer remaining); otherwise stays |
 | New patch = nearest by NavMesh walk distance among patches with no miner and no lock (UNVERIFIED) | Never a busier patch; empty docks first, then patches not mined in the last 151–189 loops, then lowest whole number of the straight-line distance worker → patch centre, then the map-scan order ("Target pick"). A patch with a blocked line counts as at least one whole number more, by an amount SC2 changes during the game |
 | Dock = fixed per-patch point, radius 0.353, snap | Per-worker approach line, radius 0.375, first loop inside |
 
-**Open — what is still to find in SC2:** (1) the one-occupant threshold is measured ("Pre-occupied runs", eighth and ninth pass: leaves when loops left, plus one if SC2 lists the arrival before the occupant on the arrival loop, is 26 or more — 151 of 151 with the list recorded); what that list order is inside SC2, and whether it repeats when tags or the random seed repeat, is not known; (2) the one leave to a patch with a worker waiting (`sustained-order-16w` loop 3640); (3) the exact length of the recently-mined memory (between 151 and 189 loops) and the tie order on another map; the rank of a patch with a blocked line depends on SC2's internal map of walkable space and cannot be computed from positions ("Target pick", eleventh pass); (4) the weaker conditions under which a worker leaves a dock holding two or more. Evidence so far for both is in the dated subsections below. Earlier candidate, superseded as a description of the full rule: nearest untargeted patch by Manhattan distance between patch centres from the patch the worker was sent to (141 of 156 first redirects; 106 of 114 retargets that are alone on their loop).
+**Open — what is still to find in SC2:** (1) the conditions under which a worker leaves a dock holding two or more (#848); (2) `sustained-order-16w` loop 3640 and `fix-p0-q25-b` loop 220 (#855); (3) the exact length of the recently-mined memory, between 151 and 189 loops, and the tie order on another map (#854); (4) what the unit list order is inside SC2 and whether a fixed seed repeats it (#857). Not open: the rank of a patch with a blocked line cannot be computed from positions ("Target pick", eleventh pass).
 
 **Data files (all in `quarkmind-sc2/src/test/resources/profiler/`):** `gate1-{2,3,4,5,8,9,12,16}w-p0`, `gate1-8w-p0-long`, `group-{5,8}w-p0`, `side-{3,5,7,8}w-p{0..7}`, `sustained-order-16w`, `repeat-8w-p0-{a..e}` (repeatability), `pick-p{0..7}-s{0,1,2}-{top,bot}{n}` (single retargeting probe), `interrupt-{-1,10,25,40}-regather` and `interrupt-25-return` (interrupted harvest), `sweep-pilot` and `sweep-c{0..4}-{top,bot}` (target pick, dock-position sweeps), `sweep-rank-p{0..7}-{top,bot}`, `sweep-rank-ghost-p3-top`, `sweep-map-p3-p4-top`, `sweep-mix-p3-p4-top`, `sweep-mix2-p3-p4-top`, `sweep-pylon-p3-p4-top`, `sweep-pylon-near-p3-p4-top` (target pick, eleventh pass), `pathdist-top` (SC2's own path distances). Recorders: `DockPickSweepProfilerTest`, `PathingDistanceProfilerTest`, `HarvestGatherOrderTraceProfilerTest` (with `-Dtrace.spawnDx/-Dtrace.spawnDy`), `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`. The start base is not fixed between SC2 launches — check `thPosition` (y≈159.5 top, y≈48.5 bottom) before comparing runs.
 
-### What we know
+### Pickup positions and patch facing (#832, #833)
 
-> **SUPERSEDED (2026-12-12):** "each return trip, SC2 re-evaluates which patch" is wrong. The return trip always targets the patch last mined; the patch only changes at a dock arrival. See the VERIFIED subsection above (Findings 1 and 4).
-
-Walk extension at moderate saturation comes from **per-trip patch selection**: each return trip, SC2 re-evaluates which patch the worker should mine from. At moderate saturation (2-3 w/p), 12-29% of trips go to non-home patches, adding 32-42% walk distance on those trips. The nonlinear curve (peaks at 3.0 w/p, drops at 4.5 w/p) comes from rerouting OPPORTUNITY: at moderate saturation some patches are occupied and workers detour, at high saturation all patches are equally full so there's no better alternative.
-
-**SC2 pickup positions (#832 investigation, confirmed stationary):** Workers decelerate to a complete stop at the Minkowski rect boundary, then sit motionless for ~46 loops (approach+mining+post-pickup). Zero movement during approach animation. Per-loop data:
+**SC2 pickup positions (#832 investigation, confirmed stationary):** Workers decelerate to a complete stop at the patch outline, then sit motionless until the harvest is done (carrying shows 46 loops after the arrival loop) and for the 8-loop pause after it. Zero movement during approach animation. Per-loop data:
 - Narrow-side approach: stops at 0.856u from patch center (Minkowski predicts 0.875u, Δ=2.2%)
 - Wide-side approach: stops at 1.452u from patch center (Minkowski predicts 1.375u, Δ=5.6%)
 
 **Patch facing (#833 investigation):** Player-side TorchesAIE patches face 0° (146/154), opponent's 8 face 270° (y-mirror). EM's fixed PATCH_HW=1.0 along x, PATCH_HH=0.5 along y is correct for 0° facing. Multi-map recording tests added for AcropolisLE, TritonLE — requires SC2 client.
 
-### SC2 debug-create redistribution (1-8 workers, TorchesAIE, #840)
-
-> **NOT REPRODUCED (2026-12-12):** these tables were derived from positions in a window starting 300 loops after the command. The order-tag recording of the same experiment (`gate1-8w-p0`, `gate1-8w-p0-long`) gives 8 workers → one per patch on all 8 patches, stable for 1300 loops — not `[2,1,1,1,1,1,1,0]`, and the farthest patch IS assigned. The 1–7 worker rows (one per patch) agree with the order-tag data for N=2,3,4,5. The redistribution happens at the target patch's dock, not "immediately". See the VERIFIED subsection (Findings 1, 5, 6); the p0/p3 corner ambiguity in Finding 6 is a known way for position-only attribution to miscount.
-
-**Experiment:** debug-create N probes near the mineral line, send all to the NEAREST mineral patch via `HARVEST_GATHER`. Record which patches SC2 redistributes them to. Recorded 2026-12-09 via sideloaded Base96883 engine.
-
-| Workers | SC2 distribution (sorted) | Patches used | Reroute% | Base |
-|---------|--------------------------|-------------|----------|------|
-| 1 | [1,0,0,0,0,0,0,0] | 1/8 | 0% | top |
-| 2 | [1,1,0,0,0,0,0,0] | 2/8 | 0% | top |
-| 3 | [1,1,1,0,0,0,0,0] | 3/8 | 0% | bottom |
-| 4 | [1,1,1,1,0,0,0,0] | 4/8 | 0% | top |
-| 5 | [1,1,1,1,1,0,0,0] | 5/8 | 0% | bottom |
-| 6 | [1,1,1,1,1,1,0,0] | 6/8 | 0% | top |
-| 7 | [1,1,1,1,1,1,1,0] | 7/8 | 0% | top |
-| 8 | [2,1,1,1,1,1,1,0] | 7/8 | 0% | bottom |
-
-**Key finding: SC2 perfectly distributes 1 per patch** through 7 workers, even when all are sent to the same patch. It NEVER puts 2 workers on a patch when empty patches exist. Only at 8w does one patch get a 2nd worker — and even then, the 8th patch (farthest from TH) stays empty.
-
-**Redistribution order** (which patches SC2 picks, nearest to farthest from TH):
-1. (125.0, 42.5/165.5) — TH dist 6.02u — always first
-2. (126.0, 41.5/166.5) — TH dist 7.16u — second (not second-nearest by TH dist)
-3. (129.0, 42.5/165.5) — TH dist 7.50u
-4. (130.0, 43.5/164.5) — TH dist 7.43u
-5. (131.0, 163.5/44.5) — TH dist 7.63u
-6. (131.0, 46.5/161.5) — TH dist 6.80u
-7. (131.0, 48.5/159.5) — TH dist 6.50u
-8. (132.0, 47.5/160.5) — TH dist 7.57u — NEVER assigned at ≤8w
-
-The redistribution order does NOT match TH distance order. SC2 uses a different criterion — possibly distance from the rally/mineral line, or distance from the target patch.
-
-**Implication:** Initial assignment in the EM should use balanced assignment (`assignToNearestPatch`) for all workers through at least 8. The concentration seen at higher saturations (24w: [6,5,3,3,3,3,0,0]) comes from a later mechanism, NOT initial assignment.
-
-**Data files:** `profiler/debug-create-{1,2,3,4,5,6,7,8}w-run1.json`
-
-### Cross-target redistribution (NEAREST / SECOND_FROM_END / FARTHEST, #840)
-
-> **UNVERIFIED (2026-12-12):** position-derived, same method as the table above that was not reproduced. No order-tag recording exists yet for non-p0 targets. Treat the distributions and the four "algorithm observations" below as unconfirmed until re-recorded with `HarvestGatherOrderTraceProfilerTest -Dtrace.patch=N`.
-
-Same experiment, but workers are sent to different target patches. Reveals how SC2's redistribution depends on distance.
-
-**SECOND_FROM_END target** (d=6.5 from TH):
-
-| Workers | Distribution | Patches used | Key observation |
-|---------|-------------|-------------|----------------|
-| 1 | [1,0,...] | 1/8 | Stays on target (d=6.5) |
-| 2 | [1,1,...] | 2/8 | Splits: d=6.5 and d=6.8 (adjacent) |
-| 3 | **[2,1,...]** | 2/8 | **Target keeps 2**, 1 moves to d=7.4 |
-| 4-8 | [2,1,1,...1] | 3-7/8 | Target stays at 2, rest spread 1 each |
-
-**FARTHEST target** (d=7.6 from TH):
-
-| Workers | Distribution | Patches used | Key observation |
-|---------|-------------|-------------|----------------|
-| 1 | [1,0,...] | 1/8 | Stays on target (d=7.6) |
-| 2 | [1,1,...] | 2/8 | 2nd moves far: d=7.6 and d=6.8 |
-| 3-7 | [1,1,...1] | 3-7/8 | All on separate patches |
-| 8 | [2,1,...1,0] | 7/8 | d=6.5 gets 2, d=7.6 stays at 1 |
-
-**Cross-target convergence at 8w:** All three starting conditions produce **identical** steady-state: [2,1,1,1,1,1,1,0] with the d=6.5 patch having 2 workers and d=7.6 (farthest) having 0. The initial target patch does NOT determine the long-term distribution.
-
-**Redistribution algorithm observations:**
-1. SC2 redistributes to maintain ≤2 workers per patch capacity
-2. The NEAREST patch (d=6.0) is aggressively redistributed — 2nd worker moves away immediately. But SECOND_FROM_END (d=6.5) keeps 2 workers at 3w. This suggests the redistribution threshold depends on patch distance or patch capacity relative to neighbors.
-3. The farthest patch (d=7.6) is never doubled — not even at 8w. Workers are preferentially moved away from far patches toward nearer ones.
-4. The d=6.5 patch is the preferred "2-worker patch" in all three experiments — it accumulates the first doubling regardless of starting position.
-
-**Data files:** `profiler/debug-create-{1-8}w-{mid,far}-run1.json`
-
-### What we've built
-
-**Balanced initial assignment:** `onInitialWorkers` uses `assignToNearestPatch` for the first patchCount workers (balanced, 1 per patch). `onWorkerProducedAtBase` uses the same balanced assignment until all patches have a home worker, then switches to `assignWeightedPatch` with `ASSIGNMENT_DISTANCE_WEIGHT = 1.0` for excess workers. This matches SC2's behavior: balanced through 7 workers, with concentration emerging only at higher counts.
-
-### What we tried and why it failed
-
-**Weighted assignment for all workers (k=0.3):** Produced extreme concentration on the nearest 2 patches — [0,3,12,0,10,5,0,6] at 36w. Workers 1-2 both went to the nearest patch because k=0.3 penalty (0.3u per worker) was smaller than the distance gap to the next patch. SC2 profiler data shows SC2 distributes 1 per patch — the weighted approach was wrong for the first patchCount workers.
-
-**Weighted assignment for all workers (k=1.0):** Better — [2,2,1,1,1,1,0,0] at 8w matches SC2 shape. But overflows to all 8 patches by 12w, while SC2 uses only 6 through 30w. The k=1.0 penalty isn't strong enough to keep far patches empty once near patches each have 2+ workers.
-
-**Temporary per-trip rerouting:** Changed `findBetterPatch` to only change walk target without updating `assignedPatch` (home patch stays fixed). Workers always return to home patch, reroute each time it's occupied. Combined with removing count-based deposit rebalancing in `returnToPatchOrReassign`.
-
-**Result:** Walk distance exploded at 4.5 w/p (7.51u vs SC2 3.39u). Workers on crowded home patches (6-8 workers in weighted distribution) rerouted every trip. The reroute walk (home→wait→alternative) adds ~4u per trip.
-
-### The core tension
-
-| Mechanism | Walk extension | Cascade risk |
-|-----------|---------------|--------------|
-| Uneven initial + no rebalancing | High (rerouting every trip) | **Cascades** at 4.5 w/p |
-| Uneven initial + deposit rebalancing | None (evens out in 1-2 cycles) | Safe |
-| Even initial + no rebalancing | None (no rerouting trigger) | Safe |
-
-SC2 produces 27% reroute rate at 3.0 w/p and 0% at 4.5 w/p. The EM needs a mechanism that creates per-trip walk extension without cascading. The concentration at higher saturations comes from a mechanism other than initial assignment — it may be from home-patch migration during sustained mining or from a capacity-aware redistribution that only triggers at ≥2 w/p.
-
-### Experiment results — obstacle routing (#835, #836)
+### Obstacle routing experiments (#835, #836)
 
 **Routing geometry is smooth curves with no deceleration.** SC2 workers maintain constant speed (0.1757 u/loop = 3.94 u/s at Faster) through direction changes around both mineral patches and the Nexus. No speed penalty at turns.
 
@@ -1705,200 +1547,14 @@ SC2 produces 27% reroute rate at 3.0 w/p and 0% at 4.5 w/p. The EM needs a mecha
 **EM implications:**
 1. **No deceleration at turns.** Workers maintain full speed around obstacles. The EM should not model speed reduction during direction changes.
 2. **Clearance distance = half-extent + ~0.34u** (slightly less than probe radius 0.375). The routing uses a collision boundary slightly smaller than the full probe radius.
-3. **Path extension is 13-15%.** The EM's existing A* obstacle routing should handle this correctly if obstacle sizes are right.
+3. **Path extension is 13-15%.** The EM has no mineral patches in its worker NavMesh: adding them made walk accuracy worse (#846).
 4. **SC2 chooses the side with more open space.** Always routes right (away from Nexus) for mineral patches.
 
 Data: `profiler/mineral-obstacle-routing-run1.json`, `profiler/nexus-obstacle-routing-run1.json`.
 
-### Experiment results — initial assignment contention (#837)
+### Per-loop path comparison, EM against SC2 (one worker, #840)
 
-> **SUPERSEDED (2026-12-12):** not "immediately" and not a separate mechanism. Every worker walks to the commanded patch and is retargeted on arrival at its dock; sustained mining uses the same dock-arrival retargeting. The steady-state assignments in the tables below are consistent with the order-tag data. See the VERIFIED subsection (Findings 1, 4).
-
-**When workers are explicitly sent to the same patch, SC2 immediately distributes them to alternatives.** This applies to explicit `HARVEST_GATHER` commands only — sustained mining behaves differently (see below).
-
-**2 workers, 1 patch:**
-
-| Worker | Assigned patch | Switch rate | Avg cycle |
-|--------|---------------|------------|-----------|
-| 3986 | Target (125.0, 165.5) | 0% | 105.0 loops (4.7t) |
-| 1138 | Neighbor (1.41u away) | 0% (permanent) | 121.4 loops (5.4t) |
-
-**3 workers, 1 patch:**
-
-| Worker | Assigned patch | Switch rate | Avg cycle |
-|--------|---------------|------------|-----------|
-| 2562 | Target (125.0, 165.5) | 0% | 105.0 loops (4.7t) |
-| 418 | Neighbor (1.41u away) | 0% (permanent) | 121.4 loops (5.4t) |
-| 4706 | Next-nearest (4.00u away) | 0% (permanent) | 119.0 loops (5.3t) |
-
-**Caveat:** This experiment used explicit `HARVEST_GATHER` to a single patch. The permanent assignment observed here is specific to this scenario. During sustained auto-mining at higher saturation, workers DO switch patches between cycles (see §Sustained mining analysis below).
-
-Data: `profiler/contention-2w1p-run1.json`, `profiler/contention-3w1p-run1.json`.
-
-### Sustained mining analysis (8w, 16w, 24w profiler data)
-
-**Workers switch patches during sustained mining. The assignment is NOT permanent at scale.** Analysis of existing profiler data at 1.0, 2.0, and 3.0 w/p reveals per-trip patch selection that scales with saturation.
-
-**8w — 1.0 w/p (baseline):**
-
-| Metric | Value |
-|--------|-------|
-| Workers / patches used | 8 / 7 (2 workers share nearest patch) |
-| Patch switch rate | **0%** — zero switches across 71 trips |
-| Mean walk distance | 2.92u (σ=0.53u across workers, 0.01u within-worker) |
-
-Baseline confirmed: at 1.0 w/p, workers permanently mine from one patch with deterministic walk distance.
-
-**16w — 2.0 w/p:**
-
-| Metric | Value |
-|--------|-------|
-| Workers that switch patches | 8 of 23 (35%) |
-| Trips to non-home patch | 22 of 183 (**12.0%**) |
-| Mean walk (home trips) | 3.33u |
-| Mean walk (away trips) | 4.41u (**+32%**) |
-| Distribution (sorted) | [5, 3, 3, 3, 3, 3, 3, 0] — 2 patches unused |
-
-Switching pattern: **alternating home/alternative** (A-B-A-B). Workers repeatedly return to home patch then visit an alternative. This is NOT permanent reassignment — it is cycle-to-cycle selection.
-
-**24w — 3.0 w/p:**
-
-| Metric | Value |
-|--------|-------|
-| Workers that switch patches | 21 of 30 (70%) |
-| Trips to non-home patch | 26 of 91 (**28.6%** — matches previously reported 27%) |
-| Mean walk (home trips) | 3.95u |
-| Mean walk (away trips) | 5.62u (**+43%**) |
-| Mean walk (all trips) | **4.43u** — matches SC2 measured 4.43u exactly |
-| Distribution (sorted) | [6, 6, 5, 5, 5, 3, 0, 0] — 2 patches unused |
-
-Walk distance is bimodal: mode at ~2.5u (direct-to-nearest) and ~3.5u (normal mining), with long tail from rerouted trips (some hitting 8-14u, suggesting walk-toward-home-then-detour).
-
-**Saturation scaling:**
-
-| w/p | Switch rate | Walk home | Walk away | Walk mean | Patches used |
-|-----|-----------|-----------|-----------|-----------|-------------|
-| 1.0 | 0% | 2.92u | — | 2.92u | 7/8 |
-| 2.0 | 12% | 3.33u | 4.41u (+32%) | 3.46u | 6/8 |
-| 3.0 | 29% | 3.95u | 5.62u (+43%) | 4.43u | 6/8 |
-| 4.5 | ~0% | ~3.4u | — | 3.39u | 8/8 (all equally full) |
-
-Data: `profiler/mineral-8w-run1.json`, `profiler/mineral-16w-run1.json`, `profiler/mineral-24w-run1.json`.
-
-### Synthesis — the SC2 auto-mining mechanism
-
-> **SUPERSEDED (2026-12-12):** there is no per-trip selection and no "home patch" separate from the patch last mined, and explicit `HARVEST_GATHER` does not use a different mechanism. See the VERIFIED subsection (Findings 1–4). Steps 3–5 and the "Why the contention experiment was misleading" paragraph below are wrong.
-
-SC2 uses **per-trip patch selection**, not permanent assignment:
-
-1. Worker deposits at TH, turns to walk back toward its home patch
-2. If home patch is available → mines from it (walk distance = normal)
-3. If home patch is occupied → detours to nearest available alternative (walk distance = +32-43%)
-4. The alternative varies by cycle based on current occupancy
-5. Workers have a stable "home" patch they prefer, but deviate on 12-29% of trips depending on saturation
-
-**Why the contention experiment (#837) was misleading:** Explicit `HARVEST_GATHER` to a single patch triggers SC2's initial assignment logic (permanent distribution). During sustained mining, SC2's auto-mining uses a different mechanism — reactive per-trip selection based on current patch availability. Both mechanisms exist in SC2; the sustained mining one drives the walk distance gap.
-
-**Key calibration targets for the EM:**
-
-| w/p | Reroute rate | Home walk | Away walk | Mean walk | 2 patches unused |
-|-----|-------------|-----------|-----------|-----------|------------------|
-| 1.0 | 0% | 2.92u | — | 2.92u | 1/8 |
-| 2.0 | 12% | 3.33u | 4.41u | 3.46u | 2/8 |
-| 3.0 | 29% | 3.95u | 5.62u | 4.43u | 2/8 |
-| 4.5 | ~0% | ~3.4u | — | 3.39u | 0/8 |
-
-### Reroute mechanism breakdown (per-loop trace analysis)
-
-> **SUPERSEDED (2026-12-12):** the `mid_walk` and `from_base` classes are not supported by SC2 order data. In the order-tag recordings 76/76 retargets (49 production-flow, 27 explicit-command) occur at the dock of the patch being targeted; none at the deposit point, none mid-walk. The "wait 58-93 loops then depart" class is also not seen: every retarget is within 1–3 loops of arrival. This table came from heading analysis of position-only data. The 24w scenario itself has not been re-recorded with order tags.
-
-Detailed per-loop heading analysis of 24w SC2 profiler data classified 23 rerouted trips:
-
-| Type | Count | % | Walk (u) | Mechanism |
-|------|-------|---|----------|-----------|
-| **at_patch** | 16 | 70% | 6.88u | Walk to home → occupied → walk to alternative → mine |
-| **mid_walk** | 4 | 17% | 3.12u | Redirect heading mid-walk (SC2 internal reassignment) |
-| **from_base** | 3 | 13% | 3.09u | Head directly toward alternative from deposit position |
-
-**Key context:** SC2 workers walk straight lines (confirmed: 0, 0, 6, 2 direction changes out of hundreds of trips at 1.0, 1.5, 3.0, 4.5 w/p — see §15 above). The vast majority of rerouted trips are straight walks to the alternative. The mid_walk and from_base classifications come from heading analysis — the mechanism behind them is not fully understood. They may represent SC2 internal auto-mining reassignment that doesn't follow the lazy-redistribution model, or they may be misclassifications. **Do not build theories on them without SC2 verification.**
-
-Wait distribution is **bimodal**: 8 trips depart in 1 loop (alternative available), 5 wait 58-93 loops (all patches busy). Mean wait 30.8 loops — close to `REROUTE_THRESHOLD_LOOPS = 30`.
-
-Data: per-loop heading analysis of `profiler/mineral-24w-run1.json`.
-
-**NOTE (2026-12-12):** A previous session (2026-12-11) added extensive analysis of one outlier reroute trip (mineral-16w-run1.json, tag 4354736129, trip 5) that showed 3 direction changes and 9.2u path length. This trip is one of the rare 6 direction changes at 3.0 w/p — an outlier, not representative. That session incorrectly concluded the direction changes were from obstacle routing around mineral patches, but this contradicts the §15 "workers walk straight lines" finding. The EM correctly does NOT include mineral patches as NavMesh obstacles for worker movement — matching SC2's straight-line behavior. Prior #846 confirmed adding mineral obstacles to the worker NavMesh regresses accuracy.
-
-### EM vs SC2 trace comparison
-
-Per-loop position traces recorded from both EM and SC2 at 24w on TorchesAIE (`profiler/em-traces-24w-torchesaie.json` vs `profiler/mineral-24w-run1.json`):
-
-| Metric | SC2 | EM |
-|--------|-----|-----|
-| Away rate | 28.3% | 31.2% |
-| Mean home walk | 3.48u | 3.15u |
-| **Mean away walk** | **4.88u** | **7.03u** |
-
-Reroute rate matches. Home walk matches. **Away walk is 44% too long** because EM sends 100% of reroutes via home (V-shaped path: base → home → alternative), while SC2 sends ~30% directly to the alternative (straight path: base → alternative). The from-base reroutes (3.1u instead of 7u) pull SC2's blended away walk from 7u down to 4.9u. **This interpretation depends on the mid_walk/from_base classification being correct — verify in SC2 before implementing from-base rerouting.**
-
-> **SUPERSEDED (2026-12-12):** verified — SC2 does not send workers from base directly to an alternative on a trip where they are retargeted. What does exist is Finding 4: after a retarget, the NEXT trip goes straight from the deposit point to the patch last mined, which the EM's sticky `homePatch` does not do. Do not implement from-base rerouting; the "30% direct" explanation above is wrong.
-
-### SC2 lazy redistribution mechanism (#840 investigation)
-
-> **PARTLY SUPERSEDED (2026-12-12):** arrival-time contention is confirmed (steps 1–2 correct). Step 3 is wrong about the wait — a retarget happens within 1–3 loops of arrival, otherwise the worker queues and is not retargeted. Step 4 is wrong — there is no sticky home; the next trip targets the patch last mined. The "A-B-A-B" bullet is real in position data but is explained by Finding 4, not by a sticky home. See the VERIFIED subsection.
-
-SC2 uses **arrival-time contention**, not assignment-time slot reservation. Workers don't check whether their home patch is occupied before walking — they always walk home first. Contention is resolved on arrival:
-
-1. Worker deposits at TH, walks toward home patch (no occupancy check)
-2. If home is free on arrival → mine normally
-3. If home is occupied → wait briefly, then reroute to nearest available alternative
-4. Home patch stays sticky — next trip, worker walks to home again (may or may not contend)
-
-This creates walk extension because rerouted trips walk: base → home (full distance) + wait + home → alternative (extra distance). The extension is proportional to the fraction of trips that encounter contention.
-
-**Key SC2 profiler confirmation (existing data):**
-- 8w, 12w: zero switching — workers alternate cleanly at ≤2 w/p
-- 16w: 8/23 workers switch patches. Arrival walks of 11-14u observed (walk to home → find occupied → walk to distant alternative). Switching workers alternate home/alternative per trip (A-B-A-B pattern)
-- Mean walk at 16w: 3.47u (12% reroute rate × +32% per rerouted trip)
-
-**What we tried and what it revealed (#840):**
-
-| Approach | Result | Why |
-|----------|--------|-----|
-| Count-first production assignment | Walk stays flat ~2.9u at all saturations, 0 reroutes | Even distribution prevents contention |
-| Nearest-distance production assignment | All workers pile on 1 patch, cascade → 5.3u walks | No redistribution mechanism |
-| Nearest + homePatch adoption on reroute | Initial cascade works, but new workers pile on nearest again | Adoption eliminates ongoing contention |
-| **Weighted initial + no from-base reroute + sticky home** | 2.0 w/p improved to +2.3%, mechanism confirmed working | Correct direction, needs distribution tuning |
-
-### Implementation state
-
-**What's built:**
-- `homePatch` field on `SimulatedWorker` — stable home assignment, sticky across trips
-- `returnToPatchOrReassign` — always walks to home patch (#840: from-base reroute removed). SC2 workers don't check occupancy before walking
-- Arrival-time reroute — on arrival at occupied home, reroute to nearest available by **walk distance** (`rerouteDistance` uses NavMesh pathfinder). `homePatch` unchanged. Only reroutes FROM home (not alternatives, preventing cascade)
-- Secondary wait reroute — after `REROUTE_THRESHOLD_LOOPS` (30) of waiting at home, re-check via walk distance. `homePatch` unchanged
-- **Saturation-based reroute suppression** — `REROUTE_MIN_COWORKERS = 2`: reroute paths gated by `countHomeWorkers >= 2`. At ≤2 workers per patch, workers wait (SC2: 0% switch at 1.5 w/p)
-- **Circular deposit model** — `returnTarget` uses `edgePoint(basePos, dockPos, DEPOSIT_DISTANCE)` where `DEPOSIT_DISTANCE = 2.874`. Circular RMSE=0.076u across 8 headings. SC2 varies 2.845–3.034u with heading — not yet modelled (see deposit heading investigation below)
-- **Balanced-first initial assignment** — `assignToNearestPatch` for first `patchCount` workers (all patches, 1 per patch); `assignWeightedPatch` for excess (worker-to-dock distance scoring from rally/spawn position)
-- **No dead-patch detection** — removed. SC2 profiler confirms all 8 patches get workers at 1.0 w/p
-- **Rally-position spawn** — `onWorkerProducedAtBase` spawns at `rallySpawnPos` (Nexus edge toward minerals), not base center
-
-**SC2 walk targets (profiler extraction — per-worker, all saturations):**
-
-| w/p | Workers | SC2 | Source |
-|-----|---------|-----|--------|
-| 1.0 | 8 | 2.919u | mineral-8w-run1.json (73 trips) |
-| 1.5 | 12 | 2.955u | mineral-12w-run1.json (107 trips, 0 reroutes) |
-| 2.0 | 16 | 3.482u | mineral-16w-run1.json (173 trips, 12.7% reroute) |
-| 3.0 | 24 | 4.300u | mineral-24w-run1.json (102 trips, 27.5% reroute) |
-| 4.5 | 36 | ~2.98u | mineral-36w-run1.json (16 trips — sparse, unreliable) |
-
-**SC2 distributions (profiler confirmed):**
-- 8w: [1,1,1,1,1,1,1,1] — 1 per patch, all patches used
-- 12w: [1,1,2,1,2,2,1,2] — doubles the 4 patches nearest to rally point (p2, p4, p5, p7)
-
-**#831 closed.** Physics layer validated: 1-probe cycle = 105 (exact SC2 match), reroute suppression correct (0% at 1.5 w/p).
-
-**#840 in progress.** Distribution, reroute selection, deceleration, and deposit residual speed fixed. Per-loop path comparison done for p0 (Gate A) and p2 (Gate B). Remaining: per-loop path verification at 2.0+ w/p.
+One worker alone, so patch selection plays no part. Recorded before the `homePatch` removal; the one-worker walk and the 105-loop cycle have not changed since.
 
 **Per-loop path comparison (1 worker, p0, heading -85°, bottom base TorchesAIE):**
 - Dock: EM 0.002u from SC2 (124.929, 43.353 vs 124.927, 43.353)
@@ -1943,9 +1599,9 @@ SC2 deposit distance varies with heading. The EM uses a fixed circular 2.874u. M
 
 6/8 headings within ±0.053u. Two outliers at ~17° and ~73° (near-axis headings perpendicular to Nexus face) show +0.13-0.16u. Models tested and rejected: rounded rectangle (RMSE 0.47), rect+offset along heading (0.41), rect perpendicular offset (0.37), face-scaled circle (0.47). All rectangular variants overshoot at diagonal headings.
 
-**Resolution (Gate B):** Per-loop comparison confirmed the mechanism is the deposit TARGET, not stopping mechanics. The EM's circular target (2.874u) gives workers more runway than SC2's actual stop point, causing 1 extra acceleration step. The overshoot + residual speed coincidentally compensate, producing 0.006u position match at p2 despite 0.127u target error. The mid-cycle path divergence (0.207u max) from the deceleration timing mismatch is the remaining signature. Next step: verify whether p3 (heading -74°, +0.160u) shows the same compensation pattern before deciding whether to fix the target model.
+**Resolution (Gate B):** Per-loop comparison confirmed the mechanism is the deposit TARGET, not stopping mechanics. The EM's circular target (2.874u) gives workers more runway than SC2's actual stop point, causing 1 extra acceleration step. The overshoot + residual speed coincidentally compensate, producing 0.006u position match at p2 despite 0.127u target error. The mid-cycle path divergence (0.207u max) from the deceleration timing mismatch is the remaining signature. Next step (#852): check whether p3 (heading -74°, +0.160u) shows the same compensation pattern, after the dock point is corrected, before deciding whether to fix the target model.
 
-**Dock radius varies by heading:** Reverse-engineered from SC2 8w profiler: y-edge exit (patches p0, p5) R≈0.353, x-edge exit (patches p2, p4) R≈0.365, p7 R≈0.234 (possibly obstructed by p4). Currently using constant R=0.353. Per-loop dock trace: EM (129.647, 46.916) vs SC2 (129.635, 46.922) = 0.013u on p2.
+**Dock radius varies by heading:** Reverse-engineered from SC2 8w profiler: y-edge exit (patches p0, p5) R≈0.353, x-edge exit (patches p2, p4) R≈0.365, p7 R≈0.234 (possibly obstructed by p4). The EM uses the constant R=0.353. **Superseded as a model (2026-12-12):** the radius is 0.375 and the worker stops on the first loop inside it, 0.344 to 0.370u out (Finding 1), which covers 0.353 and 0.365. The p7 value is not explained. Per-loop dock trace: EM (129.647, 46.916) vs SC2 (129.635, 46.922) = 0.013u on p2.
 
 ---
 
