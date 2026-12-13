@@ -6,12 +6,12 @@ scope: repo
 applies_to: "All @QuarkusTest classes that inject a StrategyTask for testing a specific implementation"
 severity: important
 refs:
-  - src/main/java/io/quarkmind/agent/QuarkMindTaskRegistrar.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/agent/QuarkMindCaseHub.java
 violation_hint: "@Inject @CaseType(\"starcraft-game\") StrategyTask strategyTask — AmbiguousResolutionException at CDI validation with three competing implementations"
 created: 2026-06-10
 ---
 
-L6 registers three competing `StrategyTask` implementations (`DroolsStrategyTask`, `EarlyPressureStrategyTask`, `EconomicExpansionStrategyTask`) via `@Any Instance<StrategyTask>` in `QuarkMindTaskRegistrar`. `@Inject @CaseType("starcraft-game") StrategyTask` is now ambiguous and causes a `DeploymentException` in all `@QuarkusTest` classes that use it.
+Three `StrategyTask` implementations compete (`DroolsStrategyTask`, `EarlyPressureStrategyTask`, `EconomicExpansionStrategyTask`); `QuarkMindCaseHub` finds them all through `Instance<TaskDefinition>`. `@Inject @CaseType("starcraft-game") StrategyTask` is therefore ambiguous and causes a `DeploymentException` in all `@QuarkusTest` classes that use it.
 
 Test classes that exercise a specific implementation must inject the concrete type:
 
@@ -23,4 +23,4 @@ Test classes that exercise a specific implementation must inject the concrete ty
 @Inject @CaseType("starcraft-game") DroolsStrategyTask strategyTask;
 ```
 
-Also inject `StrategySelector` and call `strategySelector.selectForGame("strategy.drools", STRATEGY_VS_UNKNOWN)` in `@BeforeEach` — `DroolsStrategyTask.canActivate()` gates on the selector. Tests that need all implementations use `@Any Instance<StrategyTask>`.
+Set `QuarkMindCaseFile.STRATEGY_SELECTED_ID` in the test context to the ID of the strategy under test: each strategy's `activateIf()` compares it with its own ID, and `SC2StrategyRouterTask` writes it in a real game. Tests that need all implementations use `@Any Instance<StrategyTask>`.

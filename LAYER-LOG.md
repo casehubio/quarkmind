@@ -6,10 +6,12 @@ Entries are ordered for learning, not chronology. Each entry is complete when th
 
 Cross-references:
 - Blog entries: workspace `blog/` (staged; published via `publish-blog`)
-- Design specs: workspace `specs/` and promoted to `docs/superpowers/specs/`
+- Design specs: workspace `specs/` and promoted to `docs/specs/`
 - Tutorial teaching objectives: `quarkmind.md §Tutorial Layers` in casehub-parent
 - AML reference implementation: `../aml/LAYER-LOG.md` (Layers 1–3 complete)
 - Platform harness pattern: `https://raw.githubusercontent.com/casehubio/parent/main/docs/AGENTIC-HARNESS-GUIDE.md`
+
+**Names have changed since (2026-12-13).** Entries keep the names of their time. Today `QuarkMindCaseHub.signalAndAwaitSync()` runs the tick instead of `caseEngine.createAndSolve()`, `QuarkMindCaseHub` finds the plugins instead of `QuarkMindTaskRegistrar` (#207), `casehub-engine` replaces `casehub-core`, `DroolsScoutingTask` replaces `BasicScoutingTask`, and the repo is a multi-module build (#272, see `MODULES.md`). The full table is at the top of `ARC42STORIES.MD`.
 
 **Domain note:** QuarkMind uses a single-module Quarkus app (no `api/`/`app/` split). There are no downstream JPA consumers. CDI displacement works at the plugin level via `@CaseType` qualifier — each layer adds a new plugin implementation that takes priority over the prior one. The `NaiveXxxService @DefaultBean` pattern from AML applies at the plugin seam level here, not at a separate service class.
 

@@ -1,5 +1,7 @@
 # NavMesh Economy Impact — Walk Distance Comparison
 
+> **Dated record (2026-12-03), superseded.** Worker collision (#826) and NavMesh obstacles (#842, #846) changed after this run. Run `NavMeshVsAStarEconomyTest` for current values.
+
 **Issue:** #815
 **Date:** 2026-12-03
 **Map:** TorchesAIE (160x208 pathgrid)

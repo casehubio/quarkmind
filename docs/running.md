@@ -16,8 +16,10 @@ cd /path/to/casehub && mvn install -DskipTests
 cd /path/to/scelight && ./scripts/publish-replay-libs.sh
 
 # 3. Build
-cd /path/to/quarkmind && mvn compile
+cd /path/to/quarkmind && mvn install -DskipTests
 ```
+
+Run every command below from the repo root. `quarkus:dev` needs `-pl quarkmind-sc2`, because the root is a multi-module build.
 
 ---
 
@@ -26,6 +28,10 @@ cd /path/to/quarkmind && mvn compile
 ### Mock mode (default — no SC2 needed)
 
 Drives the agent against a hand-crafted `SimulatedGame`. The game loop starts automatically on boot (`MockStartupBean`). The agent ticks every 500ms against `SimulatedGame`. Use [scenarios](#scenarios) to inject interesting situations.
+
+```bash
+mvn quarkus:dev -pl quarkmind-sc2
+```
 
 To stop:
 
@@ -38,7 +44,8 @@ curl -X POST http://localhost:8080/sc2/stop
 Drives the agent against real `.SC2Replay` tracker events. The game auto-starts on boot. The agent observes, runs plugins, and records intents — but intents are **not** applied back to the replay (the replay is immutable).
 
 ```bash
-mvn quarkus:dev -Dquarkus.profile=replay
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=replay
+# HTTP port 8091
 ```
 
 **Default replay:** `replays/aiarena_protoss/Nothing_4720936.SC2Replay` (8m21s PvZ, Protoss wins)
@@ -46,39 +53,54 @@ mvn quarkus:dev -Dquarkus.profile=replay
 **Override:**
 
 ```bash
-mvn quarkus:dev -Dquarkus.profile=replay \
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=replay \
   -Dstarcraft.replay.file=replays/aiarena_protoss/ArgoBot_4721229.SC2Replay \
   -Dstarcraft.replay.player=1
 ```
 
 `starcraft.replay.player` is the 1-indexed player ID to track as "our" player (default: 1).
 
-See [replays/replay-index.md](../replays/replay-index.md) for all available replays.
+Replay paths are relative to `quarkmind-sc2/`. See [replay-index.md](../quarkmind-sc2/replays/replay-index.md) for all available replays.
 
 ### Emulated mode (no SC2 needed)
 
 Physics-based game simulation with a live Three.js visualizer. Units move, combat resolves with real damage tables, and the enemy AI runs full strategy selection and retreat logic — no real SC2 binary required.
 
+> **Known problem (#859):** workers do not mine in this mode, so minerals stay at 50.
+
 ```bash
-mvn quarkus:dev -Dquarkus.profile=emulated
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=emulated
 # Opens visualizer at http://localhost:8080/visualizer.html
 # Logs to /tmp/quarkmind-emulated.log (rotation configured — max 20M, 3 backups)
 ```
 
 The enemy strategy defaults to `REACTIVE`. Override at startup via `application.properties` or use the live config panel in the visualizer UI.
 
-To stop cleanly (always kill Java before deleting log files — see CLAUDE.md):
+To stop cleanly (kill Java before deleting log files):
 
 ```bash
 pkill -f 'quarkus:dev' && sleep 2 && rm -f /tmp/quarkmind-emulated.log*
 ```
 
-### Real SC2 mode
+### Emulated SC2 server mode (no SC2 needed)
 
-Connects to a live StarCraft II process via ocraft-s2client. SC2 must be installed and the API port accessible.
+The same simulation behind the real SC2 protocol: `EmulatedSC2Server` plays the part of the game process and the agent connects to it as it would to SC2. Workers do not mine here either (#859).
 
 ```bash
-mvn quarkus:dev -Dquarkus.profile=sc2
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=emulated-sc2
+```
+
+### Coach mode
+
+Not a separate engine. Add `-Dquarkmind.game.mode=coach` to any mode above or below: the strategy, tactics and economics plugins stay quiet and the coaching pipeline advises. The `%coach` profile only makes the learned detector data mandatory; it does not switch coach mode on.
+
+### Real SC2 mode
+
+Starts StarCraft II and connects to it with `QuarkusSC2Transport`. On macOS it needs the sideloaded Base96883 engine at `~/.quarkmind/sc2-96883/`; the retail build no longer accepts API connections. How to build it: [sc2-physics-constants.md](sc2-physics-constants.md) §0, Recording SC2 Baselines.
+
+```bash
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=sc2
+# HTTP port 8092
 ```
 
 SC2 connection config in `application.properties`:
@@ -86,14 +108,14 @@ SC2 connection config in `application.properties`:
 ```properties
 %sc2.starcraft.sc2.host=127.0.0.1
 %sc2.starcraft.sc2.port=8168
-%sc2.starcraft.sc2.map=Simple128
+%sc2.starcraft.sc2.map=TorchesAIE_v4
 %sc2.starcraft.sc2.difficulty=VERY_EASY
 ```
 
 The game auto-starts on boot. If the connection fails, retry with:
 
 ```bash
-curl -X POST http://localhost:8080/sc2/start
+curl -X POST http://localhost:8092/sc2/start
 ```
 
 ---
@@ -103,18 +125,22 @@ curl -X POST http://localhost:8080/sc2/start
 | Property | Default | Description |
 |---|---|---|
 | `starcraft.tick.interval` | `500ms` | How often the agent observes and decides |
-| `starcraft.replay.file` | *(required in %replay)* | Path to `.SC2Replay` file |
+| `starcraft.replay.file` | `replays/aiarena_protoss/Nothing_4720936.SC2Replay` in `%replay` | Path to `.SC2Replay` file |
 | `starcraft.replay.player` | `1` | 1-indexed player to track as "our" player |
 | `starcraft.sc2.host` | `127.0.0.1` | SC2 API host |
 | `starcraft.sc2.port` | `8168` | SC2 API port |
-| `starcraft.sc2.map` | `Simple128` | Map name for SC2 games |
+| `starcraft.sc2.map` | `TorchesAIE_v4` | Map name for SC2 games |
 | `starcraft.sc2.difficulty` | `VERY_EASY` | AI opponent difficulty |
+| `quarkus.http.port` | `8080`; `8091` in `%replay`; `8092` in `%sc2` | HTTP and WebSocket port |
+| `quarkmind.game.mode` | `ai` | `coach` switches to coach mode |
+
+The `starcraft.sc2.*` defaults are set for the `%sc2` profile.
 
 ---
 
 ## QA REST API
 
-All endpoints are available in mock, replay, and sc2 profiles. Stripped in prod.
+All endpoints are available in every profile except prod. The examples use port 8080; use 8091 for replay and 8092 for sc2.
 
 ### Game state
 
@@ -177,7 +203,7 @@ curl http://localhost:8080/sc2/intents/dispatched
 
 #### `POST /sc2/start`
 
-Connects and starts the game. Required in mock mode; auto-called in replay and sc2 modes.
+Connects and starts the game. Every mode does this by itself on boot; use it after a stop or a failed connection.
 
 ```bash
 curl -X POST http://localhost:8080/sc2/start
@@ -229,15 +255,20 @@ Available scenarios:
 ## Testing
 
 ```bash
-# All tests
+# Default suite
 mvn test
 
 # Single test class
-mvn test -Dtest=BasicStrategyTaskTest -q
+mvn test -pl quarkmind-sc2 -Dtest=BasicEconomicsTaskTest -q
 
-# Integration tests only (requires Quarkus boot — slower)
-mvn test -Dtest=FullMockPipelineIT
+# One integration test (boots Quarkus — slower)
+mvn test -pl quarkmind-sc2 -Dtest=FullMockPipelineIT
+
+# All integration tests; without this flag every *IT class is skipped
+mvn verify -DskipITs=false
 ```
+
+Reports, benchmarks, diagnostics and the real-SC2 recorders have their own Maven profiles: [guides/test-catalog.md](guides/test-catalog.md).
 
 Tests run against the `%test` profile — same as mock but with the scheduler disabled. Integration tests call `orchestrator.gameTick()` directly.
 
@@ -247,8 +278,10 @@ Tests run against the `%test` profile — same as mock but with the scheduler di
 
 | Profile | Command flag | Auto-start | Intents applied | QA endpoints |
 |---|---|---|---|---|
-| `%mock` | *(default)* | No | Yes (SimulatedGame) | Yes |
-| `%emulated` | `-Dquarkus.profile=emulated` | No | Yes (EmulatedGame + physics) | Yes |
+| `%mock` | *(default)* | Yes | Yes (SimulatedGame) | Yes |
+| `%emulated` | `-Dquarkus.profile=emulated` | Yes | Yes (EmulatedGame + physics) | Yes |
+| `%emulated-sc2` | `-Dquarkus.profile=emulated-sc2` | Yes | Yes (EmulatedGame over the SC2 protocol) | Yes |
+| `%coach` | `-Dquarkus.profile=coach` | Yes | Yes (SimulatedGame); none with `quarkmind.game.mode=coach` | Yes |
 | `%replay` | `-Dquarkus.profile=replay` | Yes | No (recorded only) | Yes |
 | `%sc2` | `-Dquarkus.profile=sc2` | Yes | Yes (real SC2) | Yes |
 | `%test` | *(auto in `mvn test`)* | No | Yes (SimulatedGame) | Yes |

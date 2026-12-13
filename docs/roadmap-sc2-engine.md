@@ -1,8 +1,8 @@
 # SC2 Engine Architecture — Roadmap
 
 **Created:** 2026-04-06  
-**Updated:** 2026-05-07  
-**Status:** Living document — update as phases complete
+**Updated:** 2026-12-13  
+**Status:** Living document — update as phases complete. Calibration status and numbers: `docs/sc2-physics-constants.md`
 
 ---
 
@@ -77,15 +77,17 @@ WebSocket.
 | E5 | A* pathfinding, terrain-aware edge costs, sub-tile LOS path smoothing | ✅ |
 | E6 | Building collision — circular footprint radii, entry-only semantics | ✅ |
 
-**Not yet implemented:**
-- Realistic worker mineral collection model (currently flat +5/tick)
+**Since then:** minerals and gas come from simulated worker trips (`WorkerSimulation`),
+movement uses a NavMesh (#805), footprints are rectangular (#733), and
+`EmulatedSC2Server` serves the same game over the SC2 protocol.
 
-**Accuracy goal (open):** the emulated engine is not yet validated against real
-SC2 replay data — see Phase 6.
+**Open:** workers do not mine when the physics engine is on, which is how the
+`%emulated` and `%emulated-sc2` profiles run (#859). The accuracy work runs
+`EmulatedGame` without it.
 
 ---
 
-## Phase 6 — Replay-Accurate Forward Simulation (planned — Approach 1)
+## Phase 6 — Replay-Accurate Forward Simulation (in progress)
 
 **Goal:** feed real player commands from a replay into `EmulatedGame`, compare
 resulting state to `ReplaySimulatedGame` (the ground truth), and assert within
@@ -105,11 +107,16 @@ replay-driven plugin evaluation.
 - `GameEventStream` — extracts move/attack `CmdEvent`s from replay MPQ
 - `UnitOrderTracker` — applies movement orders to unit positions using real SC2 speeds
 - `ReplayEngine` — wires the above as an `SC2Engine`
+- `AbilityMapping`, `ReplayCommandExtractor`, `TrackerIntentExtractor` — build,
+  train, research and morph commands from the replay's command and tracker events
+- `ReplayValidationHarness` — runs `ReplaySimulatedGame` and `EmulatedGame` side
+  by side and records the difference at each tick
+- Playbooks (`sc2/playbook/`) — the same build order in real SC2 and in
+  `EmulatedGame`, compared checkpoint by checkpoint
 
 **What's missing:**
-- Ability command extraction (build, train) from `CmdEvent` ability IDs
-- `ReplayValidationHarness` — runs both `ReplaySimulatedGame` and `EmulatedGame`
-  in parallel, comparing state at each tick and recording divergence metrics
+- Matching SC2 worker behaviour, now the main source of economy error (#840)
+- Replays the baseline skips: 106 of 236 player runs (#860)
 - Plugin evaluation layer (B): compare agent intents against human player decisions
 
 ---
@@ -121,9 +128,9 @@ replay-driven plugin evaluation.
 | `MockEngine` | ✅ | ❌ hand-crafted | ❌ | ✅ Done |
 | `ReplayEngine` | ❌ observe only | ✅ | ❌ | ✅ Done |
 | `RealSC2Engine` | ✅ | ✅ | ✅ | ✅ Done |
-| `EmulatedEngine` | ✅ | ❌ simulated | ❌ | 🔄 E1–E6 done, not yet replay-validated |
+| `EmulatedEngine` | ✅ | ❌ simulated | ❌ | 🔄 E1–E6 done; no worker income yet (#859) |
 | `HttpSC2Engine` | ✅ | ✅ | remote | ⏳ Future |
-| Replay-accurate fwd sim | ✅ | ✅ | ❌ | 📋 Phase 6 planned |
+| Replay-accurate fwd sim | ✅ | ✅ | ❌ | 🔄 Phase 6 in progress |
 
 ---
 

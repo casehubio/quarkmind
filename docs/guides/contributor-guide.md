@@ -10,28 +10,28 @@
 
 ### What It Owns
 
-- **SC2 domain model:** game state, units, buildings, actions, intents; `SC2Data` -- all game constants (costs, timings, ranges, armour, attributes, mineral income saturation model); `UnitCosts` exhaustive `EnumMap`; `UnitCombatStats`, `UnitDefenses`, `UnitAttribute`
-- **Plugin seam interfaces:** `StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask` -- each extends QuarkMind's own `TaskDefinition` interface (package `io.quarkmind.agent`)
-- **Active plugin implementations:**
+- **SC2 domain model:** game state, units, buildings, actions, intents; `SC2Data` -- all game constants (costs, timings, ranges, armour, attributes); `UnitCosts` exhaustive `EnumMap`; `UnitCombatStats`, `UnitDefenses`, `UnitAttribute`
+- **Plugin seam interfaces:** `StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask` -- each extends QuarkMind's own `TaskDefinition` interface (`io.quarkmind.agency.task`, in quarkmind-core)
+- **Plugin implementations** (all three strategies are live and the router selects one; for the other seams the first one named is live, and the `Basic*` class is used by tests only):
   - Strategy: `DroolsStrategyTask` (primary Drools Rule Units), `EarlyPressureStrategyTask`, `EconomicExpansionStrategyTask` (competing L6 strategies)
-  - Economics: `BasicEconomicsTask` (Java), `FlowEconomicsTask` (Quarkus Flow)
-  - Tactics: `DroolsTacticsTask` (Drools + GOAP), `BasicTacticsTask` (Java fallback)
-  - Scouting: `BasicScoutingTask` (Java), `DroolsScoutingTask` (Drools CEP + `CascadingPatternClassifier`)
+  - Economics: `FlowEconomicsTask` (Quarkus Flow), `BasicEconomicsTask` (Java). Currently broken: it throws on every tick (#865)
+  - Tactics: `DroolsTacticsTask` (Drools + GOAP), `BasicTacticsTask` (Java)
+  - Scouting: `DroolsScoutingTask` (Drools CEP + `CascadingPatternClassifier`), `BasicScoutingTask` (Java)
 - **Strategy routing:** `SC2StrategyRouterTask` (CBR-based), `DispositionAwareRoutingStrategy`, `QuarkMindTrustRoutingPolicyProvider`
-- **`QuarkMindCaseFile`** -- 30 CaseFile key constants covering observation state, resource budget, agent strategy, intel, commentary triggers, coaching triggers
-- **SC2 engine seam:** `SC2Engine` interface; `IntentQueue`; `GameStarted`/`GameStopped` CDI events; sealed `Intent` interface (6 permits: `BuildIntent`, `TrainIntent`, `AttackIntent`, `MoveIntent`, `BlinkIntent`, `MuleCalldownIntent`); `TimedIntent`
+- **`QuarkMindCaseFile`** -- 45 CaseFile key constants covering observation state, resource budget, agent strategy, intel, commentary triggers, coaching triggers, LLM fallback, CBR and temporal prediction
+- **SC2 engine seam:** `SC2Engine` interface; `IntentQueue`; `GameStarted`/`GameStopped` CDI events; sealed `Intent` interface (12 permits: `BuildIntent`, `TrainIntent`, `AttackIntent`, `MoveIntent`, `BlinkIntent`, `MuleCalldownIntent`, `ResearchIntent`, `MorphIntent`, `AbilityIntent`, `UnitDiedIntent`, `BuildingBornIntent`, `BuildingDiedIntent`); `TimedIntent`
 - **Mock, emulated, replay, emulated-sc2, and real SC2 profiles**
-- **`EmulatedGame`** -- full physics simulation: probe-driven mining (per-base, three-tier saturation model), parallel training queues, sub-tick train timing, building cost deduction, vespene harvesting, combat (damage, armour, Hardened Shield), blink mechanics, auto-engage, visibility grid (`VisibilityGrid`, `TileVisibility`), building collision (`enforceWall` with circular footprints), enemy AI (`EnemyBehavior`, `TechTree`, `ReactiveStrategy`)
-- **`RaceModel`** plugin seam for multi-race `EmulatedGame`: `ProtossRaceModel`, `TerranRaceModel` (MULE calldown, MULE expiry, flat income bonus), `ZergRaceModel` (larva regen, EGG morphing, Queen energy + auto-inject, Overlord supply); `RaceModelFactory`
+- **`EmulatedGame`** -- full physics simulation: per-worker mining simulated game loop by game loop (`WorkerSimulation`, `SimulatedWorker`, `MineralPatch`, `GasSlot`), parallel training queues, sub-tick train timing, building cost deduction, vespene harvesting, combat (damage, armour, Hardened Shield), blink mechanics, auto-engage, visibility grid (`VisibilityGrid`, `TileVisibility`), building collision with rectangular footprints (#733), enemy AI (`EnemyBehavior`, `TechTree`, `ReactiveStrategy`)
+- **`RaceModel`** plugin seam for multi-race `EmulatedGame`: `ProtossRaceModel`, `TerranRaceModel` (MULE calldown and expiry; the MULE mines like a worker), `ZergRaceModel` (larva regen, EGG morphing, Queen energy + auto-inject, Overlord supply); `RaceModelFactory`
 - **`ReplayValidationHarness`** -- replay ground truth vs `EmulatedGame` per-tick economic divergence
 - **`IEM10CommandExtractor`** -- extracts `List<TimedIntent>` from SC2EGSet JSON `gameEvents` using IEM10-era abilLink constants
-- **`TerrainGrid`** (HIGH/LOW/RAMP/WALL height model), `AStarPathfinder` (terrain-aware A* with RAMP edge cost 1.5x), `PathfindingMovement` (LOS greedy string-pulling post-processing)
+- **Pathfinding:** `NavMesh`, `NavMeshBuilder`, `NavMeshPathfinder` (triangulated mesh, funnel paths) for workers; `ClearancePathfindingMovement` (paths by unit radius, #805) for army units. `TerrainGrid` (HIGH/LOW/RAMP/WALL height model), `AStarPathfinder` and `PathfindingMovement` are the older tile-based movement; only tests use them now
 - **Three.js 3D visualiser:** 65+ unit/building sprites across all 3 races, fog of war, terrain shading, click-to-inspect panel, replay scrub control, Electron wrapper
 - **Hierarchical event summarisation:** `MomentDetectionTask` (Drools rule unit), `GamePhaseSummariser`, `GameArcSummariser`; four-level temporal abstraction: raw ticks -> moments -> phases -> arcs. Pre-positioned for `casehub-agency` migration.
 - **LLM advisory team:** 12 `AgentDescriptor` configurations in `QuarkMindAgentRegistrar`: 6 advisory (crisis/strategic/economic x 2 dispositions), 4 commentary (reactive/narrative x 2 dispositions), 2 coaching (directive/socratic). `DispositionAwareRoutingStrategy`, `AdvisoryWorkerFactory`, multi-dimensional trust scoring via `MilestoneOutcomeRecorder`.
 - **Commentary system:** `CommentaryWorkerFactory` creates reactive + narrative workers; `CommentaryAccumulator` manages output accumulation; `CommentaryTriggerBuilder` generates triggers from game events; `NarrativeContextHolder` maintains cross-tick narrative state
 - **Coaching system:** `CoachingWorkerFactory`, `CoachingTriggerBuilder`, `CoachingComplianceEvaluator` (position-based verification: `ArmyCentroidMovement`, `ExpansionPlacement`, `UnitsNearLocation`, `LocationResolver`), `CoachingSessionSelector`, `CoachingEffectivenessTrustRecorder`
-- **Enemy strategy classifier:** `CascadingPatternClassifier` (three-tier cascade: Drools → Bayesian fusion → LLM) + `PatternClassificationRuleUnit` (Drools CEP); `ConfidenceRevision` (decay, counter-indication, multi-archetype publishing); `AssessmentSource` tags tier origin (DROOLS/FUSION/LLM); `DetectorOrchestrator` fuses binary ONNX detector outputs + Drools markers through a Bayesian Junction Tree (`EvidenceFusionEngine`); `TemporalAssessmentTracker` smooths posteriors via evidence windowing; race guards prevent false positives in cross-race matchups
+- **Enemy strategy classifier:** `CascadingPatternClassifier` (three-tier cascade: Drools → Bayesian fusion → LLM) + `PatternClassificationRuleUnit` (Drools CEP); `ConfidenceRevision` (decay, counter-indication, multi-archetype publishing); `AssessmentSource` tags tier origin (DROOLS/FUSION/LLM); `DetectorOrchestrator` fuses binary ONNX detector outputs + Drools markers through a Bayesian Junction Tree (`EvidenceFusionEngine`); `HypothesisTrackerFusion` carries the posterior from one assessment to the next; race guards prevent false positives in cross-race matchups
 - **Dominance assessment:** `MultiFactorDominanceAssessor` (economy, tech, army value, base count); `DominanceWeightStrategy` SPI with `TemporalDominanceWeightStrategy`, `SituationalDominanceWeightStrategy` (deprecated), `DroolsDominanceWeightStrategy` (DRL rule-driven); `WeightContext`, `WeightModifier`
 - **Strategy taxonomy:** `StrategyTaxonomy` -- 58 `StrategyArchetype` entries across all 3 races, 3 game phases, 6 categories; matchup-keyed counter data (`CounterEntry`, `CounterInfo`)
 - **Dynamic phase detection:** `StateBasedPhaseResolver` implements `PhaseResolver`; resolves `GamePhase` from supply thresholds, expansion count, tech tier presence, and game time
@@ -41,24 +41,31 @@
 
 ### Code Organisation
 
+`quarkmind-sc2` only. For the other modules see `MODULES.md`.
+
 ```
-src/main/java/io/quarkmind/
-  domain/              Plain Java records and enums -- no framework deps
+quarkmind-sc2/src/main/java/io/quarkmind/
+  domain/              Plain Java records and enums -- no framework deps;
+                       NavMesh*, ContourTracer, DouglasPeucker, AStarPathfinder
   sc2/                 SC2Engine seam, IntentQueue, events, sealed Intent, SC2WebSocketCodec
-  sc2/intent/          BuildIntent, TrainIntent, AttackIntent, MoveIntent, BlinkIntent,
-                       MuleCalldownIntent, TimedIntent
+  sc2/intent/          the 12 Intent types (listed above), TimedIntent
   sc2/real/            Live SC2 -- QuarkusSC2Transport, RealSC2Engine, SC2BotAgent,
                        ObservationTranslator, ActionTranslator, SC2DebugScenarioRunner
   sc2/emulated/        EmulatedGame, EmulatedEngine, RaceModel (Protoss/Terran/Zerg),
                        EnemyBehavior, ReactiveStrategy, FixedBuildOrderStrategy,
                        EnemyStrategyLibrary, PlayerState, PlayerBehavior, VisibilityGrid,
-                       DamageCalculator, PhysicsState, PathfindingMovement
+                       DamageCalculator, PhysicsState, PathfindingMovement,
+                       ClearancePathfindingMovement; worker economy: WorkerSimulation,
+                       SimulatedWorker, MineralPatch, GasSlot, EconomyConfig;
+                       PhysicsEngine, PhysicsBody, PhysicsConfig, PhysicsConfigLoader
   sc2/emulated/server/ EmulatedSC2Server, GameStateToProtobuf, ProtobufToIntent
   sc2/mock/            SimulatedGame, MockEngine, ReplaySimulatedGame, IEM10CommandExtractor,
                        IEM10JsonSimulatedGame
   sc2/mock/scenario/   ScenarioLibrary -- living specification of SC2 behaviour
   sc2/replay/          ReplayEngine, ReplayCommandExtractor, ReplayValidationHarness,
                        GameEventStream, AbilityMapping, DivergenceReport, UnitOrderTracker
+  sc2/playbook/        SC2PlaybookRunner, SC2DeliveryHandler, *Baseline and *Snapshot records --
+                       recorded SC2 games that the calibration tests replay
   sc2/map/             MapDownloader, SC2MapCache, SC2MapTerrainExtractor
   agent/               AgentOrchestrator, GameStateTranslator, GameTickExecutor,
                        QuarkMindCaseHub, QuarkMindCaseFile, TickOrchestratorWorker,
@@ -103,7 +110,7 @@ src/main/java/io/quarkmind/
                        ConfidenceRevision, EvidenceMarker, ScoutingSessionManager,
                        events: EnemyArmyNearBase, EnemyExpansionSeen, EnemyUnitFirstSeen
   sc2/detector/        DetectorOrchestrator, DetectorRegistry, SC2NetworkBuilder,
-                       TemporalAssessmentTracker, DetectorCatalogConfig, FeatureTier
+                       HypothesisTrackerFusion, DetectorCatalogConfig, FeatureTier
   plugin/summarisation/ MomentDetectionTask, MomentDetectionRuleUnit, MomentBroker,
                        MomentConsumer, GameMoment, GameMomentType, GamePhaseSummariser,
                        GameArc, GameArcSummariser, SummarisationLifecycle, TacticalPosture
@@ -111,10 +118,12 @@ src/main/java/io/quarkmind/
                        FocusFireStrategy, LowestHpFocusFireStrategy,
                        OverkillRedirectFocusFireStrategy,
                        KiteStrategy, DirectKiteStrategy, TerrainAwareKiteStrategy
-  qa/                  QA REST endpoints -- dev/test only (@UnlessBuildProfile("prod"))
-  visualizer/          GameStateBroadcaster, SpriteProxyResource
-  electron/            main.js (Electron native window wrapper)
+  qa/                  QA REST endpoints, GameStateBroadcaster, GameStateSocket,
+                       SpriteProxyResource -- dev/test only (@UnlessBuildProfile("prod"))
+  qa/workbench/        WorkbenchSocket, WorkbenchBroadcaster, WorkbenchEnricher, payloads
 ```
+
+`electron/main.js` (Electron native window wrapper) is at the repo root.
 
 **Drools rule files (6):**
 
@@ -139,9 +148,9 @@ src/main/java/io/quarkmind/
 | Adaptive selection | Binding conditions | Plugin selection based on game state in CaseFile; `requires()` + `activateIf()` two-stage gate |
 | Durable execution | Quarkus Flow | `FlowEconomicsTask` -- build order execution with retry |
 | Rule-based reasoning | Drools 10.1.0 | `DroolsStrategyTask`, `DroolsTacticsTask`, `DroolsScoutingTask`, `CascadingPatternClassifier`, `DroolsDominanceWeightStrategy` |
-| Bayesian evidence fusion | `quarkmind-core` inference/bayes | `DetectorOrchestrator` fuses binary detector outputs + Drools markers through `EvidenceFusionEngine` (standalone BJT); `DetectorRegistry` manages detector catalog; `TemporalAssessmentTracker` smooths posteriors via evidence windowing |
+| Bayesian evidence fusion | `quarkmind-core` inference/bayes | `DetectorOrchestrator` fuses binary detector outputs + Drools markers through `EvidenceFusionEngine` (standalone BJT); `DetectorRegistry` manages detector catalog; `HypothesisTrackerFusion` carries the posterior from one assessment to the next |
 | Typed advisory channel | `casehub-qhorus` | `ScoutingIntelBroker` publishes to `quarkmind-scouting-intel`; LLM advisors subscribe as `MessageObserver`; coaching channel separate |
-| Trust-weighted routing | `casehub-ledger` | Four-phase Bayesian Beta maturity; `MilestoneOutcomeRecorder` writes intra-game trust attestations at configurable milestones |
+| Trust-weighted routing | `casehub-ledger` | Four-phase Bayesian Beta maturity; `MilestoneOutcomeRecorder` records each strategy at game end; `AdvisoryMilestoneOutcomeRecorder` also records the LLM advisors at milestones during the game. Strategy milestones are still a no-op (#866) |
 | CBR experience learning | `casehub-neocortex` | `SC2StrategyRouterTask` queries `CbrCaseMemoryStore`; `SC2CbrRetentionObserver` records game outcomes with strategy features |
 | Agent personalities | `casehub-eidos` | 12 `AgentDescriptor` configurations with `ConscientiousnessTerm` disposition traits; `DispositionAwareRoutingStrategy` composes trust + disposition |
 | Event summarisation | `casehub-agency` | `MomentDetectionTask` (Drools) -> `GamePhaseSummariser` -> `GameArcSummariser`; four-level temporal abstraction |
@@ -157,7 +166,7 @@ The layered structure applies to the agentic harness -- not to the SC2 emulation
 | 3 | casehub-qhorus -- typed inter-plugin communication (dual-stack) | complete |
 | 4 | casehub-ledger -- audit trail for agent decisions | complete |
 | 5 | Adaptive plugin selection -- binding conditions | complete |
-| 6 | Trust routing -- four-phase Bayesian Beta; milestone-based intra-game trust | complete |
+| 6 | Trust routing -- four-phase Bayesian Beta; game-end trust for strategies, milestone trust for advisors | complete |
 | 7 | Comparison vs naive game AI | complete |
 
 ### casehub-engine Phase 2 Migration
@@ -166,18 +175,20 @@ The layered structure applies to the agentic harness -- not to the SC2 emulation
 
 ### Plugin System Internals
 
-Each plugin seam is a CDI interface extending `TaskDefinition`. Swap an implementation by providing a new `@ApplicationScoped @CaseType("starcraft-game")` bean -- no wiring changes elsewhere. Plugins are registered at startup by `QuarkMindTaskRegistrar` (injecting each seam interface keeps Arc from removing beans as unused).
+Each plugin seam is a CDI interface extending `TaskDefinition`. Swap an implementation by providing a new `@ApplicationScoped @CaseType("starcraft-game")` bean -- no wiring changes elsewhere. `QuarkMindCaseHub` injects `Instance<TaskDefinition>`, which also keeps Arc from removing the beans as unused, and sorts what it finds by the prefix of `getId()`: `scouting.` → `strategy-routing.` → `strategy.` → `tactics.` → `economics.` → `summarisation.`. Other prefixes run last.
+
+If a plugin throws, `TickOrchestratorWorker` logs the error and runs the rest of the chain. A plugin that fails on every tick shows up only in the log (#865).
 
 **R&D Framework Assignments:**
 
 | Task | Class | Framework | Approach |
 |---|---|---|---|
 | `StrategyTask` | `DroolsStrategyTask` | Drools 10.1.0 Rule Units | Forward-chaining DRL rules write `STRATEGY` key to CaseFile; Java dispatches intents. Hot-reloadable. Native-safe via Executable Model. |
-| `EconomicsTask` | `FlowEconomicsTask` | Quarkus Flow 0.7.1 | Per-tick Flow instance via `@Incoming` + `startInstance(tick)`. Single `consume()` step calls all four decisions sequentially (budget reset prevention). |
+| `EconomicsTask` | `FlowEconomicsTask` | Quarkus Flow 0.13.0 | Per-tick Flow instance via `@Incoming` + `startInstance(tick)`. Single `consume()` step calls all four decisions sequentially (budget reset prevention). |
 | `TacticsTask` | `DroolsTacticsTask` | Drools + custom Java GOAP | Drools classifies unit groups (rule phase 1); Java A* finds cheapest action plan per group (rule phase 2). First action dispatched as `AttackIntent`/`MoveIntent`. |
 | `ScoutingTask` | `DroolsScoutingTask` | Drools CEP + Java-managed buffers | Fresh `RuleUnitInstance` per tick from Java `Deque` buffers. Avoids Drools Fusion STREAM mode incompatibility. |
 
-**Competing strategy implementations (L6):** `EarlyPressureStrategyTask`, `EconomicExpansionStrategyTask` -- selectable via trust-weighted routing.
+**Competing strategy implementations (L6):** `EarlyPressureStrategyTask`, `EconomicExpansionStrategyTask` -- selected by `SC2StrategyRouterTask`, which writes `STRATEGY_SELECTED_ID`; each strategy's `activateIf()` compares it with its own ID.
 
 **Tactics strategies (CDI seam):**
 - Focus fire: `FocusFireStrategy` (base), `LowestHpFocusFireStrategy`, `OverkillRedirectFocusFireStrategy`
@@ -196,7 +207,7 @@ Each plugin seam is a CDI interface extending `TaskDefinition`. Swap an implemen
 
 ### Coach Mode Pipeline
 
-Active in `%coach` profile. Human plays; AI observes and advises.
+Active when `quarkmind.game.mode=coach`. The `%coach` profile alone does not set it. Human plays; AI observes and advises.
 
 1. `CoachingTriggerBuilder` detects coaching-worthy moments from game state changes
 2. `CoachingSessionSelector` picks appropriate coaching agent based on `CoachingUrgencyTier` and disposition
@@ -230,14 +241,16 @@ Pre-positioned for `casehub-agency` migration.
 
 | Component | Role |
 |-----------|------|
-| `EmulatedGame` | Central physics simulation; `tick()` auto-computes per-base worker counts, mineral income, combat resolution |
+| `EmulatedGame` | Central physics simulation; `tick()` runs 22 game loops: worker simulation (income comes from worker deliveries), movement, combat, production |
 | `EmulatedEngine` | `SC2Engine` CDI bean for `%emulated` profile |
+| `WorkerSimulation` | Mining and gas for one player: patch choice, waiting, harvest, deposit. The rules SC2 follows and where this differs are in `docs/sc2-physics-constants.md` §0 |
+| `PhysicsEngine` | Continuous-space movement with collision for all units; switched on by `EmulatedEngine` and `EmulatedSC2Server`. **Workers do not mine on this path (#859)**; all accuracy figures come from tests with it off |
 | `PlayerState` | Per-player mutable state: units, buildings, stagingArea, minerals, supply, pendingCompletions, buildingCompletionAtLoop |
 | `PlayerBehavior` | Interface: `tick(GameState, IntentQueue)` -- drives decisions for one player per tick |
 | `EnemyBehavior` | `implements PlayerBehavior`; owns production loop, tech-tree gating, attack launch, retreat, strategy switching |
 | `RaceModel` | Plugin seam: `seedInitialState`, `tickPassive`, `canProduce` (returns `ProductionDecision`: PROCEED/BLOCKED), `onProductionCommitted`, `onUnitSpawned`, `onCalldown`, `trainCount` |
 | `ProtossRaceModel` | Seeds 12 Probes + NEXUS; all production methods no-op |
-| `TerranRaceModel` | Seeds 12 SCVs + CC; MULE calldown via `MuleCalldownIntent`, expiry + flat income bonus |
+| `TerranRaceModel` | Seeds 12 SCVs + CC; MULE calldown via `MuleCalldownIntent` and expiry; the MULE mines as a worker, 25 minerals per trip |
 | `ZergRaceModel` | Seeds 12 Drones + HATCHERY + OVERLORD; larva regen (245-loop), EGG morphing, Queen energy + auto-inject |
 | `EnemyStrategyLibrary` | Static registry of 9 named strategies (3 per race) + `REACTIVE`; `forName(String)` returns fresh instance |
 | `FixedBuildOrderStrategy` | Loops a fixed `List<UnitType>`, never switches |
@@ -261,8 +274,8 @@ Two-pass simultaneous combat resolution prevents order-dependency:
 | E2 | Vector-based movement, scripted enemy wave, cost deduction, live config panel | Complete |
 | E3 | Shields, two-pass simultaneous combat, damage tables, unit death | Complete |
 | E4 | Enemy active AI -- symmetric `PlayerState` x 2, `EnemyBehavior`, 9 strategies + REACTIVE, `TechTree` | Complete |
-| E5 | Pathfinding + terrain -- A* on tile map, terrain-aware edge costs (RAMP=1.5x), sub-tile LOS path smoothing | Complete |
-| E6 | Building collision -- circular footprints; `SC2Data.buildingRadius(BuildingType)`; entry-only semantics | Complete |
+| E5 | Pathfinding + terrain -- A* on tile map, terrain-aware edge costs (RAMP=1.5x), sub-tile LOS path smoothing. Since replaced by NavMesh paths | Complete |
+| E6 | Building collision -- originally circular; rectangular footprints since #733 (`SC2Data.buildingFootprint()`) | Complete |
 
 ### EmulatedSC2Server
 
@@ -318,15 +331,16 @@ quarkmind
   -> casehub-engine-scheduler-quartz          (JobScheduler SPI for engine runtime)
   -> casehub-qhorus + casehub-qhorus-api      (advisory channel; messaging persistence)
   -> casehub-ledger + casehub-ledger-api      (trust scoring, outcome recording)
-  -> casehub-ledger-memory                    (in-memory trust store for game-loop speed)
+  -> casehub-ledger-persistence-memory        (in-memory trust store for game-loop speed)
   -> casehub-eidos + casehub-eidos-api + vocab (agent descriptors, disposition traits, ConscientiousnessTerm)
   -> casehub-eidos-memory                     (in-memory agent registry stubs)
   -> casehub-neocortex-memory-cbr-inmem       (in-memory CBR store for strategy learning)
   -> casehub-agency                           (reusable summarisation framework)
   -> casehub-platform + casehub-platform-api  (identity, preferences, MockPreferenceProvider)
   -> Drools 10.1.0                            (rule-based reasoning: strategy, tactics, scouting, pattern classification, dominance weights, moment detection)
-  -> Quarkus Flow 0.7.1                       (durable economics build order execution)
+  -> Quarkus Flow 0.13.0                      (durable economics build order execution)
   -> ocraft-s2client-protocol 0.4.21          (SC2 protobuf types; no Vert.x/RxJava2 -- bot jar removed)
+  -> jts-core 1.19.0                          (NavMesh triangulation)
   -> LangChain4j                              (LLM integration for advisory/commentary/coaching)
   -> quarkus-smallrye-fault-tolerance          (SC2 connection resilience: @CircuitBreaker, @Retry, @Fallback)
   -> quarkus-messaging                         (SmallRye Reactive Messaging -- in-memory channel to EconomicsFlow)
@@ -340,14 +354,15 @@ None -- QuarkMind is a leaf application. No other CaseHub module depends on it.
 
 ## Testing
 
-**828 unit/integration tests (default surefire run) + 288 Playwright E2E.**
+Which tests exist, what each measures and how to run the SC2 recorders: `docs/guides/test-catalog.md`. Four tests are red on purpose on the calibration branch; `HANDOFF.md` lists them.
 
-- **Unit tests** (plain JUnit, no CDI): domain records, `SimulatedGame`, `EmulatedGame` (all race models), `IntentQueue`, `MockPipeline`, `ScenarioLibrary`, `GameStateTranslator`, `TerrainGrid`, `AStarPathfinder`, `PathfindingMovement`, `AbilityMapping`, `ReplayCommandExtractor`, `IEM10CommandExtractor`, `SC2TrainTimeCalibrationTest` (29 replays), `SC2BuildTimeCalibrationTest` (30 replays), coaching position verification, commentary accumulation, pattern classification, dominance weight calculation
-- **Integration tests** (`@QuarkusTest`): `QaEndpointsTest`, `FullMockPipelineIT`, `AdaptivePluginSelectionIT`, `TrustWeightedStrategyIT`, `StrategyOutcomeRecordIT`, `LedgerAuditIT`, `FlowEconomicsTaskIT`, `DroolsScoutingTaskIT`, `DroolsTacticsTaskIT`, `AdvisoryIntegrationIT`, `CommentaryIntegrationIT`, `CoachingIntegrationIT`, `SummarisationPipelineIT`, `MomentBrokerIT`
+- **Unit tests** (plain JUnit, no CDI): domain records, `SimulatedGame`, `EmulatedGame` (all race models), `IntentQueue`, `MockPipeline`, `ScenarioLibrary`, `GameStateTranslator`, `TerrainGrid`, `AStarPathfinder`, `PathfindingMovement`, `AbilityMapping`, `ReplayCommandExtractor`, `IEM10CommandExtractor`, `SC2TrainTimeCalibrationTest`, `SC2BuildTimeCalibrationTest`, coaching position verification, commentary accumulation, pattern classification, dominance weight calculation
+- **Integration tests** (`@QuarkusTest`; the `*IT` classes are skipped unless you pass `-DskipITs=false`): `QaEndpointsTest`, `FullMockPipelineIT`, `AdaptivePluginSelectionIT`, `TrustWeightedStrategyIT`, `StrategyOutcomeRecordIT`, `LedgerAuditIT`, `FlowEconomicsTaskIT`, `DroolsScoutingTaskIT`, `DroolsTacticsTaskIT`, `AdvisoryIntegrationIT`, `CommentaryIntegrationIT`, `CoachingIntegrationIT`, `SummarisationPipelineIT`, `MomentBrokerIT`
 - **Drools Rule Unit tests** (`@QuarkusTest` required -- `DataSource.createStore()` initialized at Quarkus build time): `DroolsStrategyTaskTest`, `DroolsTacticsRuleUnitTest`, `DroolsScoutingRulesTest`, `PatternClassificationRuleUnitTest`, `DominanceWeightRuleUnitTest`
-- **Replay divergence report** (`@Tag("report")`, `mvn test -Preport`): `ReplayValidationReportTest` -- excluded from default run
-- **Benchmark tests** (`@Tag("benchmark")`, `mvn test -Pbenchmark`): `EmulatedGameBenchmarkTest`, `GameLoopBenchmarkTest`; `TickTimings` record in `AgentOrchestrator` exposes per-phase breakdown
-- **Playwright E2E tests** (288): sprite counts/positions/health tinting/death; panel inspect; pixel-colour sampling for minerals, geysers, creep; fog; `window.__test` semantic API
+- **Replay divergence report** (`@Tag("report")`, `mvn test -pl quarkmind-sc2 -Preport`): `ReplayValidationReportTest` -- excluded from default run
+- **Benchmark tests** (`@Tag("benchmark")`, `mvn test -pl quarkmind-sc2 -Pbenchmark`): `EmulatedGameBenchmarkTest`, `GameLoopBenchmarkTest`; `TickTimings` record in `AgentOrchestrator` exposes per-phase breakdown
+- **Diagnostic tests** (`@Tag("diagnostic")`, `-Pdiagnostic`) and **real-SC2 recorders** (`@Tag("sc2")`, `-Psc2`; needs the sideloaded SC2, see `docs/sc2-physics-constants.md` §0 Recording SC2 Baselines)
+- **Playwright E2E tests** (`@Tag("browser")`): sprite counts/positions/health tinting/death; panel inspect; pixel-colour sampling for minerals, geysers, creep; fog; `window.__test` semantic API
 - **Pattern classification calibration**: `PatternClassificationCalibrationTest`, `ScoutingCalibrationTest` -- accuracy >= 70% acceptance criterion
 - **IEM10 multi-game validation**: `IEM10MultiGameValidationTest` -- cross-validated across 30 games
 
@@ -358,15 +373,17 @@ None -- QuarkMind is a leaf application. No other CaseHub module depends on it.
 
 ## Current State
 
-**Emulation accuracy (post-Phase 6 calibration):**
+**Emulation accuracy:** calibration against real SC2 is in progress (#840). Current figures, rules and open gaps: `docs/sc2-physics-constants.md`.
+
 - Sub-tick train timing via `TimedIntent` with `completesAt`; `firstUnitDivergenceTick >= 80`, `maxUnitDelta <= 2`; cross-validated across 30 IEM10 games
-- Per-base probe mining with three-tier saturation model
+- Per-worker mining simulation, one game loop at a time
 - Multi-race support: Protoss, Terran (MULE), Zerg (larva/Queen/EGG)
 - Parallel training queues per building with supply reservation
-- Auto-engage combat; building collision with circular footprints
-- A* pathfinding with RAMP edge costs and LOS string-pulling
+- Auto-engage combat; building collision with rectangular footprints
+- NavMesh pathfinding with funnel paths
+- Not working: workers do not mine with the physics engine on, which is how `%emulated` and `%emulated-sc2` run (#859)
 
-**Harness layer:** Layers 1-7 complete. 12 LLM agent configurations. CBR strategy routing. 58-archetype strategy taxonomy with matchup-keyed counter data. Dynamic phase resolution. Milestone-based intra-game trust scoring.
+**Harness layer:** Layers 1-7 complete. 12 LLM agent configurations. CBR strategy routing. 58-archetype strategy taxonomy with matchup-keyed counter data. Dynamic phase resolution. Trust scoring at game end for strategies and at milestones for LLM advisors. The economics plugin throws on every tick (#865).
 
 **Classifier:** Drools CEP pattern detection with confidence revision (decay, counter-indication, multi-archetype publishing). Race-guarded rules. >= 70% accuracy against IEM10 dataset.
 
@@ -377,7 +394,7 @@ None -- QuarkMind is a leaf application. No other CaseHub module depends on it.
 ## Design Documents
 
 - **`ARC42STORIES.MD`** (project root) -- permanent architecture record, sections 1-13 per the Arc42Stories CaseHub Profile. Covers the harness layer only; SC2 emulation is domain-specific.
-- **`docs/adr/`** -- 9 architecture decision records (INDEX.md for full list):
+- **`docs/adr/`** -- 10 architecture decision records (INDEX.md for full list):
   - ADR-0001: Quarkus Flow placement
   - ADR-0002: Two-pass simultaneous combat resolution
   - ADR-0003: `attackingUnits` Set semantics (superseded -- removed)
@@ -387,7 +404,13 @@ None -- QuarkMind is a leaf application. No other CaseHub module depends on it.
   - ADR-0007: `RaceModel` plugin seam
   - ADR-0008: `RaceModel.canProduce` readonly and MULE intent extraction
   - ADR-0009: EigenTrust skip single attestor
+  - ADR-0010: Bayesian evidence fusion replaces multi-class ONNX
 - **`docs/DESIGN.md`** -- comprehensive design document
 - **`docs/plugin-guide.md`** -- plugin developer guide
 - **`docs/running.md`** -- all run modes, REST API reference, scenarios
+- **`docs/sc2-physics-constants.md`** -- how SC2 workers, movement and mining behave, the rules for changing the emulator, current accuracy
+- **`docs/calibration-catalogue.md`** -- what is calibrated, against which data, with which numbers
+- **`docs/guides/emulator-calibration-process.md`** -- how to calibrate one more thing
+- **`docs/guides/test-catalog.md`** -- every test group and recorder
+- **`MODULES.md`**, **`NATIVE.md`** (project root) -- modules; native-image status of each dependency
 - **`docs/specs/`** -- design specs for individual features

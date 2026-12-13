@@ -6,15 +6,26 @@
 **Prefix:** QM
 **Status:** L1 conceptual + L2, L3, L4, L5, L6, L7 complete.
 
+**How to read this document (2026-12-13):** chapters and layer entries (§9, and the decisions in §10) record what was built at the time and keep the names of that time. These have since been replaced:
+
+| Named here | Today | Since |
+|---|---|---|
+| `caseEngine.createAndSolve()`, `CaseFileContext`, `casehub-core` | `QuarkMindCaseHub.signalAndAwaitSync()`, `MutableMapCaseContext`, `casehub-engine` | 2026-07-02 (#207) |
+| `QuarkMindTaskRegistrar`, `TaskDefinitionRegistry` | `QuarkMindCaseHub` injects `Instance<TaskDefinition>`; `TickOrchestratorWorker` runs the plugins in ID-prefix order | 2026-07-02 (#207) |
+| `StrategyTrustRouter`, `StrategyTrustObserver`, `StrategySelector` | `SC2StrategyRouterTask` writes `STRATEGY_SELECTED_ID`; each strategy's `activateIf()` compares it with its own ID | 2026-07-17 (#192) |
+| `GameOutcomeRecorder` | `MilestoneOutcomeRecorder`, `AdvisoryMilestoneOutcomeRecorder` | 2026-07-05 (#191) |
+| `RealSC2Client`, `MockGameObserver` and the other observer/dispatcher classes | `RealSC2Engine` with `QuarkusSC2Transport`, `MockEngine` | 2026-04-06, 2026-06 (#185) |
+| "single module" | multi-module Maven build, see `MODULES.md`; the paths here are inside `quarkmind-sc2` | 2026-08-14 (#272) |
+
 ---
 
 ## §1 Introduction and Goals
 
 ### Description
 
-QuarkMind is an **agentic harness for StarCraft II game AI** built on the CaseHub platform. It coordinates four specialist plugins — strategy, economics, tactics, scouting — via CaseHub's `CaseEngine` blackboard and plugin dispatch. Each game tick, `AgentOrchestrator` populates a `CaseFile` with SC2 observation state and invokes `caseEngine.createAndSolve()`, which dispatches all registered plugins against the shared blackboard. Plugins write their reasoning state back to the `CaseFile`; `AgentOrchestrator` drains the `IntentQueue` and issues SC2 commands.
+QuarkMind is an **agentic harness for StarCraft II game AI** built on the CaseHub platform. It coordinates four specialist plugins — strategy, economics, tactics, scouting — via the CaseHub engine's blackboard and plugin dispatch. Each game tick, `GameTickExecutor` fills a `CaseFile` map with SC2 observation state and calls `QuarkMindCaseHub.signalAndAwaitSync()`, which runs the plugins in order against the shared blackboard. Plugins write their reasoning state back to the `CaseFile`; `AgentOrchestrator` drains the `IntentQueue` and issues SC2 commands.
 
-QuarkMind has two distinct layers: the **harness layer** (`AgentOrchestrator`, `CaseFile`, plugin seam interfaces, foundation integration) and the **SC2 emulation layer** (`EmulatedGame`, `ReplayValidationHarness`, SC2 physics). This document covers the harness layer only. The SC2 emulation layer is domain-specific and is documented in `docs/DESIGN.md`.
+QuarkMind has two distinct layers: the **harness layer** (`AgentOrchestrator`, `CaseFile`, plugin seam interfaces, foundation integration) and the **SC2 emulation layer** (`EmulatedGame`, `ReplayValidationHarness`, SC2 physics). This document covers the harness layer only. The SC2 emulation layer is domain-specific and is documented in `docs/DESIGN.md` and, for the worker economy, physics and calibration, in `docs/sc2-physics-constants.md`.
 
 **GitHub:** `casehubio/quarkmind`
 
@@ -47,7 +58,7 @@ QuarkMind has two distinct layers: the **harness layer** (`AgentOrchestrator`, `
 | Protocol | `PP-YYYYMMDD-XXXXXX` | `PP-20260601-5fa812` | `casehub-parent/docs/protocols/` |
 | ADR | `ADR-NNNN` | `ADR-0007` | `docs/adr/` |
 | Blog entry | `YYYY-MM-DD-[initials]NN-title` | `2026-04-06-mdp01-day-zero` | workspace `blog/` |
-| Design spec | `YYYY-MM-DD-topic-design` | `2026-05-30-terran-zerg-emulated-mechanics-design` | `docs/superpowers/specs/` |
+| Design spec | `YYYY-MM-DD-topic-design` | `2026-05-30-terran-zerg-emulated-mechanics-design` | `docs/specs/` |
 
 ---
 
@@ -58,7 +69,7 @@ QuarkMind has two distinct layers: the **harness layer** (`AgentOrchestrator`, `
 | Constraint | Value | Rationale |
 |---|---|---|
 | Java version | Java 21 (on Java 26 JVM) | Java 21 language features; JVM 26 for performance |
-| Framework | Quarkus 3.34.2 | Ecosystem-wide version lock |
+| Framework | Quarkus 3.39.3 | Ecosystem-wide version lock |
 | Native target | GraalVM 25 | Production native image goal; non-native deps tracked in `NATIVE.md` |
 | Build tool | Maven (not `./mvnw`) | Use system `mvn` |
 
@@ -69,7 +80,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 26) mvn clean install
 ### Architectural
 
 - **Production-first constraint:** Before writing any class, apply: "Would this class exist in a production SC2 agent that does not include any later layer?" If no — do not build it.
-- **Single-module structure:** QuarkMind uses one Quarkus Maven module (no `api/`/`app/` split). CDI displacement operates at the plugin level via `@CaseType` qualifier, not via `@DefaultBean`/`@Alternative` chain.
+- **Module structure:** the SC2 application is one Quarkus module, `quarkmind-sc2`, without an `api/`/`app/` split; the domain-neutral agency framework is in `quarkmind-core` (see `MODULES.md`). CDI displacement operates at the plugin level via `@CaseType` qualifier, not via `@DefaultBean`/`@Alternative` chain.
 - **Harness/SC2 boundary:** Game knowledge (unit stats, build timings, physics) belongs in QuarkMind. Case lifecycle, binding conditions, trust, audit belong in the foundation.
 - **Layering rule:** SC2 mechanics belong here. Foundation primitives (cases, commitments, trust, audit) are never re-implemented here.
 
@@ -77,7 +88,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 26) mvn clean install
 
 | Dependency | Status |
 |---|---|
-| `casehub-core` + `casehub-persistence-memory` | Local Maven install; no GitHub Packages |
+| `casehub-engine` + `casehub-engine-persistence-memory` | 0.4-SNAPSHOT from GitHub Packages or a local Maven install |
 | `drools-quarkus` + `drools-ruleunits-api/impl` 10.1.0 | ✅ Native-compatible (Executable Model) |
 | `quarkus-flow` | ✅ Quarkus-native |
 | `ocraft-s2client-protocol` | 🔲 Not verified — protobuf-java + jackson only; no Vert.x/RxJava2 (#185 removed transport layer). Tracked in `NATIVE.md`. |
@@ -148,7 +159,7 @@ QuarkMind follows the CaseHub harness integration sequence with one deviation: `
 
 ### `@CaseType` CDI Qualification — the QuarkMind Displacement Pattern
 
-QuarkMind has no `api/`/`app/` module split and does not use `@DefaultBean`. Plugin displacement uses `@CaseType("starcraft-game")` qualifier: `CaseEngine` selects the active implementation by qualifier match. Each layer adds or replaces a `@ApplicationScoped @CaseType("starcraft-game")` implementation behind the seam interface. `QuarkMindTaskRegistrar` injects all four seams at startup to prevent Arc bean pruning.
+QuarkMind has no `api/`/`app/` module split and does not use `@DefaultBean`. Plugin displacement uses `@CaseType("starcraft-game")` qualifier: `CaseEngine` selects the active implementation by qualifier match. Each layer adds or replaces a `@ApplicationScoped @CaseType("starcraft-game")` implementation behind the seam interface. `QuarkMindCaseHub` injects `Instance<TaskDefinition>`, which prevents Arc bean pruning.
 
 ```java
 // Plugin seam — zero logic; extends TaskDefinition
@@ -189,12 +200,12 @@ C4Container
   }
 
   Container_Boundary(b2, "Layer: casehub-engine (L2 — active)") {
-    Container(orchestrator, "AgentOrchestrator", "Quarkus @Scheduled", "tick → translate → caseEngine.createAndSolve() → dispatch")
+    Container(orchestrator, "AgentOrchestrator", "Quarkus @Scheduled", "tick → translate → signalAndAwaitSync() → dispatch")
     Container(translator, "GameStateTranslator", "Pure Java", "GameState → Map<String,Object> CaseFile entries")
     Container(casefile, "QuarkMindCaseFile", "Pure Java constants", "All CaseFile key constants; game.* for observation, agent.* for reasoning")
-    Container(registrar, "QuarkMindTaskRegistrar", "Quarkus CDI", "Injects all four plugin seams; registers with TaskDefinitionRegistry")
+    Container(registrar, "QuarkMindCaseHub", "Quarkus CDI", "Finds all plugins, orders them by ID prefix, runs them once per tick")
     Container(seams, "StrategyTask / EconomicsTask / TacticsTask / ScoutingTask", "CDI interfaces (agent/plugin/)", "Plugin seam interfaces extending TaskDefinition")
-    Container(impls, "DroolsStrategyTask / FlowEconomicsTask / DroolsTacticsTask / BasicScoutingTask", "@CaseType('starcraft-game')", "Active implementations — read/write CaseFile, populate IntentQueue")
+    Container(impls, "DroolsStrategyTask / FlowEconomicsTask / DroolsTacticsTask / DroolsScoutingTask", "@CaseType('starcraft-game')", "Active implementations — read/write CaseFile, populate IntentQueue")
   }
 
   Container_Boundary(b_sc2, "SC2 Engine Seam (all profiles)") {
@@ -204,7 +215,7 @@ C4Container
   Rel(agent, orchestrator, "gameTick() fires")
   Rel(orchestrator, sc2engine, "tick() + observe() + dispatch()")
   Rel(orchestrator, translator, "toMap(gameState)")
-  Rel(orchestrator, impls, "via caseEngine.createAndSolve()")
+  Rel(orchestrator, impls, "via QuarkMindCaseHub.signalAndAwaitSync()")
   Rel(impls, casefile, "read game.* / write agent.*")
   Rel(registrar, seams, "injects at startup")
 ```
@@ -237,17 +248,17 @@ quarkmind-ville/                          ← parent POM (aggregator)
 
 quarkmind-core SPIs exercised: `WorldBridge`, `AgencyLoop`, `NeedState`, `NeedDefinition`, `DispositionNeedModifier`, `Intent`, `IntentQueue`, `AgencyContext`, `WorldPerception`.
 
-### Single-Module Package Structure
+### Package Structure of `quarkmind-sc2`
 
 ```
-src/main/java/io/quarkmind/
+quarkmind-sc2/src/main/java/io/quarkmind/
   domain/              Plain Java records — no framework deps; always native-safe
   sc2/                 SC2Engine seam — IntentQueue, sealed Intent, game events
-  sc2/real/            Live SC2: RealSC2Client, SC2BotAgent, ObservationTranslator, ActionTranslator
-  sc2/mock/            Mock SC2: SimulatedGame (scripted test oracle), MockGameObserver
-  sc2/emulated/        Physics sim: EmulatedGame, EmulatedEngine, RaceModel, SC2Data
+  sc2/real/            Live SC2: RealSC2Engine, QuarkusSC2Transport, SC2BotAgent, ObservationTranslator, ActionTranslator
+  sc2/mock/            Mock SC2: SimulatedGame (scripted test oracle), MockEngine
+  sc2/emulated/        Physics sim: EmulatedGame, EmulatedEngine, WorkerSimulation, RaceModel (SC2Data is in domain/)
   sc2/replay/          Replay: ReplayEngine, ReplaySimulatedGame, GameEventStream, AbilityMapping
-  agent/               AgentOrchestrator, GameStateTranslator, QuarkMindCaseFile
+  agent/               AgentOrchestrator, GameTickExecutor, QuarkMindCaseHub, GameStateTranslator, QuarkMindCaseFile
   agent/plugin/        Plugin seam interfaces (StrategyTask, EconomicsTask, TacticsTask, ScoutingTask)
   plugin/              Active plugin implementations
   plugin/drools/       Drools Rule Units: StrategyRuleUnit, TacticsRuleUnit, ScoutingRuleUnit, .drl files
@@ -311,7 +322,9 @@ Quarkus profiles:
   %mock (default)  — SimulatedGame; no SC2 binary required
   %emulated        — EmulatedGame physics; Three.js visualizer at localhost:8080/visualizer.html
   %replay          — ReplayEngine (observe-only); agent loop against a .SC2Replay file
-  %sc2             — RealSC2Client; live SC2 binary required
+  %emulated-sc2    — RealSC2Engine against EmulatedSC2Server; no SC2 binary required
+  %sc2             — RealSC2Engine via QuarkusSC2Transport; live SC2 binary required
+  %coach           — mock engine, learned detector data mandatory; coach mode itself is quarkmind.game.mode=coach
   %test            — @QuarkusTest; scheduler disabled; gameTick() called directly
   %prod            — QA endpoints stripped (@UnlessBuildProfile("prod"))
 
@@ -348,9 +361,14 @@ Electron wrapper (optional):
 These have occurred in QuarkMind or are the most likely mistakes when extending the harness layer.
 
 - **Arc bean pruning silences a plugin**
-  - **Symptom:** `caseEngine.createAndSolve()` completes with no plugin output; `TaskDefinitionRegistry` is empty at runtime
-  - **Cause:** Quarkus Arc removes `@CaseType` beans as "unused" when nothing injects them by the typed seam interface — Arc sees no injection point and eliminates the bean at build time
-  - **Fix:** Ensure `QuarkMindTaskRegistrar` injects each plugin via its seam interface (`@Inject @CaseType("starcraft-game") StrategyTask strategyTask`). One `@Inject` per seam is sufficient; the registrar also registers the bean with `TaskDefinitionRegistry`
+  - **Symptom:** the tick completes with no output from one plugin, and the startup log "Resolved N TaskDefinition implementations" counts one too few
+  - **Cause:** Quarkus Arc removes beans as "unused" when no injection point matches them
+  - **Fix:** keep the plugin a `TaskDefinition`: `QuarkMindCaseHub` injects `Instance<TaskDefinition>`, and that covers every seam
+
+- **A plugin throws on every tick and nothing fails**
+  - **Symptom:** one plugin has no effect; the log has `[TICK] Plugin … failed` on every tick
+  - **Cause:** `TickOrchestratorWorker` logs a plugin exception and runs the rest of the chain
+  - **Fix:** test plugins against a context built by `GameStateTranslator`, not a hand-built map. The economics plugin has been broken this way since 2026-11-04 (#865)
 
 - **Concurrent tick execution stalls the game loop**
   - **Symptom:** Game loop threads accumulate; Drools evaluation or Flow execution delays cascade; memory pressure grows across ticks
@@ -934,7 +952,7 @@ ADR-0001 through ADR-0008 are captured in `docs/adr/`. Only cross-cutting decisi
 
 | Priority | Scenario | Metric |
 |---|---|---|
-| Game-loop latency | Full `createAndSolve()` with all four plugins completes within 500ms tick interval | P99 < 400ms (leave 100ms headroom for SC2 I/O) |
+| Game-loop latency | A full tick with all plugins completes within 500ms tick interval | P99 < 400ms (leave 100ms headroom for SC2 I/O) |
 | Plugin attribution | Every `IntentQueue` entry traceable to the seam that produced it | 100% (enforced by `CaseFile` key ownership) |
 | Test coverage | Harness layer tests run without a live SC2 binary | `mvn test` passes in `%mock` profile |
 | Native compatibility | Non-native deps isolated behind CDI seams and tracked | `NATIVE.md` covers all JVM-only deps |
@@ -948,7 +966,7 @@ ADR-0001 through ADR-0008 are captured in `docs/adr/`. Only cross-cutting decisi
 | `casehubio/ledger#114` — lightweight ledger mode | ~~High~~ Resolved | Shipped 2026-06-02. `DefaultOutcomeRecorder @DefaultBean` available; wire with `casehub.ledger.trust-score.routing-enabled=true`. C3, C4, C5 unblocked. |
 | ~~`ocraft-s2client-bot`~~ transport removed (#185) | ~~Medium~~ Low | Vert.x 3.x / RxJava2 transport replaced by `QuarkusSC2Transport`. `ocraft-s2client-protocol` (data types only) remains — needs GraalVM 25 native verification. Tracked in `NATIVE.md`. |
 | `scelight-mpq` JVM-only | Medium | Replay parsing blocks native. Tracked in `NATIVE.md`. |
-| Single-module — no compile-time dependency enforcement | Low | Package conventions are the only guard against seam-interface contamination. Code review is the enforcement mechanism. |
+| `quarkmind-sc2` is one module — no compile-time dependency enforcement inside it | Low | Package conventions are the only guard against seam-interface contamination. Code review is the enforcement mechanism. |
 | `DroolsStrategyTask` requires `@QuarkusTest` | Low | `DataSource.createStore()` initialised by Quarkus extension at build time; plain JUnit cannot instantiate it. Documented exception to the no-`@QuarkusTest`-for-unit-tests rule. |
 | MULE calldown EGG spawn divergence | Low | `ZergRaceModel` spawns EGG in `onProductionCommitted` before morphing begins — visible divergence vs real SC2. Accepted as known divergence. |
 
@@ -960,13 +978,12 @@ ADR-0001 through ADR-0008 are captured in `docs/adr/`. Only cross-cutting decisi
 |---|---|
 | `AgentOrchestrator` | `@Scheduled` CDI bean; runs `gameTick()` every 500ms; owns the harness control loop |
 | `CaseFile` | Per-tick shared blackboard map; `game.*` for SC2 observation, `agent.*` for plugin reasoning |
-| `@CaseType` | CaseHub CDI qualifier; `CaseEngine` selects `@ApplicationScoped @CaseType("starcraft-game")` implementations for dispatch |
-| `caseEngine.createAndSolve()` | Dispatches all registered `@CaseType` plugins against the `CaseFile`; returns when all plugins have executed |
+| `@CaseType` | CaseHub CDI qualifier on every plugin; `QuarkMindCaseHub` finds plugins by the type `TaskDefinition` |
+| `QuarkMindCaseHub.signalAndAwaitSync()` | Runs one tick: all active plugins, in order, against the `CaseFile`; returns when they are done |
 | `GameStateTranslator` | Maps `GameState` SC2 snapshot to `Map<String, Object>` using `QuarkMindCaseFile` constants |
 | `IntentQueue` | Ordered queue of game decisions produced by plugins; drained to SC2 commands by `SC2Engine.dispatch()` |
 | Plugin seam | CDI interface extending `TaskDefinition` in `agent/plugin/`; one per agent concern |
 | `QuarkMindCaseFile` | All `CaseFile` key constants; raw string keys forbidden elsewhere in the codebase |
-| `QuarkMindTaskRegistrar` | Startup bean; injects all four plugin seams and registers them with `TaskDefinitionRegistry` |
 | `RaceModel` | Plugin seam for race-specific `EmulatedGame` mechanics (SC2 emulation layer — not harness) |
 | `SC2Engine` | CDI interface unifying real/emulated/replay SC2 backends; `tick()` / `observe()` / `dispatch()` |
 | `SimulatedGame` | Scripted stateful SC2 test oracle; updated when real SC2 surprises us; active in `%mock` profile |

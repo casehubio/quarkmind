@@ -29,14 +29,15 @@ Primary purpose is R&D: a living testbed for [Drools](https://www.drools.org/), 
 ### Run (no SC2 needed — mock mode)
 
 ```bash
-mvn quarkus:dev
+mvn install -DskipTests             # once
+mvn quarkus:dev -pl quarkmind-sc2
 # Game loop starts automatically — no manual POST needed
 ```
 
 ### Run against a real replay (no SC2 needed)
 
 ```bash
-mvn quarkus:dev -Dquarkus.profile=replay
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=replay
 # Defaults to replays/aiarena_protoss/Nothing_4720936.SC2Replay
 # Override: add -Dstarcraft.replay.file=replays/aiarena_protoss/ArgoBot_4721229.SC2Replay
 ```
@@ -46,14 +47,14 @@ The agent auto-starts and ticks every 500ms through the replay. Query it while i
 ### Run against real StarCraft II
 
 ```bash
-mvn quarkus:dev -Dquarkus.profile=sc2
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=sc2
 ```
 
 ---
 
 ## Observe the Agent
 
-While running, query the agent state via the QA REST API (available in all non-prod profiles):
+While running, query the agent state via the QA REST API (available in all non-prod profiles). The port is 8080, except 8091 for `replay` and 8092 for `sc2`:
 
 ```bash
 # Current game state — minerals, supply, units, buildings
@@ -78,14 +79,14 @@ curl -X POST http://localhost:8080/sc2/debug/scenario/supply-almost-capped
 
 ## How Plugins Work
 
-Each concern is a CDI interface extending CaseHub's `TaskDefinition`:
+Each concern is a CDI interface extending QuarkMind's `TaskDefinition`:
 
 | Seam | Interface | Current implementation |
 |---|---|---|
-| Economics | `EconomicsTask` | `BasicEconomicsTask` — probe production + pylon supply |
+| Economics | `EconomicsTask` | `FlowEconomicsTask` — Quarkus Flow (currently broken, #865) |
 | Strategy | `StrategyTask` | `DroolsStrategyTask` — Drools Rule Units, posture-driven strategy assessment |
 | Tactics | `TacticsTask` | `DroolsTacticsTask` — Drools + custom GOAP planner |
-| Scouting | `ScoutingTask` | `BasicScoutingTask` — Drools CEP + Java-managed buffers |
+| Scouting | `ScoutingTask` | `DroolsScoutingTask` — Drools CEP + Java-managed buffers, enemy strategy classifier |
 
 To replace a plugin, implement the interface and annotate it — the platform picks it up automatically:
 
@@ -106,7 +107,7 @@ See **[docs/plugin-guide.md](docs/plugin-guide.md)** for the full plugin develop
 
 ```bash
 mvn compile     # build
-mvn test        # run all tests
+mvn test        # default suite; reports, benchmarks, SC2 recorders: docs/guides/test-catalog.md
 ```
 
 ---
@@ -115,9 +116,13 @@ mvn test        # run all tests
 
 | Mode | Command | SC2 needed | Notes |
 |---|---|---|---|
-| Mock | `mvn quarkus:dev` | No | Hand-crafted simulation; POST /sc2/start to begin |
-| Replay | `mvn quarkus:dev -Dquarkus.profile=replay` | No | Real replay data; intents recorded, not applied |
-| Real SC2 | `mvn quarkus:dev -Dquarkus.profile=sc2` | Yes | Full closed loop via ocraft-s2client |
+| Mock | `mvn quarkus:dev -pl quarkmind-sc2` | No | Hand-crafted simulation |
+| Emulated | add `-Dquarkus.profile=emulated` | No | Physics simulation and 3D visualizer. Workers do not mine in this mode yet (#859) |
+| Emulated SC2 server | add `-Dquarkus.profile=emulated-sc2` | No | The same simulation behind the real SC2 protocol |
+| Replay | add `-Dquarkus.profile=replay` | No | Real replay data; intents recorded, not applied |
+| Real SC2 | add `-Dquarkus.profile=sc2` | Yes | Full closed loop via `QuarkusSC2Transport` |
+
+All modes start the game by themselves.
 
 ---
 
@@ -129,4 +134,9 @@ mvn test        # run all tests
 | [docs/plugin-guide.md](docs/plugin-guide.md) | Writing and deploying plugins |
 | [docs/running.md](docs/running.md) | All run modes, REST API reference, scenarios |
 | [docs/roadmap-sc2-engine.md](docs/roadmap-sc2-engine.md) | Engine roadmap (replay, network bridge, emulation) |
-| [replays/replay-index.md](replays/replay-index.md) | Available replay datasets |
+| [quarkmind-sc2/replays/replay-index.md](quarkmind-sc2/replays/replay-index.md) | Available replay datasets |
+| [docs/guides/consumer-guide.md](docs/guides/consumer-guide.md), [contributor-guide.md](docs/guides/contributor-guide.md) | Using QuarkMind; working on it |
+| [docs/sc2-physics-constants.md](docs/sc2-physics-constants.md) | How SC2 movement and mining work, emulator rules, current accuracy |
+| [docs/calibration-catalogue.md](docs/calibration-catalogue.md) | What is calibrated, against which data |
+| [docs/guides/test-catalog.md](docs/guides/test-catalog.md) | Tests and SC2 recorders |
+| [MODULES.md](MODULES.md), [NATIVE.md](NATIVE.md) | Modules; native-image status |

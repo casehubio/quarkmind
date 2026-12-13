@@ -96,7 +96,8 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 
 ```bash
 mvn install -DskipTests -q              # install all modules
-mvn verify                               # full test suite
+mvn test                                 # default suite (see docs/guides/test-catalog.md)
+mvn verify -DskipITs=false               # plus the *IT classes, which are skipped otherwise
 ```
 
 **GitHub Packages:** `server-id: github` at `https://maven.pkg.github.com/casehubio/*`

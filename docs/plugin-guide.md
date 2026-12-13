@@ -15,7 +15,7 @@ A plugin is a CDI bean that implements one of four task seam interfaces:
 | `TacticsTask` | `agent.plugin.TacticsTask` | Army execution — how and where to fight |
 | `ScoutingTask` | `agent.plugin.ScoutingTask` | Information gathering — where is the enemy |
 
-Each seam interface extends `io.quarkmind.agent.TaskDefinition`. The platform finds and calls your plugin automatically via CDI — no registration or wiring needed.
+Each seam interface extends `io.quarkmind.agency.task.TaskDefinition` (in quarkmind-core). `QuarkMindCaseHub` finds your plugin through CDI — no registration or wiring needed. Start the ID with the name of its phase (`strategy.`, `economics.`, `tactics.`, `scouting.`): the prefix decides when it runs, see [Execution Order](#execution-order).
 
 ---
 
@@ -64,15 +64,14 @@ public class MyStrategyTask implements StrategyTask {
 }
 ```
 
-**When to use a non-trivial `activateIf()`:** inject a CDI bean whose runtime state determines whether this plugin should fire this tick. Two real cases in the platform:
+**When to use a non-trivial `activateIf()`:** when a value in the context, or the state of an injected bean, decides whether this plugin should fire this tick. Two real cases in the platform:
 
 ```java
-// StrategyTask competing with other strategies — only fire when selected:
-@Inject StrategySelector strategySelector;
-
+// StrategyTask competing with other strategies — only fire when the router chose it, and never in coach mode:
 @Override
 public Predicate<CaseContext> activateIf() {
-    return ctx -> strategySelector.isSelected(getId());
+    return ctx -> !"coach".equals(ctx.getString(QuarkMindCaseFile.GAME_MODE))
+                  && getId().equals(ctx.getString(QuarkMindCaseFile.STRATEGY_SELECTED_ID));
 }
 ```
 
@@ -82,7 +81,7 @@ public Predicate<CaseContext> activateIf() {
 
 @Override
 public Predicate<CaseContext> activateIf() {
-    return ctx -> broker.current(QuarkMindCaseFile.THREAT_POSITION).isPresent();
+    return ctx -> broker.current(ScoutingIntelType.THREAT_POSITION).isPresent();
 }
 ```
 
@@ -100,7 +99,7 @@ Game state is available in the `CaseContext` via typed accessor methods. All key
 |---|---|---|
 | `MINERALS` | `Integer` | Current mineral count |
 | `VESPENE` | `Integer` | Current vespene (gas) count |
-| `SUPPLY_USED` | `Integer` | Supply currently consumed |
+| `SUPPLY_USED` | `Double` | Supply currently consumed (a Zergling uses 0.5). Never read it as an `int`, see below |
 | `SUPPLY_CAP` | `Integer` | Current supply cap |
 | `GAME_FRAME` | `Long` | Current game frame (÷22.4 = seconds) |
 
@@ -108,8 +107,9 @@ Game state is available in the `CaseContext` via typed accessor methods. All key
 
 | Key constant | Type | Description |
 |---|---|---|
-| `WORKERS` | `List<Unit>` | All Probes |
-| `ARMY` | `List<Unit>` | All non-Probe units |
+| `WORKERS` | `List<Unit>` | All workers (Probe, SCV, Drone) |
+| `ARMY` | `List<Unit>` | All other units |
+| `GEYSERS` | `List<Resource>` | Vespene geysers |
 | `MY_BUILDINGS` | `List<Building>` | All player buildings (complete and under construction) |
 | `ENEMY_UNITS` | `List<Unit>` | Visible enemy units |
 
@@ -138,6 +138,8 @@ int f = frame != null ? frame.intValue() : 0;
 // Presence check
 boolean ready = ctx.contains(QuarkMindCaseFile.READY);
 ```
+
+**`getOrDefault` does not check the type.** `int s = ctx.getOrDefault(SUPPLY_USED, 0)` compiles and throws a `ClassCastException` at run time, because the value is a `Double`. The tick loop only logs it, so the plugin silently does nothing (this is #865). Read numbers as `((Number) ctx.get(key)).intValue()` when you are not sure, and test against a context built by `GameStateTranslator`.
 
 ---
 
@@ -174,15 +176,15 @@ intentQueue.add(new AttackIntent(unitTag, new Point2d(100, 100)));
 To replace the existing `DroolsStrategyTask` with your own:
 
 1. Create your class implementing `StrategyTask` with `@ApplicationScoped @CaseType("starcraft-game")`
-2. Delete (or deactivate) the existing implementation — two active beans for the same seam will cause CDI ambiguity
+2. Delete the existing implementation or mark it `@Alternative`, as `BasicScoutingTask` is
 
-If you want both to coexist temporarily, use `@io.quarkus.arc.Priority` to prefer one.
+All active plugins run, also two for the same seam. Strategies may coexist: the router keeps one selected at a time and the others stay inactive through `activateIf()`. For the other seams two active plugins would both queue intents.
 
 ---
 
 ## Testing a Plugin
 
-Use `CaseFileContext` (already on the test classpath via the poc) to build a context without CDI:
+Use `MutableMapCaseContext` (in quarkmind-core) to build a context without CDI:
 
 ```java
 class MyStrategyTaskTest {
@@ -197,9 +199,7 @@ class MyStrategyTaskTest {
     }
 
     private CaseContext ctx(Map<String, Object> data) {
-        var cf = new InMemoryCaseFileRepository()
-            .create("starcraft-game", data, PropagationContext.createRoot());
-        return new CaseFileContext(cf);
+        return new MutableMapCaseContext(data);
     }
 
     @Test
@@ -234,26 +234,16 @@ See `EarlyPressureStrategyTaskMigrationTest` and `BasicEconomicsTaskTest` for fu
 
 ## Domain Model Reference
 
-### UnitType
+### UnitType and BuildingType
 
-```
-PROBE, ZEALOT, STALKER, IMMORTAL, COLOSSUS, CARRIER,
-DARK_TEMPLAR, HIGH_TEMPLAR, ARCHON, OBSERVER, VOID_RAY,
-UNKNOWN
-```
-
-### BuildingType
-
-```
-NEXUS, PYLON, GATEWAY, CYBERNETICS_CORE, ASSIMILATOR,
-ROBOTICS_FACILITY, STARGATE, FORGE, TWILIGHT_COUNCIL,
-UNKNOWN
-```
+Enums in `io.quarkmind.domain` with the units and buildings of all three races, plus `UNKNOWN`. Costs, train times, ranges and footprints are in `SC2Data`.
 
 ### Unit record
 
 ```java
-record Unit(String tag, UnitType type, Point2d position, int health, int maxHealth) {}
+record Unit(String tag, UnitType type, Point2d position,
+            int health, int maxHealth, int shields, int maxShields,
+            int weaponCooldownTicks, int blinkCooldownTicks) {}
 ```
 
 ### Building record
@@ -269,7 +259,13 @@ record Building(String tag, BuildingType type, Point2d position,
 
 ## Execution Order
 
-Plugins all run in the same CaseEngine cycle triggered by `AgentOrchestrator.gameTick()`. The order within a cycle is determined by `requires()` dependency chaining — scouting writes `ENEMY_ARMY_SIZE`, which strategy requires, so scouting always precedes strategy. Do not write to a key that another plugin also writes in the same tick.
+All plugins run one after another in the same tick. `QuarkMindCaseHub` sorts them by the prefix of `getId()`:
+
+`scouting.` → `strategy-routing.` → `strategy.` → `tactics.` → `economics.` → `summarisation.` → everything else
+
+A plugin sees the keys written by the plugins before it. `requires()` does not change the order; it only skips a plugin whose keys are missing. Do not write to a key that another plugin also writes in the same tick.
+
+If a plugin throws, the error is logged and the rest of the chain still runs.
 
 Intents queued by multiple plugins in the same tick are all dispatched together at the end of the tick.
 
@@ -279,4 +275,6 @@ Intents queued by multiple plugins in the same tick are all dispatched together 
 
 Two plugins can both queue intents that spend the same minerals in one tick (e.g., `BasicEconomicsTask` queues a Pylon and `DroolsStrategyTask` queues a Gateway in the same tick when minerals are just enough for one).
 
-In mock mode, `SimulatedGame` does not enforce mineral costs — both intents are applied. In real SC2 mode, the game engine will reject commands it cannot honour. Budget conservatively: check `minerals >= cost` and leave headroom.
+Spend from the shared `ResourceBudget` instead of checking `MINERALS`: read `RESOURCE_BUDGET` from the context and use its spend methods. It starts each tick with the current minerals and gas, and plugins that use it cannot spend the same minerals twice. `FlowEconomicsTask` gets a copy, because its flow runs one tick later, so it can still overlap with the others.
+
+In mock mode, `SimulatedGame` does not enforce mineral costs — all intents are applied. In real SC2 mode, the game engine rejects commands it cannot honour.

@@ -1,5 +1,7 @@
 # Two-Base Economy Calibration — Per-Race Accuracy
 
+> **Dated record (2026-11-26), superseded.** The pinned results ran with automatic worker transfer on; the pinned tests now disable it and track workers per base (#762). Run the `DualRunCalibrationTest#pinnedCalTwoBaseEconomy*` tests for current values.
+
 Recorded 2026-11-26 from SC2 patch 5.0.16 on Torches AIE.
 
 ## Playbooks

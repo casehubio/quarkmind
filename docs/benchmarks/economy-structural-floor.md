@@ -1,5 +1,7 @@
 # Economy Structural Floor Analysis — 2026-11-08
 
+> **Dated record (2026-11-08), superseded.** #578 is closed, acceleration is now 4.9, and the mining efficiency factor (#566) is 1.0 for every race. Current figures: `docs/sc2-physics-constants.md` §Current Accuracy.
+
 **Purpose:** Document the accuracy ceiling per economy field — the MAPE that cannot be improved by code changes because it originates from measurement artifacts, reporting granularity, or behaviours the simulation cannot observe.
 
 **Dataset:** Oracle (118 replays, 236 player runs, v4.9.3)

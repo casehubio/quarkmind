@@ -19,7 +19,7 @@ Its primary value in the application family is as a **proof of generality**: the
 
 ## Module Structure
 
-QuarkMind is a multi-module Maven project (8 root modules, 11 total including sub-modules). It has evolved from a single SC2 agent into a multi-game AI platform proving the CaseHub harness pattern across diverse game environments.
+QuarkMind is a multi-module Maven project (8 root modules, 13 including sub-modules; `quarkmind-chat` and its two sub-modules build only with `-Pchat`). It has evolved from a single SC2 agent into a multi-game AI platform proving the CaseHub harness pattern across diverse game environments.
 
 | Module | What it is |
 |--------|-----------|
@@ -30,6 +30,8 @@ QuarkMind is a multi-module Maven project (8 root modules, 11 total including su
 | `quarkmind-ville-server` | Game server — world state, game tick, WebSocket endpoint |
 | `quarkmind-ville-agent` | Agent client — AgencyLoop, WorldBridge, LLM integration |
 | `quarkmind-chat` | Platform-agnostic chat bot harness — multi-character management, inner life orchestration |
+| `quarkmind-chat-protocol` | Shared chat types (`ChatIntent`, `ChatPerception`, `WakeReason`) |
+| `quarkmind-chat-agent` | Agent — agency loop, character manager, memory, Discord adapter |
 | `quarkmind-minecraft` | Minecraft agent (stub — planned) |
 | `quarkmind-evennia` | MUD/text-adventure agent via Evennia (stub — planned) |
 | `quarkmind-sonaria` | Roblox/Sonaria agent (stub — planned) |
@@ -56,7 +58,7 @@ QuarkMind is a multi-module Maven project (8 root modules, 11 total including su
 
 ### Plugin Seam Interfaces
 
-Each plugin extends QuarkMind's `TaskDefinition` interface (package `io.quarkmind.agent`):
+Each plugin extends QuarkMind's `TaskDefinition` interface (`io.quarkmind.agency.task`, in quarkmind-core):
 
 - **`StrategyTask`** -- high-level strategic decisions (expand, attack, defend)
 - **`EconomicsTask`** -- build order execution and resource management
@@ -67,10 +69,10 @@ Each plugin extends QuarkMind's `TaskDefinition` interface (package `io.quarkmin
 
 ### Domain Types
 
-- **`QuarkMindCaseFile`** -- all CaseFile key constants (30 keys across observation state, resource budget, agent strategy, intel, commentary, and coaching triggers); never use raw string keys
-- **`Intent`** (sealed interface) -- exhaustive set of game actions: `BuildIntent`, `TrainIntent`, `AttackIntent`, `MoveIntent`, `BlinkIntent`, `MuleCalldownIntent`; switch exhaustiveness enforced at compile time
+- **`QuarkMindCaseFile`** -- all CaseFile key constants (45 keys: observation state, resource budget, agent strategy, intel, commentary and coaching triggers, LLM fallback, CBR, temporal prediction); never use raw string keys
+- **`Intent`** (sealed interface) -- exhaustive set of game actions: `BuildIntent`, `TrainIntent`, `AttackIntent`, `MoveIntent`, `BlinkIntent`, `MuleCalldownIntent`, `ResearchIntent`, `MorphIntent`, `AbilityIntent`, `UnitDiedIntent`, `BuildingBornIntent`, `BuildingDiedIntent`; switch exhaustiveness enforced at compile time
 - **`TimedIntent`** -- an `Intent` tagged with its absolute game loop for sub-tick completion precision
-- **`SC2Data`** -- all game constants: damage-per-tick, attack range, supply cost, shield values, building health, mineral costs, train times (calibrated from 29 AI Arena replays), build times (calibrated from 30 replays), upgrade times (`upgradeTimeInLoops(UpgradeType)` for 15 classifier-tracked upgrades), mineral income (three-tier saturation model per base), unit costs (`UnitCosts` exhaustive `EnumMap`), building radii
+- **`SC2Data`** -- all game constants: damage-per-tick, attack range, supply cost, shield values, building health, mineral costs, train and build times (from recorded games; which ones are calibrated is listed in `docs/calibration-catalogue.md`), upgrade times (`upgradeTimeInLoops(UpgradeType)` for 15 classifier-tracked upgrades), unit costs (`UnitCosts` exhaustive `EnumMap`), rectangular building footprints. Mining income is not a constant: it comes from simulated worker trips
 - **`GameState`** -- per-tick snapshot: minerals, vespene, supply, unit lists, enemy buildings, mineral patches, geysers, game frame
 - **`StrategyArchetype`** -- 58-entry enum across all 3 races (Protoss/Terran/Zerg) x 3 phases (EARLY/MID/LATE) x 6 categories (RUSH/TIMING/HARASS/MACRO/TECH/COMPOSITION)
 - **`PatternAssessment`** -- archetype classification with confidence score, detection frame, and rationale
@@ -82,11 +84,11 @@ Each plugin extends QuarkMind's `TaskDefinition` interface (package `io.quarkmin
 
 ### SC2 Engine Seam
 
-`SC2Engine` is the unified CDI interface for all game modes. Methods: `connect()`, `joinGame()`, `leaveGame()`, `isConnected()`, `tick()`, `observe()` (returns `GameState`), `dispatch()`, `lastOutcome()`, `addFrameListener()`, `getMapName()`, `getMapWidth()`, `getMapHeight()`.
+`SC2Engine` is the unified CDI interface for all game modes. Methods: `connect()`, `joinGame()`, `leaveGame()`, `isConnected()`, `tick()`, `observe()` (returns `GameState`), `dispatch()`, `lastOutcome()`, `addFrameListener()`, `getMapName()`, `getMapWidth()`, `getMapHeight()`, `opponentRace()`, `opponentType()`, `opponentDifficulty()`, `opponentPlayerId()`.
 
 Four implementations:
 - `MockEngine` -- `SimulatedGame`-backed; clock owned by the engine
-- `EmulatedEngine` -- physics simulation with `EmulatedGame`
+- `EmulatedEngine` -- physics simulation with `EmulatedGame`. Workers do not mine on this path yet (#859)
 - `RealSC2Engine` -- `QuarkusSC2Transport` virtual-thread loop; clock owned by transport
 - `ReplayEngine` -- observe-only against `.SC2Replay` files
 
@@ -112,14 +114,16 @@ All use Claude Sonnet 4 via LangChain4j. `DispositionAwareRoutingStrategy` compo
 
 | Profile | SC2 needed | Purpose |
 |---------|-----------|---------|
-| `%mock` (default) | No | Development and unit testing against `SimulatedGame`; auto-starts on boot |
+| `%mock` (default) | No | Development and unit testing against `SimulatedGame` |
 | `%emulated` | No | Physics simulation with `EmulatedGame`; Three.js visualizer active |
 | `%emulated-sc2` | No | Full-stack testing -- SC2 protocol over `EmulatedGame` via `EmulatedSC2Server` |
 | `%replay` | No | Agent loop against a real `.SC2Replay` file; observe-only, intents recorded not applied |
 | `%sc2` | Yes | Real SC2 integration via `QuarkusSC2Transport` |
-| `%coach` | No | Human plays, AI observes and advises via coaching pipeline |
+| `%coach` | No | Mock engine, with the learned detector data mandatory. Coach mode itself is a setting, `quarkmind.game.mode=coach`, and works with any engine profile: human plays, AI observes and advises |
 | `%test` | No | Same as mock; scheduler disabled |
 | `%prod` | -- | QA endpoints stripped (`@UnlessBuildProfile("prod")`) |
+
+The game starts by itself in every profile except `%test` and `%prod`. HTTP port: 8091 for `%replay`, 8092 for `%sc2`, 8080 for the others.
 
 ### QA REST API
 
@@ -140,17 +144,20 @@ Available in all non-prod profiles. Key endpoints:
 Prerequisites: Java 21+, Maven 3.9+, CaseHub installed to local Maven repo.
 
 ```bash
+# Once, from the repo root
+mvn install -DskipTests
+
 # Mock mode (no SC2 needed)
-mvn quarkus:dev
+mvn quarkus:dev -pl quarkmind-sc2
 
 # Replay mode
-mvn quarkus:dev -Dquarkus.profile=replay
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=replay
 
 # Emulated mode (physics + visualizer)
-mvn quarkus:dev -Dquarkus.profile=emulated
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=emulated
 
 # Real SC2
-mvn quarkus:dev -Dquarkus.profile=sc2
+mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=sc2
 ```
 
 ## Dependencies
@@ -164,7 +171,7 @@ quarkmind
   -> casehub-engine-scheduler-quartz        (JobScheduler SPI)
   -> casehub-qhorus + casehub-qhorus-api    (advisory channel for LLM observers)
   -> casehub-ledger + casehub-ledger-api    (trust-weighted strategy routing)
-  -> casehub-ledger-memory                  (in-memory trust store)
+  -> casehub-ledger-persistence-memory      (in-memory trust store)
   -> casehub-eidos + casehub-eidos-api      (agent descriptors, disposition traits)
   -> casehub-eidos-vocab                    (ConscientiousnessTerm vocabulary)
   -> casehub-eidos-memory                   (in-memory agent registry stubs)
@@ -172,7 +179,7 @@ quarkmind
   -> casehub-agency                         (reusable summarisation framework)
   -> casehub-platform + casehub-platform-api (identity, preferences)
   -> Drools 10.1.0                          (rule-based strategy, tactics, scouting, pattern classification, dominance weights)
-  -> Quarkus Flow 0.7.1                     (durable economics build order execution)
+  -> Quarkus Flow 0.13.0                    (durable economics build order execution)
   -> ocraft-s2client-protocol 0.4.21        (SC2 protobuf types)
   -> LangChain4j                            (LLM integration for advisory/commentary/coaching)
   -> Playwright 1.49.0                      (E2E visualizer testing, test scope)
@@ -189,9 +196,9 @@ Core orchestration loop managing multi-character AI agents in Discord channels. 
 ### Chat Protocol
 
 - `ChatIntent` sealed interface + `ChatPerception` + `WakeReason` — core chat abstractions
-- `AttentionClassifier`, `ChatDeltaReport`, `OutputGovernor`, `ProactiveDecisionGate` — perception pipeline
-- `ChatNeedDefinitions` + `ChatChannelPacing` — configurable need thresholds and channel timing
-- `ChatObservationRenderer` + `ChatWorldBridge` — Discord adapter layer
+- `AttentionClassifier`, `ChatDeltaReport`, `OutputGovernor`, `ProactiveDecisionGate` (quarkmind-core) — perception pipeline
+- `ChatObservationRenderer` (quarkmind-core), `ChatPerceptionBridge`, `ChatWorldBridge` — between the chat platform and the agent
+- `DiscordEventSource`, `DiscordIdentityDetector` — Discord adapter
 
 ### Character Management
 
@@ -199,15 +206,11 @@ Core orchestration loop managing multi-character AI agents in Discord channels. 
 
 ### Personality Evolution
 
-Personalities evolve based on gameplay reflections:
-- `ReflectionDispositionActivator` SPI + `PersonalityEvolutionPipeline`
-- `LlmReflectionDispositionActivator` — async LLM-based trait classification
-- `DispositionAwareReflectionSynthesizer` — intercepts insights for activation
+`ReflectionDispositionActivator` (SPI) and `PersonalityEvolutionPipeline` in quarkmind-core let personalities change with reflections. The needs, channel pacing and LLM reflection classes that were in quarkmind-chat were replaced in #282 by the social-cognition classes of casehub-agency (`InnerLifeOrchestrator`).
 
 ### Memory Integration
 
 - `ChatMemoryFacade` — recall, ingest, `scoreImportance`
-- `LlmReflectionSynthesizer` — LLM-based memory consolidation from heartbeat reflections
 - `IdleReflectionTrigger` — triggers reflection during idle periods
 - Commentary-CBR integration for narrating learning from past games
 

@@ -1,5 +1,7 @@
 # Per-Worker Cycle Variance Diagnostic — 2026-11-23
 
+> **Dated record (2026-11-23), superseded.** The emulator then had worker collision avoidance (removed in #826; SC2 mining workers do not collide) and older mining and deposit timings. Run `CycleVarianceDiagnosticTest` for current values.
+
 **Dataset:** Oracle (118 replays, v4.9.3) + controlled 12w calibration baseline
 **Method:** WorkerPhaseListener instrumentation in standalone EM, delivery-to-delivery cycle intervals
 **SC2 baseline:** `cal-worker-cadence-12w.json` (12w economy-only, carrying transitions)

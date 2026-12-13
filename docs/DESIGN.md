@@ -7,16 +7,17 @@ QuarkMind (formerly "starcraft", package root `io.quarkmind`) is a Quarkus appli
 All four plugin seams (Strategy, Economics, Tactics, Scouting) are implemented using different R&D frameworks. The bot can connect to a live SC2 process and issue real game commands. An emulation engine (`EmulatedGame`) provides physics-based game simulation without requiring a live SC2 binary, served with a Three.js live visualizer in an Electron window.
 
 **GitHub:** `casehubio/quarkmind`
-**Test count:** 828 (unit + integration, default surefire run) + 288 Playwright E2E
+**Tests:** see `docs/guides/test-catalog.md`
+**Worker economy, movement and calibration:** see `docs/sc2-physics-constants.md`, which takes precedence over this document
 
 ---
 
 ## Architecture
 
 ```
-SC2Client  →  GameObserver  →  GameStateTranslator  →  AgentOrchestrator
+SC2Engine.observe()         →  GameStateTranslator  →  AgentOrchestrator
                                                                │
-                                                     CaseHub CaseEngine
+                                          QuarkMindCaseHub (casehub-engine)
                                                     (Blackboard control loop)
                                                                │
                                     ┌──────────┬──────────────┼──────────────┐
@@ -33,9 +34,9 @@ SC2Client  →  GameObserver  →  GameStateTranslator  →  AgentOrchestrator
 The game loop fires once per Quarkus Scheduler tick. Each tick:
 1. `SC2Engine.tick()` advances the internal clock (mock/emulated only; no-op for real SC2)
 2. `SC2Engine.observe()` returns the current `GameState`
-3. `GameStateTranslator` converts it to a CaseHub CaseFile map
-4. `AgentOrchestrator` cycles the CaseEngine; plugins fire and produce `Intent` objects
-5. `SC2Engine.dispatch()` drains the `IntentQueue` → `ActionTranslator.translate()` → `ResolvedCommand` records applied via ocraft `ActionInterface`
+3. `GameStateTranslator` converts it to a map of CaseFile keys
+4. `QuarkMindCaseHub.signalAndAwaitSync()` runs the tick: `TickOrchestratorWorker` calls the plugins in order and they queue `Intent` objects
+5. `SC2Engine.dispatch()` drains the `IntentQueue` → `ActionTranslator.translate()` → `ResolvedCommand` records sent by `QuarkusSC2Transport` (`GameTickExecutor` does steps 1 to 5)
 
 In the `%emulated` profile, `EmulatedGame` replaces the SC2 client with a physics simulation engine; `GameStateBroadcaster` pushes state to a Three.js visualizer via WebSocket each tick.
 
@@ -48,20 +49,18 @@ Plain Java records in `domain/` — no framework dependencies, always native-com
 | Record | Purpose |
 |---|---|
 | `GameState` | Snapshot: minerals, vespene, supply, unit lists, enemy buildings, mineral patches, geysers, game frame |
-| `Unit` | Single unit: tag, type, position, health, shields, maxShields |
+| `Unit` | Single unit: tag, type, position, health, maxHealth, shields, maxShields, weapon and blink cooldown |
 | `Building` | Single building: tag, type, position, health, isComplete |
 | `UnitType` | Enum: PROBE, ZEALOT, STALKER, IMMORTAL, COLOSSUS, CARRIER, etc. |
 | `BuildingType` | Enum: NEXUS, PYLON, GATEWAY, CYBERNETICS_CORE, etc. |
 | `Point2d` | Map coordinate |
-| `PendingCompletion` | Under-construction building: completesAtTick, buildingType |
-| `ResourceBudget` | Per-tick spending budget: minerals/vespene consumed by plugins |
 | `Race` | Enum: PROTOSS, ZERG, TERRAN — used by `EnemyStrategy` and `TechTree` |
 | `EnemyObservation` | Snapshot from the enemy's perspective: playerUnits, enemyBuildings, minerals, gameFrame |
 | `EnemyStrategy` | Interface — see §Mock Infrastructure |
 | `EnemyAttackConfig` | Record: armyThreshold, attackIntervalFrames, retreatHealthPercent, retreatArmyPercent |
 | `TechTree` | Prerequisite graph — see §Mock Infrastructure |
 
-`SC2Data` in `domain/` provides shared constants for both `SimulatedGame` and `EmulatedGame`: damage-per-tick, attack range, supply cost, shield values, building health, mineral costs, and SC2 timing constants (`LOOPS_PER_TICK=22`, `GAME_LOOPS_PER_SECOND=22.4`). `trainTimeInLoops(UnitType)` returns empirically calibrated integer game-loop train durations (e.g. Probe=272 — SC2 stores these as integers, not as `seconds × 22.4`; values calibrated from 29 AI Arena replays via `SC2TrainTimeCalibrationTest`); `trainTimeInTicks` derives from it. `buildTimeInLoops(BuildingType)` returns empirically calibrated integer game-loop construction durations (e.g. Nexus=1600, Pylon=400 — previously stored as ticks, which was wrong by up to 32 ticks for Nexus; values calibrated from 30 AI Arena replays via `SC2BuildTimeCalibrationTest` using UnitInit→UnitDone tracker event diffs); `buildTimeInTicks` derives from it. `mineralIncomePerTick(int workerCount)` implements a per-base three-tier worker saturation model (50/25/5 min/min per worker, configurable via `MINERAL_PATCHES_PER_BASE` and `MINERAL_TIER_RATES_PER_TICK[]`); callers with multiple bases sum across each base's worker count. Worker income rate is race-invariant (Probe/SCV/Drone all mine at 5 minerals/trip). Centralised here to eliminate drift between engines. Also adds: `trainCount(UnitType)` (2 for ZERGLING, 1 for others), `MULE_LIFETIME_LOOPS`, `QUEEN_ENERGY_REGEN_PER_LOOP`.
+`SC2Data` in `domain/` provides shared constants for both `SimulatedGame` and `EmulatedGame`: damage-per-tick, attack range, supply cost, shield values, building health, mineral costs, and SC2 timing constants (`LOOPS_PER_TICK=22`, `GAME_LOOPS_PER_SECOND=22.4`). `trainTimeInLoops(UnitType)` returns empirically calibrated integer game-loop train durations (e.g. Probe=272 — SC2 stores these as integers, not as `seconds × 22.4`; values from recorded games via `SC2TrainTimeCalibrationTest`); `trainTimeInTicks` derives from it. `buildTimeInLoops(BuildingType)` returns empirically calibrated integer game-loop construction durations (e.g. Nexus=1600, Pylon=400 — previously stored as ticks, which was wrong by up to 32 ticks for Nexus; values from recorded games via `SC2BuildTimeCalibrationTest` using UnitInit→UnitDone tracker event diffs); `buildTimeInTicks` derives from it. There is no income rate: minerals arrive when a simulated worker delivers a trip (5 minerals for Probe, SCV and Drone), see `WorkerSimulation`. Centralised here to eliminate drift between engines. Also adds: `trainCount(UnitType)` (2 for ZERGLING, 1 for others), `MULE_LIFETIME_LOOPS`, `QUEEN_ENERGY_REGEN_PER_LOOP`.
 
 ---
 
@@ -71,28 +70,26 @@ Plain Java records in `domain/` — no framework dependencies, always native-com
 |---|---|
 | `domain/` | Plain Java records — no CDI, no framework imports |
 | `sc2/` | CDI interfaces: `SC2Engine` (unified engine seam), `ScenarioRunner`, `IntentQueue` |
-| `sc2/intent/` | Sealed `Intent` interface + types: `BuildIntent`, `TrainIntent`, `AttackIntent`, `MoveIntent`; `TimedIntent` (Intent tagged with its absolute game loop) |
-| `sc2/mock/` | Mock implementation: `SimulatedGame`, `MockGameObserver`, `MockCommandDispatcher` |
+| `sc2/intent/` | Sealed `Intent` interface with 12 types, listed in `docs/guides/contributor-guide.md`; `TimedIntent` (Intent tagged with its absolute game loop) |
+| `sc2/mock/` | Mock implementation: `SimulatedGame`, `MockEngine`; `ReplaySimulatedGame` |
 | `sc2/mock/scenario/` | `ScenarioLibrary` — living specification of SC2 behaviour |
-| `sc2/real/` | Real SC2: `RealSC2Client`, `RealGameObserver`, `RealCommandDispatcher`, `SC2BotAgent`, `ObservationTranslator`, `ActionTranslator` |
-| `sc2/emulated/` | Physics simulation: `EmulatedGame`, `EmulatedEngine`, `SC2Data` (shared with domain) |
-| `sc2/replay/` | Replay-driven: `ReplayEngine` (observe-only), `ReplaySimulatedGame`, `GameEventStream` (thin MPQ reader: `events(Path) → List<Event>`), `AbilityMapping` (stateful `CmdEvent`→`Intent` translator; owns selection state per player), `ReplayCommandExtractor` (orchestrates `GameEventStream` + `AbilityMapping` → `ReplayCommandStream`), `DivergenceReport`, `ReplayValidationHarness` |
-| `agent/` | `AgentOrchestrator`, `GameStateTranslator`, `QuarkMindCaseFile` (key constants) |
+| `sc2/real/` | Real SC2: `RealSC2Engine`, `QuarkusSC2Transport`, `SC2BotAgent`, `ObservationTranslator`, `ActionTranslator` |
+| `sc2/emulated/` | Physics simulation: `EmulatedGame`, `EmulatedEngine`, `WorkerSimulation`, `PhysicsEngine`; `server/` holds `EmulatedSC2Server` |
+| `sc2/replay/` | Replay-driven: `ReplayEngine` (observe-only), `GameEventStream` (thin MPQ reader: `events(Path) → List<Event>`), `AbilityMapping` (stateful `CmdEvent`→`Intent` translator; owns selection state per player), `ReplayCommandExtractor` (orchestrates `GameEventStream` + `AbilityMapping` → `ReplayCommandStream`), `DivergenceReport`, `ReplayValidationHarness` |
+| `agent/` | `AgentOrchestrator`, `GameTickExecutor`, `QuarkMindCaseHub`, `TickOrchestratorWorker`, `GameStateTranslator`, `QuarkMindCaseFile` (key constants), `ResourceBudget` |
 | `agent/plugin/` | Plugin seam interfaces: `StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask` |
-| `plugin/` | Real plugin implementations: `BasicEconomicsTask`, `BasicScoutingTask`, `BasicTacticsTask`, `DroolsStrategyTask`, `FlowEconomicsTask`, `DroolsTacticsTask` |
+| `plugin/` | Plugin implementations. Live: `DroolsStrategyTask`, `EarlyPressureStrategyTask`, `EconomicExpansionStrategyTask`, `DroolsTacticsTask`, `flow/FlowEconomicsTask`, `scouting/DroolsScoutingTask`. Tests only: `BasicEconomicsTask`, `BasicTacticsTask`, `BasicScoutingTask` |
 | `plugin/drools/` | Drools Rule Units: `StrategyRuleUnit`, `TacticsRuleUnit`, `ScoutingRuleUnit`, `.drl` rule files |
 | `plugin/flow/` | Quarkus Flow: `EconomicsFlow`, `FlowEconomicsTask`, `GameStateTick` (flow-specific tick snapshot carrying domain state + `ResourceBudget`) |
-| `agent/QuarkMindTaskRegistrar` | Startup bean wiring all four plugin seams into `TaskDefinitionRegistry` |
-| `visualizer/` | `GameStateBroadcaster` (WebSocket push), `SpriteProxyResource` (Liquipedia CORS proxy) |
-| `qa/` | QA REST endpoints — dev/test only (`@UnlessBuildProfile("prod")`) |
-| `electron/` | Electron wrapper — `main.js` spawns Quarkus as subprocess, health-polls, manages window |
+| `qa/` | QA REST endpoints, `GameStateBroadcaster` (WebSocket push), `SpriteProxyResource` (Liquipedia CORS proxy) — dev/test only (`@UnlessBuildProfile("prod")`) |
+| `electron/` (repo root) | Electron wrapper — `main.js` spawns Quarkus as subprocess, health-polls, manages window |
 | `META-INF/resources/` | `visualizer.js` (Three.js WebGL renderer — WebSocket client, 3D terrain, directional sprites, fog of war, unit inspect panel); `three.min.js` served at `/sprites/three.min.js` |
 
 ---
 
 ## Plugin System
 
-Each plugin seam (`StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask`) is a CDI interface extending CaseHub's `TaskDefinition`. Swap an implementation by providing a new `@ApplicationScoped @CaseType("starcraft-game")` bean — no wiring changes elsewhere.
+Each plugin seam (`StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask`) is a CDI interface extending QuarkMind's `TaskDefinition` (`io.quarkmind.agency.task`). Swap an implementation by providing a new `@ApplicationScoped @CaseType("starcraft-game")` bean — no wiring changes elsewhere.
 
 ### R&D Framework Assignments
 
@@ -101,17 +98,17 @@ Each plugin seam (`StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask`
 | `StrategyTask` | `DroolsStrategyTask` | Drools 10.1.0 Rule Units | Forward-chaining DRL rules write `STRATEGY` key to CaseFile; Java dispatches intents. Hot-reloadable. Native-safe via Executable Model. |
 | `EconomicsTask` | `FlowEconomicsTask` | Quarkus Flow | Per-tick Flow instance via `@Incoming` + `startInstance(tick)`. Single `consume()` step calls all four decisions sequentially — required to prevent `ResourceBudget` reset between steps (GE-0059). |
 | `TacticsTask` | `DroolsTacticsTask` | Drools + custom Java GOAP | Drools classifies unit groups (rule phase 1); Java A* finds cheapest action plan per group (rule phase 2). First action dispatched as `AttackIntent`/`MoveIntent`. |
-| `ScoutingTask` | `BasicScoutingTask` | Drools CEP + Java-managed buffers | Fresh `RuleUnitInstance` per tick from Java `Deque` buffers. Avoids Drools Fusion STREAM mode incompatibility with drools-quarkus extension. |
+| `ScoutingTask` | `DroolsScoutingTask` | Drools CEP + Java-managed buffers | Fresh `RuleUnitInstance` per tick from Java `Deque` buffers. Avoids Drools Fusion STREAM mode incompatibility with drools-quarkus extension. |
 
-`DroolsStrategyTask` is the active strategy implementation — Drools Rule Units with posture-driven strategy assessment. `BasicStrategyTask` was deleted in #169.
+`DroolsStrategyTask` is the fallback strategy — Drools Rule Units with posture-driven strategy assessment. `SC2StrategyRouterTask` picks one of the three strategies and can change it during a game. `BasicStrategyTask` was deleted in #169.
 
-Plugins are registered at startup by `QuarkMindTaskRegistrar` — injecting each seam interface keeps Arc from removing the beans as unused (Arc's dead-bean elimination previously silently kept the registry empty).
+`QuarkMindCaseHub` injects `Instance<TaskDefinition>`, which keeps Arc from removing the beans as unused, and orders them by the prefix of their ID. `QuarkMindTaskRegistrar`, which did this before, was removed in #207.
 
 ### Plugin Framework Key Decisions
 
 | Decision | Chosen | Why | Alternatives Rejected |
 |---|---|---|---|
-| Orchestration framework | CaseHub (Blackboard/CMMN) | Case file, task lifecycle, reactive control loop | Custom scheduler, Kogito |
+| Orchestration framework | CaseHub (`casehub-engine`, blackboard) | Case file, task lifecycle, reactive control loop | Custom scheduler, Kogito |
 | StrategyTask framework | Drools 10 forward-chaining rules | Declarative rules, hot-reload, native-safe Executable Model | Jadex BDI (GPL-3.0), Jason (no Maven Central) |
 | EconomicsTask framework | Quarkus Flow (CNCF Serverless Workflow) | Stateful workflow, Quarkus-native, LangChain4j bridge | SmallRye reactive pipeline, Temporal |
 | TacticsTask framework | Drools + custom Java GOAP planner | Native-safe, no external dep, Drools already in stack; `gdx-ai` is JVM-only | gdx-ai behaviour trees |
@@ -135,10 +132,10 @@ Plugins are registered at startup by `QuarkMindTaskRegistrar` — injecting each
 | `SimulatedGame` | Hand-crafted stateful SC2 simulation; CDI bean in `%mock` profile |
 | `ReplaySimulatedGame` | Replay-driven variant; plain Java, driven from real `.SC2Replay` tracker events (PlayerStats, UnitBorn, UnitDied, UnitInit, UnitDone). Captures neutral units (`ctrlId==0`) as mineral patches and geysers; enemy buildings tracked via UnitBorn/UnitInit/UnitDone/UnitDied. |
 | `ReplayEngine` | `SC2Engine` for `%replay` profile — observe-only, records agent intents |
-| `EmulatedGame` | Physics referee: holds `PlayerState friendly` + `PlayerState enemy`; both players share the same `applyIntent(Intent, PlayerState)` and `IntentQueue` drain path. Race-specific mechanics (initial state, larva regen, MULE calldown, Queen energy+inject, Overlord supply) are fully delegated to a `RaceModel` plugin — default is `ProtossRaceModel`; set via `setPlayerRaceModel(RaceModel)` before `reset()`. `applyIntent(TimedIntent)` preserves the absolute game loop for sub-tick completion precision; `startTraining` and `handleBuild` both use pure integer arithmetic `(loopOffset + SC2Data.trainTimeInLoops/buildTimeInLoops) / LOOPS_PER_TICK` — no float cast. `handleTrain()` uses a two-phase production check: `canProduce(PlayerStateView)` (structurally read-only, returns `ProductionDecision`, before resource deduction) then `onProductionCommitted()` (after deduction) — eliminates the ordering hazard where larva was consumed before the resource check. `handleMuleCalldown()` handles `MuleCalldownIntent` — validates OC present+complete, delegates to `playerRaceModel.onCalldown()`. `tick()` auto-computes worker counts per base via `countWorkersPerBase(RaceModel, buildings, units)` using squared-distance nearest-town-hall assignment; sums `SC2Data.mineralIncomePerTick` across each base; then calls `playerRaceModel.tickPassive()` for race-specific passive mechanics. `setMiningProbesPerBase(int... probesPerBase)` — one-shot override consumed by the next tick (defensively cloned). Harness injection paths: `injectReplayBuilding`, `injectReplayBuildingWithCost`, `markReplayBuildingComplete`, `setSupplyCapForHarness`, `setVespeneForHarness`. `drainBuildingQueues` propagates the previous unit's absolute completion loop to the next queued unit via `buildingCompletionAtLoop`, preserving sub-tick precision across queued training. |
-| `RaceModel` | Plugin seam for race-specific `EmulatedGame` behaviour. Methods: `seedInitialState`, `tickPassive`, `canProduce` (takes `PlayerStateView`, returns `ProductionDecision`: PROCEED/BLOCKED — structurally read-only, #165), `onProductionCommitted`, `onUnitSpawned`, `onCalldown` (default no-op; handles direct ability-use spawns e.g. MULE; receives full `PlayerState`), `trainCount` (default 1; `ZergRaceModel` returns 2 for ZERGLING). `countWorkersPerBase(Race, …)` public overload uses cached per-race model instances. Forward-compatible with #74 (pluggable races). |
+| `EmulatedGame` | Physics referee: holds `PlayerState friendly` + `PlayerState enemy`; both players share the same `applyIntent(Intent, PlayerState)` and `IntentQueue` drain path. Race-specific mechanics (initial state, larva regen, MULE calldown, Queen energy+inject, Overlord supply) are fully delegated to a `RaceModel` plugin — default is `ProtossRaceModel`; set via `setPlayerRaceModel(RaceModel)` before `reset()`. `applyIntent(TimedIntent)` preserves the absolute game loop for sub-tick completion precision; `startTraining` and `handleBuild` both use pure integer arithmetic `(loopOffset + SC2Data.trainTimeInLoops/buildTimeInLoops) / LOOPS_PER_TICK` — no float cast. `handleTrain()` uses a two-phase production check: `canProduce(PlayerStateView)` (structurally read-only, returns `ProductionDecision`, before resource deduction) then `onProductionCommitted()` (after deduction) — eliminates the ordering hazard where larva was consumed before the resource check. `handleMuleCalldown()` handles `MuleCalldownIntent` — validates OC present+complete, delegates to `playerRaceModel.onCalldown()`. `tick()` runs `WorkerSimulation` for 22 game loops, where income comes from worker deliveries, then calls `playerRaceModel.tickPassive()` for race-specific passive mechanics. Harness injection paths: `injectReplayBuilding`, `injectReplayBuildingWithCost`, `markReplayBuildingComplete`, `setSupplyCapForHarness`, `setVespeneForHarness`. `drainBuildingQueues` propagates the previous unit's absolute completion loop to the next queued unit via `buildingCompletionAtLoop`, preserving sub-tick precision across queued training. |
+| `RaceModel` | Plugin seam for race-specific `EmulatedGame` behaviour. Methods: `seedInitialState`, `tickPassive`, `canProduce` (takes `PlayerStateView`, returns `ProductionDecision`: PROCEED/BLOCKED — structurally read-only, #165), `onProductionCommitted`, `onUnitSpawned`, `onCalldown` (default no-op; handles direct ability-use spawns e.g. MULE; receives full `PlayerState`), `trainCount` (default 1; `ZergRaceModel` returns 2 for ZERGLING). Forward-compatible with #74 (pluggable races). |
 | `ProtossRaceModel` | `RaceModel` for Protoss: seeds 12 Probes + NEXUS; all production methods no-op. |
-| `TerranRaceModel` | `RaceModel` for Terran: seeds 12 SCVs + CC; `canProduce` always returns PROCEED (no larva gate); MULE calldown via `MuleCalldownIntent` → `handleMuleCalldown` → `onCalldown` (spawns MULE at OC position, registers expiry); MULE expiry + flat income bonus in `tickPassive`. |
+| `TerranRaceModel` | `RaceModel` for Terran: seeds 12 SCVs + CC; `canProduce` always returns PROCEED (no larva gate); MULE calldown via `MuleCalldownIntent` → `handleMuleCalldown` → `onCalldown` (spawns MULE at OC position, registers expiry); the MULE mines as a worker and expires in `tickPassive`. |
 | `ZergRaceModel` | `RaceModel` for Zerg: seeds 12 Drones + HATCHERY + OVERLORD (supply=14); larva counter per hatchery with 245-loop regen; EGG unit spawned on morph commit (FIFO queue per hatchery); Queen energy regen + auto-inject in `tickPassive`; Overlord supply via `onUnitSpawned`. |
 | `PlayerState` | Per-player mutable state: units, buildings, stagingArea, minerals, supply, pendingCompletions, buildingCompletionAtLoop (sub-tick loop propagation for queued units), movement/combat maps |
 | `PlayerBehavior` | Interface: `tick(GameState, IntentQueue)` — drives decisions for one player per tick |
@@ -177,8 +174,8 @@ Plugins are registered at startup by `QuarkMindTaskRegistrar` — injecting each
 | E2 | Vector-based movement, scripted enemy wave at frame 200, full intent handling, cost deduction, `EmulatedConfig` live config panel | ✅ Complete |
 | E3 | Shields/maxShields on `Unit`, two-pass simultaneous combat resolution, `SC2Data.damagePerTick`/`attackRange`/`maxShields`, unit death | ✅ Complete |
 | E4 | Enemy active AI — `PlayerState`×2 symmetric architecture, `EnemyBehavior`, `EnemyStrategyLibrary` (9 strategies + REACTIVE), `TechTree`, `ReactiveStrategy` | ✅ Complete |
-| E5 | Pathfinding + terrain — A* on tile map, terrain-aware edge costs (RAMP=1.5×), sub-tile LOS path smoothing, SC2BotAgent CDI bean with `TerrainProvider` injection | ✅ Complete |
-| E6 | Building collision — `enforceWall()` extended with circular building footprints; `SC2Data.buildingRadius(BuildingType)`; entry-only semantics; always active (independent of terrain grid) | ✅ Complete |
+| E5 | Pathfinding + terrain — A* on tile map, terrain-aware edge costs (RAMP=1.5×), sub-tile LOS path smoothing, SC2BotAgent CDI bean with `TerrainProvider` injection. Superseded by NavMesh paths (#805) | ✅ Complete |
+| E6 | Building collision — `enforceWall()` extended with circular building footprints; `SC2Data.buildingRadius(BuildingType)`; entry-only semantics; always active (independent of terrain grid). Superseded by rectangular footprints, `SC2Data.buildingFootprint()` (#733) | ✅ Complete |
 
 ### Combat Model (E3 + auto-engage)
 
@@ -221,15 +218,14 @@ A Three.js live visualizer renders game state each tick in a 3D orbiting-camera 
 
 `ActionTranslator` — a pure static class mirroring `ObservationTranslator` — converts the `IntentQueue` drain into `ResolvedCommand` records. `SC2BotAgent.onStep()` applies them via the ocraft `ActionInterface`.
 
-`SC2BotAgent` is `@ApplicationScoped @IfBuildProfile("sc2")` — a CDI bean injected by `RealSC2Engine`. It `@Inject`s `TerrainProvider` and extracts the pathing grid in `onGameStart()`, populating `TerrainGrid` for use by `AStarPathfinder`.
+`SC2BotAgent` is `@ApplicationScoped`, active in `%sc2` and `%emulated-sc2` — a CDI bean injected by `RealSC2Engine`. It `@Inject`s `TerrainProvider` and extracts the pathing grid in `onGameStart()`, populating `TerrainGrid` for use by `AStarPathfinder`.
 
 | Decision | Chosen | Why | Alternatives Rejected |
 |---|---|---|---|
 | `translate()` returns `List<ResolvedCommand>` | Pure function — testable without mocking | `ActionInterface` has 12+ overloads; returning data eliminates any mocking framework | Call `ActionInterface` directly in translator |
 | `ResolvedCommand` package-private | Only `ActionTranslator` + `SC2BotAgent` interact | No reason to expose beyond `sc2.real` | Public record |
 | Tag-based dispatch | `ActionInterface.unitCommand(Tag, ...)` | Dead/stale tags silently ignored by SC2; no `UnitInPool` lookup needed | Look up `UnitInPool` via `observation()` |
-| `casehub-persistence-memory` as runtime dep | CaseHub split into core + persistence modules | `CaseEngine` injects `TaskRepository`/`CaseFileRepository` from persistence module | Bundle everything in casehub-core |
-| `quarkus.index-dependency` for persistence jar | No Jandex in casehub-persistence-memory jar | Quarkus skips CDI scanning of jars without `META-INF/jandex.idx` | Rebuild CaseHub with Jandex plugin |
+| `casehub-engine-persistence-memory` as runtime dep | In-memory repositories, named in `quarkus.arc.selected-alternatives` | A game tick cannot wait for a database | JPA persistence |
 
 ---
 
@@ -243,7 +239,7 @@ A Three.js live visualizer renders game state each tick in a 3D orbiting-camera 
 | Build times | `PendingCompletion` with `completesAtTick`; buildings appear as `isComplete=false` immediately | Plugins need to see under-construction buildings; supply granted on completion | 1-tick instant |
 | Training queues | Per-building queue (max 5 total); supply reserved at queue time; building type validated against `SC2Data.trainedBy()` | SC2-accurate: parallel training across buildings, no over-supply | Single global queue; supply at completion |
 | Active scouting | `@ApplicationScoped` state tracking scout probe tag | Singleton CDI bean state persists across ticks | CaseFile key per tick (doesn't persist) |
-| Mock auto-start | `MockStartupBean` with `@UnlessBuildProfile(anyOf = {"sc2","replay","test","prod"})` | Mirrors SC2StartupBean/ReplayStartupBean pattern; `anyOf` undocumented but works | Require manual POST /sc2/start |
+| Mock auto-start | `MockStartupBean` with `@UnlessBuildProfile(anyOf = {"sc2","emulated-sc2","replay","test","prod"})` | Mirrors SC2StartupBean/ReplayStartupBean pattern; `anyOf` undocumented but works | Require manual POST /sc2/start |
 
 ---
 
@@ -251,9 +247,11 @@ A Three.js live visualizer renders game state each tick in a 3D orbiting-camera 
 
 | Profile | SC2 needed | Active beans |
 |---|---|---|
-| `%mock` (default) | No | `SimulatedGame`, `MockSC2Client`, `MockGameObserver`, `MockCommandDispatcher` |
-| `%emulated` | No | `EmulatedGame`, `EmulatedEngine`; visualizer WebSocket active |
-| `%sc2` | Yes | `RealSC2Client`, `RealGameObserver`, `RealCommandDispatcher`, `SC2BotAgent` |
+| `%mock` (default) | No | `MockEngine`, `SimulatedGame` |
+| `%emulated` | No | `EmulatedEngine`, `EmulatedGame`; visualizer WebSocket active. Workers do not mine on this path yet (#859) |
+| `%emulated-sc2` | No | `RealSC2Engine` talking to `EmulatedSC2Server`: the same simulation behind the real SC2 protocol (also #859) |
+| `%sc2` | Yes | `RealSC2Engine`, `QuarkusSC2Transport`, `SC2BotAgent` |
+| `%coach` | No | Mock engine, with the learned detector data mandatory. Coach mode is the setting `quarkmind.game.mode=coach`, not this profile |
 | `%replay` | No | `ReplayEngine` — full agent loop against a `.SC2Replay` file; `dispatch()` is observe-only |
 | `%test` | No | Same as mock; scheduler disabled |
 | `%prod` | — | QA endpoints stripped (`@UnlessBuildProfile("prod")`) |
@@ -264,26 +262,25 @@ A Three.js live visualizer renders game state each tick in a 3D orbiting-camera 
 
 | Dependency | Purpose | Native? |
 |---|---|---|
-| `casehub-core` + `casehub-persistence-memory` | Blackboard/CMMN engine (local Maven install) | TBD |
+| `casehub-engine` + `casehub-engine-persistence-memory` | Blackboard engine | TBD |
 | `drools-quarkus` + `drools-ruleunits-api/impl` | Drools 10.1.0 — Rule Units, AOT via Executable Model | ✅ Native-compatible |
 | `quarkus-flow` | CNCF Serverless Workflow — per-tick economics flow | ✅ Quarkus-native |
-| `ocraft-s2client` | SC2 protobuf API client | ❌ JVM-only — tracked in NATIVE.md |
+| `ocraft-s2client-protocol` | SC2 protobuf message types; the transport is our own (#185) | Not verified — tracked in NATIVE.md |
 | `scelight-mpq` + `scelight-s2protocol` | SC2 replay parsing (local fork) | ❌ JVM-only — tracked in NATIVE.md |
 | `three.min.js` | Three.js WebGL renderer — served at `/sprites/three.min.js` | N/A (JS) |
 | Playwright + Chromium | E2E canvas testing via `window.__test` semantic API | N/A (test only) |
 | Electron | Native OS window wrapping Quarkus visualizer | N/A (desktop) |
-| Quarkus 3.34.2 | Container, CDI, scheduler, REST, WebSocket | ✅ BOM |
+| Quarkus 3.39.3 | Container, CDI, scheduler, REST, WebSocket | ✅ BOM |
 
 ---
 
 ## Testing Strategy
 
-- **Unit tests** (`new`, no CDI): `SimulatedGameTest`, `ReplaySimulatedGameTest`, `IntentQueueTest`, `MockPipelineTest`, `ScenarioLibraryTest`, `GameStateTranslatorTest`, `GameStateTest`, `EmulatedGameTest`, `TerrainGridTest`, `AStarPathfinderTest`, `PathfindingMovementTest`, `SC2BotAgentTerrainTest`, `AbilityDiscoveryTest`, `AbilityMappingTest`, `ReplayCommandExtractorTest`, `TerranReplayCommandExtractorTest`, `ReplayValidationTest`, `ReplaySimulatedGameMovementTest`, `IEM10CommandExtractorSelectionDeltaTest` (10 focused tests for `applySelectionDelta` — Mask/SweepToEnd/OneIndice/None variants + packed-tag decoding), `SC2TrainTimeCalibrationTest` (two-source range-bounded modal calibration — pairs GAME_EVENTS abilLink commands with tracker UnitBorn events across 29 AI Arena replays), `SC2BuildTimeCalibrationTest` (UnitInit→UnitDone loop diff per building type across 30 AI Arena replays; addon names filtered to prevent contamination)
-- **Replay divergence report** (`@Tag("report")`, `mvn test -Preport`): `ReplayValidationReportTest` — runs `ReplayValidationHarness` to completion and prints full economic divergence report to stdout; excluded from default surefire run
+- **Unit tests** (`new`, no CDI): `SimulatedGameTest`, `ReplaySimulatedGameTest`, `IntentQueueTest`, `MockPipelineTest`, `ScenarioLibraryTest`, `GameStateTranslatorTest`, `GameStateTest`, `EmulatedGameTest`, `TerrainGridTest`, `AStarPathfinderTest`, `PathfindingMovementTest`, `SC2BotAgentTerrainTest`, `AbilityDiscoveryTest`, `AbilityMappingTest`, `ReplayCommandExtractorTest`, `TerranReplayCommandExtractorTest`, `ReplayValidationTest`, `ReplaySimulatedGameMovementTest`, `IEM10CommandExtractorSelectionDeltaTest` (10 focused tests for `applySelectionDelta` — Mask/SweepToEnd/OneIndice/None variants + packed-tag decoding), `SC2TrainTimeCalibrationTest` (two-source range-bounded modal calibration — pairs GAME_EVENTS abilLink commands with tracker UnitBorn events across recorded games), `SC2BuildTimeCalibrationTest` (UnitInit→UnitDone loop diff per building type across recorded games; addon names filtered to prevent contamination)
+- **Replay divergence report** (`@Tag("report")`, `mvn test -pl quarkmind-sc2 -Preport`): `ReplayValidationReportTest` — runs `ReplayValidationHarness` to completion and prints full economic divergence report to stdout; excluded from default surefire run
 - **Integration tests** (`@QuarkusTest`, full CDI): `QaEndpointsTest`, `FullMockPipelineIT` — scheduler disabled, `orchestrator.gameTick()` called directly
-- **Playwright E2E tests**: 288 render tests — sprite counts/positions/health tinting/death; panel inspect (team label, HP text, portrait canvas pixel alpha); pixel-colour sampling for minerals, geysers, creep; fog; use `window.__test` semantic API including `clickUnit(tag,isEnemy)`, `clickBuilding(tag,isEnemy)`, `panelTeam()`, `panelHpText()`, `panelPortraitSample()`, `unitHasTag(tag)`, `buildingHasTag(tag)`
-- **Benchmark tests** (`@Tag("benchmark")`, `mvn test -Pbenchmark`): excluded from normal runs; `AtomicReference<TickTimings>` in `AgentOrchestrator` exposes last tick's phase breakdown; baseline: 2ms mean plugin time (pre-E2)
-- **Total: 828 (unit + integration, default surefire run) + 288 Playwright E2E**
+- **Playwright E2E tests**: render tests — sprite counts/positions/health tinting/death; panel inspect (team label, HP text, portrait canvas pixel alpha); pixel-colour sampling for minerals, geysers, creep; fog; use `window.__test` semantic API including `clickUnit(tag,isEnemy)`, `clickBuilding(tag,isEnemy)`, `panelTeam()`, `panelHpText()`, `panelPortraitSample()`, `unitHasTag(tag)`, `buildingHasTag(tag)`
+- **Benchmark tests** (`@Tag("benchmark")`, `mvn test -pl quarkmind-sc2 -Pbenchmark`): excluded from normal runs; `AtomicReference<TickTimings>` in `AgentOrchestrator` exposes last tick's phase breakdown; baseline: 2ms mean plugin time (pre-E2)
 
 **Rules:**
 - Never use `@QuarkusTest` for tests that can be plain JUnit
@@ -294,26 +291,25 @@ A Three.js live visualizer renders game state each tick in a 3D orbiting-camera 
 
 ## Current State
 
-E1–E6 complete. QuarkMind:
+E1–E6 complete; calibration of the worker economy against real SC2 is in progress (#840). QuarkMind:
 - Connects to and issues commands in a live SC2 game (all four plugins, real unit/building tags, sealed Intent dispatch)
-- `SC2BotAgent` is a CDI bean (`@ApplicationScoped @IfBuildProfile("sc2")`); injects `TerrainProvider` and extracts the pathing grid in `onGameStart()`
+- `SC2BotAgent` is a CDI bean (`@ApplicationScoped`); injects `TerrainProvider` and extracts the pathing grid in `onGameStart()`
 - Runs full agent loop against `EmulatedGame` with symmetric two-player physics: friendly and enemy each have a `PlayerState`, both share the same `applyIntent()` / `IntentQueue` path
 - Enemy driven by `EnemyBehavior` implementing `PlayerBehavior`: production loop, tech-tree gating (`TechTree`), 9 named strategies across all 3 races via `EnemyStrategyLibrary`, and `ReactiveStrategy` that counter-picks based on observed friendly unit composition
-- A* pathfinding with terrain-aware edge costs (RAMP tiles cost 1.5×); `AStarPathfinder.smoothPath()` applies sub-tile LOS greedy string-pulling post-processing; `PathfindingMovement.advance()` applies smoothing after `findPath()`
-- Building collision in emulated physics: `enforceWall()` blocks unit entry into completed building footprints; `SC2Data.buildingRadius(BuildingType)` maps types to circular radii (2.5 for Nexus/Hatchery/CC, 1.5 for 3×3 tech, 1.0 for 2×2 structures); entry-only semantics allow workers already near Nexus to move freely
+- NavMesh pathfinding: `NavMeshPathfinder` for workers, `ClearancePathfindingMovement` (paths by unit radius) for army units. It replaced tile-based A* (#805)
+- Building collision in emulated physics with rectangular footprints (`SC2Data.buildingFootprint()`, #733)
 - Three.js 3D visualizer (replaced PixiJS in E14): orbiting camera, terrain, directional cartoon sprites for all three races, fog of war, unit/building inspect panel (instant — reads from cached WebSocket state)
-- 828 tests (unit + integration, default surefire run) + 288 Playwright E2E
+- Two things do not work on this branch: workers do not mine with the physics engine on (#859), and the economics plugin throws on every tick (#865)
 
 ## Next Steps
 
-- **#13 Live SC2 smoke test** — blocked on SC2 availability
-- **#14 GraalVM native image tracing** — blocked on #13
+- **Calibration queue** — #840 and the issues after it; order and reasons in `HANDOFF.md`
 - **LangChain4j experimental StrategyTask** — LLM-guided strategy as a fifth R&D integration (Phase 4+, Ollama local model); deferred until core emulation is stable
 - **Intent dispatch quality** — no guard against dead unit tags or incomplete buildings; bot commands whatever tag the plugin supplies
-- **#143 Multi-base mining** — ✅ resolved: `EmulatedGame` sums per-base income; `ReplayValidationHarness` assigns probes to nearest nexus from GT; `SC2Data.mineralIncomePerTick` unchanged (per-base function)
+- **#143 Multi-base mining** — ✅ resolved: per-base worker assignment in `ReplayValidationHarness`. The income function it used has since been replaced by `WorkerSimulation`
 - **#148 Vespene income model** — ✅ resolved: harness syncs vespene from pre-tick GT via `setVespeneForHarness(int)`; gas-unit train commands no longer rejected
-- **#153 Code review nits** — ✅ resolved: sqrt→squared distance in `countProbesPerBase`, defensive clone in `setMiningProbesPerBase`, `ReplayValidationHarnessTest` added
-- **#152 Per-base probe distribution** — ✅ resolved: `tick()` auto-computes `miningProbesPerBase` from buildings/units; `countWorkersPerBase` (renamed from `countProbesPerBase`) extracted to `EmulatedGame` as canonical race-aware algorithm; one-shot override flag for replay harness
+- **#153 Code review nits** — ✅ resolved: `ReplayValidationHarnessTest` added
+- **#152 Per-base probe distribution** — ✅ resolved: `EmulatedGame.countWorkersPerBase` is the race-aware count; since replaced for income by `WorkerSimulation`
 
 ---
 
@@ -342,6 +338,9 @@ See [docs/adr/INDEX.md](adr/INDEX.md) for the full index.
 | [ADR-0005](adr/0005-sc2data-in-domain.md) | `SC2Data` shared constants in `domain/` |
 | [ADR-0006](adr/0006-emulatedgame-simulatedgame-separation.md) | `EmulatedGame`/`SimulatedGame` separation |
 | [ADR-0007](adr/0007-racemodel-plugin-seam.md) | `RaceModel` plugin seam for multi-race `EmulatedGame` |
+| [ADR-0008](adr/0008-racemodel-canproduce-readonly-and-mule-intent-extraction.md) | `RaceModel.canProduce` read-only; MULE calldown intent |
+| [ADR-0009](adr/0009-eigentrust-skip-single-attestor.md) | No EigenTrust for a single attestor |
+| [ADR-0010](adr/0010-bayesian-evidence-fusion-replaces-multi-class-onnx.md) | Bayesian evidence fusion replaces multi-class ONNX |
 
 **Deferred:**
 - `HttpSC2Engine` — network bridge; SC2 on one machine, agent on another (Phase 4)
