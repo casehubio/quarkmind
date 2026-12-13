@@ -6,7 +6,9 @@ import io.quarkmind.domain.SC2Data;
 import io.quarkmind.domain.UnitType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -1160,7 +1162,7 @@ class WorkerSimulation {
 
         if (!shouldLeave) return ArrivalDecision.STAY;
 
-        List<MineralPatch> patchObjs = new java.util.ArrayList<>();
+        List<MineralPatch> patchObjs = new ArrayList<>();
         for (PatchInfo pi : patches) {
             patchObjs.add(new MineralPatch(pi.centre, 0, pi.depleted ? 0 : 1000));
         }
@@ -1170,7 +1172,7 @@ class WorkerSimulation {
 
         int[] mapScan = computeMapScanOrder(patches);
 
-        List<Candidate> candidates = new java.util.ArrayList<>();
+        List<Candidate> candidates = new ArrayList<>();
         for (int i = 0; i < patches.length; i++) {
             if (i == currentPatch || patches[i].depleted) continue;
 
@@ -1190,9 +1192,9 @@ class WorkerSimulation {
 
         if (candidates.isEmpty()) return ArrivalDecision.STAY;
 
-        candidates.sort(java.util.Comparator
-                .comparing(Candidate::emptyDock, java.util.Comparator.reverseOrder())
-                .thenComparing(Candidate::notRecentlyMined, java.util.Comparator.reverseOrder())
+        candidates.sort(Comparator
+                .comparing(Candidate::emptyDock, Comparator.reverseOrder())
+                .thenComparing(Candidate::notRecentlyMined, Comparator.reverseOrder())
                 .thenComparingInt(Candidate::wholeDistance)
                 .thenComparingInt(Candidate::mapScanOrder));
 
@@ -1202,7 +1204,7 @@ class WorkerSimulation {
     static int[] computeMapScanOrder(PatchInfo[] patches) {
         Integer[] indices = new Integer[patches.length];
         for (int i = 0; i < indices.length; i++) indices[i] = i;
-        java.util.Arrays.sort(indices, java.util.Comparator
+        Arrays.sort(indices, Comparator
                 .<Integer>comparingInt(i -> (int) Math.floor(patches[i].centre.y() / 2))
                 .thenComparingDouble(i -> patches[i].centre.x()));
         int[] order = new int[patches.length];
