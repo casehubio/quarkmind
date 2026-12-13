@@ -45,6 +45,8 @@ class WorkerSimulation {
 
     static final float WORKER_DEPOSIT_RADIUS = 0.374f;
     static final float DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS;
+    static final float NEXUS_CHAMFER    = 1.5f;
+
 
     static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh, float workerRadius) {
         double dx = toward.x() - center.x();
@@ -75,13 +77,35 @@ class WorkerSimulation {
         return false;
     }
 
+    static Point2d depositEdgePoint(Point2d center, Point2d toward, float hw, float hh, float workerRadius, float chamfer) {
+        double dx   = toward.x() - center.x();
+        double dy   = toward.y() - center.y();
+        double dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 0.01) {return center;}
+        double adx   = Math.abs(dx), ady = Math.abs(dy);
+        double hwEff = hw + workerRadius;
+        double hhEff = hh + workerRadius;
+        double tx    = adx > 0.001 ? hwEff / adx : Double.MAX_VALUE;
+        double ty    = ady > 0.001 ? hhEff / ady : Double.MAX_VALUE;
+        double tc    = Double.MAX_VALUE;
+        if (chamfer > 0 && adx + ady > 0.001) {
+            double chamferPerpDist = (hw + hh - chamfer) / Math.sqrt(2) + workerRadius;
+            tc = chamferPerpDist * Math.sqrt(2) / (adx + ady);
+        }
+        double t  = Math.min(Math.min(tx, ty), tc);
+        double rx = SimulatedWorker.toFixed(center.x() + dx * t);
+        double ry = SimulatedWorker.toFixed(center.y() + dy * t);
+        return new Point2d((float) rx, (float) ry);
+    }
+
 
     private Point2d returnTarget(SimulatedWorker w) {
         Point2d basePos = bases.get(w.baseIndex).position();
         Point2d dockPos = w.assignedPatch != null
-                ? miningTarget(w.assignedPatch, basePos)
-                : w.position;
-        return edgePoint(basePos, dockPos, DEPOSIT_DISTANCE);
+                          ? miningTarget(w.assignedPatch, basePos)
+                          : w.position;
+        if (!useEdgeToEdge) {return basePos;}
+        return depositEdgePoint(basePos, dockPos, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS, NEXUS_CHAMFER);
     }
 
     static boolean useEdgeToEdge = true;
