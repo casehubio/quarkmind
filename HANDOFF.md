@@ -1,6 +1,6 @@
 # Handoff — quarkmind
 
-Issue #840, branch `issue-840-initial-assignment-distribution`. **Done.** Last updated 2026-12-13.
+Issue #848 on branch `issue-840-initial-assignment-distribution`. **#848 done.** Last updated 2026-12-13.
 
 **Read first:** `docs/sc2-physics-constants.md` §0 "Auto-mining contention" (the SC2 rules and what the emulator does, about one page). The evidence is in §15b.
 
@@ -14,7 +14,7 @@ SC2's contention rules are measured and implemented. The four previously-red tes
 | Stay or leave, one worker at the dock | Measured: 151 of 151 with SC2's unit list recorded |
 | Which patch, clear line to it | Measured: 829 of 829 sweep arrivals |
 | Which patch, line blocked by another patch | Decided: `floor(distance) + 1` (decision 1 below) |
-| Stay or leave, two or more at the dock | **Open**, #848: leaves in 140 of 142, 12 of those to a patch the one-worker rule would refuse |
+| Stay or leave, two or more at the dock | **Measured**, #848: always leaves (189 of 191 with prior occupant; 2 stays explained — no threshold) |
 | Two single leaves | Open, small, #855 |
 | SC2 walk distances above 1.5 workers per patch | **Not usable as targets**, #850: the recordings hold 23 and 28 to 30 probes where the emulator runs 16 and 24 |
 
@@ -25,9 +25,20 @@ SC2's contention rules are measured and implemented. The four previously-red tes
 - Dock-to-dock chaining now works (workers retarget multiple times per trip)
 - Four previously-red tests now green; 3607 tests pass, 0 regressions
 
+## What was done for #848
+
+Analysis of all order-tag recordings for arrivals where 2+ workers are already at the dock:
+- 194 total arrivals across all recordings (up from 142 in the original six groups)
+- 191 with at least one prior occupant: 189 leave, 2 stay
+- **The 25-loop gate does not apply.** 60 leaves at ≤24 loops remaining on the harvester, covering every value from 1 to 24
+- 2 stays both explained: `cal-p3-b` loop 124 (no acceptable patch), `gate1-12w-p0` loop 85 (same-loop pair exception)
+- 18 leaves to unacceptable patches (1-worker definition) — all forced (no acceptable patch existed)
+- Never to a busier patch: 189 of 189
+- Physics doc updated: §0 summary, §15b detail, comparison table, open/closed lists
+
 ## Next in the queue
 
-1. **#848** — analyse two-at-dock arrivals from existing recordings (verify same 25-loop rule applies)
+1. ~~**#848**~~ — **done**: always leaves at 2+ at dock, no threshold (189 of 191, 2 stays explained)
 2. **#849** — test recorded SC2 arrivals against the emulator's decision code
 3. **#859** — workers do not mine when the physics engine is on. `%emulated` and `%emulated-sc2` run that way, so nothing calibrated so far reaches production. Every accuracy number comes from tests with the engine off.
 5. **#860** — the replay baseline measures only 130 of 236 player runs. Until it covers the rest it cannot show whether #840 made games better or worse.
