@@ -3,12 +3,12 @@ id: PP-20260603-cefed9
 title: "Plugin activation: requires() declares keys; activateIf() declares extra gates — do not duplicate between them"
 type: rule
 scope: application
-applies_to: "All io.quarkmind.agent.TaskDefinition implementations in plugin/"
+applies_to: "All io.quarkmind.agency.task.TaskDefinition implementations in plugin/"
 severity: critical
 refs:
   - docs/protocols/emulated-plugin-seam-visibility.md
-  - docs/superpowers/specs/2026-06-03-adaptive-plugin-selection-design.md
-  - docs/superpowers/specs/2026-06-13-casehub-engine-migration-design.md
+  - docs/specs/2026-06-03-adaptive-plugin-selection-design.md
+  - docs/specs/2026-06-13-casehub-engine-migration-design.md
 violation_hint: "activateIf() re-checks keys already in requires(), or requires() is empty when it should declare keys."
 created: 2026-06-03
 updated: 2026-06-14
@@ -16,7 +16,7 @@ updated: 2026-06-14
 
 ## Phase 1 pattern (current — casehub-core + QuarkMind TaskDefinition)
 
-`io.quarkmind.agent.TaskDefinition` splits plugin activation into two orthogonal contracts:
+`io.quarkmind.agency.task.TaskDefinition` splits plugin activation into two orthogonal contracts:
 
 - **`requires()`** — declares keys that must be present in context before the plugin activates. Evaluated first; never include CDI-injected state.
 - **`activateIf()`** — additional gate beyond key presence. For CDI-injected state (StrategySelector, broker) only. Must NOT re-check keys already in `requires()` — that is redundant and misrepresents the Phase 2 semantics where the engine evaluates `requires()` independently.

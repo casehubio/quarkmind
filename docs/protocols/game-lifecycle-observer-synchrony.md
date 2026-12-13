@@ -8,7 +8,7 @@ severity: important
 refs:
   - src/main/java/io/quarkmind/agent/GameOutcomeRecorder.java
   - src/main/java/io/quarkmind/agent/StrategyTrustObserver.java
-  - src/main/java/io/quarkmind/agent/GameSession.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/agent/GameSession.java
 violation_hint: "@ObservesAsync on GameStopped → body may run after StrategySelector.reset() on next GameStarted → records wrong strategy/context, or reads reset UUID from GameSession"
 created: 2026-06-10
 ---

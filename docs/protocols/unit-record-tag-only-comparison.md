@@ -6,9 +6,9 @@ scope: repo
 applies_to: "Any code that compares SC2 unit identity across game ticks (transition detection, target tracking, enemy set hashing)"
 severity: important
 refs:
-  - src/main/java/io/quarkmind/domain/Unit.java
-  - src/main/java/io/quarkmind/plugin/DroolsTacticsTask.java
-  - src/main/java/io/quarkmind/plugin/scouting/DroolsScoutingTask.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/domain/Unit.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/plugin/DroolsTacticsTask.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/plugin/scouting/DroolsScoutingTask.java
 violation_hint: "Using Unit.equals(), Objects.equals(unitA, unitB), or a collection's hashCode() containing Units — will fire transition events on every tick for any moving unit"
 created: 2026-06-06
 ---

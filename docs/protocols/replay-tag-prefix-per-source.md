@@ -6,8 +6,8 @@ scope: repo
 applies_to: "Any class that constructs or decodes unit tags from replay events"
 severity: important
 refs:
-  - src/main/java/io/quarkmind/sc2/mock/Sc2ReplayShared.java
-  - src/main/java/io/quarkmind/sc2/mock/IEM10JsonSimulatedGame.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/sc2/mock/Sc2ReplayShared.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/sc2/mock/IEM10JsonSimulatedGame.java
 violation_hint: "Calling Sc2ReplayShared.makeTag() in an IEM10 JSON context, or reusing the same prefix string for a new replay source"
 created: 2026-05-28
 ---

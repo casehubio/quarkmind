@@ -6,8 +6,8 @@ scope: repo
 applies_to: sc2/emulated/ plugin seam interfaces (RaceModel, and future seams from #74)
 severity: important
 refs:
-  - docs/superpowers/specs/2026-06-01-playerstate-public-api-design.md
-  - docs/superpowers/specs/2026-06-01-racemodel-canproduce-readonly-design.md
+  - docs/specs/2026-06-01-playerstate-public-api-design.md
+  - docs/specs/2026-06-01-racemodel-canproduce-readonly-design.md
 violation_hint: "Internal implementations (e.g. ProtossRaceModel) marked public; or internal machinery types (PhysicsState, PendingCompletion) appearing in public method signatures; or factory/installation method made public before a public installation seam is designed"
 created: 2026-06-01
 ---

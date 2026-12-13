@@ -6,8 +6,8 @@ scope: repo
 applies_to: "All tests in sc2/emulated/server/ that translate between GameState and SC2 protobuf"
 severity: important
 refs:
-  - src/test/java/io/quarkmind/sc2/emulated/server/GameStateRoundTripTest.java
-  - src/test/java/io/quarkmind/sc2/emulated/server/EmulatedSC2ServerTest.java
+  - quarkmind-sc2/src/test/java/io/quarkmind/sc2/emulated/server/GameStateRoundTripTest.java
+  - quarkmind-sc2/src/test/java/io/quarkmind/sc2/emulated/server/EmulatedSC2ServerTest.java
 violation_hint: "A round-trip test that only checks protobuf serialize/deserialize without calling ResponseObservation.from() or StartRaw.from()"
 garden_ref: "GE-20260628-9159ce"
 created: 2026-06-28

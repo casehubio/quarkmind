@@ -6,7 +6,7 @@ scope: application
 applies_to: "DroolsStrategyTask, StarCraftStrategy.drl — any future StrategyTask implementation"
 severity: important
 refs:
-  - docs/superpowers/specs/2026-06-03-strategy-c2-scouting-intel-design.md
+  - docs/specs/2026-06-03-strategy-c2-scouting-intel-design.md
 violation_hint: "StrategyTask attacks while enemy units are currently visible but their scouting events have evicted from the 3-minute window, causing a real strategic mismatch"
 created: 2026-06-04
 ---

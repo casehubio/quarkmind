@@ -6,7 +6,7 @@ scope: repo
 applies_to: "Any session using mvn quarkus:dev -Dquarkus.profile=sc2"
 severity: important
 refs:
-  - sc2/real/RealSC2Engine.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/sc2/real/RealSC2Engine.java
 violation_hint: "ocraft logs 'Failed to connect after retries' immediately after launch; SC2 process exits within 100ms of being started by ocraft"
 created: 2026-06-09
 ---

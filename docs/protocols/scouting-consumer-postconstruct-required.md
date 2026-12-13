@@ -6,8 +6,8 @@ scope: application
 applies_to: "All classes implementing ScoutingIntelConsumer — DroolsTacticsTask, DroolsStrategyTask, FlowEconomicsTask, and any future consumer"
 severity: important
 refs:
-  - src/main/java/io/quarkmind/agent/plugin/ScoutingIntelConsumer.java
-  - src/main/java/io/quarkmind/agent/ScoutingIntelBroker.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/agent/plugin/ScoutingIntelConsumer.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/agent/ScoutingIntelBroker.java
 violation_hint: "ScoutingIntelBroker.activeTypes() does not include the plugin's subscribed types; broker.update() is never called for that plugin; intel is silently absent at execute() time"
 created: 2026-06-08
 ---

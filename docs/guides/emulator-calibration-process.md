@@ -6,9 +6,11 @@ Repeatable divergence → diagnose → fix → validate cycle for EmulatedGame a
 
 The tracker-driven accuracy baseline (`TrackerDrivenAccuracyBaselineTest`) measures how accurately EmulatedGame reproduces real SC2 unit production when given perfect tracker-event inputs. Divergences indicate EmulatedGame physics bugs — the unit WAS produced in the real game but EmulatedGame failed to produce it (or produced extra units).
 
+This page covers unit production only. Worker economy is calibrated against per-loop recordings of real SC2: the rules, hard gates and recording steps are in `docs/sc2-physics-constants.md` §0, the recorder tests in `docs/guides/test-catalog.md`, and the recordings in `docs/calibration-catalogue.md`.
+
 ## Tools
 
-### ReplayDivergenceScanner (`@Tag("report")`)
+### ReplayDivergenceScannerTest (`@Tag("report")`)
 
 Scans all oracle replays, reports per-replay per-unit-type deltas at 1/3/5/7min checkpoints. Identifies which replays have the worst divergences for each unit type.
 
@@ -18,9 +20,9 @@ mvn test -pl quarkmind-sc2 -Preport -Dtest=ReplayDivergenceScannerTest
 
 **Output:** Ranked table of divergence entries (replay hash, player, unit type, checkpoint, GT vs Em count, delta). Summary by unit type at 5min.
 
-**Key insight:** Positive deltas (Em > GT) usually indicate combat deaths not modeled by EmulatedGame. Negative deltas (Em < GT) indicate production physics bugs.
+**Key insight:** Positive deltas (Em > GT) indicate a missed death event or overproduction. Negative deltas (Em < GT) indicate production physics bugs.
 
-### ReplayDivergenceTracer (`@Tag("diagnostic")`)
+### ReplayDivergenceTracerTest (`@Tag("diagnostic")`)
 
 Takes the worst-divergence replay for a configured unit type, re-runs it with an `IntentExecutionListener` to produce a per-tick causal timeline.
 
@@ -58,9 +60,9 @@ TrackerIntentExtractor's `lookupBuildingTag()` used to resolve intents to the wr
 
 Tracker-driven intents that correctly matched a building via `lookupBuildingTag()` were not marked as tracker-driven, causing them to hit economy gates. Fixed by adding `trackerDriven` field to `TrainIntent` record — set by TrackerIntentExtractor, read by EmulatedGame to skip economy checks.
 
-### Overproduction from combat deaths
+### Overproduction from combat deaths — RESOLVED (#493)
 
-EmulatedGame doesn't model unit deaths. Players lose units to combat, so GT count drops while Em count stays high. This is expected behaviour, not a physics bug. The `min(em, gt)` accuracy metric handles this by capping at GT.
+Tracker UnitDied events are extracted as `UnitDiedIntent` and remove the unit. Overproduction now points to a missed death event or a production bug. The `min(em, gt)` accuracy metric caps at GT.
 
 ### insufficient_resources on tracker-driven research — RESOLVED (#490)
 
@@ -70,7 +72,9 @@ Same pattern as #485 but for `ResearchIntent`. Tracker-derived upgrades hit econ
 
 22 formula-derived train times (N×22.4) replaced with empirical values from 118 oracle replays (v4.9.3). Oracle calibration uses abilLink-based modal approach across all races. AI Arena calibration test remains as cross-source comparison but no longer asserts SC2Data values — oracle is authoritative. Marauder accuracy improved to 100% at 5min (+1 unit).
 
-## Accuracy: 100% — and the false floor lesson
+## The false floor lesson
+
+**Current state (#860): not 100%.** On 2026-12-13 the test gives 96.7% (3203 of 3314 units at 5 min) on 130 of 236 player runs. The other 106 runs fail and are skipped silently: 88 Zerg (the initial unit count no longer matches) and 18 where the NavMesh triangulation throws. In the runs that remain, SCVs are 96 short. The text below describes 2026-11-04, when all 236 runs passed.
 
 Tracker-driven unit accuracy reached 100% (6807/6807 at 5min) in #492. The path there included a wrong turn worth documenting.
 

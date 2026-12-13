@@ -6,7 +6,7 @@ scope: repo
 applies_to: "application.properties — all non-%sc2 profiles when L6 trust routing is active"
 severity: critical
 refs:
-  - docs/superpowers/specs/2026-06-10-layer6-trust-weighted-strategy-routing-design.md
+  - docs/specs/2026-06-10-layer6-trust-weighted-strategy-routing-design.md
 violation_hint: "Flags absent → IncrementalTrustUpdateObserver is a no-op → ActorTrustScoreRepository never written → MaterializedTrustScoreSource returns empty → all strategies in permanent BOOTSTRAP; no error or warning"
 created: 2026-06-10
 ---

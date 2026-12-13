@@ -6,8 +6,8 @@ scope: repo
 applies_to: "sc2/real/QuarkusSC2Transport.joinGame() and any future SC2 engine implementation"
 severity: critical
 refs:
-  - src/main/java/io/quarkmind/sc2/real/QuarkusSC2Transport.java
-  - docs/superpowers/specs/2026-06-09-quarkus-sc2-transport-design.md
+  - quarkmind-sc2/src/main/java/io/quarkmind/sc2/real/QuarkusSC2Transport.java
+  - docs/specs/2026-06-09-quarkus-sc2-transport-design.md
 violation_hint: "joinGame() builds RequestJoinGame without setOptions(InterfaceOptions.newBuilder().setRaw(true))"
 created: 2026-06-09
 ---

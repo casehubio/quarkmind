@@ -1,14 +1,17 @@
 ---
 id: PP-20261116-5f16ed
-title: "OBSOLETE — resolved by PhysicsConfig @ConfigMapping (#683)"
+title: "PhysicsConfig: application.properties is authoritative; keep @WithDefault equal to it"
 type: rule
 scope: repo
-applies_to: "N/A — dual-path problem eliminated"
-severity: info
+applies_to: "Any change to a starcraft.physics.* value"
+severity: important
 refs:
   - quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/PhysicsConfig.java
+  - quarkmind-sc2/src/main/resources/application.properties
 created: 2026-11-16
-superseded: 2026-11-29
+updated: 2026-12-13
 ---
 
-**OBSOLETE.** The dual-path problem this protocol guarded against no longer exists. `WorkerPhysicsConfig` (record with DEFAULT_* constants) and `WorkerPhysicsConfigProducer` (CDI @ConfigProperty defaults) have been replaced by a single `PhysicsConfig` @ConfigMapping interface (#683). The @WithDefault annotations on PhysicsConfig are the sole source of truth — Quarkus CDI and standalone unit tests (via PhysicsConfigLoader) read from the same interface. There is no second path that can drift.
+The values in effect, for both the app and standalone tests, are the `starcraft.physics.*` keys in `quarkmind-sc2/src/main/resources/application.properties`. `@WithDefault` on `PhysicsConfig` is only a fallback. Change the property, and keep the annotation equal to it. Today four annotations differ (arrival threshold, post-pickup, deposit, approach animation; #864).
+
+History: `WorkerPhysicsConfig` and `WorkerPhysicsConfigProducer`, which held two copies of every default, were replaced by the single `PhysicsConfig` mapping.

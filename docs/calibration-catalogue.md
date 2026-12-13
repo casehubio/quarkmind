@@ -4,28 +4,46 @@
 **Location:** `quarkmind-sc2/src/test/resources/calibration/`
 **Test:** `DualRunCalibrationTest` (plain JUnit, offline — no SC2 needed)
 
+Army recordings (`cal-army-*`) are used by `ArmyPositionDualRunTest`. `*-buildings.json` files are building-position sidecars, not recordings. Per-loop worker traces are separate, in `quarkmind-sc2/src/test/resources/profiler/` (`docs/sc2-physics-constants.md` §15b).
+
 ---
 
 ## Recordings
 
-### Single-run (14 files)
+### Single-run (28 files, plus 16 army recordings)
 
-| Recording | Playbook | Race | Ticks | SC2 final | EM final | Delta | Calibrating issue |
-|---|---|---|---|---|---|---|---|
-| `cal-mineral-baseline-12w` | cal-mineral-baseline-12w | Protoss | 305 | 3460 min | 3450 min | -0.3% | #605, #609 |
-| `cal-mineral-baseline-8w` | cal-mineral-baseline-8w | Protoss | 305 | 2330 min | 2430 min | +4.3% | #661, #705 |
-| `cal-mineral-baseline-terran` | cal-mineral-baseline-terran | Terran | 305 | 3460 min | 3450 min | -0.3% | #604, #600 |
-| `cal-mineral-baseline-zerg` | cal-mineral-baseline-zerg | Zerg | 305 | 3415 min | 3425 min | +0.3% | #604, #600 |
-| `cal-mineral-saturated-16w` | cal-mineral-saturated-16w | Protoss | 305 | 4270 min | 4150 min | -2.8% | #655 |
-| `cal-mineral-saturated-24w` | cal-mineral-saturated-24w | Protoss | 305 | 3955 min | 3985 min | +0.8% | #604 |
-| `cal-gas-baseline-3w` | cal-gas-baseline-3w | Protoss | 305 | 552 gas | 568 gas | +2.9% | #695, #677 |
-| `cal-gas-dual-6w` | cal-gas-dual-6w | Protoss | 305 | 1204 gas | 1108 gas | -8.0% | #696, #688 |
-| `cal-mule-isolation` | cal-mule-isolation | Terran | 305 | 3565 min | 3686 min | +3.4% | #711, #604, #598 |
-| `cal-expansion-transfer` | cal-expansion-transfer | Protoss | 305 | 2625 min | —‡ | —‡ | #554, #614 |
-| `cal-worker-speed-single` | cal-worker-speed-single | Protoss | 122 | 1370 min | 1355 min | -1.1% | #574 |
-| `cal-worker-cadence-12w` | (cadence data for 12w) | Protoss | 305 | — | — | — | #622, #634 |
-| `cal-worker-cadence-8w` | (cadence data for 8w) | Protoss | 305 | — | — | — | #661 |
-| `protoss-probe-economy-fixture` | (test fixture) | Protoss | 5 | 98 min | — | — | — |
+EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Dtest=DualRunCalibrationTest`. Current accuracy: docs/sc2-physics-constants.md §Current Accuracy.
+
+| Recording | Playbook | Race | Ticks | SC2 final | Calibrating issue |
+|---|---|---|---|---|---|
+| `cal-mineral-baseline-4w` | cal-mineral-baseline-4w | Protoss | 305 | 1170 min | — |
+| `cal-mineral-baseline-6w` | cal-mineral-baseline-6w | Protoss | 305 | 1745 min | — |
+| `cal-mineral-baseline-8w` | cal-mineral-baseline-8w | Protoss | 305 | 2325 min | #661, #705 |
+| `cal-mineral-baseline-10w` | cal-mineral-baseline-10w | Protoss | 305 | 2885 min | — |
+| `cal-mineral-baseline-12w` | cal-mineral-baseline-12w | Protoss | 305 | 3415 min | #605, #609 |
+| `cal-mineral-baseline-terran` | cal-mineral-baseline-terran | Terran | 305 | 3415 min | #604, #600 |
+| `cal-mineral-baseline-zerg` | cal-mineral-baseline-zerg | Zerg | 305 | 3460 min | #604, #600 |
+| `cal-mineral-saturated-16w` | cal-mineral-saturated-16w | Protoss | 305 | 4265 min | #655 |
+| `cal-mineral-saturated-24w` | cal-mineral-saturated-24w | Protoss | 305 | 3990 min | #604 |
+| `cal-mineral-saturated-32w` | cal-mineral-saturated-32w | Protoss | 305 | 3715 min | — |
+| `cal-mineral-saturated-40w` | cal-mineral-saturated-40w | Protoss | 305 | 3710 min | — |
+| `cal-single-base-probes` | cal-single-base-probes | Protoss | 305 | 3700 min | — |
+| `cal-two-base-economy` | cal-two-base-economy | Protoss | 450 | 3580 min / 1688 gas | #762 |
+| `cal-two-base-economy-terran` | cal-two-base-economy-terran | Terran | 450 | 2660 min / 1156 gas | #762 |
+| `cal-two-base-economy-zerg` | cal-two-base-economy-zerg | Zerg | 450 | 2960 min / 1552 gas | #762 |
+| `cal-gas-baseline-3w` | cal-gas-baseline-3w | Protoss | 305 | 552 gas | #695, #677 |
+| `cal-gas-dual-6w` | cal-gas-dual-6w | Protoss | 305 | 1204 gas | #696, #688 |
+| `cal-mule-isolation` | cal-mule-isolation | Terran | 305 | 3545 min | #711, #604, #598 |
+| `cal-expansion-transfer` | cal-expansion-transfer | Protoss | 305 | 3530 min | #554, #614 |
+| `cal-worker-speed-single` | cal-worker-speed-single | Protoss | 122 | 1370 min | #574 |
+| `cal-worker-cadence-8w` | (cadence data for 8w) | Protoss | 305 | — | #661 |
+| `cal-worker-cadence-12w` | (cadence data for 12w) | Protoss | 305 | — | #622, #634 |
+| `cal-worker-cadence-16w` | (cadence data for 16w) | Protoss | 305 | — | — |
+| `cal-gas-worker-cadence-3w` | (gas cadence data for 3w) | Protoss | 305 | — | — |
+| `cal-gas-walk-perloop-3w` | (per-loop gas walk, 6076 loops) | Protoss | — | — | — |
+| `cal-worker-building-routing` | (per-loop, loops 44–2001) | Protoss | — | — | — |
+| `cal-worker-collision-obstacle` | (per-loop, loops 200–1501; hand-coded recorder) | Protoss | — | — | — |
+| `protoss-probe-economy-fixture` | (test fixture) | Protoss | 5 | 98 min | — |
 
 ### Multi-run (10 files, 2 sets)
 
@@ -36,9 +54,9 @@
 
 ---
 
-## Playbooks (25 total)
+## Playbooks (53: 16 army, 24 other `cal-*`, 13 others)
 
-### With SC2 recordings (12)
+### With SC2 recordings (36: the 20 below and 16 `cal-army-*`)
 
 | Playbook | Race | Ticks | What it tests |
 |---|---|---|---|
@@ -53,9 +71,17 @@
 | `cal-mule-isolation` | Terran | 305 | MULE income with workers and Orbital Command |
 | `cal-expansion-transfer` | Protoss | 305 | Expand at 20 supply, measure transfer delay |
 | `cal-worker-speed-single` | Protoss | 122 | Single worker trip timing measurement |
-| `cal-mineral-depletion` | Protoss | 900 | Mineral patch depletion, volume-based transfer |
+| `cal-mineral-baseline-4w` | Protoss | 305 | 4-worker mineral rate (0.5/patch) |
+| `cal-mineral-baseline-6w` | Protoss | 305 | 6-worker mineral rate (0.75/patch) |
+| `cal-mineral-baseline-10w` | Protoss | 305 | 10-worker mineral rate (1.25/patch) |
+| `cal-mineral-saturated-32w` | Protoss | 305 | 32-worker saturation (4/patch) |
+| `cal-mineral-saturated-40w` | Protoss | 305 | 40-worker saturation (5/patch) |
+| `cal-single-base-probes` | Protoss | 305 | Single base with continuous Probe production |
+| `cal-two-base-economy` | Protoss | 450 | Two-base minerals and gas |
+| `cal-two-base-economy-terran` | Terran | 450 | Two-base minerals and gas |
+| `cal-two-base-economy-zerg` | Zerg | 450 | Two-base minerals and gas |
 
-### Without SC2 recordings (13)
+### Without SC2 recordings (17)
 
 | Playbook | Race | Ticks | What it tests | Priority |
 |---|---|---|---|---|
@@ -72,14 +98,18 @@
 | `test-expansion-no-chrono` | Protoss | 310 | Expansion without Chrono Boost | Test-only |
 | `test-expansion-reservation` | Protoss | 183 | Expansion mineral reservation | Test-only |
 | `test-train-probes` | Protoss | 60 | Simple Probe training checkpoint | Test-only |
+| `cal-mineral-depletion` | Protoss | 900 | Mineral patch depletion, volume-based transfer | Medium |
+| `cal-mineral-baseline-7w` | Protoss | 305 | 7-worker rate (used by `WorkerPhysicsProfilerTest#profileMineralWorkers7w`) | Low |
+| `cal-mineral-reroute-2w1p` | Protoss | 150 | Two workers on one patch | Low |
+| `cal-worker-collision-obstacle` | Protoss | 50 | Worker path past an obstacle (the JSON of this name comes from a hand-coded recorder) | Test-only |
 
 ---
 
-## Footnotes
+## Notes
 
-**†** (Resolved #711) EM MULE calldown is now operational. The morph naming mismatch that prevented OC creation from playbooks has been fixed. EM now slightly over-produces minerals (+3.4%) due to the flat MULE income model vs SC2's trip-based mining.
+MULEs mine by trips (25 minerals, 20-loop overhead, #717); `MuleCargoVerificationTest` checks the cargo.
 
-**‡** Expansion-transfer EM comparison is not valid: `skipBuildings` creates buildings instantly (zero construction time). Mineral costs are now deducted (#710) but instant construction gives supply early, snowballing Probe count (+30 extra by tick 304). Without `skipBuildings`, building placement fails (EM lacks SC2 map positions). Requires construction time delay in the skipBuildings path.
+Buildings go through the normal build lifecycle (`BuildIntent`) at a placeholder position, because the EM does not use SC2's placement (#716).
 
 ---
 
@@ -90,19 +120,20 @@
 | Category | Protoss | Terran | Zerg |
 |---|---|---|---|
 | Mineral baseline (12w) | cal-mineral-baseline-12w | cal-mineral-baseline-terran | cal-mineral-baseline-zerg |
-| Mineral saturation (16w/24w) | cal-mineral-saturated-{16w,24w} | — | — |
+| Mineral saturation (16w to 40w) | cal-mineral-saturated-{16w,24w,32w,40w} | — | — |
 | Gas (3w single) | cal-gas-baseline-3w | — | — |
 | Gas (6w dual) | cal-gas-dual-6w | — | — |
-| Worker cadence | cal-worker-cadence-{8w,12w} | — | — |
+| Worker cadence | cal-worker-cadence-{8w,12w,16w}, cal-gas-worker-cadence-3w | — | — |
 | MULE/Chrono/Inject | — | cal-mule-isolation | — |
 | Expansion transfer | cal-expansion-transfer | — | — |
+| Two-base economy | cal-two-base-economy | cal-two-base-economy-terran | cal-two-base-economy-zerg |
 
 ### Missing recordings (priority-ordered)
 
-1. **Terran/Zerg gas** — no Refinery or Extractor recordings; gas physics may differ by race
+1. **Terran/Zerg gas** — only inside the two-base recordings, no isolated gas recording; gas physics may differ by race
 2. **Chrono Boost economy** — Chrono timing has no SC2 ground truth
 3. **Inject Larva** — Zerg larvae mechanics have no SC2 ground truth
 4. **Terran/Zerg worker cadence** — cadence variance may differ by worker unit
-5. **Multi-base mineral steady-state** — expansion-transfer tests transfer delay, not sustained 2-base income
-6. **Mineral depletion** — playbook exists (900 ticks) but no SC2 recording
-7. **Gas saturation** — dual gas with training (more realistic than economy-only gas playbooks)
+5. **Mineral depletion** — playbook exists (900 ticks) but no SC2 recording
+6. **Gas saturation** — dual gas with training (more realistic than economy-only gas playbooks)
+7. **Matching mining baselines at 2.0, 3.0 and 4.5 workers per patch** — the existing profiler recordings have other worker counts and changing populations, so the contention rules cannot be checked against them (#850). Needed first.

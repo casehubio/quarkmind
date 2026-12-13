@@ -6,8 +6,8 @@ scope: repo
 applies_to: "ExpansionLocation.CLUSTER_RADIUS and any downstream constant that specifies a spatial distance, clustering threshold, or map-derived measurement"
 severity: important
 refs:
-  - src/main/java/io/quarkmind/domain/ExpansionLocation.java
-  - src/test/java/io/quarkmind/domain/ExpansionLocationCalibrationTest.java
+  - quarkmind-sc2/src/main/java/io/quarkmind/domain/ExpansionLocation.java
+  - quarkmind-sc2/src/test/java/io/quarkmind/domain/ExpansionLocationCalibrationTest.java
 violation_hint: "A spatial constant derived from a formula or community wiki value without replay calibration — SC2 map coordinates do not follow a predictable scale"
 created: 2026-08-05
 ---
