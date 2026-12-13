@@ -37,7 +37,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 **1-probe cycle: EM=105 = SC2=105.** Fixed-point direction decomposition + speed-gated arrival. Physics layer validated.
 
-**SC2 walk distances (mean trip, deposit to pickup).** Two extractions of the same recordings exist. They agree where nobody is sent on to another patch and differ where that happens; they have not been reconciled (#850).
+**SC2 walk distances (mean trip, deposit to pickup).** Two extractions of the same recordings exist. They agree for `mineral-8w` and `mineral-16w` and differ for the other three; why is not known (#850).
 
 | Recording | Named | Probes in the window | Base | This extraction | `WalkDistanceInstrumentationTest` |
 |---|---|---|---|---|---|
