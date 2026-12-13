@@ -47,6 +47,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *                       (patch 3), 3 is A's second harvest, 4 is B's second, and so on.
  *   -Dtrace.aleave=true when A has delivered its first cargo it is sent with a gather command to the
  *                       farthest patch, so it does not walk back to this dock
+ *   -Dtrace.byslot=true roles (A, B, walkers, fillers, T) are given by spawn position instead of by
+ *                       tag, so on a given base every probe starts from the same slot on every launch
  *   -Dtrace.delay=N     wait N loops after the fillers are sent before starting the trial
  *   -Dtrace.abandon=true the last filler mines its patch once and, on delivering, is sent with a
  *                       gather command to the previous filler's patch
@@ -109,6 +111,8 @@ class DockArrivalTimingProfilerTest {
         int     links      = Integer.getInteger("trace.links", "chain2".equals(mode) ? 2 : "chain".equals(mode) ? 1 : 0);
         boolean chain      = "chain".equals(mode) || "chain2".equals(mode);
         boolean   aLeave   = Boolean.getBoolean("trace.aleave");
+        boolean   bySlot   = Boolean.getBoolean("trace.byslot");
+        List<float[]> slotOrder = new ArrayList<>();
         boolean[] aLeft    = {false};
         long[]    farPatch = {-1};
         int     walkAt     = Integer.getInteger("trace.walkat", -1);
@@ -315,6 +319,18 @@ class DockArrivalTimingProfilerTest {
                     patchPos[1]  = target.y();
                     var sorted = new ArrayList<>(probes.keySet());
                     java.util.Collections.sort(sorted);
+                    if (bySlot) {
+                        // Roles by spawn position instead of by tag: on a given base every role then
+                        // starts from the same slot on every launch. Ordered by x in quarter-unit
+                        // steps, then by y; the eleven slots are well apart on that grid.
+                        sorted.sort(java.util.Comparator
+                                .comparingInt((Long t) -> Math.round(probes.get(t).getPosition().getX() * 4))
+                                .thenComparingDouble(t -> probes.get(t).getPosition().getY()));
+                    }
+                    for (long t : sorted) {
+                        var sp = probes.get(t).getPosition();
+                        slotOrder.add(new float[]{sp.getX(), sp.getY()});
+                    }
                     tagA[0] = sorted.get(0);
                     tagT[0] = sorted.get(sorted.size() - 1);
                     if (chain) {tagB[0] = sorted.get(1);}
@@ -501,6 +517,32 @@ class DockArrivalTimingProfilerTest {
                     }
                 }
                 pm.put("minerals", minerals);
+                // SC2's own unit order. The raw response lists units in SC2's order, which the client
+                // library's unit set does not keep: tags of the probes and of this base's patches in
+                // the order SC2 lists them on this loop, and whether the whole list ascends by tag.
+                var     rawOrder     = new ArrayList<Long>();
+                boolean rawAscending = true;
+                long    prevRawTag   = Long.MIN_VALUE;
+                int     rawCount     = 0;
+                for (var ru : transport.requestObservation().getObservation().getRawData().getUnitsList()) {
+                    long rt = ru.getTag();
+                    if (rt < prevRawTag) {rawAscending = false;}
+                    prevRawTag = rt;
+                    rawCount++;
+                    if (probes.containsKey(rt) || minerals.containsKey(rt)) {rawOrder.add(rt);}
+                }
+                pm.put("rawOrder", rawOrder);
+                pm.put("rawAscendingByTag", rawAscending);
+                pm.put("rawCount", rawCount);
+                if (loop < commandLoop[0] + 20) {
+                    // Is that order a property of the loop, or of the request? Ask again on the same loop.
+                    var again = new ArrayList<Long>();
+                    for (var ru : transport.requestObservation().getObservation().getRawData().getUnitsList()) {
+                        long rt = ru.getTag();
+                        if (probes.containsKey(rt) || minerals.containsKey(rt)) {again.add(rt);}
+                    }
+                    pm.put("rawOrderSameOnSecondRequest", again.equals(rawOrder));
+                }
                 patchObs.add(pm);
 
                 for (var u : probes.values()) {
@@ -572,6 +614,8 @@ class DockArrivalTimingProfilerTest {
         out.put("probeT", tagT[0]);
         out.put("links", links);
         out.put("aLeave", aLeave);
+        out.put("bySlot", bySlot);
+        out.put("slotOrder", slotOrder);
         out.put("abandonTag", abandonTag[0]);
         out.put("abandonTo", abandonTo[0]);
         out.put("patchObservations", patchObs);
