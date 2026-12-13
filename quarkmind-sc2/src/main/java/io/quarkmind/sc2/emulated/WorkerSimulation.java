@@ -765,6 +765,9 @@ class WorkerSimulation {
                         // if the occupant has ≥25 loops left, leave for another patch;
                         // if <25 loops left, stay and wait — the occupant finishes soon.
                         // Decision 2: compare at the moment this worker is stepped (#840).
+                        // At 2+ at dock SC2 always leaves (#848), but the EM's pick
+                        // must also filter for less-busy patches to avoid cascading
+                        // reroutes at high saturation — deferred to #849.
                         SimulatedWorker occupant = w.assignedPatch.miners.get(0);
                         double remainingLoops = occupant.phaseEndLoop - currentLoop;
                         if (remainingLoops >= CONTENTION_REMAINING_THRESHOLD) {

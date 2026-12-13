@@ -35,6 +35,7 @@ Analysis of all order-tag recordings for arrivals where 2+ workers are already a
 - 18 leaves to unacceptable patches (1-worker definition) — all forced (no acceptable patch existed)
 - Never to a busier patch: 189 of 189
 - Physics doc updated: §0 summary, §15b detail, comparison table, open/closed lists
+- **EM change deferred to #849**: applying "always leave at 2+" with the current nearest-patch pick causes cascading reroutes at ≥3 w/p (walk distance 3.68 → 12.86u). The pick must filter for less-busy patches before the 2+ rule can be enabled
 
 ## Next in the queue
 
