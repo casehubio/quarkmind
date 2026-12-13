@@ -37,17 +37,19 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 **1-probe cycle: EM=105 = SC2=105.** Fixed-point direction decomposition + speed-gated arrival. Physics layer validated.
 
-**SC2 walk distances (mean trip, deposit to pickup).** Two extractions of the same recordings exist. They agree for `mineral-8w` and `mineral-16w` and differ for the other three; why is not known (#850).
+**SC2 walk distances (mean trip, deposit to pickup).** Like-for-like baselines (#850) with order targets, 2 launches each, filtered to loops with exactly the target worker count. Old `mineral-Nw` recordings had wrong worker counts at 2.0+ w/p and are superseded.
 
-| Recording | Named | Probes in the window | Base | This extraction | `WalkDistanceInstrumentationTest` |
-|---|---|---|---|---|---|
-| `mineral-8w-run1` | 1.0 w/p | 8 | bottom | 2.919u (73 trips) | 2.92u |
-| `mineral-12w-run1` | 1.5 w/p | 12 | top | 2.955u (107 trips) | 2.99u |
-| `mineral-16w-run1` | 2.0 w/p | **23** | top | 3.482u (173 trips) | 3.48u |
-| `mineral-24w-run1` | 3.0 w/p | **28 to 30** | bottom | 4.300u (102 trips) | 4.43u |
-| `mineral-36w-run1` | 4.5 w/p | 36 | bottom | ~2.98u (16 trips) | 3.39u |
+| w/p | Workers | SC2 mean | Trips | Bottom base | Top base | Source |
+|---|---|---|---|---|---|---|
+| 1.0 | 8 | 2.92u | 73 | — | 2.92u | `mineral-8w-run1` (original) |
+| 1.5 | 12 | 2.96u | 107 | — | 2.96u | `mineral-12w-run1` (original) |
+| 2.0 | 16 | 3.40u | 48 | 3.16u (25) | 3.64u (23) | `like-for-like-16w` (#850) |
+| 3.0 | 24 | 3.66u | 56 | 3.34u (28) | 3.98u (28) | `like-for-like-24w` (#850) |
+| 4.5 | 36 | 3.43u | 35 | 3.30u (18) | 3.56u (17) | `like-for-like-36w` (#850) |
 
-Only the first two rows compare like with like. The EM runs 16 and 24 workers where the SC2 windows held 23 and 28 to 30, and the `mineral-36w` window is 206 loops long, under two mining cycles. Do not judge a contention change by the last three rows until #850 has recorded matching baselines.
+Inter-launch spread is 8–19% (SC2 randomises processing order per loop). Trip counts are low (271 valid loops per launch) because training overshoots despite `stop_at` — the Nexus queue produces 1–3 extra workers before the cap takes effect. More launches would narrow the confidence interval.
+
+**Old recordings superseded:** `mineral-16w-run1` had 23 probes (not 16), `mineral-24w-run1` had 28–30 (not 24), `mineral-36w-run1` was 206 loops (under two mining cycles). The old 3.48u/4.43u/3.39u targets are not comparable to the EM's 16/24/36 workers and should not be used.
 
 #### Walk physics — implemented and validated
 
@@ -58,7 +60,7 @@ Only the first two rows compare like with like. The EM runs 16 and 24 workers wh
 - **Total-path deceleration** — `moveOneLoop` computes `totalRemainingDist` through all NavMesh waypoints for the stopping distance check. Workers decelerate based on distance to final destination, not to intermediate triangle-boundary waypoints
 - **Speed-gated arrival threshold** — arrival requires speed ≤ 2×decelStep, matching SC2's "docking snap"
 
-#### Auto-mining contention — what SC2 does and what the EM does (#840 in progress)
+#### Auto-mining contention — what SC2 does and what the EM does (#840 implemented)
 
 **§15b "VERIFIED" is the authority and holds the evidence; this is the summary. Updated 2026-12-13.** Always record order targets (`HarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`) — never infer a worker's patch from positions.
 
@@ -130,10 +132,10 @@ In working order (2026-12-13). The queue in `.notes/.plan` follows it.
 | 1 | ~~**#848**~~ | S/Med | ~~SC2 measurement: when a worker leaves a dock that holds two or more~~ | Done — always leaves, no threshold |
 | 2 | ~~**#840**~~ | M/High | ~~Put SC2's stay-or-leave rule and patch choice into the EM~~ | Done — four tests green |
 | 3 | ~~**#849**~~ | M/Med | ~~A test that runs the recorded SC2 arrivals through the emulator's own decision code~~ | Done — ArrivalDecisionTest replays 3557 arrivals |
-| 4 | **#850** | M/Med | Like-for-like SC2 walk baselines at 16, 24 and 36 workers, with order targets | SC2 runs |
+| 4 | **#850** | M/Med | Like-for-like SC2 walk baselines at 16, 24 and 36 workers, with order targets | Recordings done, doc updated. Test assertions and old-extraction analysis remain |
 | 5 | **#851** | S/Med | Dock point: radius 0.375, first loop inside, per-worker approach line | #840 |
 | 6 | **#852** | M/Med | Deposit point: SC2 varies 2.845–3.034u with heading, EM uses a fixed 2.874u | #851 |
-| 7 | **#841**, **#844** | S/Low | Measure again at 2.0 and 3.0 workers per patch; may already be closed by then | #840, #850 |
+| 7 | **#841**, **#844** | S/Low | Measure again at 2.0 and 3.0 w/p — now within 1% of SC2 baselines. Likely closeable. | #840 done, #850 baselines recorded |
 | 8 | **#845** | S/Med | Return leg at 2.0 workers per patch | #850, #852 |
 | 9 | **#834** | S/Low | Interaction distance on other town halls (CC, Hatchery) | #852 |
 | 10 | **#782** | M/Med | Gas walk at several distances (gas 3 workers +22.5%) | SC2 runs |
@@ -194,20 +196,27 @@ python3 -m venv /tmp/mpsc2-env
 | Reroute cascade at 4.5 w/p (+75%) | Steering code modeled non-existent worker collision | Walk extension is from dock-to-dock retargeting on arrival (§15b VERIFIED) | §15 |
 | Army units stuck at building edges | NavMesh hole boundary at tile centres, not tile edges | Grid walkability check in `PathfindingMovement.crossesUnwalkable` (#842). The 0.55 hole expansion added with it was set to 0 in `55a698ab` (#846) | §2b |
 | EM non-deterministic between fresh instances | NavMeshBuilder `IdentityHashMap.values()` iteration order depends on `identityHashCode` | Iterate JTS `tris` list deterministically instead (#843) | §1b |
+| Workers never mine with physics engine on | PhysicsEngine nulls `targetPosition` on arrival; collision resolution pushes workers back from docks/deposit | Restore target in `stepOneLoop`; `collisionRadius()` returns 0; skip radius-0 bodies in `CollisionGrid` (#859) | §0, §2b |
+| Worker spawn 5.6u from Nexus instead of 2.9u | Rally offset applied twice — EmulatedGame and WorkerSimulation both computed it | Pass base centre from EmulatedGame; WorkerSimulation applies offset once (#861) | §0 |
+| Baseline test silently skips 88 Zerg runs | Starting Larvae mismatch (replay 13 units, emulated 16); exception swallowed | Exclude LARVA from initial match; count and assert skipped runs (#860) | — |
 
 ## Current Accuracy
 
 **Mineral walk, as the code stands.** `WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE` (`-Pdiagnostic`). SC2's contention rules are now in the emulator (#840): 25-loop gate, distance-ranked pick with `floor(d)+1` for blocked patches, dock-to-dock chaining.
 
-| w/p | EM workers | EM mean | SC2 | Delta | Reroutes | Distribution |
+| w/p | EM workers | EM mean | SC2 (like-for-like) | Delta | Reroutes | Distribution |
 |---|---|---|---|---|---|---|
 | 1.0 | 8 | 2.9009u | 2.92u | -0.7% | 0 | [1,1,1,1,1,1,1,1] |
 | 1.5 | 12 | 2.9542u | 2.99u | -1.2% | 0 | [1,1,2,1,2,2,1,2] |
-| 2.0 | 16 | 3.4337u | 3.48u | -1.3% | 503 | [2,2,2,1,3,3,2,1] |
-| 3.0 | 24 | 3.6261u | 4.43u | — | 763 | [3,4,3,2,3,6,2,1] |
-| 4.5 | 36 | 3.6784u | 3.39u | — | 828 | [7,4,6,2,9,4,2,2] |
+| 2.0 | 16 | 3.4337u | 3.40u (3.16/3.64) | +1.0% | 503 | [2,2,2,1,3,3,2,1] |
+| 3.0 | 24 | 3.6261u | 3.66u (3.34/3.98) | -0.9% | 763 | [3,4,3,2,3,6,2,1] |
+| 4.5 | 36 | 3.6784u | 3.43u (3.30/3.56) | +7.2% | 828 | [7,4,6,2,9,4,2,2] |
 
-**SC2 comparison:** 1.0 and 1.5 w/p are within 1.3%. 2.0 w/p is now within 1.3% (was flat at 2.90u before). The 3.0 and 4.5 SC2 targets are from recordings with the wrong worker counts (#850) — those comparisons are not meaningful until matching baselines are recorded.
+**SC2 comparison (#850 like-for-like baselines, 2 launches each, order targets recorded):** 1.0 and 1.5 w/p use the original `mineral-Nw` recordings. 2.0, 3.0 and 4.5 are new like-for-like recordings with the correct worker count (parentheses show bottom-base/top-base means). Inter-launch spread is 8–19% — SC2 randomises processing order per loop. At 2.0 and 3.0 w/p the EM is within 1% of SC2. At 4.5 w/p the EM overshoots by 7.2%; the EM's contention cascading at high saturation (#848 — 2+ at dock rule deferred) is the likely cause.
+
+**Old SC2 targets superseded:** The `mineral-16w-run1` recording had 23 probes in the window (not 16), `mineral-24w-run1` had 28–30 (not 24), and `mineral-36w-run1` was 206 loops (under two mining cycles). The old targets (3.48u, 4.43u, 3.39u) are not comparable to what the EM runs and should not be used for calibration.
+
+**Why two old extraction sets existed (#850 investigation):** Two sets of walk distances were extracted from the same `mineral-Nw` files at different times with different (unpreserved) code — Set A: 2.919/2.955/3.482/4.300/~2.98 (from #840 work), Set B: 2.92/2.99/3.48/4.43/3.39 (used in tests and physics doc). They agree at 8w and 16w where the data is clean (correct worker count, 1100 loops) but diverge at 12w/24w/36w where the recordings are flawed. The divergence grows with data-quality problems: 24w has 30 workers in 660 loops with 27.5% reroute rate; 36w has only 206 loops (9–16 trips). Neither set is more correct — both measure the wrong thing. The like-for-like recordings (#850) supersede both.
 
 | Metric | SC2 | EM | Error | Status |
 |---|---|---|---|---|
