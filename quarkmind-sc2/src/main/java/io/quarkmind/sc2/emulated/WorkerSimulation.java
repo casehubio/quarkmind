@@ -223,7 +223,7 @@ class WorkerSimulation {
      * Used by the dock-retarget pick rule (decision 1, #840): a blocked patch
      * counts as {@code floor(distance) + 1} instead of its straight-line distance.
      */
-    private boolean isLineBlockedByPatch(Point2d from, Point2d to,
+    static boolean isLineBlockedByPatch(Point2d from, Point2d to,
                                          List<MineralPatch> patches,
                                          MineralPatch exclude1, MineralPatch exclude2) {
         for (MineralPatch p : patches) {
@@ -1091,6 +1091,61 @@ class WorkerSimulation {
     // occupant has ≥25 loops of mining left the arriving worker leaves for another
     // patch; if <25 it stays and waits (physics doc §0, decision 2 of #840).
     static final double CONTENTION_REMAINING_THRESHOLD = 25.0;
+
+    record ArrivalDecision(boolean leave, int targetPatchIndex) {
+        static final ArrivalDecision STAY = new ArrivalDecision(false, -1);
+    }
+
+    /**
+     * Evaluate the stay-or-leave decision and patch pick for a worker arriving
+     * at an occupied dock. Extracted from stepOneMineralLoop for testability (#849).
+     *
+     * @param arrivalPos          the arriving worker's position on the arrival loop
+     * @param currentPatch        index of the patch the worker arrived at
+     * @param occupantsAtDock     total workers already at this dock (miner + waiting), not counting the arrival
+     * @param minerLoopsRemaining loops remaining on the active miner's harvest
+     * @param patchCentres        centre position of each patch at the base
+     * @param dockPositions       dock position of each patch at the base
+     * @param depleted            true for each patch that is depleted
+     * @return STAY or LEAVE with the target patch index
+     */
+    static ArrivalDecision evaluateArrival(Point2d arrivalPos,
+                                           int currentPatch,
+                                           int occupantsAtDock,
+                                           double minerLoopsRemaining,
+                                           Point2d[] patchCentres,
+                                           Point2d[] dockPositions,
+                                           boolean[] depleted) {
+        boolean shouldLeave;
+        if (occupantsAtDock >= 2) {
+            shouldLeave = true;
+        } else {
+            shouldLeave = minerLoopsRemaining >= CONTENTION_REMAINING_THRESHOLD;
+        }
+        if (!shouldLeave) {return ArrivalDecision.STAY;}
+
+        int                best         = -1;
+        double             bestDist     = Double.MAX_VALUE;
+        List<MineralPatch> patchObjects = new java.util.ArrayList<>();
+        for (int i = 0; i < patchCentres.length; i++) {
+            patchObjects.add(new MineralPatch(patchCentres[i], 0, depleted[i] ? 0 : 1000));
+        }
+        for (int i = 0; i < patchCentres.length; i++) {
+            if (i == currentPatch || depleted[i]) {continue;}
+            // SC2 uses straight-line distance to patch centre, not dock
+            double d = arrivalPos.distanceTo(patchCentres[i]);
+            if (isLineBlockedByPatch(arrivalPos, patchCentres[i], patchObjects,
+                                     patchObjects.get(currentPatch), patchObjects.get(i))) {
+                d = Math.floor(d) + 1;
+            }
+            if (d < bestDist) {
+                bestDist = d;
+                best     = i;
+            }
+        }
+        if (best >= 0) {return new ArrivalDecision(true, best);}
+        return ArrivalDecision.STAY;
+    }
 
 
     private void assignWeightedPatch(SimulatedWorker w, double currentLoop) {
