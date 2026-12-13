@@ -79,16 +79,16 @@ class WorkerSimulation {
     private Point2d returnTarget(SimulatedWorker w) {
         Point2d basePos = bases.get(w.baseIndex).position();
         Point2d dockPos = w.assignedPatch != null
-                ? miningTarget(w.assignedPatch, w.baseIndex)
+                ? miningTarget(w.assignedPatch, basePos)
                 : w.position;
         return edgePoint(basePos, dockPos, DEPOSIT_DISTANCE);
     }
 
     static boolean useEdgeToEdge = true;
 
-    private Point2d miningTarget(MineralPatch patch, int baseIndex) {
-        if (!useEdgeToEdge) return patch.position;
-        return rectEdgePoint(patch.position, bases.get(baseIndex).position(), PATCH_HW, PATCH_HH, WORKER_DOCK_RADIUS);
+    private Point2d miningTarget(MineralPatch patch, Point2d fromPosition) {
+        if (!useEdgeToEdge) {return patch.position;}
+        return rectEdgePoint(patch.position, fromPosition, PATCH_HW, PATCH_HH, ARRIVAL_OUTLINE_RADIUS);
     }
 
     private Point2d depositTarget(SimulatedWorker w) {
@@ -800,7 +800,7 @@ class WorkerSimulation {
                             double bestDist = Double.MAX_VALUE;
                             for (MineralPatch p : patches) {
                                 if (p == w.assignedPatch || p.isDepleted()) continue;
-                                Point2d dock = miningTarget(p, w.baseIndex);
+                                Point2d dock = miningTarget(p, w.position);
                                 double d = w.position.distanceTo(dock);
                                 if (isLineBlockedByPatch(w.position, dock, patches, w.assignedPatch, p)) {
                                     d = Math.floor(d) + 1;
@@ -809,8 +809,9 @@ class WorkerSimulation {
                             }
                             if (best != null) {
                                 w.assignedPatch = best;
-                                setTargetWithPath(w, miningTarget(best, w.baseIndex));
+                                setTargetWithPath(w, miningTarget(best, w.position));
                                 rerouteCount++;
+                                loopConsumed = true;
                                 continue;
                             }
                         }
@@ -915,7 +916,7 @@ class WorkerSimulation {
             if (p == w.assignedPatch || p.isDepleted()) {continue;}
             int     assigned = countAssignedWorkers(p, w);
             boolean idle     = p.miners.isEmpty() && currentLoop >= p.lockEndLoop;
-            double  dist     = w.position.distanceTo(miningTarget(p, w.baseIndex));
+            double  dist     = w.position.distanceTo(miningTarget(p, w.position));
             if (assigned < myAssigned) {
                 if (assigned < bestAssigned || (assigned == bestAssigned && dist < bestDist)) {
                     bestAssigned = assigned;
@@ -1056,7 +1057,7 @@ class WorkerSimulation {
         // No home patch: the next trip targets the patch last mined (physics doc §15b VERIFIED,
         // Finding 4 — 179/179 SC2 trips). assignedPatch still holds it from the trip just finished.
         // No from-base reroute: workers don't check patch occupancy before walking (#840).
-        setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex));
+        setTargetWithPath(w, miningTarget(w.assignedPatch, w.position));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1091,7 +1092,7 @@ class WorkerSimulation {
 
         w.assignedPatch = nearest;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(nearest, w.baseIndex));
+        setTargetWithPath(w, miningTarget(nearest, w.position));
         w.task = WorkerTask.MINING_MINERALS;
         if (w.isAtFinalTarget()) {
             if (nearest.miners.size() < MineralPatch.MAX_MINERS || nearest.miners.contains(w)) {
@@ -1257,7 +1258,7 @@ class WorkerSimulation {
             MineralPatch p = patches.get(i);
             if (p.isDepleted()) {continue;}
             int     assigned = countAssignedWorkers(p, w);
-            Point2d dock     = miningTarget(p, w.baseIndex);
+            Point2d dock     = miningTarget(p, w.position);
             double  d        = w.position.distanceTo(dock);
             double  score    = d + assignmentDistanceWeight * assigned;
             if (score < bestScore) {
@@ -1274,7 +1275,7 @@ class WorkerSimulation {
 
         w.assignedPatch    = best;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(best, w.baseIndex));
+        setTargetWithPath(w, miningTarget(best, w.position));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1313,7 +1314,7 @@ class WorkerSimulation {
 
         w.assignedPatch = best;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(best, w.baseIndex));
+        setTargetWithPath(w, miningTarget(best, w.position));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1643,7 +1644,7 @@ class WorkerSimulation {
             return;
         }
         w.assignedPatch = nearest;
-        setTargetWithPath(w, miningTarget(nearest, w.baseIndex));
+        setTargetWithPath(w, miningTarget(nearest, w.position));
         w.task         = WorkerTask.MINING_MINERALS;
         w.phaseEndLoop = -1;
     }
@@ -1709,7 +1710,7 @@ class WorkerSimulation {
 
     private void returnMuleToPath(SimulatedWorker w) {
         if (w.assignedPatch != null && !w.assignedPatch.isDepleted()) {
-            setTargetWithPath(w, miningTarget(w.assignedPatch, w.baseIndex));
+            setTargetWithPath(w, miningTarget(w.assignedPatch, w.position));
             w.task         = WorkerTask.MINING_MINERALS;
             w.phaseEndLoop = -1;
         } else {

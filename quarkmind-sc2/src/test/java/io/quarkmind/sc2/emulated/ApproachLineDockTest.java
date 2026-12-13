@@ -103,4 +103,62 @@ class ApproachLineDockTest {
                 .as("dock points from different directions are different positions")
                 .isGreaterThan(0.5f);
     }
+
+// ── Simulation: per-approach dock target ──
+
+    static final Point2d                                      TORCHES_BASE    = DockRetargetTest.TORCHES_BASE;
+    static final java.util.List<io.quarkmind.domain.Resource> TORCHES_PATCHES = DockRetargetTest.TORCHES_PATCHES;
+
+    record RerouteRecord(String worker, Point2d posAtReroute, MineralPatch toPatch, Point2d targetAfterReroute) {}
+
+    /**
+     * A rerouted worker's target must be on its approach line (from reroute origin toward
+     * the patch centre), not on the base→patch line. This distinguishes per-approach dock
+     * points from the old fixed base-direction dock.
+     */
+    @Test
+    void rerouted_worker_target_is_on_approach_line() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+
+        java.util.Map<String, MineralPatch> prevTarget = new java.util.HashMap<>();
+        java.util.Map<String, Point2d>      prevPos    = new java.util.HashMap<>();
+        java.util.List<RerouteRecord>       reroutes   = new java.util.ArrayList<>();
+
+        sim.setPerLoopCallback((gameLoop, tag, pos, speed, task, tgt) -> {
+            SimulatedWorker w    = sim.worker(tag);
+            MineralPatch    prev = prevTarget.get(tag);
+            if (task == WorkerTask.MINING_MINERALS && prev != null && w.assignedPatch != prev
+                && prevPos.get(tag) != null && tgt != null) {
+                reroutes.add(new RerouteRecord(tag, prevPos.get(tag), w.assignedPatch, tgt));
+            }
+            prevTarget.put(tag, w.assignedPatch);
+            prevPos.put(tag, pos);
+        });
+
+        sim.onInitialWorkers(java.util.stream.IntStream.rangeClosed(1, 16).mapToObj(i -> "w-" + i).toList(),
+                             TORCHES_BASE, "nexus");
+        for (int t = 0; t < 400; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        assertThat(reroutes).as("at least one reroute must occur with 16 workers").isNotEmpty();
+
+        for (RerouteRecord r : reroutes) {
+            Point2d patchPos = r.toPatch.position;
+            double  ax       = r.targetAfterReroute.x() - patchPos.x();
+            double  ay       = r.targetAfterReroute.y() - patchPos.y();
+            double  bx       = r.posAtReroute.x() - patchPos.x();
+            double  by       = r.posAtReroute.y() - patchPos.y();
+            double  cross    = ax * by - ay * bx;
+            double  aMag     = Math.sqrt(ax * ax + ay * ay);
+            double  bMag     = Math.sqrt(bx * bx + by * by);
+            double  sinAngle = (aMag > 0.001 && bMag > 0.001) ? cross / (aMag * bMag) : 0;
+
+            assertThat(Math.abs(sinAngle))
+                    .as("worker %s rerouted from %s to patch %s — target %s must be on the approach line (sinAngle=%.4f)",
+                        r.worker, r.posAtReroute, patchPos, r.targetAfterReroute, sinAngle)
+                    .isLessThan(0.05);
+        }
+    }
 }
