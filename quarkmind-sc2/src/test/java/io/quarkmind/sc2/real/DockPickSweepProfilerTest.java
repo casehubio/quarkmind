@@ -53,6 +53,10 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *                      the patches are then passed over because they were mined recently, with nobody at them.
  *   -Dpick.gap=N       loops to wait before the first arrival at a new point, so that no patch still counts
  *                      as recently mined (default 0)
+ *   -Dpick.pathfrom=x,y  on the arrival loop also ask SC2 for its path distances to every patch from the test
+ *                      probe and from this fixed point (top base's frame); stored per trial as "paths"
+ *   -Dpick.pylon=x,y,N create a pylon at this point (top base's frame) before every second block of N points and
+ *                      remove it before the others; stored per trial as "pylon"
  *
  * A test probe that is already inside the outline of the patch it picked starts harvesting there at
  * once; it is left to finish before it is removed, because removing it mid-harvest makes the next
@@ -103,6 +107,14 @@ class DockPickSweepProfilerTest {
         for (String h : System.getProperty("pick.hold", "").split(",")) {
             if (!h.isBlank()) {preset.add(Integer.parseInt(h.trim()));}
         }
+        String[] py = System.getProperty("pick.pylon", "").split(",");
+        float[] pylonAt = py.length == 3 ? new float[]{Float.parseFloat(py[0].trim()), Float.parseFloat(py[1].trim())} : null;
+        int     pylonEvery = py.length == 3 ? Integer.parseInt(py[2].trim()) : 0;
+        String[] pf = System.getProperty("pick.pathfrom", "").split(",");
+        float[] pathFrom = pf.length == 2 ? new float[]{Float.parseFloat(pf[0].trim()), Float.parseFloat(pf[1].trim())} : null;
+        var sendSync = QuarkusSC2Transport.class.getDeclaredMethod(
+                "sendSync", SC2APIProtocol.Sc2Api.Request.class, java.time.Duration.class);
+        sendSync.setAccessible(true);
         String skipBase = System.getProperty("pick.skipbase", "");
         String[] kp   = System.getProperty("pick.keeper", "127.6,162.4").split(",");
         float  keeperX = Float.parseFloat(kp[0].trim()), keeperY = Float.parseFloat(kp[1].trim());
@@ -170,6 +182,9 @@ class DockPickSweepProfilerTest {
             List<Map<String, Object>> frameRows = new ArrayList<>();
             List<Map<String, Object>> framePm   = new ArrayList<>();
 
+            final List<Long>            pylonTags    = new ArrayList<>();
+            int                         pylonPoint   = -1;
+            Map<String, Object>         paths;
             final List<Integer>         held         = new ArrayList<>(preset);
             final List<Holder>          holders      = new ArrayList<>();
             final List<Holder>          trialHolders = new ArrayList<>();
@@ -281,11 +296,22 @@ class DockPickSweepProfilerTest {
                 holders.clear();
             }
 
-            private void create(float x, float y) throws InterruptedException {
+            private void create(float x, float y) throws InterruptedException {create(84, x, y);}
+
+            /** Adds the pylon before every second block of points and removes it before the others; once per point. */
+            private void stepPylon() throws InterruptedException {
+                if (pylonAt == null || pylonPoint == point) {return;}
+                pylonPoint = point;
+                boolean want = (point / pylonEvery) % 2 == 1;
+                if (want && pylonTags.isEmpty()) {create(60, pylonAt[0], my(pylonAt[1]));}
+                if (!want) {for (long tag : pylonTags) {kill(tag);}}
+            }
+
+            private void create(int unitType, float x, float y) throws InterruptedException {
                 transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
                         .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
                                           .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
-                                                                 .setUnitType(84)
+                                                                 .setUnitType(unitType)
                                                                  .setOwner(1)
                                                                  .setQuantity(1)
                                                                  .setPos(SC2APIProtocol.Common.Point2D.newBuilder()
@@ -309,6 +335,62 @@ class DockPickSweepProfilerTest {
             private void gather(long tag, long patch) throws InterruptedException {
                 transport.sendActions(List.of(ResolvedCommand.targetUnit(
                         com.github.ocraft.s2client.protocol.unit.Tag.of(tag), Abilities.HARVEST_GATHER, patch)));
+            }
+
+            /**
+             * SC2's own path distances at this moment from the test probe's position ("pos"), from the test probe by
+             * tag ("tag") and from the fixed point ("fix"), to ten points per patch: the centre, the point where the
+             * straight line from the start meets the 2x1 footprint grown by 0.4, and eight points round the footprint
+             * at 0.4. Names are in the top base's frame. The query does not step the game. 0 = SC2 has no path.
+             */
+            private Map<String, Object> pathDistances(Unit u) throws InterruptedException {
+                var    rq    = SC2APIProtocol.Query.RequestQuery.newBuilder();
+                var    keys  = new ArrayList<String[]>();
+                float  up    = bottom ? -1f : 1f;
+                double hx    = 1.4, hy = 0.9;
+                String[] names = {"c", "l", "w", "e", "s", "n", "sw", "se", "nw", "ne"};
+                int[][]  side  = {null, null, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
+                for (String from : List.of("pos", "tag", "fix")) {
+                    float sx = from.equals("fix") ? pathFrom[0] : u.getPosition().getX();
+                    float sy = from.equals("fix") ? my(pathFrom[1]) : u.getPosition().getY();
+                    for (int p = 0; p < basePatches.size(); p++) {
+                        float[] c = patchPositions.get(basePatches.get(p));
+                        for (int i = 0; i < names.length; i++) {
+                            double ex = c[0], ey = c[1];
+                            if (i == 1) {
+                                double ux = sx - c[0], uy = sy - c[1];
+                                double t  = Math.min(1.0, Math.min(hx / Math.max(Math.abs(ux), 1e-9), hy / Math.max(Math.abs(uy), 1e-9)));
+                                ex += ux * t;
+                                ey += uy * t;
+                            } else if (i > 1) {
+                                ex += side[i][0] * hx;
+                                ey += side[i][1] * up * hy;
+                            }
+                            var q = SC2APIProtocol.Query.RequestQueryPathing.newBuilder().setEndPos(
+                                    SC2APIProtocol.Common.Point2D.newBuilder().setX((float) ex).setY((float) ey).build());
+                            if (from.equals("tag")) {
+                                q.setUnitTag(u.getTag().getValue());
+                            } else {
+                                q.setStartPos(SC2APIProtocol.Common.Point2D.newBuilder().setX(sx).setY(sy).build());
+                            }
+                            rq.addPathing(q.build());
+                            keys.add(new String[]{from, "p" + p, names[i]});
+                        }
+                    }
+                }
+                var out = new LinkedHashMap<String, Object>();
+                try {
+                    var resp = (SC2APIProtocol.Sc2Api.Response) sendSync.invoke(
+                            transport, SC2APIProtocol.Sc2Api.Request.newBuilder().setQuery(rq.build()).build(),
+                            java.time.Duration.ofSeconds(20));
+                    var d = resp.getQuery().getPathingList();
+                    for (int i = 0; i < keys.size(); i++) {
+                        out.put(String.join(".", keys.get(i)), d.get(i).getDistance());
+                    }
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                return out;
             }
 
             private void closeKeeper(int loop) {
@@ -338,8 +420,10 @@ class DockPickSweepProfilerTest {
                 ObservationRaw raw    = obs.getRaw().orElseThrow();
                 int            loop   = loopCount++;
                 var            probes = new HashMap<Long, Unit>();
+                pylonTags.clear();
                 for (var u : raw.getUnits()) {
                     if (!(u.getType() instanceof Units type)) {continue;}
+                    if (u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_PYLON) {pylonTags.add(u.getTag().getValue());}
                     if (MINERAL_FIELDS.contains(type)) {
                         patchPositions.putIfAbsent(u.getTag().getValue(),
                                                    new float[]{u.getPosition().getX(), u.getPosition().getY()});
@@ -475,6 +559,7 @@ class DockPickSweepProfilerTest {
                             point = 0;
                             return;
                         }
+                        stepPylon();
                         if (kArrivals.size() < 2) {break;}
                         int last = kArrivals.get(kArrivals.size() - 1), period = last - kArrivals.get(kArrivals.size() - 2);
                         if (sendAt < 0) {
@@ -536,6 +621,7 @@ class DockPickSweepProfilerTest {
                         if (atDock(t)) {
                             tArriveLoop = loop;
                             tState      = TestState.ARRIVED;
+                            paths       = pathFrom == null ? null : pathDistances(t);
                         } else if (loop > tSentLoop + 200 || t == null) {
                             kill(tTag);
                             tState = TestState.KILLING;
@@ -630,6 +716,9 @@ class DockPickSweepProfilerTest {
                         }
                         tr.put("holders", hs);
                     }
+                    if (pylonAt != null) {tr.put("pylon", !pylonTags.isEmpty());}
+                    if (paths != null) {tr.put("paths", paths);}
+                    paths = null;
                     trials.add(tr);
                     flushFrames();
                     System.out.printf("[Pick-%s] patch %d point %d attempt %d: spawn (%.3f, %.3f) arrive %d (keeper %s) -> %s%n",
