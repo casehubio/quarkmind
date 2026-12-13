@@ -30,7 +30,7 @@ SC2's behaviour at an occupied mineral patch is measured. The emulator does not 
 8. **#850** — like-for-like SC2 walk baselines (needs SC2 runs, ask first). Needed before #841 and #844 mean anything.
 9. Then geometry, one change at a time: **#851** dock point, **#852** deposit point. Then the re-measurements #841, #844, #845.
 
-The rest of the queue is in `.notes/.plan`. Before any plain `mvn test`, know that one untagged test starts real SC2 where it is installed (#864): exclude it with `-Dtest='!MiningAnimationMeasurementTest'`.
+The rest of the queue is in `.notes/.plan`. Before any plain `mvn test`, know that one untagged test, `MiningAnimationMeasurementTest#measureMiningAnimationDuration`, starts real SC2 where it is installed. Until #864 gives it the tag, run named tests only (`-Dtest=A,B`).
 
 ### Decision 1 — how far away a blocked patch counts
 
