@@ -31,6 +31,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 /**
  * Measures EmulatedGame accuracy with ALL GT syncs disabled.
  * Buildings tracked via tracker-driven intents (BuildIntent, MorphIntent, BuildingBornIntent).
@@ -257,6 +259,9 @@ class StandaloneEmulatedGameBaselineTest {
         Files.writeString(outputPath, report);
 
         System.out.printf("%n=== Standalone baseline written to %s ===%n", outputPath);
+        assertTrue(skippedRuns == 0,
+            String.format("Skipped %d of %d player runs — failures: %s",
+                skippedRuns, expectedRuns, failureReasons));
     }
 
 

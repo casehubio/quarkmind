@@ -129,7 +129,7 @@ In working order (2026-12-13). The queue in `.notes/.plan` follows it.
 |---|-------|-------|------|---|
 | 1 | ~~**#848**~~ | S/Med | ~~SC2 measurement: when a worker leaves a dock that holds two or more~~ | Done — always leaves, no threshold |
 | 2 | ~~**#840**~~ | M/High | ~~Put SC2's stay-or-leave rule and patch choice into the EM~~ | Done — four tests green |
-| 3 | **#849** | M/Med | A test that runs the recorded SC2 arrivals through the emulator's own decision code | — |
+| 3 | ~~**#849**~~ | M/Med | ~~A test that runs the recorded SC2 arrivals through the emulator's own decision code~~ | Done — ArrivalDecisionTest replays 3557 arrivals |
 | 4 | **#850** | M/Med | Like-for-like SC2 walk baselines at 16, 24 and 36 workers, with order targets | SC2 runs |
 | 5 | **#851** | S/Med | Dock point: radius 0.375, first loop inside, per-worker approach line | #840 |
 | 6 | **#852** | M/Med | Deposit point: SC2 varies 2.845–3.034u with heading, EM uses a fixed 2.874u | #851 |
@@ -138,7 +138,7 @@ In working order (2026-12-13). The queue in `.notes/.plan` follows it.
 | 9 | **#834** | S/Low | Interaction distance on other town halls (CC, Hatchery) | #852 |
 | 10 | **#782** | M/Med | Gas walk at several distances (gas 3 workers +22.5%) | SC2 runs |
 
-Also open, found by the 2026-12-13 audit and ahead of #850 in the queue: **#859** (no mining with the physics engine on), **#860** (the replay accuracy baseline skips 106 of 236 runs), **#861** (spawn offset applied twice). Small and separate: #856 (settings nothing reads), #853 and #858 (recorder faults), #854 (recent-mining length, tie order on a second map), #855 (two unexplained leaves), #857 (fixed random seed), #863 (gas slots after a worker transfer), #864 (small test and config faults). Not economy: #862 (unit health and shields are mostly placeholders).
+Also from the 2026-12-13 audit: ~~**#859**~~ (fixed — physics engine mining), ~~**#860**~~ (fixed — baseline skips 88/106 runs; 18 NavMesh triangulation failures and SCV trace remain), ~~**#861**~~ (fixed — spawn offset). Small and separate: #856 (settings nothing reads), #853 and #858 (recorder faults), #854 (recent-mining length, tie order on a second map), #855 (two unexplained leaves), #857 (fixed random seed), #863 (gas slots after a worker transfer), #864 (small test and config faults), #865 (live economics plugin throws every tick). Not economy: #862 (unit health and shields are mostly placeholders).
 
 **Closed:** #846 (NavMesh mineral patch obstacles — tried, made accuracy worse), #843 (NavMeshBuilder IdentityHashMap non-determinism), #842 (NavMesh hole boundaries), #831 (walk distance contention), #826 (reroute cascade), #830 (return-leg residual), #832 (approach animation stationary), #833 (patch facing 0° not 270°), #835 (mineral routing), #836 (Nexus routing), #837 (patch contention), #810 (NavMesh wall-graze DP), #813 (NavMesh spatial index), #815 (economy path comparison), #620 (delivery timing). **#847** (global redistribution, anchor and dead patches) is still open but its premise was disproved; superseded by #840.
 
@@ -330,7 +330,7 @@ Army units use the unified physics engine (`PhysicsEngine`, `EmulatedGame.unifie
 3. **Collision grid rebuild** — spatial hash of all bodies.
 4. **Collision resolution** — overlapping body pairs are pushed apart by half the overlap distance. 2 iterations per loop.
 
-Workers implement `PhysicsBody` via `SimulatedWorker`, but mining does not work on this path yet (#859). Army units implement it via `PhysicsUnit`, which is created lazily in `unifiedPhysicsTick()` via `friendlyPhysicsUnits.computeIfAbsent()`.
+Workers implement `PhysicsBody` via `SimulatedWorker` (#859 fixed — `targetPosition` restoration in `stepOneLoop`, collision radius 0, radius-0 bodies skipped in `CollisionGrid`). Army units implement it via `PhysicsUnit`, created lazily in `unifiedPhysicsTick()` via `friendlyPhysicsUnits.computeIfAbsent()`.
 
 | Constant | Value | Source | Confidence |
 |----------|-------|--------|------------|
@@ -346,7 +346,7 @@ Workers and army units use different pathfinding stacks:
 |---|---------|------|
 | **Pathfinder** | NavMesh funnel (`NavMeshPathfinder`, single zero-clearance mesh) | NavMesh funnel (`ClearancePathfindingMovement`, 7 per-radius meshes) |
 | **Obstacle layer** | Mineral patches as circular obstacles (r=0.5) on `TerrainGrid`; portal walkability check in A* | NavMesh containment relaxation + building footprints via `enforceWall()` (#819) |
-| **Movement** | `SimulatedWorker.moveOneLoop()` with the engine off (all accuracy tests); `PhysicsEngine.moveOneLoop()` with it on (production, broken: #859) | `PhysicsUnit` waypoints via `PhysicsEngine` |
+| **Movement** | `SimulatedWorker.moveOneLoop()` with the engine off (all accuracy tests); `PhysicsEngine.moveOneLoop()` with it on (production, #859 fixed) | `PhysicsUnit` waypoints via `PhysicsEngine` |
 
 ### NavMesh construction
 
