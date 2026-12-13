@@ -173,7 +173,9 @@ class SimulatedWorker implements PhysicsBody {
     public void setPosition(Point2d p)          {this.position = p;}
 
     @Override
-    public double collisionRadius()             {return COLLISION_RADIUS;}
+    public double collisionRadius() {
+        return 0;
+    }
 
     @Override
     public double maxSpeed()                    {return MAX_SPEED;}

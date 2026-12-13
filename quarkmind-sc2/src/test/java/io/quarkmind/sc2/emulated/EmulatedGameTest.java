@@ -80,6 +80,17 @@ class EmulatedGameTest {
             .isGreaterThan(SC2Data.INITIAL_MINERALS);
     }
 
+    @Test
+    void physicsEngine_workersMineMinerals() {
+        game.enablePhysicsEngine();
+        game.reset();
+        game.setMineralsForTesting(0);
+        for (int i = 0; i < 100; i++) {game.tick();}
+        assertThat(game.snapshot().minerals())
+                .as("Workers must mine minerals when the physics engine handles movement")
+                .isGreaterThan(0);
+    }
+
 
     @Test
     void pausedWorkers_yieldNoMineralGain() {

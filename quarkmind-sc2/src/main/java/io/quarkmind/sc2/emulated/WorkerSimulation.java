@@ -681,6 +681,18 @@ class WorkerSimulation {
     void stepOneLoop(double currentLoop) {
         this.currentTickStartLoop = currentLoop;
 
+        // PhysicsEngine.moveOneLoop nulls targetPosition on arrival, but
+        // isAtTarget() requires non-null target. Restore so arrival fires.
+        for (SimulatedWorker w : physMineralWorkers) {
+            if (w.targetPosition == null) {w.targetPosition = w.position;}
+        }
+        for (SimulatedWorker w : physGasWorkers) {
+            if (w.targetPosition == null) {w.targetPosition = w.position;}
+        }
+        for (SimulatedWorker w : physMuleList) {
+            if (w.targetPosition == null) {w.targetPosition = w.position;}
+        }
+
         Collections.shuffle(physMineralWorkers, rng);
         for (SimulatedWorker w : physMineralWorkers) {
             physMineralIncome += stepOneMineralLoop(w, currentLoop);
@@ -694,7 +706,6 @@ class WorkerSimulation {
         for (SimulatedWorker w : physGasWorkers) {
             physGasIncome += stepOneGasLoop(w, currentLoop);
         }
-
     }
 
     TickIncome finishPhysicsTick() {

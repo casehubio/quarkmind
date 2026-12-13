@@ -2,7 +2,12 @@ package io.quarkmind.sc2.emulated;
 
 import io.quarkmind.domain.Point2d;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 class CollisionGrid {
     private final double cellSize;
@@ -16,13 +21,14 @@ class CollisionGrid {
         cells.clear();
         for (int i = 0; i < bodies.size(); i++) {
             PhysicsBody b = bodies.get(i);
-            double r = b.collisionRadius();
-            double x = b.position().x();
-            double y = b.position().y();
-            int minCx = (int) Math.floor((x - r) / cellSize);
-            int maxCx = (int) Math.floor((x + r) / cellSize);
-            int minCy = (int) Math.floor((y - r) / cellSize);
-            int maxCy = (int) Math.floor((y + r) / cellSize);
+            double      r = b.collisionRadius();
+            if (r <= 0) {continue;}
+            double x     = b.position().x();
+            double y     = b.position().y();
+            int    minCx = (int) Math.floor((x - r) / cellSize);
+            int    maxCx = (int) Math.floor((x + r) / cellSize);
+            int    minCy = (int) Math.floor((y - r) / cellSize);
+            int    maxCy = (int) Math.floor((y + r) / cellSize);
             for (int cx = minCx; cx <= maxCx; cx++) {
                 for (int cy = minCy; cy <= maxCy; cy++) {
                     long key = ((long) cx << 32) | ((long) cy & 0xFFFFFFFFL);
