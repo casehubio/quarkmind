@@ -71,19 +71,41 @@ Recorder `DockPickSweepProfilerTest` (test code only): many arrivals per launch,
 
 **Old and controlled recordings:** 433 of 434 leaves where these steps give an answer. The one miss is `fix-p0-q25-b` loop 220 (the chosen patch has a harvester on its last loop and a second worker waiting; not explained).
 
-**Not known:** how a patch with a blocked line is ranked when it is nearer than every clear one (55 leaves in the old recordings; the sweeps do not contain the case). It ranks as if farther, not as excluded. No single added distance fits: one leave needs at least +3.8, another less than +2.5. A fitted +2.2 leaves 6 misses; it is a fit, do not implement it. Also not known: what produces the fixed order, and the pairs never seen tied.
+What this pass left open (how a blocked patch is ranked, what produces the fixed order) is answered in the next section. The "+3.8" leave quoted here before was not about blocked lines: that patch had been mined recently.
 
 SC2's own path distance was asked for all positions (`PathingDistanceProfilerTest`, `profiler/pathdist-top`, top base only) and does not explain the picks (70 misses of 407 at best). That test calls the transport's private `sendSync` by reflection; `QuarkusSC2Transport` is unchanged.
 
+## SC2 target pick, continued — blocked patches, recent mining, tie order (2026-12-13, eleventh pass)
+
+Evidence: §15b "Target pick, continued". Recordings `profiler/sweep-rank-*`, `sweep-map-p3-p4-top`, `sweep-mix*-p3-p4-top`, `sweep-pylon*-p3-p4-top`. Test code only; no emulator or transport change.
+
+- **Clear patches: the rule stands.** 1,235 of 1,235 comparisons in the ranking runs.
+- **New step, after "empty dock first" and before distance:** a patch mined in the last 151–189 loops ranks below one that was not, whatever the distance (144 of 144). In steady mining every patch is recently mined, so it matters while workers spread out. It explains three former exceptions, the 22 set-aside sweep arrivals and why the old "3 against none" leaves go to the empty patch.
+- **Tie order:** a scan of the map, rows two cells high by map y, then x. All eleven newly seen pairs agree, three of them independent tests. One map only.
+- **Blocked patches have no rule that positions can give.** A blocked patch counts as at least one whole number more than its straight distance, and the amount changes inside SC2 during a game: 78 arrivals at one identical position switch between p4 and p2. The switch follows the removal of a building (13 of 24 removals, 7 of 130 other steps, p = 4e-8). Reading, inferred: SC2 ranks by path length through its own map of walkable space and rebuilds that map when footprints change. No formula tried fits (best 33 failures of 1,158).
+- Still unexplained: `fix-p0-q25-b` loop 220; switches that happen with no building of ours involved (one at loop 699–939 in four of four games).
+
 ## Immediate next step — on the user's "go"
 
-The one-occupant threshold is measured (section above). Nothing further is planned for it.
+The one-occupant threshold and the target pick are measured as far as SC2 lets them be. Nothing further is planned for them.
 
-1. Next: one more sweep in which the clear near patches are held by a worker that has just started harvesting, so a blocked patch competes directly with farther ones — from p6 (p1 and p2 held), p3 (p0 and p5 held), p5 (p4 held), both bases. It settles the blocked-line ranking and can show more pairs of the fixed order. Needs SC2 runs, and two edits to `DockPickSweepProfilerTest`: an option for the extra keepers, and leaving the test probe alone once it has started harvesting at its new patch (removing it there made the next arrival avoid that patch; 22 arrivals set aside).
-2. Optional, separate: a fixed `random_seed` in the create-game request, to see whether SC2's list order and the 25 outcomes then repeat from launch to launch. Needs an option on `QuarkusSC2Transport.createGame` (not emulator code, not test code; needs approval). Only useful if repeatable SC2 baselines are wanted; it does not change the rule.
-3. Optional, small: two probes reaching an empty dock on the same loop with the list recorded, to see whether the one listed first is the one that stays. It would turn the "handled in list order" reading from an inference into an observation.
+1. Next: the arrivals at a dock holding 2 or more (2 stays of 142; 12 leaves to a patch that is not acceptable). Start with the existing recordings, no SC2 run. The recent-mining step has not been applied to them yet.
+2. Then the emulator change, after two decisions (below): the exactly-25 case, and blocked patches.
+3. Optional, small: the exact length of the recent-mining memory (`-Dpick.holdoffset` stepped so the nearest patch was mined 150 to 190 loops earlier, one launch per base), and one ranking launch per base on another map for the tie order.
+4. Optional, separate: a fixed `random_seed` in the create-game request, to see whether SC2's list order and the 25 outcomes then repeat from launch to launch. Needs an option on `QuarkusSC2Transport.createGame` (not emulator code, not test code; needs approval). Only useful if repeatable SC2 baselines are wanted; it does not change the rule.
+5. Optional, small: two probes reaching an empty dock on the same loop with the list recorded, to see whether the one listed first is the one that stays. It would turn the "handled in list order" reading from an inference into an observation.
 
-A decision the emulator change will need, not made: what the emulator does at exactly 25. SC2's outcome there follows an order that cannot be predicted from positions or timing, so one SC2 run cannot be matched arrival for arrival in that case (4 of the 416 one-occupant arrivals in the old recordings are at exactly 25). If the "handled in list order" reading is right, the implementation that follows from the measurement is to compare the occupant's remaining loops at the moment the arriving worker is stepped, so that the emulator's own update order settles 25 with no special case and no constant. Whether that order is fixed or reshuffled each loop, as SC2's list is, is the open choice.
+Decision 1 for the emulator change, not made: what the emulator does with a blocked patch. SC2's number for it is not reproducible from outside, so every choice is an approximation and needs explicit approval under the standing rules. Measured on the 714 picks in the ranking recordings that involve a blocked patch (a far higher share than in real mining, where 55 of 567 leaves do):
+
+| A blocked patch counts as | Wrong picks of 714 | Basis |
+|---|---|---|
+| Walk distance round the patches, nothing added | 133 | Geometry, but below SC2's measured minimum |
+| One whole number more than its straight distance (recommended) | 100 | The measured minimum; not tuned |
+| Two whole numbers more | 55 | Chosen because it fits best: tuning |
+| Walk distance plus 2.1 | 47 | Fitted constant |
+| After every clear patch | 123 | Contradicted by the recordings |
+
+Decision 2, not made: what the emulator does at exactly 25. SC2's outcome there follows an order that cannot be predicted from positions or timing, so one SC2 run cannot be matched arrival for arrival in that case (4 of the 416 one-occupant arrivals in the old recordings are at exactly 25). If the "handled in list order" reading is right, the implementation that follows from the measurement is to compare the occupant's remaining loops at the moment the arriving worker is stepped, so that the emulator's own update order settles 25 with no special case and no constant. Whether that order is fixed or reshuffled each loop, as SC2's list is, is the open choice.
 
 Run a recorder: `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=DockArrivalTimingProfilerTest -Dtrace.mode=unq|chain|chain2 -Dtrace.name=<stem> -Dtrace.rems=<loops left> -Dtrace.trials=1 -Dtrace.patch=<0|3> -Dtrace.fill=<0-7> -Dtrace.walkers=<n> [-Dtrace.walkat=75 with chain2] [-Dtrace.byslot=true] -Dstarcraft.sc2.executable-path=...`
 
@@ -91,11 +113,9 @@ The seventh-pass launches were `-Dtrace.mode=chain2 -Dtrace.patch=3 -Dtrace.rems
 
 Analysis scripts were in the session scratchpad and are not kept; the definitions needed to rebuild them are the bullet list at the top of the §15b subsection.
 
-Sweep recorder: `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=DockPickSweepProfilerTest -Dpick.name=<stem> -Dpick.file=<lines "patchIndex x y" in the top base's frame> [-Dpick.skipbase=top|bottom] -Dstarcraft.sc2.executable-path=...`. The points files were in the session scratchpad; every point used is in the recordings.
+Sweep recorder: `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=DockPickSweepProfilerTest -Dpick.name=<stem> -Dpick.file=<lines "patchIndex x y" in the top base's frame> [-Dpick.skipbase=top|bottom] -Dstarcraft.sc2.executable-path=...`. The points files were in the session scratchpad; every point used is in the recordings. Eleventh-pass options (all described in the class comment): `-Dpick.rank=6 -Dpick.offset=8` for a full ranking per point; `-Dpick.hold=0,5 -Dpick.rank=2 -Dpick.holdoffset=-100` for one pick per point with those patches passed over as recently mined; `-Dpick.gap=260` to let recent mining expire between points; `-Dpick.pathfrom=x,y` to store SC2's path distances; `-Dpick.pylon=x,y,N`. Keep a launch under about 20,000 loops: one run stopped making arrivals at loop 21,893 and waited without end until SC2 was killed (its data was saved). Probably the origin patch was mined out; not checked.
 
-After the blocked-line ranking: arrivals at a dock holding 2 or more (2 stays of 142 with the corrected arrival definition; 12 leaves to a patch that is not acceptable).
-
-Only after SC2 gives both rules: replace the EM gate and pick together, then dock point (radius 0.375, first loop inside), then deposit point from the actual dock position (only if a recorded SC2 return leg confirms it).
+After the 2-or-more arrivals: replace the EM gate and pick together, then dock point (radius 0.375, first loop inside), then deposit point from the actual dock position (only if a recorded SC2 return leg confirms it).
 
 ## State of the branch — four tests red on purpose
 
