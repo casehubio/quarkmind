@@ -46,7 +46,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *                      until N patches are held. A held patch gets a fresh probe of its own, timed to
  *                      start harvesting just before the test probe arrives (so it has well over 25 loops
  *                      left), which is removed once it has finished that harvest and walked off.
- *   -Dpick.holdoffset=N loops after the keeper's arrival that the holding probes are timed to arrive (default -4)
+ *   -Dpick.holdoffset=N loops after the keeper's arrival that the holding probes are timed to arrive (default -4).
+ *                      At about -100 the holding probes have finished and gone when the test probe arrives:
+ *                      the patches are then passed over because they were mined recently, with nobody at them.
+ *   -Dpick.gap=N       loops to wait before the first arrival at a new point, so that no patch still counts
+ *                      as recently mined (default 0)
  *
  * A test probe that is already inside the outline of the patch it picked starts harvesting there at
  * once; it is left to finish before it is removed, because removing it mid-harvest makes the next
@@ -92,6 +96,7 @@ class DockPickSweepProfilerTest {
         int    offset = Integer.getInteger("pick.offset", 10);
         int    rank       = Integer.getInteger("pick.rank", 0);
         int    holdOffset = Integer.getInteger("pick.holdoffset", -4);
+        int    freshGap   = Integer.getInteger("pick.gap", 0);
         String skipBase = System.getProperty("pick.skipbase", "");
         String[] kp   = System.getProperty("pick.keeper", "127.6,162.4").split(",");
         float  keeperX = Float.parseFloat(kp[0].trim()), keeperY = Float.parseFloat(kp[1].trim());
@@ -204,12 +209,21 @@ class DockPickSweepProfilerTest {
             /** The probe nearest to a requested spawn point that is not yet known to be the keeper, the test probe or a holder. */
             private long newProbeNear(Map<Long, Unit> probes, float x, float y) {
                 long   best  = -1;
-                double bestD = 0.7;
+                double bestD = 2.5;
                 for (var e : probes.entrySet()) {
                     long tag = e.getKey();
                     if (tag == keeperTag || tag == tTag || holders.stream().anyMatch(h -> h.tag == tag)) {continue;}
-                    double d = Math.hypot(e.getValue().getPosition().getX() - x, e.getValue().getPosition().getY() - y);
-                    if (d < bestD) {
+                    float  ux = e.getValue().getPosition().getX(), uy = e.getValue().getPosition().getY();
+                    double d  = Math.hypot(ux - x, uy - y);
+                    // SC2 moves a created unit aside when the point is taken, so the match is not exact; a probe that is
+                    // nearer to another point still waiting for its probe belongs to that one.
+                    boolean other = holders.stream().anyMatch(h -> h.createLoop >= 0 && h.tag < 0
+                            && Math.hypot(ux - HOLD_SPAWN[h.patchIndex][0], uy - my(HOLD_SPAWN[h.patchIndex][1])) < d - 1e-6);
+                    if (tState == TestState.CREATING) {
+                        float[] w = groupPoints.get(group).get(point);
+                        other |= Math.hypot(ux - w[0], uy - my(w[1])) < d - 1e-6;
+                    }
+                    if (!other && d < bestD) {
                         bestD = d;
                         best  = tag;
                     }
@@ -412,7 +426,12 @@ class DockPickSweepProfilerTest {
                     return;
                 }
                 if (kState == KeeperState.RETIRING) {
-                    if (probes.isEmpty()) {kState = KeeperState.NONE;}
+                    if (probes.isEmpty()) {
+                        kState = KeeperState.NONE;
+                    } else if (loop % 20 == 0) {
+                        // A created probe that was never recognised would otherwise be waited for without end.
+                        for (long tag : probes.keySet()) {kill(tag);}
+                    }
                     return;
                 }
 
@@ -470,6 +489,7 @@ class DockPickSweepProfilerTest {
                             }
                             int nextK = last + period;
                             while (nextK - lead < loop + 7) {nextK += period;}
+                            while (held.isEmpty() && tArriveLoop >= 0 && nextK < tArriveLoop + freshGap) {nextK += period;}
                             sendAt   = nextK + offset - travel;
                             plannedK = nextK;
                             for (Holder h : trialHolders) {h.sendAt += nextK;}
@@ -662,6 +682,8 @@ class DockPickSweepProfilerTest {
         out.put("map", "TorchesAIE_v4");
         out.put("offset", offset);
         out.put("rank", rank);
+        out.put("holdOffset", holdOffset);
+        out.put("gap", freshGap);
         out.put("thPosition", thPos[0]);
         out.put("patchPositions", base);
         out.put("patchOrder", basePatches);
