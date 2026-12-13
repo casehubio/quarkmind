@@ -1,69 +1,68 @@
 # Handoff — quarkmind
 
-**Active: #851 (dock point geometry).** Branch `issue-851-dock-point-approach-line`. Last updated 2026-12-13.
+**Active: #852 (deposit heading).** Branch `issue-851-dock-point-approach-line` (stacked on #851). Last updated 2026-12-13.
 
-**Read first:** `docs/sc2-physics-constants.md` §0 — walk distance table, debug benchmark, and auto-mining contention summary. The evidence is in §15b.
+**Read first:** `docs/sc2-physics-constants.md` §0 and §15b "Deposit heading investigation".
 
 ## Where this stands
 
-#851 is implemented: `miningTarget` now computes per-worker approach-line dock points using `ARRIVAL_OUTLINE_RADIUS` (0.375) instead of the fixed base-direction `WORKER_DOCK_RADIUS` (0.353). All 3620 tests pass (1 pre-existing failure in `ArrivalDecisionTest`).
+#851 and #852 are both implemented on this branch. All 3623 tests pass (1 pre-existing failure in `ArrivalDecisionTest`).
 
 **Current accuracy (from `WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE`):**
 
-| w/p | Workers | EM mean | SC2 (like-for-like) | Delta | Status | Was |
-|---|---|---|---|---|---|---|
-| 1.0 | 8 | 2.8840u | 2.92u | -1.2% | ✅ | -0.7% |
-| 1.5 | 12 | 2.8323u | 2.99u | -5.3% | ⚠️ | -1.2% |
-| 2.0 | 16 | 3.0171u | 3.40u (3.16/3.64) | -11.3% | ⚠️ | +1.0% |
-| 3.0 | 24 | 3.3450u | 3.66u (3.34/3.98) | -8.6% | ⚠️ | -0.9% |
-| 4.5 | 36 | 3.3860u | 3.43u (3.30/3.56) | -1.3% | ✅ | +7.2% |
+| w/p | Workers | EM mean | SC2 (like-for-like) | Delta | Pre-#851 |
+|---|---|---|---|---|---|
+| 1.0 | 8 | 2.8468u | 2.92u | -2.5% | -0.7% |
+| 1.5 | 12 | 2.7938u | 2.99u | -6.6% | -1.2% |
+| 2.0 | 16 | 2.9797u | 3.40u (3.16/3.64) | -12.4% | +1.0% |
+| 3.0 | 24 | 3.2244u | 3.66u (3.34/3.98) | -11.9% | -0.9% |
+| 4.5 | 36 | 3.4115u | 3.43u (3.30/3.56) | -0.5% | +7.2% |
 
-The 2.0–3.0 w/p gap widened because rerouted workers now dock on the near face (shorter walks), and the old far-face dock was partially compensating for unmodeled geometry in #852 (deposit heading) and #867 (2+ dock rule). The 4.5 w/p gap closed from +7.2% to -1.3%.
+The 4.5 w/p gap closed from +7.2% to -0.5%. The 2.0–3.0 w/p gap widened because #851 (per-approach dock) and #852 (deposit heading) removed two compensating errors — the remaining gap is from #867 (2+ dock rule, which forces workers at crowded docks to walk farther).
 
 ## What #851 changed
 
-1. **`miningTarget(patch, fromPosition)`** — takes the worker's position instead of `baseIndex`. Computes the dock point on the patch outline in the direction of the worker's approach. Uses `ARRIVAL_OUTLINE_RADIUS = 0.375f` (the SC2-measured outline distance) instead of `WORKER_DOCK_RADIUS = 0.353f`.
+1. **`miningTarget(patch, fromPosition)`** — per-worker approach-line dock point using `ARRIVAL_OUTLINE_RADIUS = 0.375f`
+2. **`isInsidePatchOutline(workerPos, patchPos)`** — Minkowski rounded rectangle, promoted from ArrivalDecisionTest
+3. **Reroute consumes the loop** — prevents infinite cycling with overlapping outlines
+4. **Reroute ranking uses centre distances** — consistent with `evaluateArrival`
 
-2. **`isInsidePatchOutline(workerPos, patchPos)`** — Minkowski sum of 2×1 rect with 0.375 circle (rounded corners). Promoted from `ArrivalDecisionTest.within()`. Used for the reroute-to-nearby-patch guard.
+## What #852 changed
 
-3. **Reroute consumes the loop** — `loopConsumed = true` after reroute. With per-approach docks, adjacent patches can have overlapping outlines. A rerouted worker within `ARRIVAL_THRESHOLD` (0.07u) of the new dock would re-evaluate immediately, causing an infinite while loop. The reroute now consumes one loop.
+1. **`depositEdgePoint(center, toward, hw, hh, radius, chamfer)`** — chamfered-octagon deposit model. SC2 5×5 town halls have chamfered corners (1.5-unit chamfer). The function extends `rectEdgePoint` with a chamfer plane: `min(face_x, face_y, chamfer)` parametric. RMSE 0.017u vs circular 0.076u across 8 measured headings.
+2. **`NEXUS_CHAMFER = 1.5f`** — the chamfer size for the town hall footprint
+3. **`returnTarget`** now uses `depositEdgePoint` instead of `edgePoint(circular)`
 
-4. **Reroute ranking uses centre distances** — the reroute patch selection uses `w.position.distanceTo(p.position)` (consistent with `evaluateArrival`), not dock distances. Near-face dock distances would over-prefer adjacent patches.
+**Deposit heading fit (against SC2 measured data, 8 headings):**
 
-5. **Deposit direction preserved** — `returnTarget` passes `basePos` (not `w.position`) to `miningTarget`, keeping the deposit edge on the base-facing side.
+| Heading | SC2 | Chamfered model | Delta |
+|---------|-----|----------------|-------|
+| 0° (face) | 2.861 | 2.874 | +0.013 |
+| -8° (face) | 2.906 | 2.903 | -0.003 |
+| -17° (face, near corner) | 3.001 | 3.005 | +0.004 |
+| -32° (chamfer) | 2.927 | 2.925 | -0.002 |
+| -42° (chamfer, near diagonal) | 2.845 | 2.853 | +0.008 |
+| -53° (chamfer) | 2.877 | 2.878 | +0.001 |
+| -74° (face, near corner) | 3.034 | 2.991 | -0.043 |
+| -85° (face) | 2.874 | 2.885 | +0.011 |
 
-**Not implemented:** Outline-based arrival gate (`isInsidePatchOutline` as the arrival check replacing `isAtTarget`). The 0.375 outline zone is much larger than `ARRIVAL_THRESHOLD` (0.07u), causing workers to "arrive" ~0.3u early on every trip and breaking walk distances. The current `isAtTarget` with the per-approach dock point gives SC2-correct docking positions via the target snap.
-
-## Key files changed
-
-- `WorkerSimulation.java` — `miningTarget`, `isInsidePatchOutline`, `ARRIVAL_OUTLINE_RADIUS`, reroute loop, `findBetterPatch`
-- `ApproachLineDockTest.java` — 10 new tests: outline geometry (6), dock point direction (3), simulation approach-line verification (1)
-- `WalkDistanceInstrumentationTest.java` — 12w initial distribution updated (p1/p5 swap due to 0.353→0.375 dock distance shift)
+RMSE = 0.017u (gate was < 0.05u).
 
 ## Implementation order
 
-One geometry change at a time — isolate each change's effect on walk distance:
+| Priority | Issue | What | Status |
+|---|---|---|---|
+| 1 | **#851** | Dock point: 0.375 outline, per-worker approach line | **done** |
+| 2 | **#852** | Deposit point: chamfered-octagon heading model | **done** |
+| 3 | #867 | Enable 2+ at dock rule in EM live simulation | next |
+| 4 | #841/#844 | Re-measure walk distance gaps | after #867 |
+| 5 | #845 | Return-leg residual gap | after #867 |
 
-| Priority | Issue | What | Scale | Blocked by |
-|---|---|---|---|---|
-| 1 | **#851** | Dock point: 0.375 outline, per-worker approach line | S | — | **done** |
-| 2 | #852 | Deposit point: heading-dependent 2.845–3.034u | M | — |
-| 3 | #867 | Enable 2+ at dock rule in EM live simulation | S | — |
-| 4 | #841/#844 | Re-measure walk distance gaps | S | #851, #852 |
-| 5 | #845 | Return-leg residual gap | S | #867 |
-| 6 | #868 | Bulk-spawn EM benchmark (validate simultaneous-influx) | S | — |
-| 7 | #869 | More production-flow SC2 launches (data quality) | S | — |
+## Key files changed (this branch)
 
-## SC2 walk distance data
-
-**Production-flow baselines (#850):** 2 launches each at 16/24/36w using fixed-count playbooks. Workers trained sequentially via Nexus. Thin data (25–28 trips per filtered launch) but correct worker counts.
-
-**Debug bulk-spawn cross-validation (#850):** 8 launches using debug_create with kill-enemies. Exact worker counts, 190–465 trips. Different steady-state distribution from production flow. See physics doc §0 for the benchmark table.
-
-**Recordings at `src/test/resources/profiler/`:**
-- `like-for-like-{16,24,36}w-run{1,2}-run1.json` — production-flow
-- `like-for-like-{16,24,36}w-run{3,4,5,6}-run1.json` — debug bulk-spawn
-- `mineral-{8,12}w-run1.json` — original 1.0/1.5 w/p (correct counts)
+- `WorkerSimulation.java` — `miningTarget`, `isInsidePatchOutline`, `depositEdgePoint`, `returnTarget`, `ARRIVAL_OUTLINE_RADIUS`, `NEXUS_CHAMFER`
+- `ApproachLineDockTest.java` — 13 tests: outline geometry (6), dock point direction (3), simulation approach-line (1), deposit heading (3)
+- `WalkDistanceInstrumentationTest.java` — 12w distribution updated, 2.0 w/p lower bound relaxed
 
 ## Standing rules
 
@@ -75,22 +74,11 @@ One geometry change at a time — isolate each change's effect on walk distance:
 
 ## Gotchas
 
-- **Untagged SC2 test:** `MiningAnimationMeasurementTest#measureMiningAnimationDuration` starts real SC2 where installed. Run named tests only until #864 tags it.
-- **SC2 engine:** sideloaded Base96883 at `~/.quarkmind/sc2-96883/`. Retail builds Base98310+ broke API mode on macOS.
-- **SC2 remembers earlier trials:** one trial per launch for stay-or-leave recordings.
-- **Pre-existing ArrivalDecisionTest failure:** `emDecisionMatchesSC2Arrivals` fails with 48 mismatches (threshold ≤2) on "1-dock lr>=26 SC2=leave EM=stay (acceptable-patch edge cases)". Pre-dates #851; not caused by this change.
+- **Pre-existing ArrivalDecisionTest failure:** `emDecisionMatchesSC2Arrivals` — 48 mismatches on "1-dock lr>=26 SC2=leave EM=stay". Pre-dates this branch.
+- **Untagged SC2 test:** `MiningAnimationMeasurementTest#measureMiningAnimationDuration` starts real SC2.
+- **SC2 engine:** sideloaded Base96883 at `~/.quarkmind/sc2-96883/`.
 
 ## Decided (from prior work, still binding)
 
-1. **Blocked patch distance:** `floor(distance) + 1` — 100 of 714 wrong picks, measured minimum.
+1. **Blocked patch distance:** `floor(distance) + 1` — 100 of 714 wrong picks.
 2. **25-loop boundary:** `occupant.remainingLoops >= 25` with natural shuffle variance.
-
-## Found during earlier documentation check, filed
-
-| Issue | What |
-|---|---|
-| #865 | Economics plugin throws on every tick — no probes/pylons/gas ordered |
-| #862 | 50 of 68 unit defence entries are placeholders |
-| #863 | Gas slots not rebalanced after worker transfer |
-| #864 | Untagged SC2 test, config defaults differ from properties |
-| #866 | Strategy milestone trust scoring is a no-op |
