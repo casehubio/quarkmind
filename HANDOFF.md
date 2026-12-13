@@ -24,10 +24,13 @@ SC2's behaviour at an occupied mineral patch is measured. The emulator does not 
 2. **Two decisions** by the project owner, below.
 3. **#849** — a test that puts the recorded SC2 arrivals through the emulator's own decision code. Written first, red.
 4. **#840 itself** — replace the gate and the patch choice in `WorkerSimulation.stepOneMineralLoop` together. Done when #849 and the four red tests are green.
-5. **#850** — like-for-like SC2 walk baselines (needs SC2 runs, ask first). Needed before #841 and #844 mean anything.
-6. Then geometry, one change at a time: **#851** dock point, **#852** deposit point.
+5. **#859** — workers do not mine when the physics engine is on. `%emulated` and `%emulated-sc2` run that way, so nothing calibrated so far reaches production. Every accuracy number comes from tests with the engine off.
+6. **#860** — the replay baseline measures only 130 of 236 player runs. Until it covers the rest it cannot show whether #840 made games better or worse.
+7. **#861** — new workers spawn 5.62u from the Nexus centre, SC2's 2.75u. Small, and it changes the first trip of every worker.
+8. **#850** — like-for-like SC2 walk baselines (needs SC2 runs, ask first). Needed before #841 and #844 mean anything.
+9. Then geometry, one change at a time: **#851** dock point, **#852** deposit point. Then the re-measurements #841, #844, #845.
 
-The rest of the queue is in `.notes/.plan`.
+The rest of the queue is in `.notes/.plan`. Before any plain `mvn test`, know that one untagged test starts real SC2 where it is installed (#864): exclude it with `-Dtest='!MiningAnimationMeasurementTest'`.
 
 ### Decision 1 — how far away a blocked patch counts
 
@@ -83,19 +86,30 @@ The last three run on made-up, evenly spaced patches, and their expectations com
 
 ## Recording
 
-Commands and options: `docs/guides/test-catalog.md` "Real-SC2 recorders" and the class comments of `DockArrivalTimingProfilerTest` and `DockPickSweepProfilerTest`. Two traps:
+Commands and options: `docs/guides/test-catalog.md` "Real-SC2 recorder tests" and the class comments of `DockArrivalTimingProfilerTest` and `DockPickSweepProfilerTest`. Two traps:
 
 - `DockPickSweepProfilerTest` waits without end once the origin patch is mined out (seen at loop 21,893; 180 loads of 5). Keep a launch under about 20,000 loops until #853 is fixed.
 - A probe pulled off with MOVE changes later decisions. One trial per launch for stay-or-leave recordings.
 
 The scripts behind the counts were in the session scratchpad and are not in the repository. #849 replaces them.
 
+## Found during the documentation check, filed
+
+Not part of the mining work, but #865 means the agent itself does not play properly today.
+
+| Issue | What |
+|---|---|
+| #865 | The live economics plugin throws on every tick since 2026-11-04: no probes, pylons or gas are ever ordered. Only the log shows it |
+| #862 | 50 of 68 unit defence entries are placeholders |
+| #863 | Gas slots are not rebalanced after a worker transfer |
+| #864 | An untagged SC2 test, config defaults that differ from the properties file, small recorder faults |
+| #866 | Trust scoring of strategies at milestones is a no-op |
+
 ## Noticed, not filed
 
 - The `intellij-first` hook blocks some shell commands on `.md` and scratchpad files as if they were Java source.
 - `mvn -Psc2` runs print "Wrote 82 upgrades to …upgrade_mapping.py".
 - `.wrap-log.jsonl` is written by the wrap tooling and shows as modified.
-- `DockArrivalTimingProfilerTest`: `TRAVEL_P0` has no row for the top-base spawn slot (127.25, 159.88), so a probe from there is timed with the default 35 loops.
 
 ## References
 
