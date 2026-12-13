@@ -1,0 +1,534 @@
+package io.quarkmind.sc2.real;
+
+import com.github.ocraft.s2client.protocol.data.Abilities;
+import com.github.ocraft.s2client.protocol.data.Units;
+import com.github.ocraft.s2client.protocol.observation.Observation;
+import com.github.ocraft.s2client.protocol.observation.raw.ObservationRaw;
+import com.github.ocraft.s2client.protocol.response.ResponseGameInfo;
+import com.github.ocraft.s2client.protocol.unit.Alliance;
+import com.github.ocraft.s2client.protocol.unit.Unit;
+import io.quarkmind.sc2.GameResult;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/**
+ * Refs #840 — which patch a probe picks when it leaves an occupied dock, as a function of the point
+ * on the dock outline where it arrives. Many arrivals in one game.
+ *
+ * One keeper probe mines the origin patch and nothing else is mining, so every other patch has no
+ * worker. For each spawn point in the points file a test probe is created there, sent to the origin
+ * patch so that it arrives a few loops after the keeper has started a harvest (it then leaves), and
+ * is removed with a debug kill two loops after it arrives, before the next one is created. No MOVE
+ * order is ever issued. When a patch's points are done the keeper is removed and a new keeper is
+ * created for the next patch.
+ *
+ *   -Dpick.file=PATH   lines "patchIndex x y" (patch index by town-hall distance; x y in the top
+ *                      base's frame, mirrored in y at the bottom base). Lines for one patch must be
+ *                      together. Lines starting with # are skipped.
+ *   -Dpick.name=NAME   output file stem
+ *   -Dpick.offset=N    loops after the keeper's arrival that the test probe is timed to arrive (default 10)
+ *   -Dpick.keeper=x,y  keeper spawn point, top base's frame (default 127.6,162.4)
+ *   -Dpick.skipbase=top|bottom  end at once, writing nothing, if the game starts on that base (the
+ *                      start base cannot be chosen; this avoids recording the same base twice)
+ *
+ * The arrival is timed from an estimate of the walk; an arrival that does not leave (the keeper was
+ * away or nearly finished) is repeated with the walk time just measured. Per-loop rows are kept
+ * from 14 loops before each arrival until the test probe is gone, with SC2's own unit list order.
+ * Everything in the analysis is read from those rows; the trial list is a convenience.
+ */
+@Tag("sc2")
+class DockPickSweepProfilerTest {
+
+    private static final Set<Units> MINERAL_FIELDS = Set.of(
+            Units.NEUTRAL_MINERAL_FIELD, Units.NEUTRAL_MINERAL_FIELD750,
+            Units.NEUTRAL_RICH_MINERAL_FIELD, Units.NEUTRAL_RICH_MINERAL_FIELD750);
+
+    /** TorchesAIE_v4: the two start town halls are at y 159.5 and 48.5. */
+    private static final float MIRROR_Y = 208f;
+
+    private enum KeeperState {NONE, CREATING, MINING, RETIRING}
+
+    private enum TestState {IDLE, CREATING, WAITING, WALKING, ARRIVED, KILLING}
+
+    @Test
+    void recordPickSweep() throws Exception {
+        assumeTrue(QuarkusSC2Transport.isSC2Available(),
+                   "StarCraft II not installed — skipping live SC2 test");
+
+        String name   = System.getProperty("pick.name", "sweep");
+        int    offset = Integer.getInteger("pick.offset", 10);
+        String skipBase = System.getProperty("pick.skipbase", "");
+        String[] kp   = System.getProperty("pick.keeper", "127.6,162.4").split(",");
+        float  keeperX = Float.parseFloat(kp[0].trim()), keeperY = Float.parseFloat(kp[1].trim());
+
+        // Points grouped by patch, in file order.
+        List<Integer>       groupPatch  = new ArrayList<>();
+        List<List<float[]>> groupPoints = new ArrayList<>();
+        for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of(System.getProperty("pick.file")))) {
+            String s = line.trim();
+            if (s.isEmpty() || s.startsWith("#")) {continue;}
+            String[] f = s.split("\\s+");
+            int      p = Integer.parseInt(f[0]);
+            if (groupPatch.isEmpty() || groupPatch.get(groupPatch.size() - 1) != p) {
+                groupPatch.add(p);
+                groupPoints.add(new ArrayList<>());
+            }
+            groupPoints.get(groupPoints.size() - 1).add(new float[]{Float.parseFloat(f[1]), Float.parseFloat(f[2])});
+        }
+        assertFalse(groupPatch.isEmpty(), "points file has no points");
+
+        QuarkusSC2Transport transport = new QuarkusSC2Transport();
+        transport.executablePathOverride = Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
+        transport.sc2Port                = 8168;
+        transport.mapName                = "TorchesAIE_v4";
+        transport.difficultyStr          = "VERY_EASY";
+        transport.aiRaceStr              = "RANDOM";
+        transport.botRaceStr             = "PROTOSS";
+        transport.connectRetryCount      = 60;
+        transport.connectRetryIntervalMs = 5000;
+        transport.connect();
+        transport.createGame();
+        transport.joinGame();
+
+        List<Map<String, Object>> obsList        = new ArrayList<>();
+        List<Map<String, Object>> patchObs       = new ArrayList<>();
+        List<Map<String, Object>> trials         = new ArrayList<>();
+        List<Map<String, Object>> keepers        = new ArrayList<>();
+        Map<Long, float[]>        patchPositions = new LinkedHashMap<>();
+        List<Long>                basePatches    = new ArrayList<>();
+        float[][]                 thPos          = {null};
+        List<Integer>             enemyKillLoops = new ArrayList<>();
+        int[]                     lastLoop       = {0};
+
+        transport.runGameLoop(new SC2FrameCallback() {
+            int     loopCount;
+            boolean cleared;
+            boolean bottom;
+
+            KeeperState kState = KeeperState.NONE;
+            int         group;
+            long        keeperTag = -1, targetTag = -1;
+            float[]     patchPos  = new float[2];
+            int         kCreateLoop, kCommandLoop;
+            boolean     kWasAt, kWasCarry;
+            List<Integer> kArrivals = new ArrayList<>(), kCarryOn = new ArrayList<>();
+            Map<String, Object> keeperRec;
+
+            TestState tState = TestState.IDLE;
+            int       point, attempt, knownTravel = -1;
+            int       sendAt = -1, plannedK = -1;
+            long      tTag   = -1;
+            int       tCreateLoop, tSentLoop, tArriveLoop;
+            float     spawnX, spawnY;
+            Long      picked;
+            List<Map<String, Object>> frameRows = new ArrayList<>();
+            List<Map<String, Object>> framePm   = new ArrayList<>();
+
+            @Override
+            public void onGameStart(ResponseGameInfo info) {}
+
+            private float my(float y) {return bottom ? MIRROR_Y - y : y;}
+
+            private boolean carrying(Unit u) {
+                return u != null && u.getBuffs().stream().anyMatch(b -> b.toString().contains("CARRY"));
+            }
+
+            private Long target(Unit u) {
+                if (u == null || u.getOrders().isEmpty()) {return null;}
+                return u.getOrders().get(0).getTargetedUnitTag().map(x -> x.getValue()).orElse(null);
+            }
+
+            private double gap(float x, float y) {
+                double dx = Math.max(Math.abs(x - patchPos[0]) - 1.0, 0);
+                double dy = Math.max(Math.abs(y - patchPos[1]) - 0.5, 0);
+                return Math.hypot(dx, dy) - 0.375;
+            }
+
+            private boolean atDock(Unit u) {
+                if (u == null || carrying(u)) {return false;}
+                Long t = target(u);
+                if (t == null || t != targetTag) {return false;}
+                return gap(u.getPosition().getX(), u.getPosition().getY()) <= 0;
+            }
+
+            private void create(float x, float y) throws InterruptedException {
+                transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                        .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                          .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
+                                                                 .setUnitType(84)
+                                                                 .setOwner(1)
+                                                                 .setQuantity(1)
+                                                                 .setPos(SC2APIProtocol.Common.Point2D.newBuilder()
+                                                                                 .setX(x).setY(y).build())
+                                                                 .build())
+                                          .build())
+                        .build());
+            }
+
+            private void kill(long... tags) throws InterruptedException {
+                var kb = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                for (long t : tags) {if (t >= 0) {kb.addTag(t);}}
+                if (kb.getTagCount() == 0) {return;}
+                transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                        .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder().setKillUnit(kb.build()).build())
+                        .build());
+            }
+
+            private void gather(long tag) throws InterruptedException {
+                transport.sendActions(List.of(ResolvedCommand.targetUnit(
+                        com.github.ocraft.s2client.protocol.unit.Tag.of(tag), Abilities.HARVEST_GATHER, targetTag)));
+            }
+
+            private void closeKeeper(int loop) {
+                if (keeperRec != null) {
+                    keeperRec.put("arrivals", new ArrayList<>(kArrivals));
+                    keeperRec.put("carryOn", new ArrayList<>(kCarryOn));
+                    keeperRec.put("endLoop", loop);
+                    keeperRec = null;
+                }
+            }
+
+            private void flushFrames() {
+                for (int i = 0; i < frameRows.size(); i++) {
+                    int l = (Integer) frameRows.get(i).get("gameLoop");
+                    if (tArriveLoop >= 0 && l >= tArriveLoop - 14) {obsList.add(frameRows.get(i));}
+                }
+                for (var pm : framePm) {
+                    int l = (Integer) pm.get("gameLoop");
+                    if (tArriveLoop >= 0 && l >= tArriveLoop - 14) {patchObs.add(pm);}
+                }
+                frameRows.clear();
+                framePm.clear();
+            }
+
+            @Override
+            public void onStep(Observation obs) throws InterruptedException {
+                ObservationRaw raw    = obs.getRaw().orElseThrow();
+                int            loop   = loopCount++;
+                var            probes = new HashMap<Long, Unit>();
+                for (var u : raw.getUnits()) {
+                    if (!(u.getType() instanceof Units type)) {continue;}
+                    if (MINERAL_FIELDS.contains(type)) {
+                        patchPositions.putIfAbsent(u.getTag().getValue(),
+                                                   new float[]{u.getPosition().getX(), u.getPosition().getY()});
+                    }
+                    if (u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_NEXUS && thPos[0] == null) {
+                        thPos[0] = new float[]{u.getPosition().getX(), u.getPosition().getY()};
+                    }
+                    if (u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_PROBE) {
+                        probes.put(u.getTag().getValue(), u);
+                    }
+                }
+
+                if (!cleared) {
+                    if (loop < 22) {return;}
+                    var kb = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
+                    for (var u : raw.getUnits()) {
+                        if (!(u.getType() instanceof Units type)) {continue;}
+                        if ((u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_PROBE)
+                            || u.getAlliance() == Alliance.ENEMY) {
+                            kb.addTag(u.getTag().getValue());
+                        }
+                    }
+                    if (kb.getTagCount() > 0) {
+                        transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder().setKillUnit(kb.build()).build())
+                                .build());
+                    }
+                    cleared = true;
+                    return;
+                }
+                // The computer opponent's units are removed whenever they come into view, so that a
+                // long run is not ended by its attack.
+                var enemies = new ArrayList<Long>();
+                for (var u : raw.getUnits()) {
+                    if (u.getAlliance() == Alliance.ENEMY) {enemies.add(u.getTag().getValue());}
+                }
+                if (!enemies.isEmpty()) {
+                    long[] et = new long[enemies.size()];
+                    for (int i = 0; i < et.length; i++) {et[i] = enemies.get(i);}
+                    kill(et);
+                    enemyKillLoops.add(loop);
+                }
+                if (loop < 44 || thPos[0] == null) {return;}
+                if (basePatches.isEmpty()) {
+                    bottom = thPos[0][1] < 100;
+                    if (skipBase.equals(bottom ? "bottom" : "top")) {
+                        // The start base is not chosen by the caller; a run on a base already recorded ends here.
+                        System.out.printf("[Pick-%s] %s base, skipped as asked%n", name, skipBase);
+                        throw new InterruptedException("Done recording");
+                    }
+                    var near = new ArrayList<Long>();
+                    for (var e : patchPositions.entrySet()) {
+                        if (Math.hypot(e.getValue()[0] - thPos[0][0], e.getValue()[1] - thPos[0][1]) < 15) {near.add(e.getKey());}
+                    }
+                    near.sort(java.util.Comparator.comparingDouble((Long t) -> Math.hypot(
+                            patchPositions.get(t)[0] - thPos[0][0], patchPositions.get(t)[1] - thPos[0][1])).thenComparingLong(t -> t));
+                    basePatches.addAll(near);
+                }
+
+                // ---- keeper ----
+                if (kState == KeeperState.NONE) {
+                    if (group >= groupPatch.size()) {throw new InterruptedException("Done recording");}
+                    if (!probes.isEmpty()) {return;}
+                    create(keeperX, my(keeperY));
+                    kCreateLoop = loop;
+                    kState      = KeeperState.CREATING;
+                    return;
+                }
+                if (kState == KeeperState.CREATING) {
+                    if (probes.size() != 1 || loop < kCreateLoop + 2) {return;}
+                    keeperTag   = probes.keySet().iterator().next();
+                    targetTag   = basePatches.get(groupPatch.get(group));
+                    patchPos[0] = patchPositions.get(targetTag)[0];
+                    patchPos[1] = patchPositions.get(targetTag)[1];
+                    gather(keeperTag);
+                    kCommandLoop = loop;
+                    kArrivals.clear();
+                    kCarryOn.clear();
+                    kWasAt    = false;
+                    kWasCarry = false;
+                    keeperRec = new LinkedHashMap<>();
+                    keeperRec.put("patchIndex", groupPatch.get(group));
+                    keeperRec.put("patchTag", targetTag);
+                    keeperRec.put("keeperTag", keeperTag);
+                    keeperRec.put("commandLoop", loop);
+                    keepers.add(keeperRec);
+                    kState = KeeperState.MINING;
+                    System.out.printf("[Pick-%s] loop %d: keeper %d -> patch %d (%s base)%n",
+                                      name, loop, keeperTag, groupPatch.get(group), bottom ? "bottom" : "top");
+                    return;
+                }
+                if (kState == KeeperState.RETIRING) {
+                    if (probes.isEmpty()) {kState = KeeperState.NONE;}
+                    return;
+                }
+
+                Unit k = probes.get(keeperTag);
+                if (k == null) {throw new InterruptedException("Done recording");}
+                boolean kAt = atDock(k), kCarry = carrying(k);
+                if (kAt && !kWasAt) {kArrivals.add(loop);}
+                if (kCarry && !kWasCarry) {kCarryOn.add(loop);}
+                kWasAt    = kAt;
+                kWasCarry = kCarry;
+                Long kTarget = target(k);
+                boolean bounced = !kCarry && kTarget != null && kTarget != targetTag && basePatches.contains(kTarget);
+
+                Unit t = tTag >= 0 ? probes.get(tTag) : null;
+
+                // ---- test probe ----
+                var pts = groupPoints.get(group);
+                switch (tState) {
+                    case IDLE -> {
+                        if (bounced) {
+                            // The keeper is on its way to another patch: start this patch's keeper again.
+                            kill(keeperTag);
+                            closeKeeper(loop);
+                            kState = KeeperState.RETIRING;
+                            return;
+                        }
+                        if (point >= pts.size()) {
+                            kill(keeperTag);
+                            closeKeeper(loop);
+                            kState = KeeperState.RETIRING;
+                            group++;
+                            point = 0;
+                            return;
+                        }
+                        if (kArrivals.size() < 2) {break;}
+                        int last = kArrivals.get(kArrivals.size() - 1), period = last - kArrivals.get(kArrivals.size() - 2);
+                        if (sendAt < 0) {
+                            float[] p = pts.get(point);
+                            int travel = knownTravel > 0 ? knownTravel
+                                    : (int) Math.round(9.5 + 7.8 * Math.max(gap(p[0], my(p[1])), 0));
+                            int nextK = last + period;
+                            while (nextK + offset - travel < loop + 7) {nextK += period;}
+                            sendAt   = nextK + offset - travel;
+                            plannedK = nextK;
+                        }
+                        if (loop >= sendAt - 5) {
+                            float[] p = pts.get(point);
+                            create(p[0], my(p[1]));
+                            tCreateLoop = loop;
+                            tState      = TestState.CREATING;
+                        }
+                    }
+                    case CREATING -> {
+                        for (long tag : probes.keySet()) {
+                            if (tag != keeperTag) {tTag = tag;}
+                        }
+                        if (tTag >= 0) {
+                            var sp = probes.get(tTag).getPosition();
+                            spawnX      = sp.getX();
+                            spawnY      = sp.getY();
+                            tSentLoop   = -1;
+                            tArriveLoop = -1;
+                            picked      = null;
+                            tState      = TestState.WAITING;
+                        } else if (loop > tCreateLoop + 10) {
+                            System.out.printf("[Pick-%s] loop %d: point %d was not created, skipped%n", name, loop, point);
+                            point++;
+                            sendAt = -1;
+                            tState = TestState.IDLE;
+                        }
+                    }
+                    case WAITING -> {
+                        if (loop >= sendAt) {
+                            gather(tTag);
+                            tSentLoop = loop;
+                            tState    = TestState.WALKING;
+                        }
+                    }
+                    case WALKING -> {
+                        if (atDock(t)) {
+                            tArriveLoop = loop;
+                            tState      = TestState.ARRIVED;
+                        } else if (loop > tSentLoop + 200 || t == null) {
+                            kill(tTag);
+                            tState = TestState.KILLING;
+                        }
+                    }
+                    case ARRIVED -> {
+                        if (loop >= tArriveLoop + 2) {
+                            Long tgt = target(t);
+                            picked = (tgt != null && tgt != targetTag) ? tgt : null;
+                            kill(tTag);
+                            tState = TestState.KILLING;
+                        }
+                    }
+                    case KILLING -> {}
+                }
+
+                if (bounced && tState != TestState.KILLING) {
+                    // The test probe took the dock and the keeper was sent elsewhere: start this patch's keeper again.
+                    kill(tTag);
+                    tState = TestState.KILLING;
+                    picked = null;
+                }
+
+                // ---- per-loop rows while a test probe is walking or at the dock ----
+                if (tState == TestState.WALKING || tState == TestState.ARRIVED || tState == TestState.KILLING) {
+                    var pm       = new LinkedHashMap<String, Object>();
+                    var rawOrder = new ArrayList<Long>();
+                    pm.put("gameLoop", loop);
+                    for (var ru : transport.requestObservation().getObservation().getRawData().getUnitsList()) {
+                        long rt = ru.getTag();
+                        if (probes.containsKey(rt) || basePatches.contains(rt)) {rawOrder.add(rt);}
+                    }
+                    pm.put("rawOrder", rawOrder);
+                    framePm.add(pm);
+                    for (var u : probes.values()) {
+                        var m = new LinkedHashMap<String, Object>();
+                        m.put("gameLoop", loop);
+                        m.put("tag", u.getTag().getValue());
+                        m.put("x", u.getPosition().getX());
+                        m.put("y", u.getPosition().getY());
+                        m.put("facing", u.getFacing());
+                        m.put("carrying", carrying(u));
+                        m.put("orderCount", u.getOrders().size());
+                        if (!u.getOrders().isEmpty()) {
+                            var order = u.getOrders().get(0);
+                            m.put("orderAbility", String.valueOf(order.getAbility()));
+                            m.put("orderTargetTag", order.getTargetedUnitTag().map(x -> x.getValue()).orElse(null));
+                        }
+                        frameRows.add(m);
+                    }
+                }
+
+                if (tState == TestState.KILLING && !probes.containsKey(tTag)) {
+                    var tr = new LinkedHashMap<String, Object>();
+                    tr.put("patchIndex", groupPatch.get(group));
+                    tr.put("patchTag", targetTag);
+                    tr.put("point", point);
+                    tr.put("attempt", attempt);
+                    tr.put("reqX", pts.get(point)[0]);
+                    tr.put("reqY", pts.get(point)[1]);
+                    tr.put("spawnX", spawnX);
+                    tr.put("spawnY", spawnY);
+                    tr.put("tTag", tTag);
+                    tr.put("keeperTag", keeperTag);
+                    tr.put("createLoop", tCreateLoop);
+                    tr.put("sentLoop", tSentLoop);
+                    tr.put("arriveLoop", tArriveLoop);
+                    tr.put("plannedKeeperArrive", plannedK);
+                    tr.put("keeperArrive", kArrivals.isEmpty() ? null : kArrivals.get(kArrivals.size() - 1));
+                    tr.put("pickedTag", picked);
+                    tr.put("keeperBounced", bounced);
+                    trials.add(tr);
+                    flushFrames();
+                    System.out.printf("[Pick-%s] patch %d point %d attempt %d: spawn (%.3f, %.3f) arrive %d (keeper %s) -> %s%n",
+                                      name, groupPatch.get(group), point, attempt, spawnX, spawnY, tArriveLoop,
+                                      tr.get("keeperArrive"), picked == null ? "no pick" : "p" + basePatches.indexOf(picked));
+                    if (picked != null || attempt >= 3) {
+                        point++;
+                        attempt     = 0;
+                        knownTravel = -1;
+                    } else {
+                        attempt++;
+                        knownTravel = tArriveLoop >= 0 && tSentLoop >= 0 ? tArriveLoop - tSentLoop : -1;
+                    }
+                    sendAt = -1;
+                    tTag   = -1;
+                    tState = TestState.IDLE;
+                    if (bounced) {
+                        kill(keeperTag);
+                        closeKeeper(loop);
+                        kState = KeeperState.RETIRING;
+                    }
+                }
+
+                if (loop > 400000) {throw new InterruptedException("Done recording");}
+            }
+
+            @Override
+            public void onGameEnd(GameResult result) {
+                // A run that ends early (the game ended, or the keeper is gone) still keeps its keeper record.
+                closeKeeper(loopCount);
+                lastLoop[0] = loopCount;
+                System.out.printf("[Pick-%s] ended at loop %d, patch group %d of %d, point %d%n",
+                                  name, loopCount, group, groupPatch.size(), point);
+            }
+        });
+
+        while (!transport.isRunning()) {Thread.sleep(50);}
+        while (transport.isRunning()) {Thread.sleep(100);}
+
+        assertFalse(trials.isEmpty(), "Should have recorded trials");
+
+        var base = new LinkedHashMap<Long, float[]>();
+        for (long t : basePatches) {base.put(t, patchPositions.get(t));}
+
+        var out = new LinkedHashMap<String, Object>();
+        out.put("scenario", name);
+        out.put("map", "TorchesAIE_v4");
+        out.put("offset", offset);
+        out.put("thPosition", thPos[0]);
+        out.put("patchPositions", base);
+        out.put("patchOrder", basePatches);
+        out.put("keepers", keepers);
+        out.put("enemyKillLoops", enemyKillLoops);
+        out.put("lastLoop", lastLoop[0]);
+        out.put("trials", trials);
+        out.put("patchObservations", patchObs);
+        out.put("totalObservations", obsList.size());
+        out.put("observations", obsList);
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
+                                                       .resolve("src/test/resources/profiler/" + name + "-run1.json");
+        java.nio.file.Files.createDirectories(outPath.getParent());
+        mapper.writeValue(outPath.toFile(), out);
+        System.out.printf("[Pick-%s] Wrote %d observations, %d trials to %s%n", name, obsList.size(), trials.size(), outPath);
+    }
+}
