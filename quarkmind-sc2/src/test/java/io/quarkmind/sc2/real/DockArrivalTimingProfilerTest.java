@@ -42,6 +42,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *                       -Dtrace.walkat=N to arrive N loops after A arrives (while B harvests), so
  *                       it queues behind B; T is timed against C, an occupant that queued behind
  *                       a worker that had itself queued.
+ *   -Dtrace.links=N     time T against the harvest that ends after N earlier ones (default 0 for
+ *                       unq, 1 for chain, 2 for chain2). With chain2 on a patch whose rotation holds
+ *                       (patch 3), 3 is A's second harvest, 4 is B's second, and so on.
+ *   -Dtrace.aleave=true when A has delivered its first cargo it is sent with a gather command to the
+ *                       farthest patch, so it does not walk back to this dock
  *   -Dtrace.delay=N     wait N loops after the fillers are sent before starting the trial
  *   -Dtrace.abandon=true the last filler mines its patch once and, on delivering, is sent with a
  *                       gather command to the previous filler's patch
@@ -99,8 +104,13 @@ class DockArrivalTimingProfilerTest {
                    "StarCraft II not installed — skipping live SC2 test");
 
         String  mode       = System.getProperty("trace.mode", "unq");
-        int     links      = "chain2".equals(mode) ? 2 : "chain".equals(mode) ? 1 : 0;
-        boolean chain      = links >= 1;
+        // links = how many harvests end before the occupant's own harvest ends (0 = the occupant
+        // arrived at an idle patch). -Dtrace.links=N times T against a later harvest of the rotation.
+        int     links      = Integer.getInteger("trace.links", "chain2".equals(mode) ? 2 : "chain".equals(mode) ? 1 : 0);
+        boolean chain      = "chain".equals(mode) || "chain2".equals(mode);
+        boolean   aLeave   = Boolean.getBoolean("trace.aleave");
+        boolean[] aLeft    = {false};
+        long[]    farPatch = {-1};
         int     walkAt     = Integer.getInteger("trace.walkat", -1);
         int     delay      = Integer.getInteger("trace.delay", 0);
         boolean abandon    = Boolean.getBoolean("trace.abandon");
@@ -300,6 +310,7 @@ class DockArrivalTimingProfilerTest {
                     candidates.sort(java.util.Comparator.comparingDouble(PatchCandidate::dist));
                     var target = candidates.get(patchIndex);
                     targetTag[0] = target.tag();
+                    farPatch[0]  = candidates.get(candidates.size() - 1).tag();
                     patchPos[0]  = target.x();
                     patchPos[1]  = target.y();
                     var sorted = new ArrayList<>(probes.keySet());
@@ -393,6 +404,14 @@ class DockArrivalTimingProfilerTest {
                                 travel[i]     = loop - sentLoop[i];
                             }
                             if (carrying(u)) {carried[i] = true;}
+                            if (i == 0 && aLeave && !aLeft[0] && carried[0] && !carrying(u)) {
+                                // A has delivered: send it (gather, not MOVE) to the farthest patch so
+                                // that it does not come back past this dock.
+                                transport.sendActions(List.of(ResolvedCommand.targetUnit(
+                                        com.github.ocraft.s2client.protocol.unit.Tag.of(tags[0]),
+                                        Abilities.HARVEST_GATHER, farPatch[0])));
+                                aLeft[0] = true;
+                            }
                             // A single-trial run never issues a MOVE: nothing is parked.
                             if (trialCount > 1 && ((carried[i] && !carrying(u)) || loop > sentLoop[i] + 600)) {
                                 park(tags[i]);
@@ -551,6 +570,8 @@ class DockArrivalTimingProfilerTest {
         out.put("probeA", tagA[0]);
         out.put("probeB", tagB[0]);
         out.put("probeT", tagT[0]);
+        out.put("links", links);
+        out.put("aLeave", aLeave);
         out.put("abandonTag", abandonTag[0]);
         out.put("abandonTo", abandonTo[0]);
         out.put("patchObservations", patchObs);
