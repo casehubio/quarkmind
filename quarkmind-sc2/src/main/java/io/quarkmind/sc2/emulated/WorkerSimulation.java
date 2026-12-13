@@ -217,6 +217,49 @@ class WorkerSimulation {
     }
 
 
+    /**
+     * Returns true if the straight line from {@code from} to {@code to} is blocked
+     * by any mineral patch rectangle other than the two excluded patches.
+     * Used by the dock-retarget pick rule (decision 1, #840): a blocked patch
+     * counts as {@code floor(distance) + 1} instead of its straight-line distance.
+     */
+    private boolean isLineBlockedByPatch(Point2d from, Point2d to,
+                                         List<MineralPatch> patches,
+                                         MineralPatch exclude1, MineralPatch exclude2) {
+        for (MineralPatch p : patches) {
+            if (p == exclude1 || p == exclude2) continue;
+            if (p.isDepleted()) continue;
+            if (lineIntersectsRect(from, to, p.position, PATCH_HW, PATCH_HH)) return true;
+        }
+        return false;
+    }
+
+    /** Line-segment vs axis-aligned rectangle intersection. */
+    static boolean lineIntersectsRect(Point2d p1, Point2d p2, Point2d center, float hw, float hh) {
+        float minX = center.x() - hw, maxX = center.x() + hw;
+        float minY = center.y() - hh, maxY = center.y() + hh;
+        // endpoint inside
+        if (p1.x() >= minX && p1.x() <= maxX && p1.y() >= minY && p1.y() <= maxY) return true;
+        if (p2.x() >= minX && p2.x() <= maxX && p2.y() >= minY && p2.y() <= maxY) return true;
+        float dx = p2.x() - p1.x();
+        float dy = p2.y() - p1.y();
+        // intersect left/right edges
+        if (dx != 0) {
+            float t = (minX - p1.x()) / dx;
+            if (t >= 0 && t <= 1) { float y = p1.y() + t * dy; if (y >= minY && y <= maxY) return true; }
+            t = (maxX - p1.x()) / dx;
+            if (t >= 0 && t <= 1) { float y = p1.y() + t * dy; if (y >= minY && y <= maxY) return true; }
+        }
+        // intersect top/bottom edges
+        if (dy != 0) {
+            float t = (minY - p1.y()) / dy;
+            if (t >= 0 && t <= 1) { float x = p1.x() + t * dx; if (x >= minX && x <= maxX) return true; }
+            t = (maxY - p1.y()) / dy;
+            if (t >= 0 && t <= 1) { float x = p1.x() + t * dx; if (x >= minX && x <= maxX) return true; }
+        }
+        return false;
+    }
+
     List<Point2d> workerPositions() {
         return workers.values().stream().map(w -> w.position).toList();
     }
@@ -717,27 +760,35 @@ class WorkerSimulation {
                 }
                 if (w.currentSpeed > 0) { w.currentSpeed = 0; w.position = w.targetPosition; }
                 if (!w.assignedPatch.miners.contains(w)) {
-                    if (w.waitingSinceLoop <= 0 && !w.assignedPatch.miners.isEmpty()
-                            && countAssignedWorkers(w.assignedPatch, w) >= REROUTE_MIN_COWORKERS) {
-                        // Arrival at the dock of ANY targeted patch with an active miner — retarget from this
-                        // dock (SC2 chains dock to dock, physics doc §15b VERIFIED Findings 1-3).
-                        // UNVERIFIED gate: SC2's stay-vs-retarget rule is not determined. The EM retargets only
-                        // when REROUTE_MIN_COWORKERS other workers currently target this patch.
-                        // UNVERIFIED pick: nearest free patch by walk distance; SC2's selection rule is not determined.
-                        BaseEntry rBase = bases.get(w.baseIndex);
-                        MineralPatch available = null;
-                        double bestDist = Double.MAX_VALUE;
-                        for (MineralPatch p : rBase.patches()) {
-                            if (p == w.assignedPatch || p.isDepleted()) continue;
-                            if (!p.miners.isEmpty() || currentLoop < p.lockEndLoop) continue;
-                            double d = rerouteDistance(w.position, miningTarget(p, w.baseIndex));
-                            if (d < bestDist) { bestDist = d; available = p; }
-                        }
-                        if (available != null) {
-                            w.assignedPatch = available;
-                            setTargetWithPath(w, miningTarget(available, w.baseIndex));
-                            rerouteCount++;
-                            continue;
+                    if (w.waitingSinceLoop <= 0 && !w.assignedPatch.miners.isEmpty()) {
+                        // SC2 25-loop gate (physics doc §0 "Auto-mining contention"):
+                        // if the occupant has ≥25 loops left, leave for another patch;
+                        // if <25 loops left, stay and wait — the occupant finishes soon.
+                        // Decision 2: compare at the moment this worker is stepped (#840).
+                        SimulatedWorker occupant = w.assignedPatch.miners.get(0);
+                        double remainingLoops = occupant.phaseEndLoop - currentLoop;
+                        if (remainingLoops >= CONTENTION_REMAINING_THRESHOLD) {
+                            // Pick the nearest patch by distance. A blocked line of sight
+                            // uses floor(distance)+1 instead (decision 1, #840). Workers
+                            // CAN go to occupied patches — SC2 chains dock to dock.
+                            BaseEntry rBase = bases.get(w.baseIndex);
+                            MineralPatch best = null;
+                            double bestDist = Double.MAX_VALUE;
+                            for (MineralPatch p : rBase.patches()) {
+                                if (p == w.assignedPatch || p.isDepleted()) continue;
+                                Point2d dock = miningTarget(p, w.baseIndex);
+                                double d = w.position.distanceTo(dock);
+                                if (isLineBlockedByPatch(w.position, dock, rBase.patches(), w.assignedPatch, p)) {
+                                    d = Math.floor(d) + 1;
+                                }
+                                if (d < bestDist) { bestDist = d; best = p; }
+                            }
+                            if (best != null) {
+                                w.assignedPatch = best;
+                                setTargetWithPath(w, miningTarget(best, w.baseIndex));
+                                rerouteCount++;
+                                continue;
+                            }
                         }
                     }
                     if (w.waitingSinceLoop <= 0) {
@@ -1033,9 +1084,10 @@ class WorkerSimulation {
     void setAssignmentDistanceWeight(double weight) {
         this.assignmentDistanceWeight = weight;
     }
-    // SC2 workers at ≤2 per patch wait rather than reroute (0% switch at 1.5 w/p).
-// Rerouting only begins at 3+ workers per patch (12.5% switch at 2.0 w/p).
-    static final int    REROUTE_MIN_COWORKERS      = 2;
+    // SC2 25-loop contention threshold: on arrival at an occupied dock, if the
+    // occupant has ≥25 loops of mining left the arriving worker leaves for another
+    // patch; if <25 it stays and waits (physics doc §0, decision 2 of #840).
+    static final double CONTENTION_REMAINING_THRESHOLD = 25.0;
 
 
     private void assignWeightedPatch(SimulatedWorker w, double currentLoop) {
