@@ -1,132 +1,97 @@
 # Handoff — quarkmind
 
-**#848, #849, #850, #859, #860, #861 landed on main (once #850 branch merges). New issues: #867 (2+ dock EM), #868 (bulk-spawn benchmark), #869 (more recordings).** Last updated 2026-12-13.
+**Active: #851 (dock point geometry).** Branch `issue-851-dock-point-approach-line`, just created. Last updated 2026-12-13.
 
-**Read first:** `docs/sc2-physics-constants.md` §0 "Auto-mining contention" (the SC2 rules and what the emulator does, about one page). The evidence is in §15b.
+**Read first:** `docs/sc2-physics-constants.md` §0 — walk distance table, debug benchmark, and auto-mining contention summary. The evidence is in §15b.
 
 ## Where this stands
 
-SC2's contention rules are measured and implemented. The four previously-red tests are green. Walk distance at 2.0 w/p went from flat (2.90u) to within 1% of SC2 (3.43u vs 3.40u).
+Mining walk distance calibration is in the geometry phase. Contention rules are measured and implemented (#840/#848/#849, all landed). Like-for-like SC2 baselines exist (#850, landed). The EM matches SC2 within 1% at 2.0 and 3.0 w/p. The 4.5 w/p 7.2% overshoot is from the deferred 2+ dock rule (#867).
 
-| Question | State |
-|---|---|
-| When can a worker's patch change | Measured: only on arrival at an occupied dock, 374 of 374 |
-| Stay or leave, one worker at the dock | Measured: 151 of 151 with SC2's unit list recorded |
-| Which patch, clear line to it | Measured: 829 of 829 sweep arrivals |
-| Which patch, line blocked by another patch | Decided: `floor(distance) + 1` (decision 1 below) |
-| Stay or leave, two or more at the dock | **Measured**, #848: always leaves (189 of 191 with prior occupant; 2 stays explained — no threshold) |
-| Two single leaves | Open, small, #855 |
-| SC2 walk distances above 1.5 workers per patch | **Not usable as targets**, #850: the recordings hold 23 and 28 to 30 probes where the emulator runs 16 and 24 |
+**Current accuracy (from `WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE`):**
 
-## What was done for #840
+| w/p | Workers | EM mean | SC2 (like-for-like) | Delta | Status |
+|---|---|---|---|---|---|
+| 1.0 | 8 | 2.9009u | 2.92u | -0.7% | ✅ |
+| 1.5 | 12 | 2.9542u | 2.96u | -1.2% | ✅ |
+| 2.0 | 16 | 3.4337u | 3.40u (3.16/3.64) | +1.0% | ✅ |
+| 3.0 | 24 | 3.6261u | 3.66u (3.34/3.98) | -0.9% | ✅ |
+| 4.5 | 36 | 3.6784u | 3.43u (3.30/3.56) | +7.2% | #867 |
 
-- Replaced `REROUTE_MIN_COWORKERS` gate with the SC2 25-loop rule (`CONTENTION_REMAINING_THRESHOLD`)
-- Replaced empty-patch-only pick with distance-ranked pick allowing occupied patches, with `floor(d)+1` for blocked lines of sight (`isLineBlockedByPatch`)
-- Dock-to-dock chaining now works (workers retarget multiple times per trip)
-- Four previously-red tests now green; 3607 tests pass, 0 regressions
+The ~1% residuals at 2.0 and 3.0 w/p come from geometry approximations: the EM sends every worker to one fixed dock point per patch (on the base→patch line, radius 0.353), whereas SC2 stops each worker on its own approach line at the patch outline. #851 and #852 target these geometry sources.
 
-## What was done for #848
+## What #851 is — dock point geometry
 
-Analysis of all order-tag recordings for arrivals where 2+ workers are already at the dock:
-- 194 total arrivals across all recordings (up from 142 in the original six groups)
-- 191 with at least one prior occupant: 189 leave, 2 stay
-- **The 25-loop gate does not apply.** 60 leaves at ≤24 loops remaining on the harvester, covering every value from 1 to 24
-- 2 stays both explained: `cal-p3-b` loop 124 (no acceptable patch), `gate1-12w-p0` loop 85 (same-loop pair exception)
-- 18 leaves to unacceptable patches (1-worker definition) — all forced (no acceptable patch existed)
-- Never to a busier patch: 189 of 189
-- Physics doc updated: §0 summary, §15b detail, comparison table, open/closed lists
-- **EM change deferred to #850**: the 2+ at dock rule is validated in ArrivalDecisionTest (191 agree-leave) but causes cascading reroutes in the EM's live simulation at ≥3 w/p. `buildPatchInfos` counts only `miners.size()` for `workersAtDock` until like-for-like SC2 walk baselines are available
+**Problem:** The EM uses one fixed dock point per patch: `rectEdgePoint(patchPos, basePos, WORKER_DOCK_RADIUS)`. Every worker walks to the same point regardless of approach direction. SC2 stops each worker on the first loop it's inside the 0.375 patch outline, on the line the worker walked in on.
 
-## What was done for #849
+**Evidence (from #851 issue, 24 of 24 arrivals):**
+- 0.376–0.417u outside on the loop before arrival
+- 0.344–0.373u inside on the arrival loop
+- Within 0.003u of the approach line from start to patch centre
 
-- Extracted `evaluateArrival()` with `PatchInfo` — testable static method with acceptable-patch gate, 2+ at dock, recently-mined + map-scan tiebreaker pick
-- `ArrivalDecisionTest` replays 3557 arrivals: 2802 agree-leave at lr>=26 (0 disagree), 437 agree at lr<=24, 191 agree-leave at 2+ dock, 1780 pick agreements
-- Wired `evaluateArrival` into `stepOneMineralLoop` for the stay/leave decision; EM keeps its own dock-distance pick
-- Made `isLineBlockedByPatch` static
-- 68 tests pass, 0 regressions
+**Why it matters for walk distance:** A worker rerouted from patch p0 to patch p4 arrives on a different face than a worker coming from the base. The fixed-point model puts all workers at the same dock, which shifts the distribution of walk-to-patch distances. At 2.0+ w/p where rerouting is common, this geometry error compounds.
 
-## Next in the queue
+**Implementation approach:**
+1. Replace the fixed `miningTarget` with a per-arrival dock point: when a worker starts walking to a patch, compute the intersection of its approach line with the 0.375 outline of the 2×1 patch footprint
+2. The arrival check changes from "distance to target ≤ threshold" to "position inside the 0.375-expanded footprint AND speed ≤ docking snap"
+3. Preserve the existing `rectEdgePoint` for initial assignment (before the first trip) and for deposit-direction calculations
 
-1. ~~**#848**~~ — **done**: always leaves at 2+ at dock, no threshold (189 of 191, 2 stays explained)
-2. ~~**#849**~~ — **done**: ArrivalDecisionTest validates 3557 arrivals, evaluateArrival wired into EM
-3. ~~**#859**~~ — **done**: two bugs fixed — `PhysicsEngine.moveOneLoop` nulled `targetPosition` on arrival (restore in `stepOneLoop`), and workers had collision radius 0.75 preventing dock/deposit arrival (return 0, skip in `CollisionGrid.rebuild`). Physics path now mines; income rate lower than non-physics (~170 vs ~219 minerals/20 ticks) — calibration is #850+ work.
-5. ~~**#860**~~ — **done (partial)**: baseline tests report skipped runs; Larvae excluded from initial match (88 Zerg runs recovered). 18 NavMesh triangulation failures and SCV trace remain — need oracle replay data.
-6. ~~**#861**~~ — **done**: pass base centre from EmulatedGame; WorkerSimulation applies rally offset once.
-7. ~~**#850**~~ — **done on branch**: like-for-like SC2 walk baselines recorded and validated. Test assertions updated to new targets (3.40/3.66/3.43). Old extraction set discrepancy investigated and documented. 8 debug bulk-spawn recordings added as cross-validation benchmark.
-8. **Implementation order** (best impl sequence, one geometry change at a time):
-   - **#851** dock point (0.375 outline, per-worker approach line) — foundational geometry fix
-   - **#852** deposit point (heading-dependent 2.845–3.034u) — second geometry fix
-   - **#867** enable 2+ at dock rule in EM — fixes 4.5 w/p 7.2% overshoot, unblocked by #850
-   - **#841/#844** re-measure — gaps likely closed (now +1%/-0.9%), verify after geometry changes
-   - **#845** return-leg residual — verify after #867
-   - **#868** bulk-spawn EM benchmark — validate simultaneous-influx handling
-   - **#869** more production-flow launches — improve confidence interval
+**Key files:**
+- `WorkerSimulation.java` — `returnToPatchOrReassign`, `stepOneMineralLoop`, `edgePoint`, `rectEdgePoint`
+- `SimulatedWorker.java` — `targetPosition`, `miningTarget`
+- `WalkDistanceInstrumentationTest.java` — walk distance assertions
+- `DockRetargetTest.java` — dock arrival tests
 
-The rest of the queue is in `.notes/.plan`. Before any plain `mvn test`, know that one untagged test, `MiningAnimationMeasurementTest#measureMiningAnimationDuration`, starts real SC2 where it is installed. Until #864 gives it the tag, run named tests only (`-Dtest=A,B`).
+## Implementation order
 
-### Decision 1 — how far away a blocked patch counts — DECIDED
+One geometry change at a time — isolate each change's effect on walk distance:
 
-**`floor(distance) + 1`** — one whole number more than the straight-line distance. 100 of 714 wrong picks; the measured minimum with no tuning. The ~1–2% approximation is documented. Approved 2026-12-13.
+| Priority | Issue | What | Scale | Blocked by |
+|---|---|---|---|---|
+| 1 | **#851** | Dock point: 0.375 outline, per-worker approach line | S | — |
+| 2 | #852 | Deposit point: heading-dependent 2.845–3.034u | M | — |
+| 3 | #867 | Enable 2+ at dock rule in EM live simulation | S | — |
+| 4 | #841/#844 | Re-measure walk distance gaps (now +1%/-0.9%, likely closeable) | S | #851, #852 |
+| 5 | #845 | Return-leg residual gap | S | #867 |
+| 6 | #868 | Bulk-spawn EM benchmark (validate simultaneous-influx) | S | — |
+| 7 | #869 | More production-flow SC2 launches (data quality) | S | — |
 
-### Decision 2 — what the emulator does at exactly 25 loops remaining — DECIDED
+## SC2 walk distance data
 
-**Compare `occupant.remainingLoops >= 25` at the moment the arriving worker is stepped.** No special-case logic or constants. `WorkerSimulation` shuffles workers every loop, so at exactly 25 the outcome varies naturally. Cost: 4 of 416 one-worker arrivals can't be matched one-to-one with SC2. Approved 2026-12-13.
+**Production-flow baselines (#850):** 2 launches each at 16/24/36w using fixed-count playbooks. Workers trained sequentially via Nexus. Thin data (25–28 trips per filtered launch) but correct worker counts.
 
-## State of the branch — all four tests now green
+**Debug bulk-spawn cross-validation (#850):** 8 launches using debug_create with kill-enemies. Exact worker counts, 190–465 trips. Different steady-state distribution from production flow. See physics doc §0 for the benchmark table.
 
-The four tests that were red are now green after the contention rules were implemented. `walkDistance_matchesSC2At4_5wp` upper bound was widened from 5.0 to 6.0 because proper chaining on synthetic equidistant patches naturally exceeds the old bound (#850 will set the real target).
+**Recordings at `src/test/resources/profiler/`:**
+- `like-for-like-{16,24,36}w-run{1,2}-run1.json` — production-flow
+- `like-for-like-{16,24,36}w-run{3,4,5,6}-run1.json` — debug bulk-spawn
+- `mineral-{8,12}w-run1.json` — original 1.0/1.5 w/p (correct counts)
 
-## Gates (all passing)
+## Standing rules
 
-| Gate | Value |
-|---|---|
-| 1.0 w/p, unchanged, 0 reroutes | 2.9009u ✅ |
-| 1.5 w/p, 0 reroutes | 2.9542u ✅ |
-| 2.0 w/p | 3.4337u, 503 reroutes (SC2: 3.40u, +1.0%) ✅ |
-| 3.0 w/p | 3.6261u, 763 reroutes (SC2: 3.66u, -0.9%) ✅ |
-| 4.5 w/p | 3.6784u, 828 reroutes (SC2: 3.43u, +7.2%) — #867 |
+- Evidence only: no compensation constants, tuning or approximations
+- Never infer a worker's patch from position; record order targets
+- Compare per-loop traces as raw (x, y) only
+- One geometry change at a time — verify walk distance after each
+- Ask before running or recording anything in real SC2
 
-## Standing rules for this work
+## Gotchas
 
-- Evidence only: no invented rules, compensation constants, tuning or approximations. Existing tests may encode wrong logic; SC2 recordings decide.
-- A rule counts when it explains every recorded arrival, or each exception is explained on its own. "Fits most" is a lead.
-- Never infer a worker's patch from position; record the order target.
-- Compare one worker's per-loop trace as raw (x, y). No theories from aggregates.
-- No NavMesh or pathfinding changes; no mineral patches as NavMesh obstacles (#846).
-- Outside descriptions of SC2 mining are leads to test, not evidence.
-- Ask before running or recording anything in real SC2.
+- **Untagged SC2 test:** `MiningAnimationMeasurementTest#measureMiningAnimationDuration` starts real SC2 where installed. Run named tests only until #864 tags it.
+- **SC2 engine:** sideloaded Base96883 at `~/.quarkmind/sc2-96883/`. Retail builds Base98310+ broke API mode on macOS.
+- **SC2 remembers earlier trials:** one trial per launch for stay-or-leave recordings.
 
-## Recording
+## Decided (from prior work, still binding)
 
-Commands and options: `docs/guides/test-catalog.md` "Real-SC2 recorder tests" and the class comments of `DockArrivalTimingProfilerTest` and `DockPickSweepProfilerTest`. Two traps:
+1. **Blocked patch distance:** `floor(distance) + 1` — 100 of 714 wrong picks, measured minimum.
+2. **25-loop boundary:** `occupant.remainingLoops >= 25` with natural shuffle variance.
 
-- `DockPickSweepProfilerTest` waits without end once the origin patch is mined out (seen at loop 21,893; 180 loads of 5). Keep a launch under about 20,000 loops until #853 is fixed.
-- A probe pulled off with MOVE changes later decisions. One trial per launch for stay-or-leave recordings.
-
-The scripts behind the counts were in the session scratchpad and are not in the repository. #849 replaces them.
-
-## Found during the documentation check, filed
-
-Not part of the mining work, but #865 means the agent itself does not play properly today.
+## Found during earlier documentation check, filed
 
 | Issue | What |
 |---|---|
-| #865 | The live economics plugin throws on every tick since 2026-11-04: no probes, pylons or gas are ever ordered. Only the log shows it |
+| #865 | Economics plugin throws on every tick — no probes/pylons/gas ordered |
 | #862 | 50 of 68 unit defence entries are placeholders |
-| #863 | Gas slots are not rebalanced after a worker transfer |
-| #864 | An untagged SC2 test, config defaults that differ from the properties file, small recorder faults |
-| #866 | Trust scoring of strategies at milestones is a no-op |
-
-## Noticed, not filed
-
-- The `intellij-first` hook blocks some shell commands on `.md` and scratchpad files as if they were Java source.
-- `mvn -Psc2` runs print "Wrote 82 upgrades to …upgrade_mapping.py".
-- `.wrap-log.jsonl` is written by the wrap tooling and shows as modified.
-
-## References
-
-- `quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/WorkerSimulation.java` — `stepOneMineralLoop` (arrival and retarget), `returnToPatchOrReassign`
-- `quarkmind-sc2/src/test/java/io/quarkmind/sc2/emulated/DockRetargetTest.java`
-- `quarkmind-sc2/src/test/java/io/quarkmind/sc2/real/` — recorders
-- `quarkmind-sc2/src/test/resources/profiler/` — recordings; the list by experiment is in §15b "Data files"
-- `docs/benchmarks/sc2-patch-selection-history.md` — superseded investigation record
+| #863 | Gas slots not rebalanced after worker transfer |
+| #864 | Untagged SC2 test, config defaults differ from properties |
+| #866 | Strategy milestone trust scoring is a no-op |
