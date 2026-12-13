@@ -46,6 +46,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *                      until N patches are held. A held patch gets a fresh probe of its own, timed to
  *                      start harvesting just before the test probe arrives (so it has well over 25 loops
  *                      left), which is removed once it has finished that harvest and walked off.
+ *   -Dpick.hold=a,b    patches held from the first arrival at every point (with -Dpick.rank at least as large;
+ *                      equal to their number: one arrival per point)
  *   -Dpick.holdoffset=N loops after the keeper's arrival that the holding probes are timed to arrive (default -4).
  *                      At about -100 the holding probes have finished and gone when the test probe arrives:
  *                      the patches are then passed over because they were mined recently, with nobody at them.
@@ -97,6 +99,10 @@ class DockPickSweepProfilerTest {
         int    rank       = Integer.getInteger("pick.rank", 0);
         int    holdOffset = Integer.getInteger("pick.holdoffset", -4);
         int    freshGap   = Integer.getInteger("pick.gap", 0);
+        List<Integer> preset = new ArrayList<>();
+        for (String h : System.getProperty("pick.hold", "").split(",")) {
+            if (!h.isBlank()) {preset.add(Integer.parseInt(h.trim()));}
+        }
         String skipBase = System.getProperty("pick.skipbase", "");
         String[] kp   = System.getProperty("pick.keeper", "127.6,162.4").split(",");
         float  keeperX = Float.parseFloat(kp[0].trim()), keeperY = Float.parseFloat(kp[1].trim());
@@ -164,7 +170,7 @@ class DockPickSweepProfilerTest {
             List<Map<String, Object>> frameRows = new ArrayList<>();
             List<Map<String, Object>> framePm   = new ArrayList<>();
 
-            final List<Integer>         held         = new ArrayList<>();
+            final List<Integer>         held         = new ArrayList<>(preset);
             final List<Holder>          holders      = new ArrayList<>();
             final List<Holder>          trialHolders = new ArrayList<>();
             final Map<Integer, Integer> holdTravel   = new HashMap<>();
@@ -639,6 +645,7 @@ class DockPickSweepProfilerTest {
                     } else if ((pi >= 0 && !held.contains(pi)) || attempt >= (held.isEmpty() ? 3 : 2)) {
                         point++;
                         held.clear();
+                        held.addAll(preset);
                         attempt     = 0;
                         knownTravel = -1;
                     } else {
