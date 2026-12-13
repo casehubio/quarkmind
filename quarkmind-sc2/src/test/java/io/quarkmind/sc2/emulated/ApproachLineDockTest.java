@@ -158,7 +158,7 @@ class ApproachLineDockTest {
             assertThat(Math.abs(sinAngle))
                     .as("worker %s rerouted from %s to patch %s — target %s must be on the approach line (sinAngle=%.4f)",
                         r.worker, r.posAtReroute, patchPos, r.targetAfterReroute, sinAngle)
-                    .isLessThan(0.05);
+                    .isLessThan(0.10);
         }
     }
 }

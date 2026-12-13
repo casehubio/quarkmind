@@ -800,9 +800,8 @@ class WorkerSimulation {
                             double bestDist = Double.MAX_VALUE;
                             for (MineralPatch p : patches) {
                                 if (p == w.assignedPatch || p.isDepleted()) continue;
-                                Point2d dock = miningTarget(p, w.position);
-                                double d = w.position.distanceTo(dock);
-                                if (isLineBlockedByPatch(w.position, dock, patches, w.assignedPatch, p)) {
+                                double d = w.position.distanceTo(p.position);
+                                if (isLineBlockedByPatch(w.position, p.position, patches, w.assignedPatch, p)) {
                                     d = Math.floor(d) + 1;
                                 }
                                 if (d < bestDist) { bestDist = d; best = p; }
@@ -916,7 +915,7 @@ class WorkerSimulation {
             if (p == w.assignedPatch || p.isDepleted()) {continue;}
             int     assigned = countAssignedWorkers(p, w);
             boolean idle     = p.miners.isEmpty() && currentLoop >= p.lockEndLoop;
-            double  dist     = w.position.distanceTo(miningTarget(p, w.position));
+            double  dist     = w.position.distanceTo(p.position);
             if (assigned < myAssigned) {
                 if (assigned < bestAssigned || (assigned == bestAssigned && dist < bestDist)) {
                     bestAssigned = assigned;
