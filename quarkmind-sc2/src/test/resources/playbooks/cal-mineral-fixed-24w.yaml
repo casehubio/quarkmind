@@ -1,0 +1,17 @@
+playbook: cal-mineral-fixed-24w
+schema: sc2
+meta:
+  race: PROTOSS
+  duration: 500 ticks
+  purpose: Fixed 24 workers — trains 12 extra then stops for steady-state recording
+
+steps:
+  - train: PROBE
+    loop: continuous
+    stop_at: 24 supply
+
+  - build: PYLON
+    at: 14 supply
+
+  - build: PYLON
+    at: 22 supply
