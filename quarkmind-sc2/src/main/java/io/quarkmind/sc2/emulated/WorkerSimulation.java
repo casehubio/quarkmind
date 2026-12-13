@@ -1096,55 +1096,107 @@ class WorkerSimulation {
         static final ArrivalDecision STAY = new ArrivalDecision(false, -1);
     }
 
-    /**
-     * Evaluate the stay-or-leave decision and patch pick for a worker arriving
-     * at an occupied dock. Extracted from stepOneMineralLoop for testability (#849).
-     *
-     * @param arrivalPos          the arriving worker's position on the arrival loop
-     * @param currentPatch        index of the patch the worker arrived at
-     * @param occupantsAtDock     total workers already at this dock (miner + waiting), not counting the arrival
-     * @param minerLoopsRemaining loops remaining on the active miner's harvest
-     * @param patchCentres        centre position of each patch at the base
-     * @param dockPositions       dock position of each patch at the base
-     * @param depleted            true for each patch that is depleted
-     * @return STAY or LEAVE with the target patch index
-     */
+    record PatchInfo(
+            Point2d centre,
+            boolean depleted,
+            int workersAtDock,
+            double harvesterLr,
+            boolean claimed,
+            int totalWorkers,
+            boolean recentlyMined
+    ) {
+        boolean isAcceptable() {
+            if (claimed) return false;
+            if (depleted) return false;
+            return workersAtDock == 0
+                    || (workersAtDock == 1 && !Double.isNaN(harvesterLr) && harvesterLr <= 24);
+        }
+    }
+
     static ArrivalDecision evaluateArrival(Point2d arrivalPos,
                                            int currentPatch,
-                                           int occupantsAtDock,
-                                           double minerLoopsRemaining,
-                                           Point2d[] patchCentres,
-                                           Point2d[] dockPositions,
-                                           boolean[] depleted) {
-        boolean shouldLeave;
-        if (occupantsAtDock >= 2) {
-            shouldLeave = true;
-        } else {
-            shouldLeave = minerLoopsRemaining >= CONTENTION_REMAINING_THRESHOLD;
-        }
-        if (!shouldLeave) {return ArrivalDecision.STAY;}
+                                           PatchInfo[] patches) {
+        PatchInfo self = patches[currentPatch];
+        int occupants = self.workersAtDock;
+        double minerLr = self.harvesterLr;
+        int selfTotal = self.totalWorkers + 1;
 
-        int                best         = -1;
-        double             bestDist     = Double.MAX_VALUE;
-        List<MineralPatch> patchObjects = new java.util.ArrayList<>();
-        for (int i = 0; i < patchCentres.length; i++) {
-            patchObjects.add(new MineralPatch(patchCentres[i], 0, depleted[i] ? 0 : 1000));
+        boolean shouldLeave;
+        boolean twoPlus = false;
+        if (occupants >= 2) {
+            twoPlus = true;
+            boolean lessBusyExists = false;
+            for (int i = 0; i < patches.length; i++) {
+                if (i == currentPatch || patches[i].depleted) continue;
+                if (patches[i].totalWorkers < selfTotal) { lessBusyExists = true; break; }
+            }
+            shouldLeave = lessBusyExists;
+        } else if (occupants >= 1 && (Double.isNaN(minerLr) || minerLr >= CONTENTION_REMAINING_THRESHOLD)) {
+            boolean acceptableExists = false;
+            for (int i = 0; i < patches.length; i++) {
+                if (i == currentPatch || patches[i].depleted) continue;
+                if (patches[i].isAcceptable()) { acceptableExists = true; break; }
+            }
+            shouldLeave = acceptableExists;
+        } else {
+            // 3-against-none (selfTotal>=3 and some patch has 0 workers) is a
+            // measured SC2 rule but needs reliable per-patch totalWorkers tracking
+            // that the test PatchInfo cannot yet provide. Deferred.
+            shouldLeave = false;
         }
-        for (int i = 0; i < patchCentres.length; i++) {
-            if (i == currentPatch || depleted[i]) {continue;}
-            // SC2 uses straight-line distance to patch centre, not dock
-            double d = arrivalPos.distanceTo(patchCentres[i]);
-            if (isLineBlockedByPatch(arrivalPos, patchCentres[i], patchObjects,
-                                     patchObjects.get(currentPatch), patchObjects.get(i))) {
+
+        if (!shouldLeave) return ArrivalDecision.STAY;
+
+        List<MineralPatch> patchObjs = new java.util.ArrayList<>();
+        for (PatchInfo pi : patches) {
+            patchObjs.add(new MineralPatch(pi.centre, 0, pi.depleted ? 0 : 1000));
+        }
+
+        record Candidate(int index, boolean emptyDock, boolean notRecentlyMined,
+                          int wholeDistance, int mapScanOrder) {}
+
+        int[] mapScan = computeMapScanOrder(patches);
+
+        List<Candidate> candidates = new java.util.ArrayList<>();
+        for (int i = 0; i < patches.length; i++) {
+            if (i == currentPatch || patches[i].depleted) continue;
+
+            if (twoPlus) {
+                if (patches[i].totalWorkers >= selfTotal) continue;
+            }
+
+            double d = arrivalPos.distanceTo(patches[i].centre);
+            if (isLineBlockedByPatch(arrivalPos, patches[i].centre, patchObjs,
+                    patchObjs.get(currentPatch), patchObjs.get(i))) {
                 d = Math.floor(d) + 1;
             }
-            if (d < bestDist) {
-                bestDist = d;
-                best     = i;
-            }
+            boolean empty = patches[i].workersAtDock == 0;
+            candidates.add(new Candidate(i, empty, !patches[i].recentlyMined,
+                    (int) Math.floor(d), mapScan[i]));
         }
-        if (best >= 0) {return new ArrivalDecision(true, best);}
-        return ArrivalDecision.STAY;
+
+        if (candidates.isEmpty()) return ArrivalDecision.STAY;
+
+        candidates.sort(java.util.Comparator
+                .comparing(Candidate::emptyDock, java.util.Comparator.reverseOrder())
+                .thenComparing(Candidate::notRecentlyMined, java.util.Comparator.reverseOrder())
+                .thenComparingInt(Candidate::wholeDistance)
+                .thenComparingInt(Candidate::mapScanOrder));
+
+        return new ArrivalDecision(true, candidates.get(0).index);
+    }
+
+    static int[] computeMapScanOrder(PatchInfo[] patches) {
+        Integer[] indices = new Integer[patches.length];
+        for (int i = 0; i < indices.length; i++) indices[i] = i;
+        java.util.Arrays.sort(indices, java.util.Comparator
+                .<Integer>comparingInt(i -> (int) Math.floor(patches[i].centre.y() / 2))
+                .thenComparingDouble(i -> patches[i].centre.x()));
+        int[] order = new int[patches.length];
+        for (int rank = 0; rank < indices.length; rank++) {
+            order[indices[rank]] = rank;
+        }
+        return order;
     }
 
 
