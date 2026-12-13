@@ -1,6 +1,6 @@
 # Handoff — quarkmind
 
-**#848 and #849 landed on main.** Last updated 2026-12-13.
+**#848 and #849 landed on main. #859 fixed on branch.** Last updated 2026-12-13.
 
 **Read first:** `docs/sc2-physics-constants.md` §0 "Auto-mining contention" (the SC2 rules and what the emulator does, about one page). The evidence is in §15b.
 
@@ -49,7 +49,7 @@ Analysis of all order-tag recordings for arrivals where 2+ workers are already a
 
 1. ~~**#848**~~ — **done**: always leaves at 2+ at dock, no threshold (189 of 191, 2 stays explained)
 2. ~~**#849**~~ — **done**: ArrivalDecisionTest validates 3557 arrivals, evaluateArrival wired into EM
-3. **#859** — workers do not mine when the physics engine is on. `%emulated` and `%emulated-sc2` run that way, so nothing calibrated so far reaches production. Every accuracy number comes from tests with the engine off.
+3. ~~**#859**~~ — **done**: two bugs fixed — `PhysicsEngine.moveOneLoop` nulled `targetPosition` on arrival (restore in `stepOneLoop`), and workers had collision radius 0.75 preventing dock/deposit arrival (return 0, skip in `CollisionGrid.rebuild`). Physics path now mines; income rate lower than non-physics (~170 vs ~219 minerals/20 ticks) — calibration is #850+ work.
 5. **#860** — the replay baseline measures only 130 of 236 player runs. Until it covers the rest it cannot show whether #840 made games better or worse.
 6. **#861** — new workers spawn 5.62u from the Nexus centre, SC2's 2.75u. Small, and it changes the first trip of every worker.
 7. **#850** — like-for-like SC2 walk baselines (needs SC2 runs, ask first). Needed before #841 and #844 mean anything.
