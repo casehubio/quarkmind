@@ -36,14 +36,15 @@ Recorder `DockArrivalTimingProfilerTest` (test code only); recordings `profiler/
 - **Exactly 25 behind an occupant that queued behind a queued worker is undetermined**: 4 stays and 5 leaves in controlled runs, plus the 3 old stays in `sustained-order-16w` (which are this same situation: a three-worker rotation). Two runs with identical arrival, carry and retarget loops for all four probes go opposite ways (`rot-p0-q25` stays, `wait-p0-w84-2644` leaves). What was recorded per loop does not contain the deciding variable.
 - At 24 or fewer the arrival still leaves when its own patch has 3 workers counting itself and some patch has none: 6 leaves, to that patch even when farthest. **4 against 1 stays** (3 runs on p3), so it is not a difference of 3.
 - A worker on its first walk to a patch does not count for it (3 runs); one that has mined it and is carrying or walking back does.
-- Not separated: "no worker tied to that patch now" against "never mined this game".
+- "None" means no worker tied to the patch now: a patch mined once and then left counts (`aband-chain-*`, 2 clean leaves to it plus 1 consistent).
+- Sixth pass on the 25 case (`x25-*`, every per-unit API field recorded each loop): controlled total 7 stays, 6 leaves; no field, position, step, loop parity or tag order separates them. In every controlled run A is walking past the p0 dock (just retargeted to p3) when T arrives; the old rotation stays have nobody passing.
 - A probe pulled off with MOVE changes later decisions. Single-trial runs issue no MOVE; use `-Dtrace.trials=1`.
 - Arrival timing is exact for patches 0 and 3 (walk-time tables per spawn position in the recorder). File names with `q<NN>` carry the real loops-left; older names do not. `cal-p3-*` are calibration only.
 
 ## Immediate next step — needs a decision
 
-1. The 25 case: repeat the same `chain2` launch with more per-unit fields written each loop (order progress, buffs and their remaining time, weapon cooldown) and look for a field that differs between a stay and a leave. Needs a few more output fields in the recorder.
-2. Empty patch: "no worker tied now" against "never mined" — a patch mined once by a probe that has since moved to another patch, then the 3-against-0 arrival.
+1. The 25 case, last known thing to try: the same arrival on p3, where a three-worker rotation is stable and nobody passes the dock, repeated many times. Always a stay there would tie the mixed p0 result to the passing probe; mixed again means it cannot be read from the API. Either way the emulator needs a decision for this one case (arrival at exactly 25 behind an occupant that queued behind a queued worker).
+2. Otherwise the one-occupant rule is complete enough to implement: 24 or fewer stays unless 3 on its own patch and some patch has none; 26 or more leaves to an acceptable patch, stays if none; 25 leaves except in case 1.
 
 Run a recorder: `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=DockArrivalTimingProfilerTest -Dtrace.mode=unq|chain|chain2 -Dtrace.name=<stem> -Dtrace.rems=<loops left> -Dtrace.trials=1 -Dtrace.patch=<0|3> -Dtrace.fill=<0-7> -Dtrace.walkers=<n> [-Dtrace.walkat=75 with chain2] -Dstarcraft.sc2.executable-path=...`
 

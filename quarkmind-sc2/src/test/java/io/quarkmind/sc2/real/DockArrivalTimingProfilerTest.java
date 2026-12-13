@@ -42,6 +42,9 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *                       -Dtrace.walkat=N to arrive N loops after A arrives (while B harvests), so
  *                       it queues behind B; T is timed against C, an occupant that queued behind
  *                       a worker that had itself queued.
+ *   -Dtrace.delay=N     wait N loops after the fillers are sent before starting the trial
+ *   -Dtrace.abandon=true the last filler mines its patch once and, on delivering, is sent with a
+ *                       gather command to the previous filler's patch
  *   -Dtrace.fill=N      N more probes, each sent once to its own patch (the nearest N patches other
  *                       than the target) at the start and never touched again
  *   -Dtrace.walkers=K   K more probes sent to the target patch trace.walklag (default 12) loops after
@@ -99,6 +102,13 @@ class DockArrivalTimingProfilerTest {
         int     links      = "chain2".equals(mode) ? 2 : "chain".equals(mode) ? 1 : 0;
         boolean chain      = links >= 1;
         int     walkAt     = Integer.getInteger("trace.walkat", -1);
+        int     delay      = Integer.getInteger("trace.delay", 0);
+        boolean abandon    = Boolean.getBoolean("trace.abandon");
+        long[]    abandonTag     = {-1};
+        long[]    abandonTo      = {-1};
+        boolean[] abandonCarried = {false};
+        boolean[] abandonDone    = {false};
+        List<Map<String, Object>> patchObs = new ArrayList<>();
         int[]     walkSendAt = new int[16];
         boolean[] walkerSent = new boolean[16];
         int     patchIndex = Integer.getInteger("trace.patch", 0);
@@ -311,6 +321,11 @@ class DockArrivalTimingProfilerTest {
                         pi++;
                     }
                     if (!fillCmds.isEmpty()) {transport.sendActions(fillCmds);}
+                    if (abandon && middle.size() >= 2) {
+                        abandonTag[0] = middle.get(middle.size() - 1);
+                        abandonTo[0]  = fillerPatch.get(middle.get(middle.size() - 2));
+                    }
+                    nextTrialLoop[0] = loop + delay;
                     for (long t : sorted) {
                         var u = probes.get(t);
                         home.put(t, new float[]{u.getPosition().getX(), u.getPosition().getY()});
@@ -437,6 +452,38 @@ class DockArrivalTimingProfilerTest {
                     }
                 }
 
+                // The abandoned-patch option: the last filler mines its patch once, and on delivering is
+                // sent (gather, not MOVE) to the previous filler's patch. Its first patch then has no
+                // worker tied to it but has been mined.
+                if (abandonTag[0] >= 0 && !abandonDone[0]) {
+                    Unit ab = probes.get(abandonTag[0]);
+                    if (carrying(ab)) {
+                        abandonCarried[0] = true;
+                    } else if (abandonCarried[0] && ab != null) {
+                        transport.sendActions(List.of(ResolvedCommand.targetUnit(
+                                com.github.ocraft.s2client.protocol.unit.Tag.of(abandonTag[0]),
+                                Abilities.HARVEST_GATHER, abandonTo[0])));
+                        abandonDone[0] = true;
+                    }
+                }
+
+                // Mineral contents of every patch and the town hall's harvester count, per loop.
+                var pm = new LinkedHashMap<String, Object>();
+                pm.put("gameLoop", loop);
+                var minerals = new LinkedHashMap<Long, Integer>();
+                for (var u : allUnits) {
+                    if (!(u.getType() instanceof Units type)) {continue;}
+                    if (MINERAL_FIELDS.contains(type) && thPos[0] != null
+                        && Math.hypot(u.getPosition().getX() - thPos[0][0], u.getPosition().getY() - thPos[0][1]) < 15) {
+                        minerals.put(u.getTag().getValue(), u.getMineralContents().orElse(null));
+                    }
+                    if (u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_NEXUS) {
+                        pm.put("assignedHarvesters", u.getAssignedHarvesters().orElse(null));
+                    }
+                }
+                pm.put("minerals", minerals);
+                patchObs.add(pm);
+
                 for (var u : probes.values()) {
                     var m = new LinkedHashMap<String, Object>();
                     m.put("gameLoop", loop);
@@ -446,6 +493,23 @@ class DockArrivalTimingProfilerTest {
                     m.put("facing", u.getFacing());
                     m.put("carrying", carrying(u));
                     m.put("orderCount", u.getOrders().size());
+                    // Everything else the observation carries for a unit, for finding a deciding field.
+                    m.put("buffs", u.getBuffs().stream().map(String::valueOf).sorted().toList());
+                    m.put("buffDurationRemain", u.getBuffDurationRemain().orElse(null));
+                    m.put("buffDurationMax", u.getBuffDurationMax().orElse(null));
+                    m.put("weaponCooldown", u.getWeaponCooldown().orElse(null));
+                    m.put("active", u.getActive().orElse(null));
+                    m.put("shield", u.getShield().orElse(null));
+                    m.put("engagedTargetTag", u.getEngagedTargetTag().map(x -> x.getValue()).orElse(null));
+                    var allOrders = new ArrayList<Map<String, Object>>();
+                    for (var od : u.getOrders()) {
+                        var om = new LinkedHashMap<String, Object>();
+                        om.put("ability", String.valueOf(od.getAbility()));
+                        om.put("targetTag", od.getTargetedUnitTag().map(x -> x.getValue()).orElse(null));
+                        om.put("progress", od.getProgress().orElse(null));
+                        allOrders.add(om);
+                    }
+                    m.put("orders", allOrders);
                     if (!u.getOrders().isEmpty()) {
                         var order = u.getOrders().get(0);
                         m.put("orderAbility", String.valueOf(order.getAbility()));
@@ -487,6 +551,9 @@ class DockArrivalTimingProfilerTest {
         out.put("probeA", tagA[0]);
         out.put("probeB", tagB[0]);
         out.put("probeT", tagT[0]);
+        out.put("abandonTag", abandonTag[0]);
+        out.put("abandonTo", abandonTo[0]);
+        out.put("patchObservations", patchObs);
         out.put("walkers", walkerTags);
         out.put("fillers", fillerPatch);
         out.put("createLoop", createLoop[0]);
