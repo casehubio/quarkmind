@@ -71,6 +71,8 @@ class StandaloneEmulatedGameBaselineTest {
         Map<Integer, Map<String, int[]>> upgradeByName = new TreeMap<>();
         Map<Integer, double[][]> economyAccum = new TreeMap<>();
         int totalPlayerRuns = 0;
+        int skippedRuns = 0;
+        Map<String, Integer> failureReasons = new TreeMap<>();
 
         for (int cp : CHECKPOINTS_MIN) {
             unitAccum.put(cp, new EnumMap<>(UnitType.class));
@@ -140,7 +142,12 @@ class StandaloneEmulatedGameBaselineTest {
                         }
                     }
                     totalPlayerRuns++;
-                } catch (Exception e) { /* skip failed replays */ }
+                } catch (Exception e) {
+                    skippedRuns++;
+                    String reason = e.getClass().getSimpleName() + ": " + e.getMessage();
+                    if (reason.length() > 120) reason = reason.substring(0, 120);
+                    failureReasons.merge(reason, 1, Integer::sum);
+                }
             }
         }
 
@@ -148,8 +155,17 @@ class StandaloneEmulatedGameBaselineTest {
         sb.append(String.format("# Standalone EmulatedGame Accuracy Baseline — %s%n%n",
             java.time.LocalDate.now()));
         sb.append(String.format("**Dataset:** Oracle (118 replays, v4.9.3)%n"));
-        sb.append(String.format("**Processed:** %d replays, %d player runs%n",
-            replays.size(), totalPlayerRuns));
+        int expectedRuns = replays.size() * 2;
+        sb.append(String.format("**Processed:** %d replays, %d of %d player runs (%d skipped)%n",
+            replays.size(), totalPlayerRuns, expectedRuns, skippedRuns));
+        if (!failureReasons.isEmpty()) {
+            sb.append(String.format("%n### Skipped Runs%n%n"));
+            sb.append("| Reason | Count |\n|---|---|\n");
+            for (var entry : failureReasons.entrySet()) {
+                sb.append(String.format("| %s | %d |%n", entry.getKey(), entry.getValue()));
+            }
+            sb.append("\n");
+        }
         sb.append(String.format("**Method:** Tracker-event-driven inputs, ALL economy GT syncs disabled%n"));
         sb.append(String.format("**Buildings:** Tracker-driven (BuildIntent, MorphIntent, BuildingBornIntent)%n%n"));
         sb.append("**Disabled GT syncs:** syncMineralWorkersFromGt, setMineralsForHarness, ");

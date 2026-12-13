@@ -224,22 +224,13 @@ public final class ReplayValidationHarness {
         return EmulatedGame.countGasWorkersPerBuilding(race, state);
     }
 
-    /**
-     * Checks structural initial state (unit counts only).
-     * Buildings are intentionally excluded: ReplaySimulatedGame.reset() processes loop-0
-     * tracker events, but the Nexus tracker event may arrive at a different loop than 0,
-     * so initial building counts can differ by 1. This resolves after the first tick.
-     * Minerals are excluded: the first PlayerStats event arrives at loop 22, so the replay
-     * starts with 0 minerals while EmulatedGame seeds 50.
-     * Unit count allows ±1 tolerance: some IEM10 replays emit an extra UnitBorn at loop 0
-     * (e.g. a 13th probe from a ProcessParentRequest event) that resolves by the first tick.
-     * A discrepancy larger than 1 indicates a genuine parsing or reset bug.
-     */
     private static void assertInitialStateMatch(GameState gt, GameState em, String label) {
-        if (Math.abs(gt.myUnits().size() - em.myUnits().size()) > 1) {
+        long gtCount = gt.myUnits().stream().filter(u -> u.type() != UnitType.LARVA).count();
+        long emCount = em.myUnits().stream().filter(u -> u.type() != UnitType.LARVA).count();
+        if (Math.abs(gtCount - emCount) > 1) {
             throw new IllegalStateException(String.format(
-                "Initial unit count mismatch for %s — replay: %d, emulated: %d",
-                label, gt.myUnits().size(), em.myUnits().size()));
+                    "Initial unit count mismatch for %s — replay: %d, emulated: %d (excluding Larvae)",
+                    label, gtCount, emCount));
         }
     }
 

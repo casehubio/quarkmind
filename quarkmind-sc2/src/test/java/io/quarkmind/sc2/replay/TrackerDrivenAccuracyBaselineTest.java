@@ -58,6 +58,8 @@ class TrackerDrivenAccuracyBaselineTest {
         Map<Integer, Map<String, int[]>> upgradeByName = new TreeMap<>();
         Map<Integer, double[][]> economyAccum = new TreeMap<>();
         int totalPlayerRuns = 0;
+        int skippedRuns = 0;
+        Map<String, Integer> failureReasons = new TreeMap<>();
 
         for (int cp : CHECKPOINTS_MIN) {
             unitAccum.put(cp, new EnumMap<>(UnitType.class));
@@ -125,7 +127,12 @@ class TrackerDrivenAccuracyBaselineTest {
                         }
                     }
                     totalPlayerRuns++;
-                } catch (Exception e) { /* skip failed replays */ }
+                } catch (Exception e) {
+                    skippedRuns++;
+                    String reason = e.getClass().getSimpleName() + ": " + e.getMessage();
+                    if (reason.length() > 120) reason = reason.substring(0, 120);
+                    failureReasons.merge(reason, 1, Integer::sum);
+                }
             }
         }
 
@@ -133,8 +140,17 @@ class TrackerDrivenAccuracyBaselineTest {
         sb.append(String.format("# Tracker-Driven EmulatedGame Accuracy Baseline — %s%n%n",
             java.time.LocalDate.now()));
         sb.append(String.format("**Dataset:** Oracle (118 replays, v4.9.3)%n"));
-        sb.append(String.format("**Processed:** %d replays, %d player runs%n",
-            replays.size(), totalPlayerRuns));
+        int expectedRuns = replays.size() * 2;
+        sb.append(String.format("**Processed:** %d replays, %d of %d player runs (%d skipped)%n",
+            replays.size(), totalPlayerRuns, expectedRuns, skippedRuns));
+        if (!failureReasons.isEmpty()) {
+            sb.append(String.format("%n### Skipped Runs%n%n"));
+            sb.append("| Reason | Count |\n|---|---|\n");
+            for (var entry : failureReasons.entrySet()) {
+                sb.append(String.format("| %s | %d |%n", entry.getKey(), entry.getValue()));
+            }
+            sb.append("\n");
+        }
         sb.append(String.format("**Method:** Tracker-event-driven (100%% input coverage)%n%n"));
         sb.append("---\n\n");
 
@@ -223,6 +239,9 @@ class TrackerDrivenAccuracyBaselineTest {
         System.out.printf("%n=== 5-min unit accuracy: %.1f%% (tracker-driven) ===%n", unitAcc5);
         assertTrue(unitAcc5 > 99.0,
             "Tracker-driven unit accuracy at 5min should be > 99.0%: " + unitAcc5);
+        assertTrue(skippedRuns == 0,
+            String.format("Skipped %d of %d player runs — failures: %s",
+                skippedRuns, expectedRuns, failureReasons));
     }
 
     @Test
@@ -292,7 +311,9 @@ class TrackerDrivenAccuracyBaselineTest {
                     }
                     if (anyRecovered) {replaysWithRecovery++;}
                     totalPlayerRuns++;
-                } catch (Exception e) { /* skip */ }
+                } catch (Exception e) {
+                    System.err.printf("SKIP %s player %d: %s%n", replayPath.getFileName(), playerId, e.getMessage());
+                }
             }
         }
 
