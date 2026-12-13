@@ -205,8 +205,8 @@ class WalkDistanceInstrumentationTest {
         System.out.printf("%nEM distribution (sorted):          %s%n", java.util.Arrays.toString(descending));
         System.out.printf("SC2 production (sorted):           [8, 7, 7, 5, 4, 2, 2, 1]%n");
         System.out.printf("SC2 debug-create (sorted):         [9, 8, 7, 6, 4, 1, 1, 0]%n");
-        System.out.printf("%nEM mean walk: %.2fu  |  SC2 target: 3.39u  |  Delta: %+.2fu%n",
-                          emMean, emMean - 3.39);
+        System.out.printf("%nEM mean walk: %.2fu  |  SC2 target: 3.43u  |  Delta: %+.2fu%n",
+                          emMean, emMean - 3.43);
         System.out.printf("EM reroutes: %d%n", sim.rerouteCount);
     }
 
@@ -307,8 +307,8 @@ class WalkDistanceInstrumentationTest {
 
         System.out.printf("%nEM production-flow (sorted):        %s%n", java.util.Arrays.toString(descending));
         System.out.printf("SC2 production (sorted):            [8, 7, 7, 5, 4, 2, 2, 1]%n");
-        System.out.printf("%nEM mean walk: %.2fu  |  SC2 target: 3.39u  |  Delta: %+.2fu%n",
-                          emMean, emMean - 3.39);
+        System.out.printf("%nEM mean walk: %.2fu  |  SC2 target: 3.43u  |  Delta: %+.2fu%n",
+                          emMean, emMean - 3.43);
         System.out.printf("EM reroutes: %d%n", sim.rerouteCount);
     }
 
@@ -506,7 +506,7 @@ class WalkDistanceInstrumentationTest {
                 new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
 
         int[]    workerCounts       = {8, 12, 16, 24, 36};
-        double[] sc2Targets         = {2.92, 2.99, 3.48, 4.43, 3.39};
+        double[] sc2Targets         = {2.92, 2.99, 3.40, 3.66, 3.43};
         String[] wpLabels           = {"1.0", "1.5", "2.0", "3.0", "4.5"};
         double   stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
 
@@ -566,7 +566,7 @@ class WalkDistanceInstrumentationTest {
     @Test
     void walkDistanceProfile_printsMeanPerSaturation() {
         int[]    workerCounts = {4, 7, 8, 12, 16, 24, 36};
-        double[] sc2Targets   = {-1, -1, 2.92, 2.99, 3.48, 4.43, 3.39};
+        double[] sc2Targets   = {-1, -1, 2.92, 2.99, 3.40, 3.66, 3.43};
         String[] wpLabels     = {"0.5", "0.9", "1.0", "1.5", "2.0", "3.0", "4.5"};
 
         System.out.println("=== EM Walk-to-Patch Distance Profile (no steering) ===");
@@ -612,7 +612,7 @@ class WalkDistanceInstrumentationTest {
     @Test
     void walkDistanceProfile_stabilized() {
         int[]    workerCounts       = {8, 12, 16, 24, 36};
-        double[] sc2Targets         = {2.92, 2.99, 3.48, 4.43, 3.39};
+        double[] sc2Targets         = {2.92, 2.99, 3.40, 3.66, 3.43};
         String[] wpLabels           = {"1.0", "1.5", "2.0", "3.0", "4.5"};
         double   stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
 
@@ -671,7 +671,7 @@ class WalkDistanceInstrumentationTest {
                 new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
 
         int[]    workerCounts       = {8, 12, 16, 24, 36};
-        double[] sc2Targets         = {2.92, 2.99, 3.48, 4.43, 3.39};
+        double[] sc2Targets         = {2.92, 2.99, 3.40, 3.66, 3.43};
         String[] wpLabels           = {"1.0", "1.5", "2.0", "3.0", "4.5"};
         double   stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
 
@@ -814,7 +814,7 @@ class WalkDistanceInstrumentationTest {
 
         assertThat(em1_5).as("1.5 w/p walk distance — synthetic patches (TorchesAIE target 2.99u; synthetic baseline ~3.24u)")
                          .isBetween(3.0, 4.2);
-        assertThat(em2_0).as("2.0 w/p walk distance — synthetic patches with contention (TorchesAIE target 3.48u)")
+        assertThat(em2_0).as("2.0 w/p walk distance — synthetic patches with contention (TorchesAIE target 3.40u)")
                          .isBetween(3.4, 5.0);
     }
 
@@ -822,9 +822,9 @@ class WalkDistanceInstrumentationTest {
     void walkDistance_matchesSC2At4_5wp() {
         double em4_5 = meanWalkDistance(36);
         // With dock-to-dock chaining (#840), workers reroute more on synthetic equidistant
-        // patches than on real TorchesAIE geometry. The TorchesAIE target (3.39u) will be
+        // patches than on real TorchesAIE geometry. The TorchesAIE target (3.43u) will be
         // validated by #850 on matching baselines; the upper bound here covers synthetic.
-        assertThat(em4_5).as("4.5 w/p walk distance — synthetic patches (TorchesAIE target 3.39u), got %.2fu", em4_5)
+        assertThat(em4_5).as("4.5 w/p walk distance — synthetic patches (TorchesAIE target 3.43u), got %.2fu", em4_5)
                          .isBetween(2.71, 6.0);
     }
 
@@ -835,7 +835,7 @@ class WalkDistanceInstrumentationTest {
 
         double ratio = em3wp / em1wp;
 
-        // SC2: 4.43/2.92 = 1.52x on TorchesAIE. On synthetic equidistant patches,
+        // SC2: 3.66/2.92 = 1.25x on TorchesAIE. On synthetic equidistant patches,
         // the ratio is ~1.0 because rerouting adds minimal extra distance.
         // Allow 0.1% tolerance for shuffle-order variance.
         assertThat(ratio).as("3.0 w/p walk should increase over 1.0 w/p (SC2: +52%%), got %.2fx", ratio)
@@ -847,7 +847,7 @@ class WalkDistanceInstrumentationTest {
         double em3wp   = meanWalkDistance(24);
         double em4_5wp = meanWalkDistance(36);
 
-        // SC2: walk drops from 4.43u at 3.0 w/p to 3.39u at 4.5 w/p.
+        // SC2: walk drops from 3.66u at 3.0 w/p to 3.43u at 4.5 w/p.
         // At high saturation all patches equally full — rerouting adds nothing.
         // This is the anti-cascade requirement that prevented prior attempts.
         assertThat(em4_5wp).as("4.5 w/p walk (%.2fu) should be within 10%% of 3.0 w/p (%.2fu)", em4_5wp, em3wp)
@@ -1918,9 +1918,9 @@ class WalkDistanceInstrumentationTest {
         double[] sc2WalkToPatch = {
                 2.92, 2.92, 2.92, 2.92, 2.92, 2.92, 2.92, 2.92,
                 0, 0, 0, 2.99,
-                0, 0, 0, 3.48,
-                0, 0, 0, 0, 0, 0, 0, 4.43,
-                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3.39
+                0, 0, 0, 3.40,
+                0, 0, 0, 0, 0, 0, 0, 3.66,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3.43
         };
 
         System.out.println("=== Incremental Walk Distance — TorchesAIE + NavMesh ===");

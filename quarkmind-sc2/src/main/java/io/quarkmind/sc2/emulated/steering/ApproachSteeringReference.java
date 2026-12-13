@@ -18,10 +18,10 @@ public final class ApproachSteeringReference {
 
     private ApproachSteeringReference() {}
 
-    // --- SC2 walk extension targets (profiler #772, TorchesAIE) ---
+    // --- SC2 walk extension targets (like-for-like baselines #850, TorchesAIE) ---
 
     /** SC2 approach-leg walk distance by saturation. */
-    public static final double[] SC2_APPROACH_WALK = {2.92, 2.99, 3.48, 4.43, 3.39};
+    public static final double[] SC2_APPROACH_WALK = {2.92, 2.99, 3.40, 3.66, 3.43};
     /** SC2 return-leg walk distance by saturation. */
     public static final double[] SC2_RETURN_WALK = {2.94, 2.99, 3.14, 3.13, 3.31};
     /** Workers-per-patch for each measurement. */

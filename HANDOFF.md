@@ -1,12 +1,12 @@
 # Handoff — quarkmind
 
-**#848 and #849 landed on main. #859, #860, #861 fixed on stacked branches, ready to land.** Last updated 2026-12-13.
+**#848, #849, #850, #859, #860, #861 landed on main (once #850 branch merges). New issues: #867 (2+ dock EM), #868 (bulk-spawn benchmark), #869 (more recordings).** Last updated 2026-12-13.
 
 **Read first:** `docs/sc2-physics-constants.md` §0 "Auto-mining contention" (the SC2 rules and what the emulator does, about one page). The evidence is in §15b.
 
 ## Where this stands
 
-SC2's contention rules are measured and implemented. The four previously-red tests are green. Walk distance at 2.0 w/p went from flat (2.90u) to within 1.3% of SC2 (3.43u vs 3.48u).
+SC2's contention rules are measured and implemented. The four previously-red tests are green. Walk distance at 2.0 w/p went from flat (2.90u) to within 1% of SC2 (3.43u vs 3.40u).
 
 | Question | State |
 |---|---|
@@ -50,10 +50,17 @@ Analysis of all order-tag recordings for arrivals where 2+ workers are already a
 1. ~~**#848**~~ — **done**: always leaves at 2+ at dock, no threshold (189 of 191, 2 stays explained)
 2. ~~**#849**~~ — **done**: ArrivalDecisionTest validates 3557 arrivals, evaluateArrival wired into EM
 3. ~~**#859**~~ — **done**: two bugs fixed — `PhysicsEngine.moveOneLoop` nulled `targetPosition` on arrival (restore in `stepOneLoop`), and workers had collision radius 0.75 preventing dock/deposit arrival (return 0, skip in `CollisionGrid.rebuild`). Physics path now mines; income rate lower than non-physics (~170 vs ~219 minerals/20 ticks) — calibration is #850+ work.
-5. **#860** — the replay baseline measures only 130 of 236 player runs. Until it covers the rest it cannot show whether #840 made games better or worse.
-6. **#861** — new workers spawn 5.62u from the Nexus centre, SC2's 2.75u. Small, and it changes the first trip of every worker.
-7. **#850** — like-for-like SC2 walk baselines (needs SC2 runs, ask first). Needed before #841 and #844 mean anything.
-8. Then geometry, one change at a time: **#851** dock point, **#852** deposit point. Then the re-measurements #841, #844, #845.
+5. ~~**#860**~~ — **done (partial)**: baseline tests report skipped runs; Larvae excluded from initial match (88 Zerg runs recovered). 18 NavMesh triangulation failures and SCV trace remain — need oracle replay data.
+6. ~~**#861**~~ — **done**: pass base centre from EmulatedGame; WorkerSimulation applies rally offset once.
+7. ~~**#850**~~ — **done on branch**: like-for-like SC2 walk baselines recorded and validated. Test assertions updated to new targets (3.40/3.66/3.43). Old extraction set discrepancy investigated and documented. 8 debug bulk-spawn recordings added as cross-validation benchmark.
+8. **Implementation order** (best impl sequence, one geometry change at a time):
+   - **#851** dock point (0.375 outline, per-worker approach line) — foundational geometry fix
+   - **#852** deposit point (heading-dependent 2.845–3.034u) — second geometry fix
+   - **#867** enable 2+ at dock rule in EM — fixes 4.5 w/p 7.2% overshoot, unblocked by #850
+   - **#841/#844** re-measure — gaps likely closed (now +1%/-0.9%), verify after geometry changes
+   - **#845** return-leg residual — verify after #867
+   - **#868** bulk-spawn EM benchmark — validate simultaneous-influx handling
+   - **#869** more production-flow launches — improve confidence interval
 
 The rest of the queue is in `.notes/.plan`. Before any plain `mvn test`, know that one untagged test, `MiningAnimationMeasurementTest#measureMiningAnimationDuration`, starts real SC2 where it is installed. Until #864 gives it the tag, run named tests only (`-Dtest=A,B`).
 
@@ -75,9 +82,9 @@ The four tests that were red are now green after the contention rules were imple
 |---|---|
 | 1.0 w/p, unchanged, 0 reroutes | 2.9009u ✅ |
 | 1.5 w/p, 0 reroutes | 2.9542u ✅ |
-| 2.0 w/p | 3.4337u, 503 reroutes (SC2: 3.48u, -1.3%) ✅ |
-| 3.0 w/p | 3.6261u, 763 reroutes (SC2 target TBD, #850) |
-| 4.5 w/p | 3.6784u, 828 reroutes (SC2 target TBD, #850) |
+| 2.0 w/p | 3.4337u, 503 reroutes (SC2: 3.40u, +1.0%) ✅ |
+| 3.0 w/p | 3.6261u, 763 reroutes (SC2: 3.66u, -0.9%) ✅ |
+| 4.5 w/p | 3.6784u, 828 reroutes (SC2: 3.43u, +7.2%) — #867 |
 
 ## Standing rules for this work
 
