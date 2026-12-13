@@ -41,6 +41,8 @@ class WorkerSimulation {
     static final float PATCH_HH = 0.5f;
 
     static final float WORKER_DOCK_RADIUS = 0.353f;
+    static final float ARRIVAL_OUTLINE_RADIUS = 0.375f;
+
     static final float WORKER_DEPOSIT_RADIUS = 0.374f;
     static final float DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS;
 
@@ -59,6 +61,20 @@ class WorkerSimulation {
         double ry = SimulatedWorker.toFixed(center.y() + dy * t);
         return new Point2d((float) rx, (float) ry);
     }
+
+    static boolean isInsidePatchOutline(Point2d workerPos, Point2d patchPos) {
+        float dx = Math.abs(workerPos.x() - patchPos.x());
+        float dy = Math.abs(workerPos.y() - patchPos.y());
+        if (dx <= PATCH_HW && dy <= PATCH_HH + ARRIVAL_OUTLINE_RADIUS) {return true;}
+        if (dy <= PATCH_HH && dx <= PATCH_HW + ARRIVAL_OUTLINE_RADIUS) {return true;}
+        if (dx <= PATCH_HW + ARRIVAL_OUTLINE_RADIUS && dy <= PATCH_HH + ARRIVAL_OUTLINE_RADIUS) {
+            float cdx = dx - PATCH_HW;
+            float cdy = dy - PATCH_HH;
+            return cdx * cdx + cdy * cdy <= ARRIVAL_OUTLINE_RADIUS * ARRIVAL_OUTLINE_RADIUS;
+        }
+        return false;
+    }
+
 
     private Point2d returnTarget(SimulatedWorker w) {
         Point2d basePos = bases.get(w.baseIndex).position();
