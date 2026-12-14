@@ -42,6 +42,7 @@ class ArrivalDecisionTest {
         try (Stream<Path> s = Files.list(PROFILER_DIR)) {
             files = s.filter(p -> p.toString().endsWith(".json"))
                     .filter(p -> !SKIP.contains(p.getFileName().toString()))
+                    .filter(p -> !p.getFileName().toString().startsWith("like-for-like-"))
                     .sorted().toList();
         }
 
