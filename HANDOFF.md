@@ -39,13 +39,23 @@ Also filed: **#873** (record clean 1-per-patch SC2 baseline), **#874** (2+ dock 
 
 Three measured SC2 mechanics wired into buildPatchInfos: recentlyMined (170-loop window from harvest completion), claimed (rerouted in-flight workers via `w.rerouted` flag in `isAcceptable()`), evaluateArrival's `targetPatchIndex` replacing nearest-distance selection. Pinball eliminated (342 → 6 reroutes at 2.0 w/p). ArrivalDecisionTest passes.
 
-## #876 findings — the "12% switch rate" was mislabeled data
+## #876 findings — mislabeled recordings invalidate two baselines
 
-**`sustained-order-16w-run1.json` has 23 workers, not 16.** All 23 present from loop 3301. That's 2.875 w/p, not 2.0. At 2.875 w/p, close patches (p0 at 6.0u) attract 3 workers, triggering legitimate minerLr >= 25 reroutes. The 13% switch rate (24/184 pickups) is correct for ~3.0 w/p — it is NOT a 2.0 w/p measurement.
+**Two of five baseline recordings have wrong worker counts:**
 
-**p0 (closest patch) is in 14 of 24 switch events.** 15 of 24 switches happen in the last 500 loops — steady-state, not initial spreading.
+| Recording | Label | Actual workers | Actual w/p | Baseline | Status |
+|-----------|-------|---------------|-----------|----------|--------|
+| mineral-8w | 1.0 w/p | 8 | 1.0 | 2.92u | correct |
+| mineral-12w | 1.5 w/p | 12 | 1.5 | 2.99u | correct |
+| **mineral-16w** | **2.0 w/p** | **23** | **2.9** | **3.40u** | **WRONG — this is 2.9 w/p** |
+| **mineral-24w** | **3.0 w/p** | **30** | **3.8** | **3.66u** | **WRONG — this is 3.8 w/p** |
+| mineral-36w | 4.5 w/p | 36 | 4.5 | 3.43u | correct |
 
-**At true 2.0 w/p (16 workers), the EM's 0% steady-state switch rate may be correct.** The EM's phase offset diagnostic shows workers converge to arriving with minerLr = 2-3 (dock almost empty). No contention. Need a true 16-worker SC2 recording to verify this is also SC2's behavior.
+**The 3.40u "2.0 w/p" target that drove #841/#875 was SC2 at 2.9 w/p.** The EM's 2.85u at true 2.0 w/p was compared against a different saturation level. The entire accuracy gap may be a measurement artifact.
+
+**13% switch rate is from 2.9 w/p.** `sustained-order-16w-run1.json` = same 23-worker data. At 2.9 w/p, close patches have 3 workers → legitimate rerouting. At true 2.0 w/p, the EM's 0% switch rate may be correct.
+
+**Next:** Record true 16-worker and 24-worker SC2 runs on TorchesAIE to establish correct baselines.
 
 **PhysicsConfig @WithDefault synced:** approach 20→23, postPickup 7→8 (runtime values were already correct via application.properties).
 
