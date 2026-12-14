@@ -10,9 +10,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ApproachLineDockTest {
 
-    static final float PATCH_HW = 1.0f;
-    static final float PATCH_HH = 0.5f;
-    static final float OUTLINE_R = 0.375f;
+    static final float PATCH_HW = WorkerSimulation.PATCH_HW;
+    static final float PATCH_HH = WorkerSimulation.PATCH_HH;
+    static final float OUTLINE_R = WorkerSimulation.ARRIVAL_OUTLINE_RADIUS;
 
     // ── isInsidePatchOutline: face edges ──
 
