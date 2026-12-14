@@ -1,39 +1,16 @@
 # Handoff — quarkmind
 
-**Active: #841 (reroute timing calibration).** Not started — queued after #870/#871 which completed this session. Last updated 2026-12-14.
+**Active: #876 (phase offset / switch rate investigation).** Branch: `issue-876-phase-offset-switch-rate`. Last updated 2026-12-14.
 
-**Read first:** `docs/sc2-physics-constants.md` §0 and the calibration catalogue.
+**Read first:** `docs/sc2-physics-constants.md` §0, then this HANDOFF's §876 findings and §Session discipline.
 
-## What landed this session
+## Session discipline — MANDATORY
 
-Three issues completed on stacked branches:
+Two failure modes that caused multi-session hour losses. These are in CLAUDE.md Critical Gotchas and must be followed:
 
-| Issue | Branch | What |
-|-------|--------|------|
-| **#867** | `issue-841-enable-2plus-at-dock-rule` | 2+ dock evacuation in `buildPatchInfos` — 4.5 w/p walk dropped 3.68→3.43u (dead-on SC2) |
-| **#870** | `issue-870-1wp-walk-baseline-offset` | Investigation: -2.5% gap is a recording mismatch, not geometry. Diagnostic test added |
-| **#871** | `issue-871-nexus-chamfer-verification` | Chamfer sweep confirms 1.5 as unique minimum (RMSE 0.017u, next-best 0.11u) |
+1. **Never re-derive established findings.** If the physics doc or a commit documents a value as "measured" or "verified," accept it as the starting point. It CAN be challenged — but only with evidence of superior or more correct physics, never with magic numbers or tuning. If you catch yourself computing a value already in the physics doc, STOP.
 
-Also filed: **#873** (record clean 1-per-patch SC2 baseline), **#874** (2+ dock heuristic at moderate saturation).
-
-**ArrivalDecisionTest now passes** — like-for-like profiler files excluded (they were added after bounds were calibrated). All 3623 tests green.
-
-## Current accuracy
-
-| w/p | Workers | EM walk | SC2 baseline | Delta | Notes |
-|-----|---------|---------|-------------|-------|-------|
-| 1.0 | 8 | 2.84u | 2.92u* | -2.5%* | *Baseline inflated by SC2's uneven 6/8 distribution. Per-patch match: p-2 -0.044u, p-4 -0.090u |
-| 2.0 | 16 | 2.98u | 3.40u | -12.4% | Reroute timing — #841 |
-| 3.0 | 24 | 3.22u | 3.66u | -11.9% | Reroute timing — #844 |
-| 4.5 | 36 | 3.43u | 3.43u | 0% | Fixed this session (#867) |
-
-## Next session focus — laser priorities
-
-**Primary: SC2 recording batch + #841/#844 reroute calibration**
-
-1. **Record clean 1-per-patch SC2 baseline** (#873) — `debug_create` 8 probes on TorchesAIE top base, one per patch. Update 2.92u test target from the measurement. Do NOT guess a value — measure.
-
-**Do not start any work without reading `docs/sc2-physics-constants.md` §0** — it holds the permanent rules, standing prohibitions, and the full set of resolved issues.
+2. **Never trust data labels — always count.** Before using ANY SC2 recording: count unique worker tags, check the loop range, verify the count matches the filename. Print raw data rows (loop, tag, patch, state) before constructing ANY theory. If a theory requires "variance" or "jitter," that's a red flag — SC2 physics is usually simple and deterministic.
 
 ## #875 results (committed on issue-841 branch)
 
@@ -78,8 +55,13 @@ Three measured SC2 mechanics wired into buildPatchInfos: recentlyMined (170-loop
 - **SC2 engine:** sideloaded Base96883 at `~/.quarkmind/sc2-96883/`. Use `-Psc2` for recorder tests.
 - **Untagged SC2 test:** `MiningAnimationMeasurementTest#measureMiningAnimationDuration` starts real SC2.
 
-## Decided (still binding)
+## Decided (still binding) — do NOT re-derive
 
 1. **Blocked patch distance:** `floor(distance) + 1` — 100 of 714 wrong picks.
 2. **25-loop boundary:** `occupant.remainingLoops >= 25` with natural shuffle variance.
 3. **Post-harvest pause workers don't count as dock occupants** — 97/97 SC2 cases (#840).
+4. **Sort order validated:** emptyDock > notRM > wholeDistance > mapScan — 829/829 sweep arrivals (#841 investigation).
+5. **Dock phase constants (measured, all Faster-speed):** approach=23, mining=22, post-pickup=8 loops. Total at dock=53. Verified by PhysicsConfigLoaderTest, application.properties, and per-loop SC2 profiler. `@WithDefault` annotations synced.
+6. **SC2 auto-mining is a mineral-lock system** — workers return to their assigned patch each trip. Switching happens only via dock arrival reroute (evaluateArrival). Confirmed by LetaBot research and physics doc §15b.
+7. **Baseline recordings with CORRECT worker counts:** mineral-8w (8), mineral-12w (12), mineral-36w (36). Baselines: 2.92u, 2.99u, 3.43u.
+8. **Baseline recordings with WRONG worker counts:** mineral-16w (23 workers, NOT 16), mineral-24w (30 workers, NOT 24). The 3.40u and 3.66u baselines are from ~2.9 and ~3.8 w/p respectively. DO NOT USE for 2.0 or 3.0 w/p comparisons.
