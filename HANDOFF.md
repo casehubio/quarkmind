@@ -33,25 +33,25 @@ Also filed: **#873** (record clean 1-per-patch SC2 baseline), **#874** (2+ dock 
 
 1. **Record clean 1-per-patch SC2 baseline** (#873) — `debug_create` 8 probes on TorchesAIE top base, one per patch. Update 2.92u test target from the measurement. Do NOT guess a value — measure.
 
-2. **Re-measure 2.0 and 3.0 w/p** (#841, #844) — with dock evacuation now working, the reroute-driven walk extension at moderate saturation is the only remaining calibration gap. Compare per-worker reroute patterns between EM and SC2.
-
-3. Batch all SC2 recordings in one session to minimise SC2 launch overhead.
-
 **Do not start any work without reading `docs/sc2-physics-constants.md` §0** — it holds the permanent rules, standing prohibitions, and the full set of resolved issues.
 
-## Key findings from this session
+## #875 results (committed on issue-841 branch)
 
-1. **`buildPatchInfos` dock counting was capped at 1** — `p.miners.size()` with `MAX_MINERS=1` meant the 2+ dock branch in `evaluateArrival` was dead code. Fix: count workers with `(miners.contains(other) && cargo <= 0) || waitingSinceLoop > 0`.
+Three measured SC2 mechanics wired into buildPatchInfos: recentlyMined (170-loop window from harvest completion), claimed (rerouted in-flight workers via `w.rerouted` flag in `isAcceptable()`), evaluateArrival's `targetPatchIndex` replacing nearest-distance selection. Pinball eliminated (342 → 6 reroutes at 2.0 w/p). ArrivalDecisionTest passes.
 
-2. **1.0 w/p walk offset is a recording artifact** — SC2's `clean-8w-run1.json` uses 6/8 patches (p-3, p-6 empty; p-0, p-1 double-stacked). On matched uncontested patches, EM is within 0.044–0.090u of SC2. No geometry bug, no truncation.
+## #876 findings — the "12% switch rate" was mislabeled data
 
-3. **NEXUS_CHAMFER=1.5 is the unique minimum** — chamfer sweep rules out alternatives at 6.5× worse RMSE. Not verified against CASC-archived FootprintData.xml (inaccessible from CLI). Status: "best fit" not "verified." The 0.017u residual means the octagonal model approximates SC2's boundary.
+**`sustained-order-16w-run1.json` has 23 workers, not 16.** All 23 present from loop 3301. That's 2.875 w/p, not 2.0. At 2.875 w/p, close patches (p0 at 6.0u) attract 3 workers, triggering legitimate minerLr >= 25 reroutes. The 13% switch rate (24/184 pickups) is correct for ~3.0 w/p — it is NOT a 2.0 w/p measurement.
 
-4. **evaluateArrival over-evacuates at moderate saturation** — 897 of 2167 2+ dock cases at 16w/24w are SC2=stay EM=leave (#874). Excluded from ArrivalDecisionTest for now.
+**p0 (closest patch) is in 14 of 24 switch events.** 15 of 24 switches happen in the last 500 loops — steady-state, not initial spreading.
+
+**At true 2.0 w/p (16 workers), the EM's 0% steady-state switch rate may be correct.** The EM's phase offset diagnostic shows workers converge to arriving with minerLr = 2-3 (dock almost empty). No contention. Need a true 16-worker SC2 recording to verify this is also SC2's behavior.
+
+**PhysicsConfig @WithDefault synced:** approach 20→23, postPickup 7→8 (runtime values were already correct via application.properties).
 
 ## Queue order
 
-#841 → #844 → #845 → #872 → #873 → #874 → ...
+#875 (DONE) → #876 (investigation done, need true 16w recording) → #844 → #845 → #872 → #873 → #874 → ...
 
 ## Standing rules
 
