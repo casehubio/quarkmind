@@ -16,23 +16,29 @@ Two failure modes that caused multi-session hour losses. These are in CLAUDE.md 
 
 Three measured SC2 mechanics wired into buildPatchInfos: recentlyMined (170-loop window from harvest completion), claimed (rerouted in-flight workers via `w.rerouted` flag in `isAcceptable()`), evaluateArrival's `targetPatchIndex` replacing nearest-distance selection. Pinball eliminated (342 → 6 reroutes at 2.0 w/p). ArrivalDecisionTest passes.
 
-## #876 findings — mislabeled recordings invalidate two baselines
+## #876 findings — old mineral-Nw recordings mislabeled, but #850 baselines are correct
 
-**Two of five baseline recordings have wrong worker counts:**
+**Old recordings (superseded):** `mineral-16w` has 23 workers, `mineral-24w` has 30. These were replaced by #850's like-for-like recordings.
 
-| Recording | Label | Actual workers | Actual w/p | Baseline | Status |
-|-----------|-------|---------------|-----------|----------|--------|
-| mineral-8w | 1.0 w/p | 8 | 1.0 | 2.92u | correct |
-| mineral-12w | 1.5 w/p | 12 | 1.5 | 2.99u | correct |
-| **mineral-16w** | **2.0 w/p** | **23** | **2.9** | **3.40u** | **WRONG — this is 2.9 w/p** |
-| **mineral-24w** | **3.0 w/p** | **30** | **3.8** | **3.66u** | **WRONG — this is 3.8 w/p** |
-| mineral-36w | 4.5 w/p | 36 | 4.5 | 3.43u | correct |
+**#850 like-for-like recordings (current baselines):**
 
-**The 3.40u "2.0 w/p" target that drove #841/#875 was SC2 at 2.9 w/p.** The EM's 2.85u at true 2.0 w/p was compared against a different saturation level. The entire accuracy gap may be a measurement artifact.
+| File | target | actual | Status |
+|------|--------|--------|--------|
+| like-for-like-16w-run1 | 16 | 19 | WRONG — excluded from baseline |
+| like-for-like-16w-run2 | 16 | 19 | WRONG — excluded from baseline |
+| like-for-like-16w-run3 | 16 | **16** | **CORRECT — used for 3.40u** |
+| like-for-like-16w-run4 | 16 | **16** | **CORRECT — used for 3.40u** |
 
-**13% switch rate is from 2.9 w/p.** `sustained-order-16w-run1.json` = same 23-worker data. At 2.9 w/p, close patches have 3 workers → legitimate rerouting. At true 2.0 w/p, the EM's 0% switch rate may be correct.
+**The 3.40u baseline at 2.0 w/p IS correct** (from run3/run4 with verified 16 workers). The accuracy gap is REAL:
+- Pre-#875 EM: 3.39u (via 342 pinball reroutes — accidentally matched SC2)
+- Post-#875 EM: 2.85u (6 reroutes — pinball eliminated, gap exposed)
+- SC2: 3.40u (from like-for-like-16w run3/run4)
 
-**Next:** Record true 16-worker and 24-worker SC2 runs on TorchesAIE to establish correct baselines.
+**The gap is -16% at true 2.0 w/p.** The reroute mechanics are wired correctly (#875), but the EM doesn't reroute enough in steady state (0% vs SC2's switch rate). The phase offset diagnostic shows workers converge to arriving with minerLr = 2-3 (dock almost empty).
+
+**13% switch rate from sustained-order-16w** is from 23 workers (2.9 w/p), not true 2.0 w/p. At 2.9 w/p close patches have 3 workers → legitimate rerouting. Need to check SC2's actual switch rate at true 16w from the like-for-like run3/run4 recordings.
+
+**Next:** Run the EM against the correct #850 baselines. Check like-for-like-16w-run3/run4 for switch rate at true 16 workers.
 
 **PhysicsConfig @WithDefault synced:** approach 20→23, postPickup 7→8 (runtime values were already correct via application.properties).
 
@@ -63,5 +69,5 @@ Three measured SC2 mechanics wired into buildPatchInfos: recentlyMined (170-loop
 4. **Sort order validated:** emptyDock > notRM > wholeDistance > mapScan — 829/829 sweep arrivals (#841 investigation).
 5. **Dock phase constants (measured, all Faster-speed):** approach=23, mining=22, post-pickup=8 loops. Total at dock=53. Verified by PhysicsConfigLoaderTest, application.properties, and per-loop SC2 profiler. `@WithDefault` annotations synced.
 6. **SC2 auto-mining is a mineral-lock system** — workers return to their assigned patch each trip. Switching happens only via dock arrival reroute (evaluateArrival). Confirmed by LetaBot research and physics doc §15b.
-7. **Baseline recordings with CORRECT worker counts:** mineral-8w (8), mineral-12w (12), mineral-36w (36). Baselines: 2.92u, 2.99u, 3.43u.
-8. **Baseline recordings with WRONG worker counts:** mineral-16w (23 workers, NOT 16), mineral-24w (30 workers, NOT 24). The 3.40u and 3.66u baselines are from ~2.9 and ~3.8 w/p respectively. DO NOT USE for 2.0 or 3.0 w/p comparisons.
+7. **Correct baselines (from #850 like-for-like, verified worker counts):** 1.0=2.92u (8w), 1.5=2.99u (12w), 2.0=3.40u (16w run3/run4), 3.0=3.66u (24w), 4.5=3.43u (36w).
+8. **Old mineral-Nw recordings are superseded.** mineral-16w has 23 workers, mineral-24w has 30. Use like-for-like recordings from #850 instead. Also: like-for-like-16w-run1/run2 have 19 workers — only run3/run4 (16 workers) are valid for 2.0 w/p.
