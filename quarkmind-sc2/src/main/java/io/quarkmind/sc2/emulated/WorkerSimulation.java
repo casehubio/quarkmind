@@ -1163,15 +1163,20 @@ class WorkerSimulation {
         PatchInfo[] infos = new PatchInfo[patches.size()];
         for (int i = 0; i < patches.size(); i++) {
             MineralPatch p           = patches.get(i);
-            int          atDock      = p.miners.size();
             double       harvesterLr = Double.NaN;
             if (!p.miners.isEmpty()) {
                 harvesterLr = p.miners.get(0).phaseEndLoop - currentLoop;
             }
-            int     totalWorkers = 0;
+            int atDock       = 0;
+            int totalWorkers = 0;
             for (SimulatedWorker other : workers.values()) {
                 if (other == arrival) {continue;}
-                if (other.assignedPatch == p) {totalWorkers++;}
+                if (other.assignedPatch == p) {
+                    totalWorkers++;
+                    if ((p.miners.contains(other) && other.cargo <= 0) || other.waitingSinceLoop > 0) {
+                        atDock++;
+                    }
+                }
             }
             infos[i] = new PatchInfo(p.position, p.isDepleted(), atDock, harvesterLr,
                                      false, totalWorkers, false);
