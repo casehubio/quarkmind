@@ -110,6 +110,7 @@ class SimulatedWorker implements PhysicsBody {
 
     Point2d targetPosition;
     MineralPatch assignedPatch;
+    boolean rerouted;
 
     GasSlot assignedGasSlot;
     double cargo;

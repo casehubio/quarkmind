@@ -820,27 +820,17 @@ class WorkerSimulation {
                         PatchInfo[] pInfos = buildPatchInfos(patches, w, currentLoop);
                         ArrivalDecision decision = evaluateArrival(w.position, currentIdx, pInfos);
                         if (decision.leave()) {
-                            MineralPatch best = null;
-                            double bestDist = Double.MAX_VALUE;
-                            for (MineralPatch p : patches) {
-                                if (p == w.assignedPatch || p.isDepleted()) continue;
-                                double d = w.position.distanceTo(p.position);
-                                if (isLineBlockedByPatch(w.position, p.position, patches, w.assignedPatch, p)) {
-                                    d = Math.floor(d) + 1;
-                                }
-                                if (d < bestDist) { bestDist = d; best = p; }
-                            }
-                            if (best != null) {
-                                w.assignedPatch = best;
-                                setTargetWithPath(w, miningTarget(best, w.position));
-                                rerouteCount++;
-                                loopConsumed = true;
-                                continue;
-                            }
+                            MineralPatch target = patches.get(decision.targetPatchIndex());
+                            w.assignedPatch = target;
+                            w.rerouted = true;
+                            setTargetWithPath(w, miningTarget(target, w.position));
+                            rerouteCount++;
+                            loopConsumed = true;
+                            continue;
                         }
                     }
+                    w.rerouted = false;
                     if (w.waitingSinceLoop <= 0) {
-                        // At alternative or no available — wait
                         w.waitingSinceLoop = currentLoop;
                         notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.WAITING_FOR_PATCH, currentLoop);
                     }
@@ -855,6 +845,7 @@ class WorkerSimulation {
                     if (w.cargo <= 0) {
                         double cargo = w.assignedPatch.rich ? SimulatedWorker.RICH_MINERAL_CARGO : SimulatedWorker.MINERAL_CARGO;
                         w.cargo = w.assignedPatch.harvest(cargo);
+                        w.assignedPatch.lastMinedLoop = currentLoop;
                         w.phaseEndLoop = currentLoop + SimulatedWorker.POST_PICKUP_LOOPS;
                         loopConsumed = true;
                         continue;
@@ -1136,6 +1127,7 @@ class WorkerSimulation {
     // occupant has ≥25 loops of mining left the arriving worker leaves for another
     // patch; if <25 it stays and waits (physics doc §0, decision 2 of #840).
     static final double CONTENTION_REMAINING_THRESHOLD = 25.0;
+    static final int RECENTLY_MINED_WINDOW = 170;
 
     record ArrivalDecision(boolean leave, int targetPatchIndex) {
         static final ArrivalDecision STAY = new ArrivalDecision(false, -1);
@@ -1169,17 +1161,21 @@ class WorkerSimulation {
             }
             int atDock       = 0;
             int totalWorkers = 0;
+            boolean claimed  = false;
             for (SimulatedWorker other : workers.values()) {
                 if (other == arrival) {continue;}
                 if (other.assignedPatch == p) {
                     totalWorkers++;
                     if ((p.miners.contains(other) && other.cargo <= 0) || other.waitingSinceLoop > 0) {
                         atDock++;
+                    } else if (other.rerouted) {
+                        claimed = true;
                     }
                 }
             }
+            boolean recentlyMined = (currentLoop - p.lastMinedLoop) <= RECENTLY_MINED_WINDOW;
             infos[i] = new PatchInfo(p.position, p.isDepleted(), atDock, harvesterLr,
-                                     false, totalWorkers, false);
+                                     claimed, totalWorkers, recentlyMined);
         }
         return infos;
     }
@@ -1700,6 +1696,7 @@ class WorkerSimulation {
             }
             if (currentLoop >= w.phaseEndLoop) {
                 w.cargo = w.assignedPatch.harvest(SC2Data.MULE_MINERAL_CARGO);
+                w.assignedPatch.lastMinedLoop = currentLoop;
                 w.task  = WorkerTask.RETURNING_MINERALS;
                 setTargetWithPath(w, depositTarget(w));
             }
