@@ -723,6 +723,93 @@ class WalkDistanceInstrumentationTest {
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
+    void phaseOffsetHistogram_torchesAIE_16w() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        record ArrivalEvent(String workerTag, int patchIdx, double gameLoop, double minerLr, boolean dockEmpty) {}
+        List<ArrivalEvent> arrivals = new java.util.ArrayList<>();
+        var patchRef = new Object() { List<MineralPatch> patches; };
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (from == WorkerPhase.WALKING_TO_PATCH && (to == WorkerPhase.MINING || to == WorkerPhase.WAITING_FOR_PATCH)) {
+                    if (patchRef.patches == null) return;
+                    for (var w : sim.allWorkers()) {
+                        if (!w.tag.equals(workerTag)) continue;
+                        int idx = patchRef.patches.indexOf(w.assignedPatch);
+                        boolean dockEmpty = w.assignedPatch.miners.isEmpty();
+                        double lr = Double.NaN;
+                        if (!dockEmpty) {
+                            lr = w.assignedPatch.miners.get(0).phaseEndLoop - gameLoop;
+                        }
+                        arrivals.add(new ArrivalEvent(workerTag, idx, gameLoop, lr, dockEmpty));
+                        break;
+                    }
+                }
+            }
+
+            @Override
+            public void onDelivery(String t, double m, double l) {}
+        });
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 16).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+        patchRef.patches = sim.bases().get(0).patches();
+
+        for (int t = 0; t < 400; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.println("=== Phase Offset — TorchesAIE 2.0 w/p (16w) ===\n");
+
+        System.out.println("--- All arrivals at occupied docks ---");
+        System.out.printf("%-6s | %-4s | %-10s | %-10s | %-6s%n", "Worker", "Ptch", "Loop", "MinerLR", ">=25?");
+        int contestedCount = 0, triggerCount = 0, emptyCount = 0;
+        for (var a : arrivals) {
+            if (a.dockEmpty) { emptyCount++; continue; }
+            contestedCount++;
+            boolean triggers = a.minerLr >= 25;
+            if (triggers) triggerCount++;
+            System.out.printf("%-6s | p-%-2d | %10.1f | %10.1f | %-6s%n",
+                    a.workerTag, a.patchIdx, a.gameLoop, a.minerLr, triggers ? "YES" : "no");
+        }
+        System.out.printf("%nSummary: %d total arrivals, %d empty dock, %d occupied, %d with lr>=25 (%.1f%% switch rate)%n",
+                arrivals.size(), emptyCount, contestedCount, triggerCount,
+                arrivals.size() > 0 ? 100.0 * triggerCount / arrivals.size() : 0);
+
+        System.out.println("\n--- Per-patch consecutive arrival gaps ---");
+        var byPatch = new java.util.HashMap<Integer, java.util.List<Double>>();
+        for (var a : arrivals) {
+            byPatch.computeIfAbsent(a.patchIdx, k -> new java.util.ArrayList<>()).add(a.gameLoop);
+        }
+        for (var entry : new java.util.TreeMap<>(byPatch).entrySet()) {
+            var loops = entry.getValue();
+            System.out.printf("p-%d: %d arrivals, gaps: ", entry.getKey(), loops.size());
+            for (int i = 1; i < Math.min(loops.size(), 20); i++) {
+                System.out.printf("%.0f ", loops.get(i) - loops.get(i - 1));
+            }
+            System.out.println();
+        }
+
+        System.out.printf("%nReroutes: %d%n", sim.rerouteCount);
+    }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
     void emTraces_torchesAIE_24w() throws Exception {
         Point2d torchesBase = new Point2d(124.5f, 159.5f);
         List<io.quarkmind.domain.Resource> torchesPatches = List.of(

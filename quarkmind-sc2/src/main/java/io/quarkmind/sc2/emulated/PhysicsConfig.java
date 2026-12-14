@@ -110,7 +110,7 @@ public interface PhysicsConfig {
         @WithDefault("6.1")
         double initialStaggerLoops();
 
-        @WithDefault("7.0")
+        @WithDefault("8.0")
         double postPickupLoops();
 
         @WithDefault("40.0")
@@ -130,7 +130,7 @@ public interface PhysicsConfig {
         @WithDefault("30.0")
         double rerouteThresholdLoops();
 
-        @WithDefault("20.0")
+        @WithDefault("23.0")
         double approachAnimationLoops();
     }
 }
