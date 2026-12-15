@@ -671,14 +671,15 @@ class WalkDistanceInstrumentationTest {
                 new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
 
         int[]    workerCounts       = {8, 12, 16, 24, 36};
-        double[] sc2Targets         = {2.92, 2.99, 3.40, 3.66, 3.43};
+        double[] sc2TopBase         = {2.92, 2.99, 3.64, 3.98, 3.56};
+        double[] sc2Combined        = {2.92, 2.99, 3.40, 3.66, 3.43};
         String[] wpLabels           = {"1.0", "1.5", "2.0", "3.0", "4.5"};
         double   stabilisationLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
 
-        System.out.println("=== Walk Distance Profile — TorchesAIE real positions ===");
-        System.out.printf("%-6s | %-8s | %-10s | %-10s | %-8s | %-8s%n",
-                          "w/p", "Workers", "EM mean(u)", "SC2 (u)", "Delta", "Reroutes");
-        System.out.println("-".repeat(65));
+        System.out.println("=== Walk Distance Profile — TorchesAIE TOP BASE (124.5, 159.5) ===");
+        System.out.printf("%-6s | %-4s | %10s | %10s | %10s | %8s | %8s | %s%n",
+                          "w/p", "W", "EM mean(u)", "SC2 top(u)", "SC2 cmb(u)", "Delta", "Reroutes", "Distribution");
+        System.out.println("-".repeat(95));
 
         for (int i = 0; i < workerCounts.length; i++) {
             var sim = new WorkerSimulation();
@@ -690,7 +691,7 @@ class WalkDistanceInstrumentationTest {
                 public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
 
                 @Override
-                public void onDelivery(String t, double m, double l)                         {}
+                public void onDelivery(String t, double m, double l) {}
 
                 @Override
                 public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
@@ -708,16 +709,16 @@ class WalkDistanceInstrumentationTest {
                 sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
             }
 
-            double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
-            var   patchList    = sim.bases().get(0).patches();
-            int[] targetCounts = new int[patchList.size()];
+            double emMean       = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+            var    patchList    = sim.bases().get(0).patches();
+            int[]  targetCounts = new int[patchList.size()];
             for (var w : sim.allWorkers()) {
                 int idx = patchList.indexOf(w.assignedPatch);
                 if (idx >= 0) {targetCounts[idx]++;}
             }
-            System.out.printf("%-6s | %-8d | %10.4f | %10.2f | %+8.4f | %8d | %s%n",
-                              wpLabels[i], workerCounts[i], emMean, sc2Targets[i],
-                              emMean - sc2Targets[i], sim.rerouteCount, java.util.Arrays.toString(targetCounts));
+            System.out.printf("%-6s | %-4d | %10.4f | %10.2f | %10.2f | %+8.4f | %8d | %s%n",
+                              wpLabels[i], workerCounts[i], emMean, sc2TopBase[i], sc2Combined[i],
+                              emMean - sc2TopBase[i], sim.rerouteCount, java.util.Arrays.toString(targetCounts));
         }
     }
 

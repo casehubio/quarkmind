@@ -406,19 +406,13 @@ class WorkerSimulation {
     static final double INITIAL_WALK_DELAY_LOOPS = 40.0;
 
     void onInitialWorkers(List<String> tags, Point2d basePosition, String baseTag) {
-        int     baseIdx      = findBaseIndex(baseTag);
-        Point2d spawnPos     = rallySpawnPos(basePosition);
-        int     totalPatches = baseIdx >= 0 && baseIdx < bases.size() ? bases.get(baseIdx).patches().size() : 0;
-        int     patchCount   = totalPatches;
+        int     baseIdx  = findBaseIndex(baseTag);
+        Point2d spawnPos = rallySpawnPos(basePosition);
         for (int i = 0; i < tags.size(); i++) {
             SimulatedWorker w = new SimulatedWorker(tags.get(i), spawnPos, baseIdx);
             w.walkStartLoop = INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
             workers.put(tags.get(i), w);
-            if (i < patchCount) {
-                assignToNearestPatch(w, currentTickStartLoop);
-            } else {
-                assignWeightedPatch(w, currentTickStartLoop);
-            }
+            assignToNearestPatchByDistance(w);
         }
     }
 
@@ -450,14 +444,10 @@ class WorkerSimulation {
         if (bases.isEmpty()) {return;}
         int baseIdx = findNearestBaseIndex(basePosition);
         if (baseIdx < 0) {baseIdx = 0;}
-        Point2d spawnPos = rallySpawnPos(basePosition);
-        SimulatedWorker w = new SimulatedWorker(tag, spawnPos, baseIdx);
+        Point2d         spawnPos = rallySpawnPos(basePosition);
+        SimulatedWorker w        = new SimulatedWorker(tag, spawnPos, baseIdx);
         workers.put(tag, w);
-        if (allPatchesHaveTargetingWorkers(baseIdx, w)) {
-            assignWeightedPatch(w, currentTickStartLoop);
-        } else {
-            assignToNearestPatch(w, currentTickStartLoop);
-        }
+        assignToNearestPatchByDistance(w);
     }
 
     private int leastSaturatedBaseIndex() {
@@ -1266,6 +1256,36 @@ class WorkerSimulation {
         return order;
     }
 
+
+    private void assignToNearestPatchByDistance(SimulatedWorker w) {
+        if (w.baseIndex < 0 || w.baseIndex >= bases.size()) {
+            w.task = WorkerTask.IDLE;
+            return;
+        }
+        BaseEntry    base        = bases.get(w.baseIndex);
+        MineralPatch nearest     = null;
+        double       nearestDist = Double.MAX_VALUE;
+
+        for (MineralPatch p : base.patches()) {
+            if (p.isDepleted()) {continue;}
+            double d = w.position.distanceTo(p.position);
+            if (d < nearestDist) {
+                nearestDist = d;
+                nearest     = p;
+            }
+        }
+
+        if (nearest == null) {
+            w.task          = WorkerTask.IDLE;
+            w.assignedPatch = null;
+            return;
+        }
+
+        w.assignedPatch    = nearest;
+        w.walkToPatchAccum = 0;
+        setTargetWithPath(w, miningTarget(nearest, w.position));
+        w.task = WorkerTask.MINING_MINERALS;
+    }
 
     private void assignWeightedPatch(SimulatedWorker w, double currentLoop) {
         if (w.baseIndex < 0 || w.baseIndex >= bases.size()) {
