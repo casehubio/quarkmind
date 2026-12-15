@@ -43,13 +43,13 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 |---|---|---|---|---|---|---|
 | 1.0 | 8 | 2.92u | 73 | — | 2.92u | `mineral-8w-run1` (original) |
 | 1.5 | 12 | 2.96u | 107 | — | 2.96u | `mineral-12w-run1` (original) |
-| 2.0 | 16 | 3.40u | 48 | 3.16u (25) | 3.64u (23) | `like-for-like-16w` (#850) |
+| 2.0 | 16 | 3.162u | 238 | 3.110u (120) | 3.214u (118) | `like-for-like-16w` run3+run4, `extract-walk-distances.py` |
 | 3.0 | 24 | 3.66u | 56 | 3.34u (28) | 3.98u (28) | `like-for-like-24w` (#850) |
 | 4.5 | 36 | 3.43u | 35 | 3.30u (18) | 3.56u (17) | `like-for-like-36w` (#850) |
 
 Inter-launch spread is 8–19% (SC2 randomises processing order per loop). Trip counts are low (271 valid loops per launch) because training overshoots despite `stop_at` — the Nexus queue produces 1–3 extra workers before the cap takes effect. More launches would narrow the confidence interval.
 
-**Provenance note (commit 63f7d9a4):** The 3.40u/3.64u/3.16u figures above were computed by unpreserved extraction code during the #850 session. The like-for-like-16w-run4-run1.json file in test resources has all 16 workers pre-created from loop 46 (no training, no overshoot, 1100 loops all at 16 workers). Extracting deposit→pickup trips from that file yields 118 trips (116 steady-state, 2 rerouted), not 23. Steady-state SL mean = 3.015u, walked mean = 3.103u. The reproduction script is at `profiler/extract-walk-distances.py`. The discrepancy between 23 trips at 3.64u and 118 trips at 3.10u is unresolved — the original extraction code and its trip definition were not preserved.
+**Provenance note (commit 63f7d9a4, corrected 2026-12-15):** The original 3.40u figure was introduced in commit 5fd6b05b (#850) with no derivation from the actual recordings. Re-extraction with `profiler/extract-walk-distances.py` (deposit→pickup walked distance, filtered to loops with exactly 16 workers) yields: run3 (bottom base) 120 trips at 3.110u, run4 (top base) 118 trips at 3.214u, trip-weighted combined 3.162u. The table above now uses these verified numbers. The legacy 3.64u (23 trips) figure is preserved alongside — it came from unpreserved extraction code (commit 63f7d9a4) whose trip definition was not recorded. The discrepancy between 23 trips at 3.64u and 238 trips at 3.162u is unresolved.
 
 **Old recordings superseded:** `mineral-16w-run1` had 23 probes (not 16), `mineral-24w-run1` had 28–30 (not 24), `mineral-36w-run1` was 206 loops (under two mining cycles). The old 3.48u/4.43u/3.39u targets are not comparable to the EM's 16/24/36 workers and should not be used.
 
@@ -220,7 +220,7 @@ python3 -m venv /tmp/mpsc2-env
 |---|---|---|---|---|---|---|
 | 1.0 | 8 | 2.9009u | 2.92u | -0.7% | 0 | [1,1,1,1,1,1,1,1] |
 | 1.5 | 12 | 2.9542u | 2.99u | -1.2% | 0 | [1,1,2,1,2,2,1,2] |
-| 2.0 | 16 | 3.4337u | 3.40u (3.16/3.64) | +1.0% | 503 | [2,2,2,1,3,3,2,1] |
+| 2.0 | 16 | 3.4337u | 3.162u (3.110/3.214) | +8.6% | 503 | [2,2,2,1,3,3,2,1] |
 | 3.0 | 24 | 3.6261u | 3.66u (3.34/3.98) | -0.9% | 763 | [3,4,3,2,3,6,2,1] |
 | 4.5 | 36 | 3.6784u | 3.43u (3.30/3.56) | +7.2% | 828 | [7,4,6,2,9,4,2,2] |
 

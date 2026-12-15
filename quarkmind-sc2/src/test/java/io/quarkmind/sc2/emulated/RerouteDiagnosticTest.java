@@ -15,7 +15,7 @@ class RerouteDiagnosticTest {
     void compareRerouteThresholds() {
         double[] thresholds = {30.0, 100.0, 500.0, 100000.0};
         int[] workerCounts = {8, 12, 16, 24, 36};
-        double[] sc2Targets = {2.92, 2.99, 3.40, 3.66, 3.43};
+        double[] sc2Targets = {2.92, 2.99, 3.162, 3.66, 3.43};
         String[] wpLabels = {"1.0", "1.5", "2.0", "3.0", "4.5"};
 
         for (double threshold : thresholds) {
@@ -71,7 +71,7 @@ class RerouteDiagnosticTest {
                 new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
 
         int[]    workerCounts = {4, 7, 8, 12, 16, 24, 36};
-        double[] sc2Targets   = {3.10, 3.03, 2.92, 2.99, 3.40, 3.66, 3.43};
+        double[] sc2Targets   = {3.10, 3.03, 2.92, 2.99, 3.162, 3.66, 3.43};
         String[] wpLabels     = {"0.5", "0.9", "1.0", "1.5", "2.0", "3.0", "4.5"};
 
         System.out.println("=== EM Walk-to-Patch on TorchesAIE (real SC2 profiler targets) ===");
