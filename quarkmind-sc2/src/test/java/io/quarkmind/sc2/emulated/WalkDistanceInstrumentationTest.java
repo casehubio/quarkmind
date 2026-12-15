@@ -743,34 +743,30 @@ class WalkDistanceInstrumentationTest {
                 IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
                 torchesBase, "nexus");
 
-        var patchList = sim.bases().get(0).patches();
+        var    patchList = sim.bases().get(0).patches();
         double stabLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
 
-        record RerouteEvent(String worker, double loop, int fromPatch, int toPatch) {}
-        var reroutes = new java.util.ArrayList<RerouteEvent>();
-        var prevPatch = new java.util.HashMap<String, Integer>();
+        record Row(String worker, double loop, int from, int to, double harvesterLr, int atDock, int totalOnPatch) {}
+        var rows = new java.util.ArrayList<Row>();
+
+        sim.rerouteCallback = (tag, loop, from, to, hlr, atDock, total) -> {
+            if (loop >= stabLoops) {
+                rows.add(new Row(tag, loop, from, to, hlr, atDock, total));
+            }
+        };
 
         List<WalkTrip> trips = new ArrayList<>();
         sim.setPhaseListener(new WorkerPhaseListener() {
             @Override
             public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
             @Override
             public void onDelivery(String t, double m, double l) {}
+
             @Override
             public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
                 if (gameLoop >= stabLoops) {
                     trips.add(new WalkTrip(workerTag, distance, gameLoop));
-                }
-                for (var w : sim.allWorkers()) {
-                    if (w.tag.equals(workerTag)) {
-                        int pIdx = patchList.indexOf(w.assignedPatch);
-                        Integer prev = prevPatch.get(workerTag);
-                        if (prev != null && prev != pIdx && gameLoop >= stabLoops) {
-                            reroutes.add(new RerouteEvent(workerTag, gameLoop, prev, pIdx));
-                        }
-                        prevPatch.put(workerTag, pIdx);
-                        break;
-                    }
                 }
             }
         });
@@ -778,27 +774,28 @@ class WalkDistanceInstrumentationTest {
         for (int t = 0; t < 400; t++) {
             sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
         }
+        sim.rerouteCallback = null;
 
-        System.out.println("=== Per-Trip Reroute Rows — 3.0 w/p (24 workers) ===");
-        System.out.printf("%-6s | %8s | %5s | %5s%n", "worker", "loop", "from", "to");
-        System.out.println("-".repeat(35));
-        int shown = 0;
-        for (var r : reroutes) {
-            if (shown < 40) {
-                System.out.printf("%-6s | %8.0f | p-%-3d | p-%-3d%n",
-                        r.worker(), r.loop(), r.fromPatch(), r.toPatch());
-                shown++;
-            }
+        System.out.println("=== Per-Reroute Rows — 3.0 w/p (24 workers), steady-state ===");
+        System.out.printf("%-6s | %8s | %5s | %5s | %10s | %6s | %7s%n",
+                          "worker", "loop", "from", "to", "harvLr", "atDock", "totalOn");
+        System.out.println("-".repeat(60));
+        for (int i = 0; i < Math.min(rows.size(), 40); i++) {
+            var r = rows.get(i);
+            System.out.printf("%-6s | %8.0f | p-%-3d | p-%-3d | %10.0f | %6d | %7d%n",
+                              r.worker(), r.loop(), r.from(), r.to(),
+                              Double.isNaN(r.harvesterLr()) ? -1 : r.harvesterLr(),
+                              r.atDock(), r.totalOnPatch());
         }
         System.out.printf("%nSteady-state reroutes: %d / %d trips (%.1f%%)%n",
-                reroutes.size(), trips.size(), 100.0 * reroutes.size() / Math.max(trips.size(), 1));
+                          rows.size(), trips.size(), 100.0 * rows.size() / Math.max(trips.size(), 1));
         System.out.printf("Total EM reroutes (all ticks): %d%n", sim.rerouteCount);
 
-        double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
-        int[] targetCounts = new int[patchList.size()];
+        double emMean       = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+        int[]  targetCounts = new int[patchList.size()];
         for (var w : sim.allWorkers()) {
             int idx = patchList.indexOf(w.assignedPatch);
-            if (idx >= 0) targetCounts[idx]++;
+            if (idx >= 0) {targetCounts[idx]++;}
         }
         System.out.printf("Walk mean: %.4fu  SC2: 3.66u  Delta: %+.4fu%n", emMean, emMean - 3.66);
         System.out.printf("Distribution: %s%n", java.util.Arrays.toString(targetCounts));

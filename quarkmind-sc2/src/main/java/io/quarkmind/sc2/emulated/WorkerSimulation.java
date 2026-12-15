@@ -807,6 +807,10 @@ class WorkerSimulation {
                         PatchInfo[] pInfos = buildPatchInfos(patches, w, currentLoop);
                         ArrivalDecision decision = evaluateArrival(w.position, currentIdx, pInfos);
                         if (decision.leave()) {
+                            if (rerouteCallback != null) {
+                                PatchInfo self = pInfos[currentIdx];
+                                rerouteCallback.onReroute(w.tag, currentLoop, currentIdx, decision.targetPatchIndex(), self.harvesterLr(), self.workersAtDock(), self.totalWorkers() + 1);
+                            }
                             MineralPatch target = patches.get(decision.targetPatchIndex());
                             w.assignedPatch = target;
                             w.rerouted = true;
@@ -1137,6 +1141,12 @@ class WorkerSimulation {
         }
     }
 
+
+    interface RerouteCallback {
+        void onReroute(String workerTag, double currentLoop, int fromPatch, int toPatch, double harvesterLr, int workersAtDock, int totalOnPatch);
+    }
+
+    RerouteCallback rerouteCallback;
 
     private PatchInfo[] buildPatchInfos(List<MineralPatch> patches, SimulatedWorker arrival, double currentLoop) {
         PatchInfo[] infos = new PatchInfo[patches.size()];
