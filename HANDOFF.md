@@ -1,8 +1,8 @@
 # Handoff — quarkmind
 
-**Active: #876 (phase offset / switch rate investigation).** Branch: `issue-876-phase-offset-switch-rate`. Last updated 2026-12-15.
+**Active: #877 → #878 → #879 (walk distance calibration chain).** Branch: `issue-876-phase-offset-switch-rate`. Last updated 2026-12-15.
 
-**Read first:** `docs/sc2-physics-constants.md` §0, then this HANDOFF's §876 findings and §Session discipline.
+**Read first:** `docs/sc2-physics-constants.md` §0 and §15b "Dock-face variation from two-hop arrival bounce", then this HANDOFF.
 
 ## Session discipline — MANDATORY
 
@@ -12,73 +12,56 @@ Two failure modes that caused multi-session hour losses. These are in CLAUDE.md 
 
 2. **Never trust data labels — always count.** Before using ANY SC2 recording: count unique worker tags, check the loop range, verify the count matches the filename. Print raw data rows (loop, tag, patch, state) before constructing ANY theory. If a theory requires "variance" or "jitter," that's a red flag — SC2 physics is usually simple and deterministic.
 
-## #875 results (committed on issue-841 branch)
+## #876 closed — dock-face variation is a two-hop arrival bounce (2026-12-15)
+
+**Finding:** Dock-face diversity is a side effect of the existing evaluateArrival rules, not a separate dock-face mechanism. Verified on `order-trace-16w-dockface-run1.json` (bottom base, 23 workers): worker ...3985 on patch (131.0, 46.5) shows 7 pickups — 3 north-face docks perfectly correlated with two-hop arrival bounces (p46→p48→p46), 4 west-face docks with no target change. Both hops fire at the Minkowski boundary.
+
+- Hop 1: occupant minerLr 28/33 (≥26 → leave)
+- Hop 2: occupant minerLr 11/14 (≤24 → acceptable, worker returns)
+- North-face docking follows from approach geometry: from (130.2, 47.6) the nearest point on p46's outline is on the north edge (y≈47.375)
+
+No new emulator code required. Documented in physics doc §15b.
+
+**Run4 loop 348** (top-base p1 dock-face switch): consistent with this two-hop bounce mechanism rather than directly observed — run4 lacks `orderTargetTag`.
+
+## Current walk distance profile (after #875/#876)
+
+| w/p | EM | SC2 | Delta | Reroutes | Distribution |
+|-----|-----|-----|-------|----------|-------------|
+| 1.0 | 2.73u | 2.92u | -6.5% | 17 | [1,1,2,0,1,1,1,1] |
+| 1.5 | 2.91u | 2.99u | -2.6% | 34 | [1,1,2,1,2,2,2,1] |
+| 2.0 | 2.85u | 3.40u | **-16.2%** | 86 | [2,2,2,2,2,2,2,2] |
+| 3.0 | 4.56u | 3.66u | **+24.5%** | 1710 | [4,4,5,2,4,1,3,1] |
+| 4.5 | 3.78u | 3.43u | +10.2% | 11700 | [6,6,6,3,6,3,3,3] |
+
+**Root cause:** evaluateArrival converges to even distributions; SC2 settles on uneven [3,2,2,3,2,2,0,2] at 2.0 w/p. Even spread eliminates dock contention (too low at 2.0 w/p), while over-rerouting at 3.0+ w/p produces excessive walk extension.
+
+## 15 test failures (5 unique)
+
+- RedistributionTest (6): initial distribution tests expect pre-tick spread; `assignToNearestPatchByDistance` puts all on nearest, redistribution happens via evaluateArrival over ticks
+- WalkDistanceInstrumentationTest (6): distribution, walk distances, reroute rates all shifted
+- ApproachLineDockTest (1): rerouted worker target not on approach line (sinAngle=-0.1088)
+- DualRunCalibrationTest (2): gas baseline 25.36% error; early tick mineral spread -60
+
+## Issue chain (implementation order)
+
+1. **#877** — Fix production-flow redistribution: workers added during gameplay all stay on nearest patch (only 1 patch used)
+2. **#878** — Fix steady-state distribution convergence: EM converges to even, SC2 is uneven at 2.0 w/p
+3. **#879** — Fix over-rerouting at 3.0+ w/p: 1710 reroutes vs expected ~551
+4. **#880** — Fix remaining test failures (ApproachLineDock, DualRunCalibration) — may self-resolve after #877/#878
+5. **#865** — Economics plugin tick error (supply type, independent)
+6. **#841/#844** — superseded by #877-#879 chain; comments updated with new numbers
+
+## #875 results (committed on issue-841 branch, cherry-picked)
 
 Three measured SC2 mechanics wired into buildPatchInfos: recentlyMined (170-loop window from harvest completion), claimed (rerouted in-flight workers via `w.rerouted` flag in `isAcceptable()`), evaluateArrival's `targetPatchIndex` replacing nearest-distance selection. Pinball eliminated (342 → 6 reroutes at 2.0 w/p). ArrivalDecisionTest passes.
 
-## #876 findings — old mineral-Nw recordings mislabeled, but #850 baselines are correct
+## Code changes on this branch
 
-**Old recordings (superseded):** `mineral-16w` has 23 workers, `mineral-24w` has 30. These were replaced by #850's like-for-like recordings.
-
-**#850 like-for-like recordings (current baselines):**
-
-| File | target | actual | Status |
-|------|--------|--------|--------|
-| like-for-like-16w-run1 | 16 | 19 | WRONG — excluded from baseline |
-| like-for-like-16w-run2 | 16 | 19 | WRONG — excluded from baseline |
-| like-for-like-16w-run3 | 16 | **16** | **CORRECT — used for 3.40u** |
-| like-for-like-16w-run4 | 16 | **16** | **CORRECT — used for 3.40u** |
-
-**The 3.40u baseline at 2.0 w/p IS correct** (from run3/run4 with verified 16 workers). The accuracy gap is REAL:
-- Pre-#875 EM: 3.39u (via 342 pinball reroutes — accidentally matched SC2)
-- Post-#875 EM: 2.85u (6 reroutes — pinball eliminated, gap exposed)
-- SC2: 3.40u (from like-for-like-16w run3/run4)
-
-**The gap is -16% at true 2.0 w/p.** The reroute mechanics are wired correctly (#875), but the EM doesn't reroute enough in steady state (0% vs SC2's switch rate). The phase offset diagnostic shows workers converge to arriving with minerLr = 2-3 (dock almost empty).
-
-**13% switch rate from sustained-order-16w** is from 23 workers (2.9 w/p), not true 2.0 w/p. At 2.9 w/p close patches have 3 workers → legitimate rerouting. Need to check SC2's actual switch rate at true 16w from the like-for-like run3/run4 recordings.
-
-**PhysicsConfig @WithDefault synced:** approach 20→23, postPickup 7→8 (runtime values were already correct via application.properties).
-
-## #876 session 2 findings (2026-12-15)
-
-**Two code fixes landed:**
-1. `assignWeightedPatch` → `assignToNearestPatchByDistance` — matches SC2 §0 ("nothing is checked before it sets out"). Improved 1.5 w/p (-2.6%), 3.0 w/p (+11.6%), 4.5 w/p (+7.9%).
-2. `returnTarget` uses `w.position` (actual dock) instead of `miningTarget(patch, basePos)` — correct per SC2 physics, makes dock-face diversity self-sustaining.
-
-**6 test failures** from the initial assignment change — tests check pre-tick distribution (all workers now assigned to same nearest patch). Need updating once spawn model is resolved.
-
-**Per-patch geometry is essentially exact (±0.1u).** Raw analysis of run4 (118 trips) confirmed EM matches SC2 to hundredths on 6 of 7 occupied patches. The gap is entirely on p1, where SC2 workers dock on two different faces (west 2.28u + north 3.28u) while the EM docks all workers on the west face.
-
-**Dock-face split on p1 — analyzed but not yet implementable:**
-- 3 steady-state workers on p1: ...8274 (west face), ...1138 + ...8305 (north face, shared dock at 130.63, 160.33)
-- ...1138 switches from west to north on trip 2 (loop 348): arrives at p1's west boundary with the west face EMPTY, turns north (facing 6.21→0.71→1.44, holds 1.44 = due north along outline)
-- Cannot distinguish SC2 target reassignment from footprint pathfinding without order-trace fields (run4 lacks orderAbility/orderTargetTag)
-- **Do not add dock-face code until an order-trace recording captures the exact approach**
-
-**3.64u provenance resolved:**
-- Physics doc 3.64u (23 trips) came from unpreserved extraction code (commit 63f7d9a4)
-- like-for-like-16w-run4-run1.json yields 118 trips (116 steady-state), SL mean 3.015u, walked 3.103u
-- Both values preserved in physics doc; reproduction script saved at `profiler/extract-walk-distances.py`
-
-**Next: SC2 order-trace recording**
-
-```bash
-mvn test -pl quarkmind-sc2 -Psc2 \
-  -Dtest="SustainedMiningOrderTraceProfilerTest#recordSustainedMiningOrderTrace" \
-  -Dtrace.playbook=playbooks/cal-mineral-saturated-16w.yaml \
-  -Dtrace.workers=16 \
-  -Dtrace.stabTicks=10 \
-  -Dtrace.measureTicks=70 \
-  -Dtrace.name=order-trace-16w-dockface \
-  -Dtrace.trials=1
-```
-
-Check loops 320–370 on p1: does orderTargetTag change between trips, or does the pathfinder route around the 2×1 footprint with one unchanged gather order?
-
-## Queue order
-
-#875 (DONE) → #876 (investigation done, need true 16w recording) → #844 → #845 → #872 → #873 → #874 → ...
+1. `assignWeightedPatch` → `assignToNearestPatchByDistance` — matches SC2 §0
+2. `returnTarget` uses `w.position` (actual dock) instead of `miningTarget(patch, basePos)`
+3. Physics doc §15b: dock-face variation subsection + `order-trace-16w-dockface` data file
+4. `profiler/extract-walk-distances.py` — reproduction script for 118-trip baseline
 
 ## Standing rules
 
@@ -89,19 +72,21 @@ Check loops 320–370 on p1: does orderTargetTag change between trips, or does t
 - Ask before running or recording anything in real SC2
 - Never update a test baseline from an estimate — measure it
 
+## Decided (still binding) — do NOT re-derive
+
+1. **Blocked patch distance:** `floor(distance) + 1` — 100 of 714 wrong picks.
+2. **25-loop boundary:** ≤24 stay, ≥26 leave, ==25 tie-break by SC2 unit list order.
+3. **Post-harvest pause workers don't count as dock occupants** — 97/97 SC2 cases (#840).
+4. **Sort order validated:** emptyDock > notRM > wholeDistance > mapScan — 829/829 sweep arrivals.
+5. **Dock phase constants (measured, all Faster-speed):** approach=23, mining=22, post-pickup=8 loops. Total at dock=53.
+6. **SC2 auto-mining is a mineral-lock system** — workers return to their assigned patch each trip. Switching happens only via dock arrival reroute (evaluateArrival).
+7. **Correct baselines (from #850 like-for-like, verified worker counts):** 1.0=2.92u (8w), 1.5=2.99u (12w), 2.0=3.40u (16w run3/run4), 3.0=3.66u (24w), 4.5=3.43u (36w).
+8. **Old mineral-Nw recordings are superseded.** mineral-16w has 23 workers, mineral-24w has 30. Use like-for-like recordings from #850 instead.
+9. **Dock-face variation is from two-hop arrival bounce** — not a separate mechanism. Verified on (131.0, 46.5): 7/7 trips perfectly correlated with evaluateArrival cascades. No dock-face code needed.
+
 ## Gotchas
 
 - **Like-for-like files excluded from ArrivalDecisionTest** — these profiler files produce 897 2+-dock disagrees at moderate saturation (#874). Re-include when evaluateArrival heuristic is refined.
 - **SC2 engine:** sideloaded Base96883 at `~/.quarkmind/sc2-96883/`. Use `-Psc2` for recorder tests.
 - **Untagged SC2 test:** `MiningAnimationMeasurementTest#measureMiningAnimationDuration` starts real SC2.
-
-## Decided (still binding) — do NOT re-derive
-
-1. **Blocked patch distance:** `floor(distance) + 1` — 100 of 714 wrong picks.
-2. **25-loop boundary:** `occupant.remainingLoops >= 25` with natural shuffle variance.
-3. **Post-harvest pause workers don't count as dock occupants** — 97/97 SC2 cases (#840).
-4. **Sort order validated:** emptyDock > notRM > wholeDistance > mapScan — 829/829 sweep arrivals (#841 investigation).
-5. **Dock phase constants (measured, all Faster-speed):** approach=23, mining=22, post-pickup=8 loops. Total at dock=53. Verified by PhysicsConfigLoaderTest, application.properties, and per-loop SC2 profiler. `@WithDefault` annotations synced.
-6. **SC2 auto-mining is a mineral-lock system** — workers return to their assigned patch each trip. Switching happens only via dock arrival reroute (evaluateArrival). Confirmed by LetaBot research and physics doc §15b.
-7. **Correct baselines (from #850 like-for-like, verified worker counts):** 1.0=2.92u (8w), 1.5=2.99u (12w), 2.0=3.40u (16w run3/run4), 3.0=3.66u (24w), 4.5=3.43u (36w).
-8. **Old mineral-Nw recordings are superseded.** mineral-16w has 23 workers, mineral-24w has 30. Use like-for-like recordings from #850 instead. Also: like-for-like-16w-run1/run2 have 19 workers — only run3/run4 (16 workers) are valid for 2.0 w/p.
+- **Filename trap:** `order-trace-16w-dockface-run1.json` has 23 workers (2.875 w/p), not 16.
