@@ -101,11 +101,8 @@ class WorkerSimulation {
 
     private Point2d returnTarget(SimulatedWorker w) {
         Point2d basePos = bases.get(w.baseIndex).position();
-        Point2d dockPos = w.assignedPatch != null
-                          ? miningTarget(w.assignedPatch, basePos)
-                          : w.position;
         if (!useEdgeToEdge) {return basePos;}
-        return depositEdgePoint(basePos, dockPos, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS, NEXUS_CHAMFER);
+        return depositEdgePoint(basePos, w.position, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS, NEXUS_CHAMFER);
     }
 
     static boolean useEdgeToEdge = true;
