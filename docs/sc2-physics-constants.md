@@ -1530,7 +1530,49 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 
 **Open — what is still to find in SC2:** (1) `sustained-order-16w` loop 3640 and `fix-p0-q25-b` loop 220 (#855); (2) the exact length of the recently-mined memory, between 151 and 189 loops, and the tie order on another map (#854); (3) what the unit list order is inside SC2 and whether a fixed seed repeats it (#857). Not open: the rank of a patch with a blocked line cannot be computed from positions ("Target pick", eleventh pass) — the EM uses `floor(d)+1`, which is the measured lower bound (100 of 714 wrong picks). **Closed:** #848 (2+ at dock always leaves, no threshold — 189 of 191 with prior occupant, 2 stays explained).
 
-**Data files (all in `quarkmind-sc2/src/test/resources/profiler/`):** `gate1-{2,3,4,5,8,9,12,16}w-p0`, `gate1-8w-p0-long`, `group-{5,8}w-p0`, `side-{3,5,7,8}w-p{0..7}`, `sustained-order-16w`, `repeat-8w-p0-{a..e}` (repeatability), `pick-p{0..7}-s{0,1,2}-{top,bot}{n}` (single retargeting probe), `interrupt-{-1,10,25,40}-regather` and `interrupt-25-return` (interrupted harvest), `sweep-pilot` and `sweep-c{0..4}-{top,bot}` (target pick, dock-position sweeps), `sweep-rank-p{0..7}-{top,bot}`, `sweep-rank-ghost-p3-top`, `sweep-map-p3-p4-top`, `sweep-mix-p3-p4-top`, `sweep-mix2-p3-p4-top`, `sweep-pylon-p3-p4-top`, `sweep-pylon-near-p3-p4-top` (target pick, eleventh pass), `pathdist-top` (SC2's own path distances). Recorders: `DockPickSweepProfilerTest`, `PathingDistanceProfilerTest`, `HarvestGatherOrderTraceProfilerTest` (with `-Dtrace.spawnDx/-Dtrace.spawnDy`), `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`. The start base is not fixed between SC2 launches — check `thPosition` (y≈159.5 top, y≈48.5 bottom) before comparing runs.
+**Data files (all in `quarkmind-sc2/src/test/resources/profiler/`):** `gate1-{2,3,4,5,8,9,12,16}w-p0`, `gate1-8w-p0-long`, `group-{5,8}w-p0`, `side-{3,5,7,8}w-p{0..7}`, `sustained-order-16w`, `repeat-8w-p0-{a..e}` (repeatability), `pick-p{0..7}-s{0,1,2}-{top,bot}{n}` (single retargeting probe), `interrupt-{-1,10,25,40}-regather` and `interrupt-25-return` (interrupted harvest), `sweep-pilot` and `sweep-c{0..4}-{top,bot}` (target pick, dock-position sweeps), `sweep-rank-p{0..7}-{top,bot}`, `sweep-rank-ghost-p3-top`, `sweep-map-p3-p4-top`, `sweep-mix-p3-p4-top`, `sweep-mix2-p3-p4-top`, `sweep-pylon-p3-p4-top`, `sweep-pylon-near-p3-p4-top` (target pick, eleventh pass), `pathdist-top` (SC2's own path distances), `order-trace-16w-dockface` (dock-face investigation, #876). Recorders: `DockPickSweepProfilerTest`, `PathingDistanceProfilerTest`, `HarvestGatherOrderTraceProfilerTest` (with `-Dtrace.spawnDx/-Dtrace.spawnDy`), `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`. The start base is not fixed between SC2 launches — check `thPosition` (y≈159.5 top, y≈48.5 bottom) before comparing runs.
+
+### Dock-face variation from two-hop arrival bounce (VERIFIED, #876, 2026-12-15)
+
+**Dock-face diversity on a 2×1 mineral patch is a side effect of the existing evaluateArrival rules, not a separate dock-face mechanism.** A worker that is redirected away from an occupied patch and then back approaches from a different angle, docking on a different face. No NavMesh, dock-face code, or mid-walk reassignment is involved — both redirects fire at dock arrival on the 0.375u Minkowski boundary.
+
+**Evidence: worker ...3985 on patch (131.0, 46.5), bottom base, `order-trace-16w-dockface-run1.json` (23 workers, TH at (124.5, 48.5)).**
+
+Recording command:
+```
+mvn test -pl quarkmind-sc2 -Psc2 \
+  -Dtest="SustainedMiningOrderTraceProfilerTest#recordSustainedMiningOrderTrace" \
+  -Dtrace.playbook=playbooks/cal-mineral-saturated-16w.yaml \
+  -Dtrace.workers=16 -Dtrace.stabTicks=10 -Dtrace.measureTicks=70 \
+  -Dtrace.name=order-trace-16w-dockface -Dtrace.trials=1
+```
+
+Seven pickups on (131.0, 46.5), all with `orderTargetTag=4329832449` at the moment of pickup:
+
+| Trip | Dock face | Dock position | Target cascade | Occupant | Occupant minerLr at Hop 1 | Occupant minerLr at Hop 2 |
+|------|-----------|---------------|----------------|----------|--------------------------|--------------------------|
+| 1 | West | (129.64, 47.05) | None | — | — | — |
+| 2 | **North** | (130.41, 47.37) | p46→p48 (loop 3502) → p46 (loop 3519) | ...5441 (pickup 3530) | 28 (≥ 26 → leave) | 11 (≤ 24 → acceptable) |
+| 3 | West | (129.64, 47.05) | None | — | — | — |
+| 4 | West | (129.65, 46.95) | None | — | — | — |
+| 5 | **North** | (130.39, 47.38) | p46→p48 (loop 3887) → p46 (loop 3906) | ...5425 (pickup 3920) | 33 (≥ 26 → leave) | 14 (≤ 24 → acceptable) |
+| 6 | West | (129.64, 47.05) | None | — | — | — |
+| 7 | **North** | (130.22, 47.35) | p46→p47→p48→...→p46 | — | — | — |
+
+Perfect correlation: 3 of 3 north-face docks follow a two-hop bounce through (131.0, 48.5); 4 of 4 west-face docks have no target change.
+
+**Geometry of the two hops** (p46 at (131.0, 46.5), p48 at (131.0, 48.5)):
+
+- **Hop 1** fires at p46's west Minkowski boundary (x = 131.0 − 1.0 − 0.375 = 129.625). ...3985 switches p46→p48 at (129.65, 46.95) and (129.66, 46.93) — right at the boundary with an occupant at the dock.
+- **Hop 2** fires at p48's south Minkowski boundary (y = 48.0 − 0.5 − 0.375 = 47.125; observed at y = 47.63-47.64 on p48's rounded Minkowski outline). ...3985 switches p48→p46 at (130.23, 47.63) and (130.21, 47.62) — right at p48's south boundary with ...8273 occupying p48's dock.
+- The 17-loop (3519 − 3502) and 19-loop (3906 − 3887) gap between hops is the walk time from p46's west dock to p48's south boundary (0.89u straight line plus turn and acceleration). During that walk, the p46 occupant's minerLr drops from ≥ 26 to ≤ 24, making p46 acceptable again.
+- **North-face docking follows from approach geometry.** From (130.23, 47.63) the closest point on p46's 0.375u Minkowski outline is on the north edge (y = 46.5 + 0.5 + 0.375 = 47.375; observed y = 47.37–47.38), and `returnTarget(w.position)` preserves that dock on subsequent trips.
+
+**Threshold precision:** the evaluateArrival rules use ≤ 24 stay (acceptable), ≥ 26 leave, with == 25 as a tie-break decided by SC2's internal unit list order (see "Pre-occupied runs" eighth and ninth passes above).
+
+**Relation to the top-base p1 dock-face gap (#876 session 1–2).** In earlier position-only recordings (run3/run4, top base, no orderTargetTag), three workers on patch p1 (131.0, 159.5) showed a 2:1 north:west dock-face split, with worker ...1138 switching from west to north face at loop 348. That recording lacks `orderTargetTag` and cannot distinguish a target change from pathfinding. The two-hop bounce verified here on the bottom base at (131.0, 46.5) — same patch dimensions, same Minkowski geometry, same evaluateArrival rules — is consistent with the top-base p1 observation rather than directly observed there.
+
+**EM status:** the EM's existing `evaluateArrival` already models two-hop bounces when both docks are occupied. `assignToNearestPatchByDistance` sets initial targets (§0); arrival rerouting provides the same mechanism that produces dock-face diversity in SC2. No new emulator code is required for this finding.
 
 ### Pickup positions and patch facing (#832, #833)
 
