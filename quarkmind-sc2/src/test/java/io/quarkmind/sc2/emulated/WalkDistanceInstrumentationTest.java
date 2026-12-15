@@ -725,6 +725,87 @@ class WalkDistanceInstrumentationTest {
 
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
+    void rerouteRows_3wp_diagnostic() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        var patchList = sim.bases().get(0).patches();
+        double stabLoops = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+
+        record RerouteEvent(String worker, double loop, int fromPatch, int toPatch) {}
+        var reroutes = new java.util.ArrayList<RerouteEvent>();
+        var prevPatch = new java.util.HashMap<String, Integer>();
+
+        List<WalkTrip> trips = new ArrayList<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+            @Override
+            public void onDelivery(String t, double m, double l) {}
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                if (gameLoop >= stabLoops) {
+                    trips.add(new WalkTrip(workerTag, distance, gameLoop));
+                }
+                for (var w : sim.allWorkers()) {
+                    if (w.tag.equals(workerTag)) {
+                        int pIdx = patchList.indexOf(w.assignedPatch);
+                        Integer prev = prevPatch.get(workerTag);
+                        if (prev != null && prev != pIdx && gameLoop >= stabLoops) {
+                            reroutes.add(new RerouteEvent(workerTag, gameLoop, prev, pIdx));
+                        }
+                        prevPatch.put(workerTag, pIdx);
+                        break;
+                    }
+                }
+            }
+        });
+
+        for (int t = 0; t < 400; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.println("=== Per-Trip Reroute Rows — 3.0 w/p (24 workers) ===");
+        System.out.printf("%-6s | %8s | %5s | %5s%n", "worker", "loop", "from", "to");
+        System.out.println("-".repeat(35));
+        int shown = 0;
+        for (var r : reroutes) {
+            if (shown < 40) {
+                System.out.printf("%-6s | %8.0f | p-%-3d | p-%-3d%n",
+                        r.worker(), r.loop(), r.fromPatch(), r.toPatch());
+                shown++;
+            }
+        }
+        System.out.printf("%nSteady-state reroutes: %d / %d trips (%.1f%%)%n",
+                reroutes.size(), trips.size(), 100.0 * reroutes.size() / Math.max(trips.size(), 1));
+        System.out.printf("Total EM reroutes (all ticks): %d%n", sim.rerouteCount);
+
+        double emMean = trips.stream().mapToDouble(WalkTrip::distance).average().orElse(0);
+        int[] targetCounts = new int[patchList.size()];
+        for (var w : sim.allWorkers()) {
+            int idx = patchList.indexOf(w.assignedPatch);
+            if (idx >= 0) targetCounts[idx]++;
+        }
+        System.out.printf("Walk mean: %.4fu  SC2: 3.66u  Delta: %+.4fu%n", emMean, emMean - 3.66);
+        System.out.printf("Distribution: %s%n", java.util.Arrays.toString(targetCounts));
+    }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
     void productionFlow_dockArrival_diagnostic() {
         Point2d torchesBase = new Point2d(124.5f, 159.5f);
         List<io.quarkmind.domain.Resource> torchesPatches = List.of(
