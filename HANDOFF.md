@@ -1,6 +1,6 @@
 # Handoff — quarkmind
 
-**Active: #876 (phase offset / switch rate investigation).** Branch: `issue-876-phase-offset-switch-rate`. Last updated 2026-12-14.
+**Active: #876 (phase offset / switch rate investigation).** Branch: `issue-876-phase-offset-switch-rate`. Last updated 2026-12-15.
 
 **Read first:** `docs/sc2-physics-constants.md` §0, then this HANDOFF's §876 findings and §Session discipline.
 
@@ -38,9 +38,43 @@ Three measured SC2 mechanics wired into buildPatchInfos: recentlyMined (170-loop
 
 **13% switch rate from sustained-order-16w** is from 23 workers (2.9 w/p), not true 2.0 w/p. At 2.9 w/p close patches have 3 workers → legitimate rerouting. Need to check SC2's actual switch rate at true 16w from the like-for-like run3/run4 recordings.
 
-**Next:** Run the EM against the correct #850 baselines. Check like-for-like-16w-run3/run4 for switch rate at true 16 workers.
-
 **PhysicsConfig @WithDefault synced:** approach 20→23, postPickup 7→8 (runtime values were already correct via application.properties).
+
+## #876 session 2 findings (2026-12-15)
+
+**Two code fixes landed:**
+1. `assignWeightedPatch` → `assignToNearestPatchByDistance` — matches SC2 §0 ("nothing is checked before it sets out"). Improved 1.5 w/p (-2.6%), 3.0 w/p (+11.6%), 4.5 w/p (+7.9%).
+2. `returnTarget` uses `w.position` (actual dock) instead of `miningTarget(patch, basePos)` — correct per SC2 physics, makes dock-face diversity self-sustaining.
+
+**6 test failures** from the initial assignment change — tests check pre-tick distribution (all workers now assigned to same nearest patch). Need updating once spawn model is resolved.
+
+**Per-patch geometry is essentially exact (±0.1u).** Raw analysis of run4 (118 trips) confirmed EM matches SC2 to hundredths on 6 of 7 occupied patches. The gap is entirely on p1, where SC2 workers dock on two different faces (west 2.28u + north 3.28u) while the EM docks all workers on the west face.
+
+**Dock-face split on p1 — analyzed but not yet implementable:**
+- 3 steady-state workers on p1: ...8274 (west face), ...1138 + ...8305 (north face, shared dock at 130.63, 160.33)
+- ...1138 switches from west to north on trip 2 (loop 348): arrives at p1's west boundary with the west face EMPTY, turns north (facing 6.21→0.71→1.44, holds 1.44 = due north along outline)
+- Cannot distinguish SC2 target reassignment from footprint pathfinding without order-trace fields (run4 lacks orderAbility/orderTargetTag)
+- **Do not add dock-face code until an order-trace recording captures the exact approach**
+
+**3.64u provenance resolved:**
+- Physics doc 3.64u (23 trips) came from unpreserved extraction code (commit 63f7d9a4)
+- like-for-like-16w-run4-run1.json yields 118 trips (116 steady-state), SL mean 3.015u, walked 3.103u
+- Both values preserved in physics doc; reproduction script saved at `profiler/extract-walk-distances.py`
+
+**Next: SC2 order-trace recording**
+
+```bash
+mvn test -pl quarkmind-sc2 -Psc2 \
+  -Dtest="SustainedMiningOrderTraceProfilerTest#recordSustainedMiningOrderTrace" \
+  -Dtrace.playbook=playbooks/cal-mineral-saturated-16w.yaml \
+  -Dtrace.workers=16 \
+  -Dtrace.stabTicks=10 \
+  -Dtrace.measureTicks=70 \
+  -Dtrace.name=order-trace-16w-dockface \
+  -Dtrace.trials=1
+```
+
+Check loops 320–370 on p1: does orderTargetTag change between trips, or does the pathfinder route around the 2×1 footprint with one unchanged gather order?
 
 ## Queue order
 
