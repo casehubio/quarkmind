@@ -722,6 +722,71 @@ class WalkDistanceInstrumentationTest {
         }
     }
 
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void productionFlow_dockArrival_diagnostic() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+        for (int i = 9; i <= 12; i++) {
+            sim.onWorkerProducedAtBase("w-" + i, torchesBase);
+        }
+
+        var patchList = sim.bases().get(0).patches();
+        System.out.println("=== Production Flow Dock Arrival Diagnostic (#877) ===");
+        System.out.printf("%-6s | %6s | %10s | %10s | %10s | %18s | %6s | %10s%n",
+                          "worker", "loop", "x", "y", "patch", "task", "atDock", "minerLr");
+        System.out.println("-".repeat(90));
+
+        for (int t = 0; t < 200; t++) {
+            double gameLoop = t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+            sim.tick(gameLoop);
+            for (var w : sim.allWorkers()) {
+                if (w.tag.compareTo("w-4") > 0) {continue;}
+                int    pIdx    = patchList.indexOf(w.assignedPatch);
+                String pName   = pIdx >= 0 ? "p-" + pIdx : "none";
+                int    atDock  = w.assignedPatch != null ? w.assignedPatch.miners.size() : -1;
+                double minerLr = -1;
+                if (w.assignedPatch != null && !w.assignedPatch.miners.isEmpty()) {
+                    minerLr = w.assignedPatch.miners.get(0).phaseEndLoop - gameLoop;
+                }
+                if (w.task == WorkerTask.MINING_MINERALS
+                    && w.assignedPatch != null
+                    && w.position.distanceTo(w.assignedPatch.position) < 2.0) {
+                    System.out.printf("%-6s | %6.0f | %10.4f | %10.4f | %10s | %18s | %6d | %10.1f%n",
+                                      w.tag, gameLoop, w.position.x(), w.position.y(),
+                                      pName, w.task, atDock, minerLr);
+                }
+            }
+        }
+
+        int[] dist = sim.assignedPatchDistribution(0);
+        System.out.printf("%nFinal distribution after 200 ticks: %s%n", java.util.Arrays.toString(dist));
+        System.out.printf("Reroutes: %d%n", sim.rerouteCount);
+
+        System.out.println("\nPer-worker final state:");
+        for (var w : sim.allWorkers()) {
+            int pIdx = patchList.indexOf(w.assignedPatch);
+            System.out.printf("  %-6s: patch=p-%d pos=(%.2f,%.2f) task=%s rerouted=%b%n",
+                              w.tag, pIdx, w.position.x(), w.position.y(), w.task, w.rerouted);
+        }
+    }
+
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void phaseOffsetHistogram_torchesAIE_16w() {
