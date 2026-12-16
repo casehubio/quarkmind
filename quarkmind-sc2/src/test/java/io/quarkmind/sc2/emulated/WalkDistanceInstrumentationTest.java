@@ -2535,4 +2535,117 @@ class WalkDistanceInstrumentationTest {
                               row.distTarget(), phaseStr);
         }
     }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void perPatchGeometry_and_walkDistance_torchesAIE() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        System.out.println("=== Per-Patch Geometry — TorchesAIE TOP BASE ===\n");
+
+        System.out.println("--- Edge-to-edge distances (deposit -> dock, straight line) ---");
+        System.out.printf("%-4s | %12s | %12s | %12s | %12s | %12s%n",
+                          "Ptch", "Patch center", "Dock point", "Deposit pt", "Edge-edge", "Center dist");
+        System.out.println("-".repeat(75));
+
+        for (int i = 0; i < torchesPatches.size(); i++) {
+            Point2d patchPos = torchesPatches.get(i).position();
+            Point2d dockFromBase = WorkerSimulation.rectEdgePoint(patchPos, torchesBase,
+                                                                  WorkerSimulation.PATCH_HW, WorkerSimulation.PATCH_HH, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS);
+            Point2d depositTowardDock = WorkerSimulation.depositEdgePoint(torchesBase, dockFromBase,
+                                                                          WorkerSimulation.NEXUS_HW, WorkerSimulation.NEXUS_HH,
+                                                                          WorkerSimulation.WORKER_DEPOSIT_RADIUS, WorkerSimulation.NEXUS_CHAMFER);
+            Point2d dockFromDeposit = WorkerSimulation.rectEdgePoint(patchPos, depositTowardDock,
+                                                                     WorkerSimulation.PATCH_HW, WorkerSimulation.PATCH_HH, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS);
+            double edgeDist   = depositTowardDock.distanceTo(dockFromDeposit);
+            double centerDist = torchesBase.distanceTo(patchPos);
+            System.out.printf("p-%-2d | (%5.1f,%5.1f) | (%6.3f,%6.3f) | (%6.3f,%6.3f) | %12.4f | %12.4f%n",
+                              i, patchPos.x(), patchPos.y(),
+                              dockFromDeposit.x(), dockFromDeposit.y(),
+                              depositTowardDock.x(), depositTowardDock.y(),
+                              edgeDist, centerDist);
+        }
+
+        int[]    workerCounts = {16, 24};
+        String[] labels       = {"2.0 w/p", "3.0 w/p"};
+        double   stabLoops    = 100.0 * io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+
+        for (int wi = 0; wi < workerCounts.length; wi++) {
+            int wc  = workerCounts[wi];
+            var sim = new WorkerSimulation();
+            sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+            java.util.Map<String, List<Double>> walksByWorker = new java.util.LinkedHashMap<>();
+            sim.setPhaseListener(new WorkerPhaseListener() {
+                @Override
+                public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+                @Override
+                public void onDelivery(String t, double m, double l)                         {}
+
+                @Override
+                public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                    if (gameLoop >= stabLoops) {
+                        walksByWorker.computeIfAbsent(workerTag, k -> new java.util.ArrayList<>()).add(distance);
+                    }
+                }
+            });
+
+            sim.onInitialWorkers(
+                    IntStream.rangeClosed(1, wc).mapToObj(j -> "w-" + j).toList(),
+                    torchesBase, "nexus");
+
+            for (int t = 0; t < 400; t++) {
+                sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+            }
+
+            var   patches = sim.bases().get(0).patches();
+            int[] dist    = sim.assignedPatchDistribution(0);
+
+            System.out.printf("%n--- %s (%dw) per-patch walk distance (steady-state, loop >= %.0f) ---%n",
+                              labels[wi], wc, stabLoops);
+            System.out.printf("%-4s | %5s | %8s | %8s | %s%n",
+                              "Ptch", "Count", "MeanWalk", "Trips", "Workers");
+            System.out.println("-".repeat(55));
+
+            java.util.Map<Integer, List<Double>> walksByPatch   = new java.util.TreeMap<>();
+            java.util.Map<Integer, List<String>> workersByPatch = new java.util.TreeMap<>();
+            for (var w : sim.allWorkers()) {
+                int pIdx = -1;
+                for (int p = 0; p < patches.size(); p++) {
+                    if (w.assignedPatch == patches.get(p)) {
+                        pIdx = p;
+                        break;
+                    }
+                }
+                if (pIdx >= 0 && walksByWorker.containsKey(w.tag)) {
+                    walksByPatch.computeIfAbsent(pIdx, k -> new java.util.ArrayList<>()).addAll(walksByWorker.get(w.tag));
+                    workersByPatch.computeIfAbsent(pIdx, k -> new java.util.ArrayList<>()).add(w.tag);
+                }
+            }
+
+            double totalMean  = 0;
+            int    totalTrips = 0;
+            for (int p = 0; p < patches.size(); p++) {
+                var    walks   = walksByPatch.getOrDefault(p, List.of());
+                var    workers = workersByPatch.getOrDefault(p, List.of());
+                double mean    = walks.stream().mapToDouble(d -> d).average().orElse(0);
+                totalMean += walks.stream().mapToDouble(d -> d).sum();
+                totalTrips += walks.size();
+                System.out.printf("p-%-2d | %5d | %8.4f | %8d | %s%n",
+                                  p, dist[p], mean, walks.size(), workers);
+            }
+            System.out.printf("ALL  | %5d | %8.4f | %8d | reroutes=%d%n",
+                              wc, totalTrips > 0 ? totalMean / totalTrips : 0, totalTrips, sim.rerouteCount);
+        }
+    }
 }
