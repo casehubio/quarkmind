@@ -2214,4 +2214,198 @@ class WalkDistanceInstrumentationTest {
         }
     }
 
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void cycleTimeBreakdown_1wp_torchesAIE() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        record PhaseEvent(double loop, WorkerPhase from, WorkerPhase to) {}
+        List<PhaseEvent> events        = new ArrayList<>();
+        List<Double>     deliveryLoops = new ArrayList<>();
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (!"w-1".equals(workerTag)) {return;}
+                events.add(new PhaseEvent(gameLoop, from, to));
+            }
+
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {
+                if (!"w-1".equals(workerTag)) {return;}
+                deliveryLoops.add(gameLoop);
+            }
+        });
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        for (int t = 0; t < 200; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.println("=== Cycle Time Breakdown — 1.0 w/p (8w), w-1, TorchesAIE ===\n");
+
+        System.out.println("--- All w-1 phase transitions ---");
+        System.out.printf("%-10s | %-25s | %-25s%n", "Loop", "From", "To");
+        System.out.println("-".repeat(65));
+        for (var e : events) {
+            System.out.printf("%-10.0f | %-25s | %-25s%n", e.loop(), e.from(), e.to());
+        }
+
+        System.out.printf("%nDelivery loops: ");
+        for (var d : deliveryLoops) {System.out.printf("%.0f ", d);}
+        System.out.println();
+
+        System.out.printf("%nDEPOSIT_DURATION_LOOPS = %.0f%n", SimulatedWorker.DEPOSIT_DURATION_LOOPS);
+        System.out.printf("ARRIVAL_THRESHOLD = %.4f%n", SimulatedWorker.ARRIVAL_THRESHOLD);
+        System.out.println("\n--- Deposit-to-deposit cycle breakdown ---");
+        System.out.printf("%-6s | %8s | %8s | %8s | %8s | %8s%n",
+                          "Cycle", "Deposit", "Outbound", "Dock", "Return", "Total");
+        System.out.println("-".repeat(60));
+
+        for (int c = 0; c + 1 < deliveryLoops.size(); c++) {
+            double depositLoop = deliveryLoops.get(c);
+            double nextDeposit = deliveryLoops.get(c + 1);
+
+            double dockArrival   = -1;
+            double dockDepart    = -1;
+            double outboundStart = -1;
+            for (var e : events) {
+                if (e.loop() > depositLoop && e.loop() <= nextDeposit) {
+                    if (e.to() == WorkerPhase.WALKING_TO_PATCH) {
+                        outboundStart = e.loop();
+                    }
+                    if (e.to() == WorkerPhase.MINING) {
+                        dockArrival = e.loop();
+                    }
+                    if (e.to() == WorkerPhase.WALKING_TO_BASE && e.from() == WorkerPhase.MINING) {
+                        dockDepart = e.loop();
+                    }
+                }
+            }
+
+            if (dockArrival > 0 && dockDepart > 0 && outboundStart > 0) {
+                double deposit  = outboundStart - depositLoop;
+                double outbound = dockArrival - outboundStart;
+                double dock     = dockDepart - dockArrival;
+                double ret      = nextDeposit - dockDepart;
+                double total    = nextDeposit - depositLoop;
+                System.out.printf("%-6d | %8.0f | %8.0f | %8.0f | %8.0f | %8.0f%n",
+                                  c + 1, deposit, outbound, dock, ret, total);
+            } else {
+                System.out.printf("%-6d | %8s | %8s | %8s | %8s | %8.0f%n",
+                                  c + 1, "?", "?", "?", "?", nextDeposit - depositLoop);
+            }
+        }
+
+        System.out.printf("%nSC2 reference cycle at 1.0 w/p: ~115 loops (2 x 31 walk + 53 dock)%n");
+
+        var worker   = sim.worker("w-1");
+        int patchIdx = -1;
+        var patches  = sim.bases().get(0).patches();
+        for (int i = 0; i < patches.size(); i++) {
+            if (worker.assignedPatch == patches.get(i)) {
+                patchIdx = i;
+                break;
+            }
+        }
+        System.out.printf("w-1 assigned to patch p-%d at (%.1f, %.1f)%n",
+                          patchIdx, patches.get(patchIdx).position.x(), patches.get(patchIdx).position.y());
+        double dockDist = worker.assignedPatch.position.distanceTo(torchesBase);
+        System.out.printf("Patch center-to-base distance: %.3fu%n", dockDist);
+    }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void initialSettling_24w_distributionSnapshots() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        var   patches       = sim.bases().get(0).patches();
+        int[] snapshotLoops = {0, 100, 200, 400, 600, 800, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 8800};
+
+        System.out.println("=== Initial Settling — 24w (3.0 w/p), TorchesAIE ===\n");
+
+        System.out.println("Patch positions:");
+        for (int i = 0; i < patches.size(); i++) {
+            double dist = patches.get(i).position.distanceTo(torchesBase);
+            System.out.printf("  p%d = (%.1f, %.1f) dist=%.2fu%n",
+                              i, patches.get(i).position.x(), patches.get(i).position.y(), dist);
+        }
+
+        int[] initDist = getDistribution(sim, patches);
+        System.out.printf("%nInitial assignment (loop 0): %s%n", java.util.Arrays.toString(initDist));
+
+        System.out.printf("%n%-8s | %-30s | %-6s | %-8s%n",
+                          "Loop", "Distribution [p0..p7]", "MaxMin", "Reroutes");
+        System.out.println("-".repeat(65));
+
+        int snapshotIdx  = 0;
+        int prevReroutes = 0;
+        int loopsPerTick = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+
+        for (int tick = 0; tick < 400; tick++) {
+            double tickStart = tick * (double) loopsPerTick;
+
+            while (snapshotIdx < snapshotLoops.length && snapshotLoops[snapshotIdx] <= tickStart) {
+                int[] dist = getDistribution(sim, patches);
+                int   max  = java.util.Arrays.stream(dist).max().orElse(0);
+                int   min  = java.util.Arrays.stream(dist).min().orElse(0);
+                System.out.printf("%-8d | %-30s | %2d-%2d  | %8d%n",
+                                  snapshotLoops[snapshotIdx],
+                                  java.util.Arrays.toString(dist),
+                                  min, max, sim.rerouteCount - prevReroutes);
+                prevReroutes = sim.rerouteCount;
+                snapshotIdx++;
+            }
+
+            sim.tick(tickStart);
+        }
+
+        while (snapshotIdx < snapshotLoops.length) {
+            int[] dist = getDistribution(sim, patches);
+            int   max  = java.util.Arrays.stream(dist).max().orElse(0);
+            int   min  = java.util.Arrays.stream(dist).min().orElse(0);
+            System.out.printf("%-8d | %-30s | %2d-%2d  | %8d%n",
+                              snapshotLoops[snapshotIdx],
+                              java.util.Arrays.toString(dist),
+                              min, max, sim.rerouteCount - prevReroutes);
+            prevReroutes = sim.rerouteCount;
+            snapshotIdx++;
+        }
+
+        System.out.printf("%nTotal reroutes: %d%n", sim.rerouteCount);
+        System.out.println("\nSC2 reference: like-for-like-24w run3-6 steady-state distribution ~ [3,3,3,3,3,3,3,3]");
+        System.out.println("EM current: [4,4,5,2,4,2,2,1] (from HANDOFF)");
+    }
 }
