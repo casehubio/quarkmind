@@ -1199,7 +1199,7 @@ class WorkerSimulation {
             boolean acceptableExists = false;
             for (int i = 0; i < patches.length; i++) {
                 if (i == currentPatch || patches[i].depleted) continue;
-                if (patches[i].isAcceptable()) { acceptableExists = true; break; }
+                if (patches[i].isAcceptable() && patches[i].totalWorkers <= selfTotal) { acceptableExists = true; break; }
             }
             shouldLeave = acceptableExists;
         } else {
@@ -1228,7 +1228,7 @@ class WorkerSimulation {
             if (twoPlus) {
                 if (patches[i].workersAtDock >= occupants) continue;
             } else {
-                if (!patches[i].isAcceptable()) continue;
+                if (!patches[i].isAcceptable() || patches[i].totalWorkers > selfTotal) continue;
             }
 
             double d = arrivalPos.distanceTo(patches[i].centre);

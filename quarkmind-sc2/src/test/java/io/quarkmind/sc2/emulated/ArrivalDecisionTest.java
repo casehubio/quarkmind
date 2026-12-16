@@ -79,6 +79,22 @@ class ArrivalDecisionTest {
             List<Integer> loops = new ArrayList<>(byLoop.keySet());
 
             Map<Long, WS> prev = new HashMap<>();
+            Map<Long, Long> lastMinedPatch = new HashMap<>();
+            // Seed lastMinedPatch: for carrying workers on the first loop, assign nearest patch
+            if (!byLoop.isEmpty()) {
+                for (JsonNode obs : byLoop.get(loops.get(0))) {
+                    if (obs.get("carrying").asBoolean()) {
+                        long wt2 = obs.get("tag").asLong();
+                        float wx = (float) obs.get("x").asDouble(), wy = (float) obs.get("y").asDouble();
+                        double bestD = Double.MAX_VALUE; long bestP = -1;
+                        for (int j = 0; j < pc; j++) {
+                            double d = Math.sqrt(Math.pow(wx - cen[j].x(), 2) + Math.pow(wy - cen[j].y(), 2));
+                            if (d < bestD) { bestD = d; bestP = pTags.get(j); }
+                        }
+                        if (bestP >= 0) lastMinedPatch.put(wt2, bestP);
+                    }
+                }
+            }
             double[] lastHarv = new double[pc];
             Arrays.fill(lastHarv, Double.NaN);
             boolean moved = false;
@@ -107,8 +123,10 @@ class ArrivalDecisionTest {
                         if (!car && p.carrying) rt = false;
                         else if (!Objects.equals(p.target, tgt) && !p.carrying) rt = true;
                         else rt = p.retargeted;
-                        if (car && !p.carrying && p.target != null && t2i.containsKey(p.target))
+                        if (car && !p.carrying && p.target != null && t2i.containsKey(p.target)) {
                             lastHarv[t2i.get(p.target)] = gl;
+                            lastMinedPatch.put(wt, p.target);
+                        }
                     }
                     curr.put(wt, new WS(tgt, dock, car, x, y, rt));
                 }
@@ -160,14 +178,17 @@ class ArrivalDecisionTest {
                         for (var e : curr.entrySet()) {
                             if (e.getKey().longValue() == wt) continue;
                             WS ws = e.getValue();
-                            if (!Objects.equals(ws.target, jt)) continue;
-                            if (ws.carrying) { tw++; continue; }
-                            tw++;
-                            if (ws.atDock) {
-                                wDock++;
-                                double lr = findCarryLoop(e.getKey(), byLoop, loops, li, gl);
-                                if (!Double.isNaN(lr) && (Double.isNaN(hr) || lr < hr)) hr = lr;
-                            } else if (ws.retargeted) cl = true;
+                            if (Objects.equals(ws.target, jt)) {
+                                if (ws.carrying) { tw++; continue; }
+                                tw++;
+                                if (ws.atDock) {
+                                    wDock++;
+                                    double lr = findCarryLoop(e.getKey(), byLoop, loops, li, gl);
+                                    if (!Double.isNaN(lr) && (Double.isNaN(hr) || lr < hr)) hr = lr;
+                                } else if (ws.retargeted) cl = true;
+                            } else if (ws.carrying && Objects.equals(lastMinedPatch.get(e.getKey()), jt)) {
+                                tw++;
+                            }
                         }
                         boolean rm = !Double.isNaN(lastHarv[j]) && (gl - lastHarv[j]) <= RECENTLY_MINED_THRESHOLD;
                         pis[j] = new WorkerSimulation.PatchInfo(cen[j], false, wDock, hr, cl, tw, rm);
@@ -200,6 +221,7 @@ class ArrivalDecisionTest {
                         } else if (sc2Left) { oneLeaveDisagree++; exc.add(String.format("hi %s L%d lr=%.0f SC2=leave EM=stay", name, gl, mlr)); }
                         else if (!emLeft) oneStayHiAgree++;
                         else { oneStayHiDisagree++; exc.add(String.format("hi %s L%d lr=%.0f SC2=stay EM=leave", name, gl, mlr)); }
+
                     }
                 }
                 prev = curr;
