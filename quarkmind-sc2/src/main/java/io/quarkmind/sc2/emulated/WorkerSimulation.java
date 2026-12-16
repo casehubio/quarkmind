@@ -1227,6 +1227,8 @@ class WorkerSimulation {
 
             if (twoPlus) {
                 if (patches[i].totalWorkers >= selfTotal) continue;
+            } else {
+                if (!patches[i].isAcceptable()) continue;
             }
 
             double d = arrivalPos.distanceTo(patches[i].centre);
