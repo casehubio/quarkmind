@@ -241,7 +241,10 @@ class SimulatedWorker implements PhysicsBody {
                 if (dist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
                     currentSpeed = Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION);
                 } else if (currentSpeed < MAX_SPEED) {
-                    currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
+                    double nextSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
+                    if (dist > nextSpeed * LOOP_DURATION + discreteStopDist(nextSpeed, DECELERATION, LOOP_DURATION)) {
+                        currentSpeed = nextSpeed;
+                    }
                 }
             } else {
                 if (currentSpeed < MAX_SPEED) {
@@ -305,7 +308,10 @@ class SimulatedWorker implements PhysicsBody {
         if (totalRemainingDist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
             currentSpeed = Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION);
         } else if (currentSpeed < MAX_SPEED) {
-            currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
+            double nextSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
+            if (totalRemainingDist > nextSpeed * LOOP_DURATION + discreteStopDist(nextSpeed, DECELERATION, LOOP_DURATION)) {
+                currentSpeed = nextSpeed;
+            }
         }
         if (useFixedPoint) {currentSpeed = toFixed(currentSpeed);}
         double stepDist = currentSpeed * LOOP_DURATION;
