@@ -2408,4 +2408,126 @@ class WalkDistanceInstrumentationTest {
         System.out.println("\nSC2 reference: like-for-like-24w run3-6 steady-state distribution ~ [3,3,3,3,3,3,3,3]");
         System.out.println("EM current: [4,4,5,2,4,2,2,1] (from HANDOFF)");
     }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void perLoopTrace_1wp_oneTrip_torchesAIE() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        List<Double>    deliveryLoops = new ArrayList<>();
+        record LoopRow(double loop, float x, float y, double speed, String task, double distTarget) {}
+        List<LoopRow>   allRows       = new ArrayList<>();
+        record PhaseNote(double loop, String from, String to) {}
+        List<PhaseNote> phaseNotes    = new ArrayList<>();
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (!"w-1".equals(workerTag)) {return;}
+                phaseNotes.add(new PhaseNote(gameLoop, from.name(), to.name()));
+            }
+
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {
+                if (!"w-1".equals(workerTag)) {return;}
+                deliveryLoops.add(gameLoop);
+            }
+
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                if (!"w-1".equals(workerTag)) {return;}
+                phaseNotes.add(new PhaseNote(gameLoop, "WALK_TO_PATCH", String.format("COMPLETE %.4fu", distance)));
+            }
+
+            @Override
+            public void onWalkToBaseComplete(String workerTag, double distance, double gameLoop) {
+                if (!"w-1".equals(workerTag)) {return;}
+                phaseNotes.add(new PhaseNote(gameLoop, "WALK_TO_BASE", String.format("COMPLETE %.4fu", distance)));
+            }
+        });
+
+        sim.setPerLoopCallback((gameLoop, workerTag, position, speed, task, target) -> {
+            if (!"w-1".equals(workerTag)) {return;}
+            double distTarget = target != null ? position.distanceTo(target) : -1;
+            allRows.add(new LoopRow(gameLoop, position.x(), position.y(), speed, task.name(), distTarget));
+        });
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        for (int t = 0; t < 30; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        var worker   = sim.worker("w-1");
+        int patchIdx = -1;
+        var patches  = sim.bases().get(0).patches();
+        for (int i = 0; i < patches.size(); i++) {
+            if (worker.assignedPatch == patches.get(i)) {
+                patchIdx = i;
+                break;
+            }
+        }
+
+        System.out.println("=== Per-Loop Trace — 1.0 w/p, w-1, TorchesAIE ===\n");
+        System.out.printf("Base: (%.1f, %.1f)%n", torchesBase.x(), torchesBase.y());
+        System.out.printf("w-1 patch: p-%d at (%.1f, %.1f)%n", patchIdx,
+                          patches.get(patchIdx).position.x(), patches.get(patchIdx).position.y());
+        System.out.printf("Patch center dist: %.3fu%n", patches.get(patchIdx).position.distanceTo(torchesBase));
+        System.out.printf("ACCELERATION=%.1f  DECELERATION=%.1f  MAX_SPEED=%.4f  ARRIVAL_THRESHOLD=%.4f%n",
+                          SimulatedWorker.ACCELERATION, SimulatedWorker.DECELERATION,
+                          SimulatedWorker.MAX_SPEED, SimulatedWorker.ARRIVAL_THRESHOLD);
+        System.out.printf("DEPOSIT_DURATION_LOOPS=%.0f  APPROACH_ANIMATION_LOOPS=%.0f  MINING_DURATION_LOOPS=%.0f  POST_PICKUP_LOOPS=%.0f%n",
+                          SimulatedWorker.DEPOSIT_DURATION_LOOPS, SimulatedWorker.APPROACH_ANIMATION_LOOPS,
+                          SimulatedWorker.MINING_DURATION_LOOPS, SimulatedWorker.POST_PICKUP_LOOPS);
+
+        if (deliveryLoops.size() < 3) {
+            System.out.println("Not enough deliveries to trace a full cycle.");
+            return;
+        }
+
+        double tripStart = deliveryLoops.get(1);
+        double tripEnd   = deliveryLoops.get(2);
+
+        System.out.printf("%nTracing cycle 2: deposit at loop %.0f -> deposit at loop %.0f (%.0f loops)%n%n",
+                          tripStart, tripEnd, tripEnd - tripStart);
+
+        System.out.printf("%-6s | %10s | %10s | %10s | %-18s | %10s | %s%n",
+                          "Loop", "X", "Y", "Speed", "Task", "DistTgt", "Phase");
+        System.out.println("-".repeat(100));
+
+        for (var row : allRows) {
+            if (row.loop() < tripStart - 1 || row.loop() > tripEnd + 1) {continue;}
+
+            String phaseStr = "";
+            for (var pn : phaseNotes) {
+                if (Math.abs(pn.loop() - row.loop()) < 0.5) {
+                    phaseStr = pn.from() + " -> " + pn.to();
+                }
+            }
+            for (var dl : deliveryLoops) {
+                if (Math.abs(dl - row.loop()) < 0.5) {
+                    phaseStr = "DELIVERY" + (phaseStr.isEmpty() ? "" : " | " + phaseStr);
+                }
+            }
+
+            System.out.printf("%-6.0f | %10.4f | %10.4f | %10.4f | %-18s | %10.4f | %s%n",
+                              row.loop(), row.x(), row.y(), row.speed(),
+                              row.task().length() > 18 ? row.task().substring(0, 18) : row.task(),
+                              row.distTarget(), phaseStr);
+        }
+    }
 }
