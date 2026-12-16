@@ -10,6 +10,7 @@
 2. **Never trust data labels — always count.** Print raw rows before constructing theory.
 3. **Never accept hardcoded baselines without tracing to source recording.** Run `extract-walk-distances.py`, verify worker count per loop.
 4. **Read diagnostic data row by row against the frozen spec** before theorizing. Aggregates hide bugs visible in row 1.
+5. **Identify the problem first, then design the minimal reproducer.** Do not run full-saturation diagnostics (24w, 36w) to find a bug — large worker counts introduce reroute cascades, phase drift, and distribution noise that obscure the root cause. Instead: (a) state the specific hypothesis ("the EM's deceleration is too aggressive, cutting 2 loops per walk leg"), (b) build the smallest test that isolates it (1 worker, 1 patch, 1 round trip, per-loop trace), (c) verify the hypothesis row by row, (d) only THEN check the fix against full saturation. The 135−108=27≥26 reroute cliff was proven by arithmetic on 1-worker cycle time, not by observing 1000 reroutes at 24w.
 
 ## What was done this session
 
