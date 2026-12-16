@@ -409,7 +409,7 @@ class WorkerSimulation {
             SimulatedWorker w = new SimulatedWorker(tags.get(i), spawnPos, baseIdx);
             w.walkStartLoop = INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
             workers.put(tags.get(i), w);
-            assignToNearestPatch(w, 0);
+            assignToNearestPatchByDistance(w);
         }
     }
 
