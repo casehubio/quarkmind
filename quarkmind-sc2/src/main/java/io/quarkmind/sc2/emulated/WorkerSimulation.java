@@ -1192,7 +1192,7 @@ class WorkerSimulation {
             boolean lessBusyExists = false;
             for (int i = 0; i < patches.length; i++) {
                 if (i == currentPatch || patches[i].depleted) continue;
-                if (patches[i].totalWorkers < selfTotal) { lessBusyExists = true; break; }
+                if (patches[i].workersAtDock < occupants) { lessBusyExists = true; break; }
             }
             shouldLeave = lessBusyExists;
         } else if (occupants >= 1 && (Double.isNaN(minerLr) || minerLr >= CONTENTION_REMAINING_THRESHOLD)) {
@@ -1226,7 +1226,7 @@ class WorkerSimulation {
             if (i == currentPatch || patches[i].depleted) continue;
 
             if (twoPlus) {
-                if (patches[i].totalWorkers >= selfTotal) continue;
+                if (patches[i].workersAtDock >= occupants) continue;
             } else {
                 if (!patches[i].isAcceptable()) continue;
             }
