@@ -214,17 +214,21 @@ python3 -m venv /tmp/mpsc2-env
 
 ## Current Accuracy
 
-**Mineral walk, as the code stands.** `WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE` (`-Pdiagnostic`). SC2's contention rules are now in the emulator (#840): 25-loop gate, distance-ranked pick with `floor(d)+1` for blocked patches, dock-to-dock chaining.
+**Mineral walk, as the code stands (post #875/#876/#879).** `WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE` (`-Pdiagnostic`). SC2's contention rules in the emulator: 25-loop gate, distance-ranked pick with `floor(d)+1` for blocked patches, `isAcceptable()` candidate filter, `workersAtDock`-based 2+-at-dock, `totalWorkers <= selfTotal` never-to-busier guard.
 
-| w/p | EM workers | EM mean | SC2 (like-for-like) | Delta | Reroutes | Distribution |
+| w/p | EM workers | EM mean | SC2 (verified) | Delta | Reroutes | Distribution |
 |---|---|---|---|---|---|---|
-| 1.0 | 8 | 2.9009u | 2.92u | -0.7% | 0 | [1,1,1,1,1,1,1,1] |
-| 1.5 | 12 | 2.9542u | 2.99u | -1.2% | 0 | [1,1,2,1,2,2,1,2] |
-| 2.0 | 16 | 3.4337u | 3.162u (3.110/3.214) | +8.6% | 503 | [2,2,2,1,3,3,2,1] |
-| 3.0 | 24 | 3.6261u | 3.948u (3.916/4.047) | -8.1% | 763 | [3,4,3,2,3,6,2,1] |
-| 4.5 | 36 | 3.6784u | 4.296u (4.359/4.234) | -14.4% | 828 | [7,4,6,2,9,4,2,2] |
+| 1.0 | 8 | 2.73u | 2.92u | -6.5% | 8 | [1,1,2,0,1,1,1,1] |
+| 1.5 | 12 | 2.88u | 2.99u | -3.7% | 20 | [1,1,2,1,2,1,2,2] |
+| 2.0 | 16 | 2.85u | 3.162u (3.110/3.214) | -9.8% | 28 | [2,2,2,2,2,2,2,2] |
+| 3.0 | 24 | 4.29u | 3.948u (3.916/4.047) | +8.6% | 1000 | [4,4,5,2,4,2,2,1] |
+| 4.5 | 36 | 4.20u | 4.296u (4.359/4.234) | -2.3% | 1475 | [6,5,6,4,6,3,3,3] |
 
-**SC2 comparison (#850 like-for-like baselines, 2 launches each, order targets recorded):** 1.0 and 1.5 w/p use the original `mineral-Nw` recordings. 2.0, 3.0 and 4.5 are new like-for-like recordings with the correct worker count (parentheses show bottom-base/top-base means). Inter-launch spread is 8–19% — SC2 randomises processing order per loop. At 2.0 and 3.0 w/p the EM is within 1% of SC2. At 4.5 w/p the EM overshoots by 7.2%; the EM's contention cascading at high saturation (#848 — 2+ at dock rule deferred) is the likely cause.
+**SC2 comparison (#850 like-for-like baselines, 4 launches for 24w/36w).** 1.0 and 1.5 use original `mineral-Nw`. 2.0/3.0/4.5 use verified like-for-like recordings with correct worker counts (parentheses: bottom/top base means). The EM numbers above reflect three evaluateArrival fixes (#879): isAcceptable candidate filter, workersAtDock for 2+-at-dock, totalWorkers <= selfTotal for 1-at-dock.
+
+**SC2 switch rate at 24w (3.0 w/p, verified):** 14.1% (83/589 trips, 4 launches, like-for-like-24w run3-6). The EM's per-arrival leave rate matches SC2 (77.7% when lr≥26), but the EM enters lr≥26 on ~100% of trips vs SC2's 25% — driven by uneven distribution, not decision logic.
+
+**Remaining +8.6% gap at 3.0 w/p:** The EM's distribution [4,4,5,2,4,2,2,1] creates longer cycles on busy patches (4×45=180 loops) while under-utilized patches run fast (1×105=105 loops). SC2 maintains bnd≈3 on all patches (mean cycle 139.2 loops vs EM's 164.0). The distribution is self-reinforcing: workers arrive at empty docks (during the 8-loop post-pickup pause) and mine without evaluateArrival firing, locking in the imbalance.
 
 **Old SC2 targets superseded:** The `mineral-16w-run1` recording had 23 probes in the window (not 16), `mineral-24w-run1` had 28–30 (not 24), and `mineral-36w-run1` was 206 loops (under two mining cycles). The old targets (3.48u, 4.43u, 3.39u) are not comparable to what the EM runs and should not be used for calibration.
 
@@ -1179,14 +1183,17 @@ All steering code has been removed from production (#826):
 
 **What actually causes walk extension at moderate saturation — SC2 auto-mining patch selection (#840):**
 
-A worker is retargeted when it arrives at an occupied dock, on the next loop or not at all (§15b Finding 2). That adds walk distance. The switch rates below are older and were inferred from positions, so treat them as a rough picture only:
+A worker is retargeted when it arrives at an occupied dock, on the next loop or not at all (§15b Finding 2). That adds walk distance.
 
-| w/p | Workers | Patch switches | Rate | Mechanism |
-|-----|---------|---------------|------|-----------|
-| 1.0 | 8 | 0/~85 | 0% | 1 worker per patch, no contention |
-| 1.5 | 12 | 0/~110 | 0% | Stagger prevents overlap |
-| 3.0 | 24 | 31/113 | 27% | Retargeted at an occupied dock |
-| 4.5 | 36 | 0/37 | 0% | All patches equally full, nowhere to switch |
+| w/p | Workers | Source | Switch rate | Notes |
+|-----|---------|--------|-------------|-------|
+| 1.0 | 8 | position-inferred | 0% | 1 worker per patch |
+| 1.5 | 12 | position-inferred | 0% | Stagger prevents overlap |
+| 2.0 | 16 | like-for-like run3+run4 | 1.7% (2/118) | Near-zero at true 2.0 w/p |
+| 3.0 | 24 | like-for-like run3-6 (verified) | **14.1% (83/589)** | 4 launches, all 24 workers per loop |
+| 4.5 | 36 | position-inferred | 0% | All patches equally full |
+
+The earlier 27% at "3.0 w/p" was from sustained-order-16w which has 23 workers (2.875 w/p), not true 3.0 w/p. The verified 24w rate is 14.1%.
 
 SC2 auto-mining experiments (all confirmed):
 - **Workers walk straight lines** — zero direction changes at all saturations (0, 0, 6, 2 out of hundreds of trips)
@@ -1524,7 +1531,9 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 | ✅ Next trip targets the patch last mined | Next trip targets the patch last mined (Finding 4) |
 | ✅ Dock-to-dock chaining — retargets to occupied patches | Dock-to-dock chains, up to 6 hops (Finding 3) |
 | ✅ Retarget on arrival or not at all | Retarget within 1–3 loops of arrival or not at all (Finding 2) |
-| ✅ Gate: `CONTENTION_REMAINING_THRESHOLD` (25 loops) — leave if occupant has ≥25 loops remaining, stay if <25; evaluated at the moment the arriving worker is stepped (shuffle each loop). 2+ at dock always-leave not yet applied (#849) | Exactly 1 at the dock → leaves when the occupant has 26+ loops remaining, or 25 and SC2 handles the arrival first; otherwise stays. 2+ at the dock → always leaves (189 of 191 with prior occupant; 2 stays explained — #848 verified) |
+| ✅ Gate: `CONTENTION_REMAINING_THRESHOLD` (25 loops) — leave if occupant has ≥25 loops remaining, stay if <25; evaluated at the moment the arriving worker is stepped (shuffle each loop) | Exactly 1 at the dock → leaves when the occupant has 26+ loops remaining, or 25 and SC2 handles the arrival first; otherwise stays. 2+ at the dock → always leaves (189 of 191 with prior occupant; 2 stays explained — #848 verified) |
+| ✅ 2+ at dock: leave to a patch with fewer `workersAtDock` (0/193 SC2 leaves to targetAtDock >= selfAtDock, #879) | 2+ at dock → always leaves to a less-crowded dock |
+| ✅ 1-at-dock candidate filter: `isAcceptable() && totalWorkers <= selfTotal` (#879). Candidates must be acceptable AND not busier than the source. 0/154 SC2 24w leaves go to totalWorkers > selfTotal | Never to a busier patch (0/374 more, 360 fewer, 14 same). Acceptable = not claimed, dock empty or 1 worker with ≤24 lr |
 | ✅ Pick: nearest by straight-line distance to dock; `floor(d)+1` for blocked lines of sight (`isLineBlockedByPatch`) | Rank: empty docks first, then patches not mined in the last 151–189 loops, then lowest whole number of the straight-line distance worker → patch centre, then the map-scan order ("Target pick"). SC2's blocked-patch amount varies during a game |
 | Dock = fixed per-patch point, radius 0.353, snap | Per-worker approach line, radius 0.375, first loop inside (#851) |
 
