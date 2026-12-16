@@ -44,8 +44,8 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 | 1.0 | 8 | 2.92u | 73 | — | 2.92u | `mineral-8w-run1` (original) |
 | 1.5 | 12 | 2.96u | 107 | — | 2.96u | `mineral-12w-run1` (original) |
 | 2.0 | 16 | 3.162u | 238 | 3.110u (120) | 3.214u (118) | `like-for-like-16w` run3+run4, `extract-walk-distances.py` |
-| 3.0 | 24 | 3.66u | 56 | 3.34u (28) | 3.98u (28) | `like-for-like-24w` (#850) |
-| 4.5 | 36 | 3.43u | 35 | 3.30u (18) | 3.56u (17) | `like-for-like-36w` (#850) |
+| 3.0 | 24 | 3.948u | 589 | 3.916u (441) | 4.047u (148) | `like-for-like-24w` run3-6, `extract-walk-distances.py` |
+| 4.5 | 36 | 4.296u | 284 | 4.359u (142) | 4.234u (142) | `like-for-like-36w` run3+run4, `extract-walk-distances.py` |
 
 Inter-launch spread is 8–19% (SC2 randomises processing order per loop). Trip counts are low (271 valid loops per launch) because training overshoots despite `stop_at` — the Nexus queue produces 1–3 extra workers before the cap takes effect. More launches would narrow the confidence interval.
 
@@ -221,8 +221,8 @@ python3 -m venv /tmp/mpsc2-env
 | 1.0 | 8 | 2.9009u | 2.92u | -0.7% | 0 | [1,1,1,1,1,1,1,1] |
 | 1.5 | 12 | 2.9542u | 2.99u | -1.2% | 0 | [1,1,2,1,2,2,1,2] |
 | 2.0 | 16 | 3.4337u | 3.162u (3.110/3.214) | +8.6% | 503 | [2,2,2,1,3,3,2,1] |
-| 3.0 | 24 | 3.6261u | 3.66u (3.34/3.98) | -0.9% | 763 | [3,4,3,2,3,6,2,1] |
-| 4.5 | 36 | 3.6784u | 3.43u (3.30/3.56) | +7.2% | 828 | [7,4,6,2,9,4,2,2] |
+| 3.0 | 24 | 3.6261u | 3.948u (3.916/4.047) | -8.1% | 763 | [3,4,3,2,3,6,2,1] |
+| 4.5 | 36 | 3.6784u | 4.296u (4.359/4.234) | -14.4% | 828 | [7,4,6,2,9,4,2,2] |
 
 **SC2 comparison (#850 like-for-like baselines, 2 launches each, order targets recorded):** 1.0 and 1.5 w/p use the original `mineral-Nw` recordings. 2.0, 3.0 and 4.5 are new like-for-like recordings with the correct worker count (parentheses show bottom-base/top-base means). Inter-launch spread is 8–19% — SC2 randomises processing order per loop. At 2.0 and 3.0 w/p the EM is within 1% of SC2. At 4.5 w/p the EM overshoots by 7.2%; the EM's contention cascading at high saturation (#848 — 2+ at dock rule deferred) is the likely cause.
 
