@@ -156,7 +156,7 @@ class DockRetargetTest {
      */
     @Test
     void retargetedWorker_nextTripTargetsThePatchItLastMined() {
-        Trip story = recordTrips(16, 400).stream()
+        Trip story = recordTrips(24, 400).stream()
                 .filter(t -> !t.hops.isEmpty() && t.mined != null && t.mined != t.startTarget && t.nextTripTarget != null)
                 .findFirst().orElse(null);
 
@@ -173,7 +173,7 @@ class DockRetargetTest {
      */
     @Test
     void retargetedWorker_canBeRetargetedAgainAtTheNextDock() {
-        Trip story = recordTrips(16, 400).stream()
+        Trip story = recordTrips(24, 400).stream()
                 .filter(t -> t.hops.size() >= 2)
                 .findFirst().orElse(null);
 
