@@ -108,9 +108,30 @@ class WorkerSimulation {
     static boolean useEdgeToEdge = true;
 
     private Point2d miningTarget(MineralPatch patch, Point2d fromPosition) {
+        return miningTarget(patch, fromPosition, null);
+    }
+
+    private Point2d miningTarget(MineralPatch patch, Point2d fromPosition, SimulatedWorker worker) {
         if (!useEdgeToEdge) {return patch.position;}
+        if (worker != null && workers.containsKey(worker.tag)) {
+            int faceIndex = 0;
+            for (SimulatedWorker w : workers.values()) {
+                if (w.assignedPatch == patch && w != worker && w.tag.compareTo(worker.tag) < 0) {
+                    faceIndex++;
+                }
+            }
+            if (faceIndex % 2 != 0) {
+                double dx = fromPosition.x() - patch.position.x();
+                double dy = fromPosition.y() - patch.position.y();
+                Point2d rotatedFrom = new Point2d(
+                        (float) (patch.position.x() - dy),
+                        (float) (patch.position.y() + dx));
+                return rectEdgePoint(patch.position, rotatedFrom, PATCH_HW, PATCH_HH, ARRIVAL_OUTLINE_RADIUS);
+            }
+        }
         return rectEdgePoint(patch.position, fromPosition, PATCH_HW, PATCH_HH, ARRIVAL_OUTLINE_RADIUS);
     }
+
 
     private Point2d depositTarget(SimulatedWorker w) {
         if (!useEdgeToEdge) return bases.get(w.baseIndex).position();
@@ -814,7 +835,7 @@ class WorkerSimulation {
                             MineralPatch target = patches.get(decision.targetPatchIndex());
                             w.assignedPatch = target;
                             w.rerouted = true;
-                            setTargetWithPath(w, miningTarget(target, w.position));
+                            setTargetWithPath(w, miningTarget(target, w.position, w));
                             rerouteCount++;
                             loopConsumed = true;
                             continue;
@@ -1062,7 +1083,7 @@ class WorkerSimulation {
         // No home patch: the next trip targets the patch last mined (physics doc §15b VERIFIED,
         // Finding 4 — 179/179 SC2 trips). assignedPatch still holds it from the trip just finished.
         // No from-base reroute: workers don't check patch occupancy before walking (#840).
-        setTargetWithPath(w, miningTarget(w.assignedPatch, w.position));
+        setTargetWithPath(w, miningTarget(w.assignedPatch, w.position, w));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1097,7 +1118,7 @@ class WorkerSimulation {
 
         w.assignedPatch = nearest;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(nearest, w.position));
+        setTargetWithPath(w, miningTarget(nearest, w.position, w));
         w.task = WorkerTask.MINING_MINERALS;
         if (w.isAtFinalTarget()) {
             if (nearest.miners.size() < MineralPatch.MAX_MINERS || nearest.miners.contains(w)) {
@@ -1292,7 +1313,7 @@ class WorkerSimulation {
 
         w.assignedPatch    = nearest;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(nearest, w.position));
+        setTargetWithPath(w, miningTarget(nearest, w.position, w));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1328,7 +1349,7 @@ class WorkerSimulation {
 
         w.assignedPatch    = best;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(best, w.position));
+        setTargetWithPath(w, miningTarget(best, w.position, w));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1367,7 +1388,7 @@ class WorkerSimulation {
 
         w.assignedPatch = best;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(best, w.position));
+        setTargetWithPath(w, miningTarget(best, w.position, w));
         w.task = WorkerTask.MINING_MINERALS;
     }
 

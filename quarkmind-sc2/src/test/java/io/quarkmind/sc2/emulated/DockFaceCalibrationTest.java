@@ -330,19 +330,63 @@ class DockFaceCalibrationTest {
             if (idx == 0 && dists != null) {p0WalkDists.addAll(dists);}
         }
 
-        // THE BUG: all p-0 walks use the same face (~2.2u south face)
-        // SC2 reference (run6 p-0): some workers use east face (~3.4u from base)
-        // No walk distance > 3.0u means no dock-face splitting
+        // FIX VERIFIED: workers dock on different faces of p-0
+        // SC2 reference (run6 p-0): south face ~2.2u, east face ~3.4u
         double maxWalk = p0WalkDists.stream().mapToDouble(d -> d).max().orElse(0);
         double minWalk = p0WalkDists.stream().mapToDouble(d -> d).min().orElse(0);
         System.out.printf("p-0 walk range: %.3f - %.3f (spread: %.3f)%n", minWalk, maxWalk, maxWalk - minWalk);
 
-        // All walks are ~2.2u — no worker uses the east face (3.4u). This is the bug.
-        // After fix: some walks should be ~3.4u, proving dock-face splitting.
-        assertTrue(maxWalk - minWalk < 0.5,
-                   "BUG CONFIRMED: all p-0 workers dock on the same face (spread < 0.5u = no splitting)");
-        assertTrue(maxWalk < 3.0,
-                   "BUG CONFIRMED: no worker uses the east face (all < 3.0u, east face would be ~3.4u)");
+        // Dock-face splitting: some walks ~2.2u (south), some ~3.4u (east)
+        assertTrue(maxWalk - minWalk > 0.5,
+                   "Dock-face splitting: p-0 workers should use different faces (spread > 0.5u)");
+        assertTrue(maxWalk > 3.0,
+                   "Some worker should use the east face (walk > 3.0u)");
+    }
+
+    @Test
+    void gate5_threeWorkers_p0_withDockFaceSplit() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, List.of(
+                new Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new Resource("p-3", new Point2d(126.0f, 166.5f), 750, false)));
+        sim.setSeed(42);
+        var          patches = sim.bases().get(0).patches();
+        MineralPatch p0      = patches.get(0);
+
+        // Manually assign all 3 workers to p-0
+        Point2d spawnPos = TORCHES_BASE;
+        for (int i = 0; i < 3; i++) {
+            SimulatedWorker w = new SimulatedWorker("w-" + (i + 1), spawnPos, 0);
+            w.walkStartLoop    = WorkerSimulation.INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
+            w.assignedPatch    = p0;
+            w.walkToPatchAccum = 0;
+            w.targetPosition   = WorkerSimulation.rectEdgePoint(p0.position, spawnPos,
+                                                                WorkerSimulation.PATCH_HW, WorkerSimulation.PATCH_HH, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS);
+            w.clearWaypoints();
+            w.currentSpeed = 0;
+            w.task         = WorkerTask.MINING_MINERALS;
+            sim.addWorkerForTest(w);
+        }
+
+        int[]  steadyReroutes = {0};
+        double warmupEnd      = 500;
+        sim.rerouteCallback = (workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch) -> {
+            if (currentLoop >= warmupEnd) {
+                steadyReroutes[0]++;
+                System.out.printf("  STEADY REROUTE: %s at loop %.0f (lr=%.0f)%n", workerTag, currentLoop, harvesterLr);
+            }
+        };
+
+        for (int t = 0; t < 300; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.printf("Steady-state reroutes (after loop %.0f): %d%n", warmupEnd, steadyReroutes[0]);
+
+        // With dock-face splitting: 2 workers on south face (~104-loop cycle),
+        // 1 worker on east face (~135-loop cycle). Blended lr stays below 25 → 0 reroutes.
+        assertEquals(0, steadyReroutes[0],
+                     "With dock-face splitting, 3 workers on close patch should have 0 steady-state reroutes");
     }
 
 
