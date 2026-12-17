@@ -263,10 +263,9 @@ class DockFaceCalibrationTest {
     @Test
     void gate4_threeWorkers_p0_exposeDockFaceProblem() {
         var sim = new WorkerSimulation();
-        // p-0 (close patch, target) + p-3 (neighbor, reroute candidate)
+        // Only p-0: no reroute target, workers stay and demonstrate face splitting
         sim.onTownHallCompleted("nexus", TORCHES_BASE, List.of(
-                new Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
-                new Resource("p-3", new Point2d(126.0f, 166.5f), 750, false)));
+                new Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false)));
         sim.setSeed(42);
         var          patches = sim.bases().get(0).patches();
         MineralPatch p0      = patches.get(0);
@@ -286,13 +285,11 @@ class DockFaceCalibrationTest {
             sim.addWorkerForTest(w);
         }
 
-        // Track reroutes and dock face distances
-        int[] totalReroutes = {0};
-        sim.rerouteCallback = (workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch) -> {
-            totalReroutes[0]++;
-            System.out.printf("  REROUTE: %s at loop %.0f from patch-%d to patch-%d (lr=%.0f, dock=%d, total=%d)%n",
-                              workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch);
-        };
+        // Print face assignments
+        for (int i = 1; i <= 3; i++) {
+            SimulatedWorker w = sim.worker("w-" + i);
+            System.out.printf("w-%d: dockFace=%d%n", i, w.dockFace);
+        }
 
         double                              warmupEnd     = 500;
         java.util.Map<String, List<Double>> walkDistances = new java.util.HashMap<>();
@@ -316,31 +313,26 @@ class DockFaceCalibrationTest {
             sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
         }
 
-        System.out.printf("%nTotal reroutes: %d%n", totalReroutes[0]);
-
-        // Collect all walk distances for workers still on p-0 (patch index 0)
-        List<Double> p0WalkDists = new ArrayList<>();
+        // All 3 workers stay on p-0 (no reroute target)
+        List<Double> allWalks = new ArrayList<>();
         for (int i = 1; i <= 3; i++) {
             String          tag   = "w-" + i;
             SimulatedWorker w     = sim.worker(tag);
-            int             idx   = patches.indexOf(w.assignedPatch);
             List<Double>    dists = walkDistances.get(tag);
             double          avg   = dists != null && !dists.isEmpty() ? dists.stream().mapToDouble(d -> d).average().orElse(0) : 0;
-            System.out.printf("%s: patch-%d, %d walks, avg distance = %.3fu%n", tag, idx, dists != null ? dists.size() : 0, avg);
-            if (idx == 0 && dists != null) {p0WalkDists.addAll(dists);}
+            System.out.printf("%s: dockFace=%d, %d walks, avg distance = %.3fu%n", tag, w.dockFace, dists != null ? dists.size() : 0, avg);
+            if (dists != null) {allWalks.addAll(dists);}
         }
 
-        // FIX VERIFIED: workers dock on different faces of p-0
-        // SC2 reference (run6 p-0): south face ~2.2u, east face ~3.4u
-        double maxWalk = p0WalkDists.stream().mapToDouble(d -> d).max().orElse(0);
-        double minWalk = p0WalkDists.stream().mapToDouble(d -> d).min().orElse(0);
-        System.out.printf("p-0 walk range: %.3f - %.3f (spread: %.3f)%n", minWalk, maxWalk, maxWalk - minWalk);
+        double maxWalk = allWalks.stream().mapToDouble(d -> d).max().orElse(0);
+        double minWalk = allWalks.stream().mapToDouble(d -> d).min().orElse(0);
+        System.out.printf("Walk range: %.3f - %.3f (spread: %.3f)%n", minWalk, maxWalk, maxWalk - minWalk);
 
-        // Dock-face splitting: some walks ~2.2u (south), some ~3.4u (east)
+        // Dock-face splitting: face-0 walks ~2.2u (south), face-1 walks ~3.4u (east)
         assertTrue(maxWalk - minWalk > 0.5,
-                   "Dock-face splitting: p-0 workers should use different faces (spread > 0.5u)");
+                   "Dock-face splitting: workers should use different faces (spread > 0.5u)");
         assertTrue(maxWalk > 3.0,
-                   "Some worker should use the east face (walk > 3.0u)");
+                   "Face-1 worker should use the east face (walk > 3.0u)");
     }
 
     @Test

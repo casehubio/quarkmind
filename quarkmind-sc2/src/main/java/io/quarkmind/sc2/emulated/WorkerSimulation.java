@@ -1904,6 +1904,7 @@ class WorkerSimulation {
 
     void addWorkerForTest(SimulatedWorker w) {
         workers.put(w.tag, w);
+        if (w.assignedPatch != null) {computeDockFace(w);}
     }
 
     void addMuleForTest(SimulatedWorker w) {
