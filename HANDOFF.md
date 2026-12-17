@@ -1,6 +1,6 @@
 # Handoff — quarkmind
 
-**Branch:** `issue-876-phase-offset-switch-rate`. Last updated 2026-12-16.
+**Branch:** `issue-876-phase-offset-switch-rate`. Last updated 2026-12-17.
 
 **Read first:** `docs/sc2-physics-constants.md` §0, §15b, and this HANDOFF.
 
@@ -50,33 +50,60 @@ Dock-face variation proven as two-hop evaluateArrival bounce. Documented in phys
 | 3.0 | 4.29u | 3.948u | +8.6% | 1000 | [4,4,5,2,4,2,2,1] |
 | 4.5 | 4.20u | 4.296u | -2.3% | 1475 | [6,5,6,4,6,3,3,3] |
 
-## Root cause of remaining +8.6% gap at 3.0 w/p
+## Dead ends — do NOT revisit
 
-The reroute DECISION logic is now correct:
-- SC2's 1-dock lr≥26 leave rate is 77.7% (115/148). EM's is similar (~75%).
-- SC2's per-trip switch rate is 14.1% (83/589). EM's is ~75% — but this is because the EM ENTERS 1-dock lr≥26 on ~100% of trips vs SC2's 25%.
+These were investigated, tried, and reverted this session. Each is proven wrong with data.
 
-**The gap is in HOW OFTEN workers arrive at lr≥26, not in WHAT HAPPENS when they do.**
+1. **Lookahead braking in moveOneLoop (ed4d160d, REVERTED).** Added `nextSpeed * dt + discreteStopDist(nextSpeed)` check before accelerating. Correct physics (SC2's 2.30u walk = 27 loops matches EM's 2.34u = 27 loops after fix). But it changed walk distances at ALL saturations — 1.0 w/p improved (-6.5% → -2.1%) while 3.0 w/p regressed (+8.6% → +21.9%) and 4.5 w/p regressed (-2.3% → -18.9%). The braking fix is correct but PREMATURE — apply only after the reroute rate is fixed.
 
-Verified data:
-- SC2 harvesterLr distribution at 24w: peaks at lr 11-24 (50.5%). Workers arrive mid-cycle.
-- EM harvesterLr distribution at 24w: peaks at lr 0-10 (48.1%). Workers arrive late-cycle.
-- SC2 mean cycle: 139.2 loops. EM: 164.0 loops (+24.8 loops).
-- Cycle breakdown: return walk is identical (~32 loops). The gap is in outbound walk (+16.7) and dock wait (+16.1), driven by the uneven distribution [4,4,5,2,4,2,2,1].
-- Workers accumulate on busy patches because they arrive at empty docks (during the 8-loop post-pickup pause) and mine without evaluateArrival firing.
+2. **Spread initial assignment (0e979b6f, REVERTED).** Changed `onInitialWorkers` from `assignToNearestPatchByDistance` to `assignToNearestPatch`. Violated frozen §0 ("nothing checked before setting out, nothing changes mid-walk"). Synchronized all workers into the same phase at tick 0. Regressed 3.0 w/p and 4.5 w/p. `assignToNearestPatchByDistance` is the frozen mechanic — SC2 also starts all-on-nearest and redistributes via dock reroutes.
 
-**The uneven distribution is self-reinforcing.** Once [4,4,5,2,4,2,2,1] forms, workers on 4-5 worker patches wait longer (4×45=180 loop cycle), while 1-2 worker patches run fast (1×105=105 loops). The initial assignment from `assignToNearestPatchByDistance` creates the uneven distribution; existing evaluateArrival rules maintain it because occ=0 arrivals always mine without evaluation.
+3. **135−108=27≥26 reroute cliff arithmetic.** The 108-loop cycle is for 1.0 w/p (2.34u walk). At 3.0 w/p, workers walk ~4u, giving ~123-loop cycles. 135−123=12≤24 → stays. The cliff arithmetic does NOT explain the 3.0 w/p reroutes. SC2's 2.30u walk also takes 27 loops (matching the EM exactly for the same distance).
 
-**Next step:** Understand why SC2's initial redistribution (also from bulk spawn in like-for-like recordings) produces bnd≈3 on all patches while the EM's produces [4,4,5,2,4,2,2,1]. The minimum reproduction: 8 workers assigned to 1 patch, 7 empty patches. Trace the first 8 reroutes to see which patches get filled and in what order. The pick logic (emptyDock > notRecentlyMined > distance > mapScan) may produce a different order than SC2.
+4. **isAtTarget(0.07) as a -4 loop/leg bug.** At speed 1.31 u/s, 0.07u = 1.19 loops — not 4. The -4 loop/leg gap between EM (27) and SC2 (~31) on the cycle diagnostic was from DISTANCE (2.34u vs 2.92u), not arrival threshold.
 
-## Test failures (15 → 5 on this branch)
+5. **ArrivalDecisionTest 20 stay-disagrees as cause of 3.0 w/p gap.** All 20 have lr ≥ 45 (occupant hasn't started mining — approach phase). These are from controlled recordings (pick-*, fill-*, gate1-*), NOT from 24w production flow. 0/20 affect 3.0 w/p. evaluateArrival is 99.97% faithful (2860/2861 lr≥26 leaves, 193/193 2+-dock leaves).
 
-| Test | Before | After | Status |
-|------|--------|-------|--------|
-| RedistributionTest (6 tests) | 6 fail | **0 fail** | Fixed — runTicks before checking |
-| WalkDistanceInstrumentationTest (6 tests) | 6 fail | ~4 fail | Baselines corrected; some thresholds still off |
-| ApproachLineDockTest (1 test) | 1 fail | 1 fail | Rerouted worker target geometry |
-| DualRunCalibrationTest (2 tests) | 2 fail | 2 fail | Gas 25.4% error, early tick spread |
+6. **Settling window contaminating the walk mean.** `walkDistanceProfile_torchesAIE` already filters to loop ≥ 2200 (`stabilisationLoops = 100 * LOOPS_PER_TICK`). The settling burst adds only +0.11u to the mean (4.41u all-loops vs 4.30u ≥ 2000). NOT the cause of the +8.6% gap.
+
+## What IS causing the remaining gaps (read-only findings, no code changes)
+
+### 2.0 w/p: -9.8% (EM 2.85u vs SC2 3.162u)
+
+Zero steady-state reroutes. Distribution [2,2,2,2,2,2,2,2]. Per-patch walks are 98-99% of edge-to-edge distances. SC2 run4 (3.214u) has a DIFFERENT distribution ([3,2,2,3,2,2,0,2]) with extra workers on north-face patches (3.28u each). The gap is from distribution difference + possible SC2 pathfinding adding distance.
+
+### 3.0 w/p: +8.6% (EM 4.29u vs SC2 3.948u)
+
+Steady-state reroute rate: 60% (vs SC2's 14.1%). Per-patch reroute origin table (loop ≥ 2000):
+
+| Patch | EdgeEdge | Direct | RerFROM | RerTO |
+|-------|----------|--------|---------|-------|
+| p-0 (2.26u) | close | 169 | **0** | 1 |
+| p-1 (2.25u) | close | 157 | **13** | 14 |
+| p-2 (2.36u) | close | 107 | 62 | 64 |
+| p-3 (3.33u) | far | 60 | **59** | 59 |
+| p-4 (3.28u) | far | 101 | 64 | 65 |
+| p-5 (3.53u) | far | 59 | **60** | 59 |
+| p-6 (3.28u) | far | 64 | 56 | 54 |
+| p-7 (3.09u) | far | 48 | **71** | 69 |
+
+Close patches (p-0, p-1) have ~0% reroute-from rate. Far patches (p-3, p-5, p-7) have 50-60%. The distribution [4,4,5,2,4,2,2,1] is self-reinforcing — workers rerouted FROM far patches get sent TO close patches via the pick sort (emptyDock > notRM > distance). `returnToPatchOrReassign` preserves `assignedPatch` (§15b Finding 4, verified in code), so rerouted workers stay on the new patch. But the circulation persists because transient reroute visitors occupy far-patch docks, displacing the resident workers.
+
+**Next session's investigation:** Minimal reproducer — 3 workers on ONE far patch (p-7, 3.09u edge-to-edge). Trace the per-loop phase relationships to see WHY the 3rd worker arrives at lr ≥ 26 on 50-60% of trips. Compare against 3 workers on ONE close patch (p-0, 2.26u). This isolates the walk-distance-to-phase-offset relationship without reroute cascade noise.
+
+## Current walk distance profile (07163dc3 baseline — all tests pass)
+
+| w/p | EM | SC2 (verified) | Delta | Reroutes | Distribution |
+|-----|-----|----------------|-------|----------|-------------|
+| 1.0 | 2.73u | 2.92u | -6.5% | 8 | [1,1,2,0,1,1,1,1] |
+| 1.5 | 2.88u | 2.99u | -3.7% | 20 | [1,1,2,1,2,1,2,2] |
+| 2.0 | 2.85u | 3.162u | -9.8% | 28 | [2,2,2,2,2,2,2,2] |
+| 3.0 | 4.29u | 3.948u | +8.6% | 1000 | [4,4,5,2,4,2,2,1] |
+| 4.5 | 4.20u | 4.296u | -2.3% | 1475 | [6,5,6,4,6,3,3,3] |
+
+## Tests
+
+**3623 pass, 0 fail, 3 skipped.** ArrivalDecisionTest (3,680 SC2 arrivals): pass.
 
 ## Standing rules
 
@@ -100,3 +127,8 @@ Verified data:
 9. 2+-at-dock "less busy" = fewer workersAtDock (0/193 targetAtDock >= selfAtDock)
 10. 1-at-dock never to busier: target.totalWorkers <= selfTotal (0/154 at 24w, 0/374 global)
 11. SC2 24w switch rate: 14.1% (83/589, 4 launches). EM's decision logic matches SC2 at the per-arrival level.
+12. `assignToNearestPatchByDistance` is frozen §0 for `onInitialWorkers` — do not replace with spread assignment.
+13. `DEPOSIT_DURATION_LOOPS = 2` is measured from SC2 1-probe traces (commit 423e2515) — do not change.
+14. `ARRIVAL_THRESHOLD = 0.07` — at speed 1.31 u/s this is 1.19 loops, not a multi-loop bug.
+15. `walkDistanceProfile_torchesAIE` measurement window starts at loop 2200 (`stabilisationLoops = 100 * LOOPS_PER_TICK`) — the reported means are already steady-state.
+16. The lookahead braking fix (`nextSpeed * dt + discreteStopDist(nextSpeed)`) is correct physics but must wait until the reroute rate is fixed — it amplifies the reroute problem at 3.0/4.5 w/p.
