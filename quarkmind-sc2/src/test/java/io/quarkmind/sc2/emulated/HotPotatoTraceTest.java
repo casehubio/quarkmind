@@ -173,4 +173,57 @@ class HotPotatoTraceTest {
         System.out.printf("%nTotal reroutes: %d%n", sim.rerouteCount);
     }
 
+    @Test
+    void arrivalLrDuringBalancedPhase_3wp() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+        var patches = sim.bases().get(0).patches();
+
+        List<double[]> arrivalLrs = new ArrayList<>();
+
+        sim.rerouteCallback = (workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch) -> {
+            if (currentLoop >= 2200 && currentLoop <= 5500) {
+                arrivalLrs.add(new double[]{currentLoop, fromPatch, harvesterLr, workersAtDock, totalOnPatch});
+            }
+        };
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                TORCHES_BASE, "nexus");
+
+        for (int t = 0; t < 500; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.println("=== Arrival LR During Balanced Phase (loop 2200-5500) ===\n");
+
+        int[]                 lrBuckets        = new int[60];
+        int[]                 dkBuckets        = new int[5];
+        Map<Integer, Integer> perPatchReroutes = new HashMap<>();
+        for (double[] a : arrivalLrs) {
+            int lr = (int) a[2];
+            if (lr >= 0 && lr < lrBuckets.length) {lrBuckets[lr]++;}
+            int dk = (int) a[3];
+            if (dk < dkBuckets.length) {dkBuckets[dk]++;}
+            perPatchReroutes.merge((int) a[1], 1, Integer::sum);
+        }
+
+        System.out.println("LR histogram (rejection-side lr at moment of reroute):");
+        for (int i = 0; i < 55; i++) {
+            if (lrBuckets[i] > 0) {
+                System.out.printf("  lr=%2d: %3d %s%n", i, lrBuckets[i], "#".repeat(Math.min(lrBuckets[i], 60)));
+            }
+        }
+
+        System.out.printf("%nDock count at rejection: dk=1: %d, dk=2: %d%n", dkBuckets[1], dkBuckets[2]);
+
+        System.out.println("\nPer-patch reroute count (rejection-from):");
+        for (int p = 0; p < 8; p++) {
+            System.out.printf("  p-%d: %d%n", p, perPatchReroutes.getOrDefault(p, 0));
+        }
+
+        System.out.printf("%nTotal reroute events in window: %d%n", arrivalLrs.size());
+    }
+
+
 }
