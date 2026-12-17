@@ -108,34 +108,8 @@ class WorkerSimulation {
     static boolean useEdgeToEdge = true;
 
     private Point2d miningTarget(MineralPatch patch, Point2d fromPosition) {
-        return miningTarget(patch, fromPosition, null);
-    }
-
-    private Point2d miningTarget(MineralPatch patch, Point2d fromPosition, SimulatedWorker worker) {
         if (!useEdgeToEdge) {return patch.position;}
-        if (worker != null && worker.dockFace != 0) {
-            double dx = fromPosition.x() - patch.position.x();
-            double dy = fromPosition.y() - patch.position.y();
-            Point2d rotatedFrom = new Point2d(
-                    (float) (patch.position.x() - dy),
-                    (float) (patch.position.y() + dx));
-            return rectEdgePoint(patch.position, rotatedFrom, PATCH_HW, PATCH_HH, ARRIVAL_OUTLINE_RADIUS);
-        }
         return rectEdgePoint(patch.position, fromPosition, PATCH_HW, PATCH_HH, ARRIVAL_OUTLINE_RADIUS);
-    }
-
-    private void computeDockFace(SimulatedWorker w) {
-        if (w.assignedPatch == null) {
-            w.dockFace = 0;
-            return;
-        }
-        int faceIndex = 0;
-        for (SimulatedWorker other : workers.values()) {
-            if (other.assignedPatch == w.assignedPatch && other != w && other.tag.compareTo(w.tag) < 0) {
-                faceIndex++;
-            }
-        }
-        w.dockFace = faceIndex % 2;
     }
 
 
@@ -840,9 +814,8 @@ class WorkerSimulation {
                             }
                             MineralPatch target = patches.get(decision.targetPatchIndex());
                             w.assignedPatch = target;
-                            computeDockFace(w);
                             w.rerouted = true;
-                            setTargetWithPath(w, miningTarget(target, w.position, w));
+                            setTargetWithPath(w, miningTarget(target, w.position));
                             rerouteCount++;
                             loopConsumed = true;
                             continue;
@@ -1090,7 +1063,7 @@ class WorkerSimulation {
         // No home patch: the next trip targets the patch last mined (physics doc §15b VERIFIED,
         // Finding 4 — 179/179 SC2 trips). assignedPatch still holds it from the trip just finished.
         // No from-base reroute: workers don't check patch occupancy before walking (#840).
-        setTargetWithPath(w, miningTarget(w.assignedPatch, w.position, w));
+        setTargetWithPath(w, miningTarget(w.assignedPatch, w.position));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1124,9 +1097,8 @@ class WorkerSimulation {
         }
 
         w.assignedPatch = nearest;
-        computeDockFace(w);
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(nearest, w.position, w));
+        setTargetWithPath(w, miningTarget(nearest, w.position));
         w.task = WorkerTask.MINING_MINERALS;
         if (w.isAtFinalTarget()) {
             if (nearest.miners.size() < MineralPatch.MAX_MINERS || nearest.miners.contains(w)) {
@@ -1320,9 +1292,8 @@ class WorkerSimulation {
         }
 
         w.assignedPatch    = nearest;
-        computeDockFace(w);
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(nearest, w.position, w));
+        setTargetWithPath(w, miningTarget(nearest, w.position));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1357,9 +1328,8 @@ class WorkerSimulation {
         }
 
         w.assignedPatch    = best;
-        computeDockFace(w);
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(best, w.position, w));
+        setTargetWithPath(w, miningTarget(best, w.position));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1397,9 +1367,8 @@ class WorkerSimulation {
         }
 
         w.assignedPatch = best;
-        computeDockFace(w);
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(best, w.position, w));
+        setTargetWithPath(w, miningTarget(best, w.position));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1904,7 +1873,6 @@ class WorkerSimulation {
 
     void addWorkerForTest(SimulatedWorker w) {
         workers.put(w.tag, w);
-        if (w.assignedPatch != null) {computeDockFace(w);}
     }
 
     void addMuleForTest(SimulatedWorker w) {

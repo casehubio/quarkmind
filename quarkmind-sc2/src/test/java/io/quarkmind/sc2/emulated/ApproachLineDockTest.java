@@ -156,13 +156,10 @@ class ApproachLineDockTest {
             double  aMag     = Math.sqrt(ax * ax + ay * ay);
             double  sinAngle = (aMag > 0.001 && bMag > 0.001) ? cross / (aMag * bMag) : 0;
 
-            double absSin = Math.abs(sinAngle);
-            boolean onApproachLine = absSin < 0.12;
-            boolean onRotatedFace = Math.abs(absSin - 1.0) < 0.12;
-            assertThat(onApproachLine || onRotatedFace)
-                    .as("worker %s rerouted from %s to patch %s — target %s must be on approach line or rotated dock face (sinAngle=%.4f)",
+            assertThat(Math.abs(sinAngle))
+                    .as("worker %s rerouted from %s to patch %s — target %s must be on the approach line (sinAngle=%.4f)",
                         r.worker, r.posAtReroute, patchPos, r.targetAfterReroute, sinAngle)
-                    .isTrue();
+                    .isLessThan(0.12);
         }
     }
 

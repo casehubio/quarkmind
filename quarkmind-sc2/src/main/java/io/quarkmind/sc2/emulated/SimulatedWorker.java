@@ -111,7 +111,6 @@ class SimulatedWorker implements PhysicsBody {
     Point2d targetPosition;
     MineralPatch assignedPatch;
     boolean rerouted;
-    int     dockFace;
 
 
     GasSlot assignedGasSlot;
