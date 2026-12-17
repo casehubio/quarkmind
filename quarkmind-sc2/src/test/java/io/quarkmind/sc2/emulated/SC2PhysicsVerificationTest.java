@@ -599,11 +599,16 @@ class SC2PhysicsVerificationTest {
         assertTrue(emSpeeds.size() >= 3, "Need at least 3 EM departure measurements");
         double emSpeed = emSpeeds.stream().mapToDouble(d -> d).average().orElse(0);
 
-        System.out.printf("SC2 departure speed: %.4f u/s (1-worker, %d deposits)%n", sc2Speed, sc2Speeds.size());
-        System.out.printf("EM  departure speed: %.4f u/s (1-worker, %d deposits)%n", emSpeed, emSpeeds.size());
+        // Print per-loop distances for comparison
+        System.out.printf("SC2 departure: %.5fu/loop = %.4f u/s (%d deposits)%n",
+                sc2Speed * SimulatedWorker.LOOP_DURATION, sc2Speed, sc2Speeds.size());
+        System.out.printf("EM  departure: %.5fu/loop = %.4f u/s (%d deposits)%n",
+                emSpeed * SimulatedWorker.LOOP_DURATION, emSpeed, emSpeeds.size());
+        System.out.printf("Delta: %.5fu/loop = %.4f u/s%n",
+                (emSpeed - sc2Speed) * SimulatedWorker.LOOP_DURATION, emSpeed - sc2Speed);
 
-        assertEquals(sc2Speed, emSpeed, 0.02,
-                     "EM departure speed must match SC2 (1-worker, isolated)");
+        assertEquals(sc2Speed, emSpeed, 0.001,
+                     "EM departure speed must exactly match SC2");
     }
 
     // SC2 deposit is instantaneous (0 loops) but EM uses DEPOSIT_DURATION=2 as a
