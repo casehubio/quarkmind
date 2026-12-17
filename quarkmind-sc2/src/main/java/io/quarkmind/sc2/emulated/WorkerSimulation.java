@@ -113,23 +113,29 @@ class WorkerSimulation {
 
     private Point2d miningTarget(MineralPatch patch, Point2d fromPosition, SimulatedWorker worker) {
         if (!useEdgeToEdge) {return patch.position;}
-        if (worker != null && workers.containsKey(worker.tag)) {
-            int faceIndex = 0;
-            for (SimulatedWorker w : workers.values()) {
-                if (w.assignedPatch == patch && w != worker && w.tag.compareTo(worker.tag) < 0) {
-                    faceIndex++;
-                }
-            }
-            if (faceIndex % 2 != 0) {
-                double dx = fromPosition.x() - patch.position.x();
-                double dy = fromPosition.y() - patch.position.y();
-                Point2d rotatedFrom = new Point2d(
-                        (float) (patch.position.x() - dy),
-                        (float) (patch.position.y() + dx));
-                return rectEdgePoint(patch.position, rotatedFrom, PATCH_HW, PATCH_HH, ARRIVAL_OUTLINE_RADIUS);
-            }
+        if (worker != null && worker.dockFace != 0) {
+            double dx = fromPosition.x() - patch.position.x();
+            double dy = fromPosition.y() - patch.position.y();
+            Point2d rotatedFrom = new Point2d(
+                    (float) (patch.position.x() - dy),
+                    (float) (patch.position.y() + dx));
+            return rectEdgePoint(patch.position, rotatedFrom, PATCH_HW, PATCH_HH, ARRIVAL_OUTLINE_RADIUS);
         }
         return rectEdgePoint(patch.position, fromPosition, PATCH_HW, PATCH_HH, ARRIVAL_OUTLINE_RADIUS);
+    }
+
+    private void computeDockFace(SimulatedWorker w) {
+        if (w.assignedPatch == null) {
+            w.dockFace = 0;
+            return;
+        }
+        int faceIndex = 0;
+        for (SimulatedWorker other : workers.values()) {
+            if (other.assignedPatch == w.assignedPatch && other != w && other.tag.compareTo(w.tag) < 0) {
+                faceIndex++;
+            }
+        }
+        w.dockFace = faceIndex % 2;
     }
 
 
@@ -834,6 +840,7 @@ class WorkerSimulation {
                             }
                             MineralPatch target = patches.get(decision.targetPatchIndex());
                             w.assignedPatch = target;
+                            computeDockFace(w);
                             w.rerouted = true;
                             setTargetWithPath(w, miningTarget(target, w.position, w));
                             rerouteCount++;
@@ -1117,6 +1124,7 @@ class WorkerSimulation {
         }
 
         w.assignedPatch = nearest;
+        computeDockFace(w);
         w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(nearest, w.position, w));
         w.task = WorkerTask.MINING_MINERALS;
@@ -1312,6 +1320,7 @@ class WorkerSimulation {
         }
 
         w.assignedPatch    = nearest;
+        computeDockFace(w);
         w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(nearest, w.position, w));
         w.task = WorkerTask.MINING_MINERALS;
@@ -1348,6 +1357,7 @@ class WorkerSimulation {
         }
 
         w.assignedPatch    = best;
+        computeDockFace(w);
         w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(best, w.position, w));
         w.task = WorkerTask.MINING_MINERALS;
@@ -1387,6 +1397,7 @@ class WorkerSimulation {
         }
 
         w.assignedPatch = best;
+        computeDockFace(w);
         w.walkToPatchAccum = 0;
         setTargetWithPath(w, miningTarget(best, w.position, w));
         w.task = WorkerTask.MINING_MINERALS;

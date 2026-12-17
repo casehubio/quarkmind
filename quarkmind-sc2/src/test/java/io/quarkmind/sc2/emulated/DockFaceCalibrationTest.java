@@ -389,5 +389,88 @@ class DockFaceCalibrationTest {
                      "With dock-face splitting, 3 workers on close patch should have 0 steady-state reroutes");
     }
 
+    @Test
+    void gate6_eightWorkers_distribution() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+        sim.setSeed(42);
+        var patches = sim.bases().get(0).patches();
+
+        sim.onInitialWorkers(
+                java.util.stream.IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
+                TORCHES_BASE, "nexus");
+
+        for (int t = 0; t < 200; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        int[] dist = sim.assignedPatchDistribution(0);
+        System.out.printf("Distribution: %s%n", java.util.Arrays.toString(dist));
+
+        // 8 workers, 8 patches → expect [1,1,1,1,1,1,1,1]
+        for (int i = 0; i < dist.length; i++) {
+            assertEquals(1, dist[i], "Patch " + i + " should have exactly 1 worker at 1 w/p");
+        }
+    }
+
+    @Test
+    void gate7_twentyFourWorkers_switchRate() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+        sim.setSeed(42);
+
+        sim.onInitialWorkers(
+                java.util.stream.IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                TORCHES_BASE, "nexus");
+
+        // Track reroutes in SC2 measurement window (loops 400-1145)
+        int[] windowReroutes = {0};
+        int[] windowTrips    = {0};
+        sim.rerouteCallback = (workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch) -> {
+            if (currentLoop >= 400 && currentLoop <= 1145) {
+                windowReroutes[0]++;
+            }
+        };
+
+        java.util.Map<String, List<Double>> walkDists = new java.util.HashMap<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {}
+
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {}
+
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                if (gameLoop >= 400 && gameLoop <= 1145) {
+                    windowTrips[0]++;
+                    walkDists.computeIfAbsent(workerTag, k -> new ArrayList<>()).add(distance);
+                }
+            }
+        });
+
+        for (int t = 0; t < 100; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        double switchRate = windowTrips[0] > 0 ? (100.0 * windowReroutes[0] / windowTrips[0]) : 0;
+        double meanDirect = walkDists.values().stream()
+                                     .flatMapToDouble(ds -> ds.stream().mapToDouble(d -> d))
+                                     .average().orElse(0);
+
+        System.out.printf("Window (400-1145): %d trips, %d reroutes, switch rate = %.1f%%%n",
+                          windowTrips[0], windowReroutes[0], switchRate);
+        System.out.printf("MeanDirect walk distance: %.3fu%n", meanDirect);
+
+        int[] dist = sim.assignedPatchDistribution(0);
+        System.out.printf("Distribution: %s%n", java.util.Arrays.toString(dist));
+
+        // SC2 reference: 13.7% switch rate, MeanDirect = 3.269u
+        // Before fix: 44.6% switch rate, MeanDirect = 2.937u
+        // Target: switch rate < 25% (significant improvement from 44.6%)
+        assertTrue(switchRate < 25.0,
+                   String.format("Switch rate %.1f%% should be < 25%% (was 44.6%% before fix, SC2 = 13.7%%)", switchRate));
+    }
+
 
 }
