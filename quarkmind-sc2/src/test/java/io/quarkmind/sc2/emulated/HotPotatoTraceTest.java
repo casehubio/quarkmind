@@ -380,5 +380,43 @@ class HotPotatoTraceTest {
         System.out.printf("Bouncebacks (rerouted but ended at start): %d%n", bounceBack);
     }
 
+    @Test
+    void singleTripPhaseBreakdown_p7() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+        var patches = sim.bases().get(0).patches();
+
+        sim.onInitialWorkers(List.of("w-1"), TORCHES_BASE, "nexus");
+        SimulatedWorker w = sim.worker("w-1");
+        int pIdx = patches.indexOf(w.assignedPatch);
+
+        System.out.println("=== EM Single-Trip Phase Breakdown — 1 worker ===\n");
+        System.out.printf("Assigned to p-%d at (%s), base at (%s)%n%n", pIdx, w.assignedPatch.position, TORCHES_BASE);
+
+        record LoopSnap(double loop, float x, float y, double speed, String task, double distToPatch,
+                        double distToBase) {}
+        List<LoopSnap> snaps = new ArrayList<>();
+
+        sim.setPerLoopCallback((gameLoop, workerTag, position, speed, task, target) -> {
+            double dp = position.distanceTo(patches.get(pIdx).position);
+            double db = position.distanceTo(TORCHES_BASE);
+            snaps.add(new LoopSnap(gameLoop, position.x(), position.y(), speed, task.name(), dp, db));
+        });
+
+        for (int t = 0; t < 50; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.printf("%-6s | %8s | %8s | %6s | %-20s | %8s | %8s%n",
+                          "Loop", "X", "Y", "Speed", "Task", "DistPtch", "DistBase");
+        System.out.println("-".repeat(85));
+        for (var s : snaps) {
+            if (s.loop >= 40 && s.loop <= 300) {
+                System.out.printf("%-6.0f | %8.3f | %8.3f | %6.3f | %-20s | %8.3f | %8.3f%n",
+                                  s.loop, s.x, s.y, s.speed, s.task, s.distToPatch, s.distToBase);
+            }
+        }
+    }
+
 
 }
