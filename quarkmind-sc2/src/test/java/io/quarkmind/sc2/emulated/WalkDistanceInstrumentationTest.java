@@ -2722,4 +2722,92 @@ class WalkDistanceInstrumentationTest {
         System.out.printf("%nTotal reroutes (all loops): %d%n", sim.rerouteCount);
         System.out.printf("SC2 reference: 3.948u mean, 83/589 = 14.1%% switch rate%n");
     }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void perPatchRerouteOrigin_3wp_torchesAIE() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+        var    patches   = sim.bases().get(0).patches();
+        int    pc        = patches.size();
+        double stabLoops = 2000;
+
+        record TripRecord(int originPatch, int endPatch, double distance, double gameLoop) {}
+        List<TripRecord>               trips      = new java.util.ArrayList<>();
+        java.util.Map<String, Integer> tripOrigin = new java.util.HashMap<>();
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (to == WorkerPhase.WALKING_TO_PATCH && (from == WorkerPhase.DEPOSITING || from == WorkerPhase.WALKING_TO_BASE)) {
+                    SimulatedWorker w = sim.worker(workerTag);
+                    if (w != null && w.assignedPatch != null) {
+                        int idx = patches.indexOf(w.assignedPatch);
+                        tripOrigin.put(workerTag, idx);
+                    }
+                }
+            }
+
+            @Override
+            public void onDelivery(String t, double m, double l) {}
+
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                SimulatedWorker w = sim.worker(workerTag);
+                if (w == null || w.assignedPatch == null) {return;}
+                int endIdx    = patches.indexOf(w.assignedPatch);
+                int originIdx = tripOrigin.getOrDefault(workerTag, endIdx);
+                trips.add(new TripRecord(originIdx, endIdx, distance, gameLoop));
+            }
+        });
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        for (int t = 0; t < 500; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        var steady = trips.stream().filter(t -> t.gameLoop >= stabLoops).toList();
+
+        System.out.println("=== Per-Patch Reroute Origin — 3.0 w/p (24w), loop >= 2000 ===\n");
+        System.out.printf("%-4s | %6s | %6s | %10s | %6s | %10s | %s%n",
+                          "Ptch", "Direct", "MnDir", "RerFrom", "MnRer", "RerTo", "EdgeEdge");
+        System.out.println("-".repeat(75));
+
+        double[] edgeEdge = {2.259, 2.251, 2.355, 3.325, 3.280, 3.529, 3.280, 3.089};
+
+        for (int p = 0; p < pc; p++) {
+            final int pi            = p;
+            var       directFromP   = steady.stream().filter(t -> t.originPatch == pi && t.originPatch == t.endPatch).toList();
+            var       reroutedFromP = steady.stream().filter(t -> t.originPatch == pi && t.originPatch != t.endPatch).toList();
+            var       reroutedToP   = steady.stream().filter(t -> t.endPatch == pi && t.originPatch != t.endPatch).toList();
+            double    meanDir       = directFromP.stream().mapToDouble(TripRecord::distance).average().orElse(0);
+            double    meanRer       = reroutedFromP.stream().mapToDouble(TripRecord::distance).average().orElse(0);
+            System.out.printf("p-%-2d | %6d | %6.3f | %10d | %6.3f | %10d | %6.3f%n",
+                              p, directFromP.size(), meanDir, reroutedFromP.size(), meanRer,
+                              reroutedToP.size(), edgeEdge[p]);
+        }
+
+        int    totalDirect   = (int) steady.stream().filter(t -> t.originPatch == t.endPatch).count();
+        int    totalRerouted = (int) steady.stream().filter(t -> t.originPatch != t.endPatch).count();
+        double meanDirect    = steady.stream().filter(t -> t.originPatch == t.endPatch).mapToDouble(TripRecord::distance).average().orElse(0);
+        double meanRerouted  = steady.stream().filter(t -> t.originPatch != t.endPatch).mapToDouble(TripRecord::distance).average().orElse(0);
+        System.out.printf("ALL  | %6d | %6.3f | %10d | %6.3f | %10s | %6.3f%n",
+                          totalDirect, meanDirect, totalRerouted, meanRerouted, "", 2.921);
+        System.out.printf("%nFinal distribution: %s%n", java.util.Arrays.toString(sim.assignedPatchDistribution(0)));
+        System.out.printf("Total reroutes: %d%n", sim.rerouteCount);
+    }
 }
