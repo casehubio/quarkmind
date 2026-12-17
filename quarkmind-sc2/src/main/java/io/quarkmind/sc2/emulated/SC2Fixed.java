@@ -2,19 +2,36 @@ package io.quarkmind.sc2.emulated;
 
 /**
  * SC2 20.12 fixed-point arithmetic. 1-bit sign, 19-bit integer, 12-bit fractional.
- * Smallest increment: 1/4096 = 0.000244u. Matches SC2's internal representation
- * for all positions, velocities, radii, and angles (physics doc §Fixed-Point).
+ * Smallest increment: 1/4096 = 0.000244u.
+ *
+ * <p>All positions, velocities, radii, and angles in SC2 use this representation.
+ * Truncation toward zero matches Galaxy script. Overflow wraps silently (Java int).
+ *
+ * <p>Uses {@code / SCALE} not {@code >> SHIFT} — division truncates toward zero
+ * for negative values, matching SC2. Right-shift rounds toward negative infinity.
+ *
+ * <p>No fromDouble — IEEE 754 cannot represent most decimals exactly. SC2 parses
+ * from XML strings directly to fixed-point. Use {@link #fromString(String)}.
  */
 public final class SC2Fixed {
     public static final int SHIFT = 12;
-    public static final int SCALE = 1 << SHIFT;
+    public static final int SCALE = 4096;
+    public static final int ONE   = 4096;
+    public static final int ZERO  = 0;
 
-    public static int fromDouble(double val) {
-        return (int) (val * SCALE);
+    public static int fromString(String decimalStr) {
+        return new java.math.BigDecimal(decimalStr)
+                       .multiply(java.math.BigDecimal.valueOf(SCALE))
+                       .setScale(0, java.math.RoundingMode.DOWN)
+                       .intValue();
     }
 
-    public static int fromFloat(float val) {
-        return (int) (val * SCALE);
+    public static int fromInt(int val) {
+        return val << SHIFT;
+    }
+
+    public static int toInt(int fixed) {
+        return fixed / SCALE;
     }
 
     public static double toDouble(int fixed) {
@@ -33,19 +50,16 @@ public final class SC2Fixed {
         return a - b;
     }
 
-    public static int multiply(int a, int b) {
-        return (int) (((long) a * (long) b) >> SHIFT);
+    public static int mul(int a, int b) {
+        return (int) (((long) a * (long) b) / SCALE);
     }
 
-    public static int divide(int a, int b) {
-        return (int) (((long) a << SHIFT) / b);
+    public static int div(int a, int b) {
+        return (int) (((long) a * SCALE) / b);
     }
 
     public static int sqrt(int a) {
-        if (a <= 0) return 0;
-        long val = (long) a << SHIFT;
-        long r = (long) Math.sqrt(val);
-        return (int) r;
+        return SC2Math.sqrt(a);
     }
 
     public static int max(int a, int b) {
@@ -54,6 +68,10 @@ public final class SC2Fixed {
 
     public static int min(int a, int b) {
         return Math.min(a, b);
+    }
+
+    public static int abs(int a) {
+        return Math.abs(a);
     }
 
     private SC2Fixed() {}
