@@ -418,5 +418,142 @@ class HotPotatoTraceTest {
         }
     }
 
+    @Test
+    void staggerComparison_3wp() {
+        double savedStagger = SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
+        try {
+            double[] staggers = {6.1, 1.4, 0.5};
+            System.out.println("=== Stagger Comparison — 3.0 w/p (24w), loops 400-1145 ===\n");
+            System.out.printf("%-8s | %6s | %8s | %7s | %8s | %8s | %8s%n",
+                              "Stagger", "Trips", "Switched", "Rate", "MeanAll", "MeanDir", "Spread");
+            System.out.println("-".repeat(75));
+
+            for (double stagger : staggers) {
+                SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS = stagger;
+                var sim = new WorkerSimulation();
+                sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+                var patches = sim.bases().get(0).patches();
+
+                record Trip(double depLoop, int start, int end, double dist) {}
+                List<Trip>           trips  = new ArrayList<>();
+                Map<String, Integer> starts = new HashMap<>();
+                Map<String, Double>  deps   = new HashMap<>();
+
+                sim.setPhaseListener(new WorkerPhaseListener() {
+                    @Override
+                    public void onPhaseChange(String wt, WorkerPhase from, WorkerPhase to, double gl) {
+                        if (to == WorkerPhase.WALKING_TO_PATCH
+                            && (from == WorkerPhase.DEPOSITING || from == WorkerPhase.WALKING_TO_BASE)) {
+                            SimulatedWorker w = sim.worker(wt);
+                            if (w != null && w.assignedPatch != null) {
+                                starts.put(wt, patches.indexOf(w.assignedPatch));
+                                deps.put(wt, gl);
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onDelivery(String t, double m, double l) {}
+
+                    @Override
+                    public void onWalkToPatchComplete(String wt, double dist, double gl) {
+                        SimulatedWorker w = sim.worker(wt);
+                        if (w == null || w.assignedPatch == null) {return;}
+                        int    end   = patches.indexOf(w.assignedPatch);
+                        int    start = starts.getOrDefault(wt, end);
+                        double dep   = deps.getOrDefault(wt, 0.0);
+                        trips.add(new Trip(dep, start, end, dist));
+                    }
+                });
+
+                sim.onInitialWorkers(
+                        IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                        TORCHES_BASE, "nexus");
+
+                for (int t = 0; t < 500; t++) {
+                    sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+                }
+
+                var    window   = trips.stream().filter(t -> t.depLoop >= 400 && t.depLoop <= 1145).toList();
+                var    direct   = window.stream().filter(t -> t.start == t.end).toList();
+                var    switched = window.stream().filter(t -> t.start != t.end).toList();
+                double meanAll  = window.stream().mapToDouble(Trip::dist).average().orElse(0);
+                double meanDir  = direct.stream().mapToDouble(Trip::dist).average().orElse(0);
+                double rate     = window.isEmpty() ? 0 : 100.0 * switched.size() / window.size();
+                double spread   = 23 * stagger;
+
+                System.out.printf("%-8.1f | %6d | %8d | %6.1f%% | %8.3f | %8.3f | %8.1f%n",
+                                  stagger, window.size(), switched.size(), rate, meanAll, meanDir, spread);
+            }
+            System.out.printf("%nSC2 ref: 432 trips, 59 switched, 13.7%%, 3.925u all, 3.269u direct, 32-loop spread%n");
+        } finally {
+            SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS = savedStagger;
+        }
+    }
+
+    @Test
+    void perPatchCycleTime_8w() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+        var patches = sim.bases().get(0).patches();
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
+                TORCHES_BASE, "nexus");
+
+        record Trip(String worker, int patchIdx, double outDist, double retDist, double cycleLoops, double depLoop) {}
+        List<Trip>          trips   = new ArrayList<>();
+        Map<String, Double> depLoop = new HashMap<>();
+        Map<String, Double> outDist = new HashMap<>();
+        Map<String, Double> retDist = new HashMap<>();
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String wt, WorkerPhase from, WorkerPhase to, double gl) {
+                if (to == WorkerPhase.WALKING_TO_PATCH && from == WorkerPhase.DEPOSITING) {
+                    depLoop.put(wt, gl);
+                }
+            }
+
+            @Override
+            public void onDelivery(String t, double m, double l) {}
+
+            @Override
+            public void onWalkToPatchComplete(String wt, double dist, double gl) {
+                outDist.put(wt, dist);
+            }
+
+            @Override
+            public void onWalkToBaseComplete(String wt, double dist, double gl) {
+                retDist.put(wt, dist);
+            }
+        });
+
+        for (int t = 0; t < 150; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        // Collect completed trips from phase listener data
+        // Actually, let me use a simpler approach: snapshot at the end
+        System.out.println("=== EM Per-Patch Cycle Time — 1.0 w/p (8w) ===\n");
+        System.out.printf("%-4s | %-6s | %8s | %8s | %8s%n", "Ptch", "Worker", "OutDist", "RetDist", "EdgeEdge");
+        System.out.println("-".repeat(50));
+        for (int i = 0; i < 8; i++) {
+            for (var w : sim.allWorkers()) {
+                if (patches.indexOf(w.assignedPatch) == i) {
+                    double od = outDist.getOrDefault(w.tag, 0.0);
+                    double rd = retDist.getOrDefault(w.tag, 0.0);
+                    double ee = TORCHES_BASE.distanceTo(patches.get(i).position);
+                    System.out.printf("p-%-2d | %-6s | %8.3f | %8.3f | %8.3f%n", i, w.tag, od, rd, ee);
+                }
+            }
+        }
+
+        // Also print the distribution
+        int[] dist = sim.assignedPatchDistribution(0);
+        System.out.printf("%nDistribution: %s%n", java.util.Arrays.toString(dist));
+        System.out.printf("Reroutes: %d%n", sim.rerouteCount);
+    }
+
 
 }
