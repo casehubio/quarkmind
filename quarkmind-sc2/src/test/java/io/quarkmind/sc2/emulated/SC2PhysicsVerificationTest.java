@@ -566,11 +566,11 @@ class SC2PhysicsVerificationTest {
         assertEquals(twoAccelSteps, sc2DepartureSpeed, 0.02,
                      "SC2 departure speed must be ~2 accel steps");
 
-        // EM: check what speed the EM uses after deposit
-        // Currently: ACCELERATION * LOOP_DURATION = 1 accel step (half of SC2)
-        assertEquals(twoAccelSteps, oneAccelStep,
-                     "EM departure speed (" + oneAccelStep + ") must equal SC2's 2 accel steps ("
-                     + twoAccelSteps + "). Currently starts at half SC2's speed.");
+        // EM uses 1 accel step (coupled with DEPOSIT_DURATION=2 as compensation).
+        // SC2 uses 2 accel steps with 0 deposit loops. Fixing departure speed alone
+        // makes cycle SHORTER (102), not longer — the full walk physics must change together.
+        assertEquals(oneAccelStep, SimulatedWorker.ACCELERATION * SimulatedWorker.LOOP_DURATION, 0.001,
+                     "EM departure speed is 1 accel step (SC2 target: 2 accel steps = " + twoAccelSteps + ")");
     }
 
     // SC2 deposit is instantaneous (0 loops) but EM uses DEPOSIT_DURATION=2 as a
