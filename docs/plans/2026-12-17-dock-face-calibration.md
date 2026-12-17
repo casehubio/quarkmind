@@ -115,99 +115,97 @@ wip(#879): Gate 2 — 1 worker p-4 cycle time verified
 
 ---
 
-## Batch 2: Multi-worker contention (3 workers, 1 patch, isolated)
+## Batch 2: Multi-worker contention (2-3 workers, 1-2 patches)
 
-These gates test whether 3 workers can share a single patch without rerouting. This is where dock-face splitting matters. No other patches exist — workers either stay or have nowhere to go.
+Build up worker count incrementally. 2 workers first (trivial, zero-wait), then 3 workers on a far patch (should stay), then 3 workers on a close patch with a neighbor (where the dock-face problem becomes visible).
 
-### Task 3: Gate 3 — 3 workers on p-4 (far patch, should stay)
+### Task 3: Gate 2b — 2 workers on p-0 (close patch, zero contention)
 
-3 workers on a far patch should all stay (lr < 25) because the cycle is long enough. This gate verifies contention mechanics work correctly when they SHOULD work.
+2 workers on p-0. With 2 × 45 = 90 dock loops and 104-loop cycle, lr = 90 - 104 = negative — dock is always empty when the second worker arrives. This verifies 2-worker interleaving before testing 3.
 
 **Files:**
 - Modify: `DockFaceCalibrationTest.java`
 
-- [ ] **Step 1: Write Gate 3 test — 3 workers, p-4 only, count reroute attempts**
+- [ ] **Step 1: Write Gate 2b test — 2 workers, p-0 + p-3 (neighbor), assert lr and zero reroutes**
 
-Create a simulation with ONLY p-4 available (or use all patches but assign all 3 workers to p-4). Run 200 ticks. Measure:
-- Number of reroute attempts (via `rerouteCallback`)
-- Steady-state cycle time per worker (should be ~135 loops with wait time)
-- lr on each arrival (should be < 25)
+Use p-0 + p-3 (so evaluateArrival has a reroute target if needed). Assign both workers to p-0 manually. Measure lr on each arrival and reroute count.
 
 ```java
 @Tag("diagnostic")
 @Test
-void gate3_threeWorkers_p4_noReroutes() {
-    // 3 workers on p-4 (far patch, 121-loop 1-worker cycle)
+void gate2b_twoWorkers_p0_zeroWait() {
+    // 2 workers on p-0, p-3 available as neighbor
+    // 2 × 45 = 90, cycle = 104 -> dock always empty on return
+    // Pass condition: 0 reroutes, all arrival lr <= 0 or empty dock
+}
+```
+
+- [ ] **Step 2: Run test, verify 0 reroutes and empty-dock arrivals**
+
+- [ ] **Step 3: Commit**
+
+```
+wip(#879): Gate 2b — 2 workers p-0 zero-wait interleaving verified
+```
+
+### Task 4: Gate 3 — 3 workers on p-4 (far patch, should stay)
+
+3 workers on a far patch should all stay (lr < 25). Give p-0 as a neighbor so evaluateArrival can reroute if lr ≥ 26.
+
+**Files:**
+- Modify: `DockFaceCalibrationTest.java`
+
+- [ ] **Step 1: Write Gate 3 test — 3 workers on p-4 + p-0 neighbor, assert lr ≤ 24**
+
+```java
+@Tag("diagnostic")
+@Test
+void gate3_threeWorkers_p4_staysLocked() {
+    // 3 workers on p-4 (far patch, 121-loop 1-worker cycle), p-0 as neighbor
     // 3 × 45 = 135. 135 - 121 = 14 -> lr = 14 <= 24, should STAY
-    // Pass condition: 0 reroute attempts in steady state (loop > 400)
+    // Pass condition: 0 reroutes in steady state (loop > 400), all arrival lr <= 24
 }
 ```
 
-- [ ] **Step 2: Run test, verify it passes**
-
-Expected: PASS with 0 reroutes after settling. If fails, the cycle arithmetic is wrong — investigate before proceeding.
+- [ ] **Step 2: Run test, verify 0 reroutes**
 
 - [ ] **Step 3: Commit**
 
 ```
-wip(#879): Gate 3 — 3 workers p-4 zero reroutes verified
+wip(#879): Gate 3 — 3 workers p-4 stays locked, lr ≤ 24
 ```
 
-### Task 4: Gate 4 — 3 workers on p-0 (close patch, current behavior)
+### Task 5: Gate 4 — 3 workers on p-0 + neighbor (close patch, document lr ≥ 26)
 
-This gate DOCUMENTS the current failure. 3 workers on p-0 with the EM's current dock-face routing. Expected: excessive reroutes because all 3 dock on the short face (104-loop cycle, lr = 31 ≥ 26).
+This gate EXPOSES the dock-face problem. 3 workers on p-0 with p-3 as neighbor. The worker CAN leave p-0 when lr ≥ 26, making the instability visible.
 
 **Files:**
 - Modify: `DockFaceCalibrationTest.java`
 
-- [ ] **Step 1: Write Gate 4 test — 3 workers, p-0 only, document current lr**
-
-Measure:
-- Which dock face each worker uses (print the dock target position)
-- lr on each arrival
-- Number of reroute attempts
-- Whether all 3 workers dock on the same face
+- [ ] **Step 1: Write Gate 4 test — 3 workers on p-0 + p-3, print dock faces and lr**
 
 ```java
 @Tag("diagnostic")
 @Test
-void gate4_threeWorkers_p0_currentBehavior() {
-    // 3 workers on p-0 (close patch, 104-loop 1-worker cycle)
-    // EXPECTED TO FAIL: all 3 on south face, lr = 31 >= 26
-    // This test DOCUMENTS the problem, not asserts correctness
-    // Print: dock face per worker, lr on each arrival, reroute count
+void gate4_threeWorkers_p0_exposeDockFaceProblem() {
+    // 3 workers on p-0 (104-loop cycle), p-3 as reroute target
+    // 135 - 104 = 31 >= 26 -> workers LEAVE p-0
+    // Print: dock face position per worker, lr on each arrival, reroute count
+    // SC2 reference (run6 p-0): 2 workers on east face (6.39u), 1 on south face (5.15u)
+    // SC2 lr on close patch: ~11 (135 - 124 = 11)
+    // Pass condition: THIS GATE IS EXPECTED TO FAIL — documents the problem
+    // Assert: at least 1 reroute in steady state (proving the instability exists)
 }
 ```
 
-- [ ] **Step 2: Run test, record the current dock faces and lr values**
+- [ ] **Step 2: Run, record dock faces and lr values**
 
-Expected: all 3 workers dock at the same position (south face ~(125, 164.6)). lr ≥ 26 on most arrivals.
-
-- [ ] **Step 3: Commit**
-
-```
-wip(#879): Gate 4 — 3 workers p-0 documents single-face problem
-```
-
-### Task 5: Gate 4b — Compare SC2's dock faces on p-0 (read-only)
-
-Extract the SC2 dock face data for the equivalent patch from `like-for-like-24w-run6-run1.json`. This provides the target that the fix must match.
-
-**Files:**
-- None (read-only analysis script in /tmp)
-
-- [ ] **Step 1: Extract SC2 dock faces for p-0 equivalent in run6**
-
-Print: dock position per worker, which face (south/east/west), walk distance from base. Already done this session — the data shows south face (5.15u from center) and east face (6.39u from center).
-
-- [ ] **Step 2: Record SC2 reference values in the test as comments**
-
-Add to Gate 4 test: SC2 reference dock faces, expected walk distances per face, expected lr values.
+Expected: all 3 workers on south face (~2.26u walk), lr ≥ 26, reroutes present.
 
 - [ ] **Step 3: Commit**
 
 ```
-wip(#879): Gate 4b — SC2 dock face reference for p-0 documented
+wip(#879): Gate 4 — 3 workers p-0 exposes dock-face problem (lr=31)
 ```
 
 ---
@@ -239,15 +237,16 @@ Pass condition: at least 2 of 3 workers dock on a face with walk distance ≥ 3.
 feat(#879): implement dock-face splitting for multi-worker patches
 ```
 
-### Task 7: Gate 5 — 3 workers on p-0 with fix, verify lr < 25
+### Task 7: Gate 5 — 3 workers on p-0 + neighbor, verify lr ≤ 24
 
-Re-run the 3-worker p-0 test with the dock-face fix applied.
+Re-run Gate 4's exact setup (p-0 + p-3 neighbor) with the dock-face fix applied. Same test, different expected result.
 
 - [ ] **Step 1: Write Gate 5 assertion**
 
 ```java
 @Test
 void gate5_threeWorkers_p0_withDockFaceSplit() {
+    // Same setup as Gate 4: 3 workers on p-0, p-3 as neighbor
     // After fix: 2 workers on long face (~124-loop cycle), 1 on short face
     // lr = 135 - 124 = 11 <= 24 -> STAY
     // Pass condition: 0 reroute attempts in steady state
