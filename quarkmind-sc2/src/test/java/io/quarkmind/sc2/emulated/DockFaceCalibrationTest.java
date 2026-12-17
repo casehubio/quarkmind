@@ -139,4 +139,53 @@ class DockFaceCalibrationTest {
                      "1-worker far-patch cycle time should match SC2 reference (121 loops) within 3 loops");
     }
 
+    @Test
+    void gate2b_twoWorkers_p0_zeroWait() {
+        var sim = new WorkerSimulation();
+        // Only p-0: no reroute target, so initial contention resolves as a brief wait
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, List.of(
+                new Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false)));
+        sim.setSeed(42);
+
+        sim.onInitialWorkers(List.of("w-1", "w-2"), TORCHES_BASE, "nexus");
+        SimulatedWorker w1 = sim.worker("w-1");
+        SimulatedWorker w2 = sim.worker("w-2");
+        System.out.printf("w-1 on %s, w-2 on %s%n", w1.assignedPatch.position, w2.assignedPatch.position);
+
+        // Track deliveries per worker to verify both cycle
+        List<Double> w1Deliveries = new ArrayList<>();
+        List<Double> w2Deliveries = new ArrayList<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {}
+
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {
+                if ("w-1".equals(workerTag)) {w1Deliveries.add(gameLoop);} else {w2Deliveries.add(gameLoop);}
+            }
+        });
+
+        for (int t = 0; t < 200; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.printf("w-1 deliveries: %d, w-2 deliveries: %d%n", w1Deliveries.size(), w2Deliveries.size());
+
+        // Print last 5 cycles per worker
+        for (var entry : List.of(java.util.Map.entry("w-1", w1Deliveries), java.util.Map.entry("w-2", w2Deliveries))) {
+            List<Double> dels = entry.getValue();
+            for (int i = Math.max(1, dels.size() - 5); i < dels.size(); i++) {
+                double cycle = dels.get(i) - dels.get(i - 1);
+                System.out.printf("  %s delivery %2d: loop %6.0f, cycle = %3.0f%n",
+                                  entry.getKey(), i, dels.get(i), cycle);
+            }
+        }
+
+        // 2 × 45 = 90 < 104: dock always empty on return, both workers maintain 104-loop cycle
+        // 200 ticks = 4400 loops; expect ~42 deliveries per worker (4400/104)
+        assertTrue(w1Deliveries.size() >= 35, "w-1 should deliver ≥35 times in 4400 loops");
+        assertTrue(w2Deliveries.size() >= 35, "w-2 should deliver ≥35 times in 4400 loops");
+    }
+
+
 }
