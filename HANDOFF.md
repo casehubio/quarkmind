@@ -66,30 +66,44 @@ These were investigated, tried, and reverted this session. Each is proven wrong 
 
 6. **Settling window contaminating the walk mean.** `walkDistanceProfile_torchesAIE` already filters to loop ≥ 2200 (`stabilisationLoops = 100 * LOOPS_PER_TICK`). The settling burst adds only +0.11u to the mean (4.41u all-loops vs 4.30u ≥ 2000). NOT the cause of the +8.6% gap.
 
-## What IS causing the remaining gaps (read-only findings, no code changes)
+## Scope of the remaining problem — do NOT over-complicate
+
+The model is mostly correct. Do not add heuristics, thresholds, or kinematic patches.
+
+**What works (freeze these):**
+- evaluateArrival: 99.97% match (2860/2861 lr≥26, 193/193 2+-dock). Do not modify.
+- assignToNearestPatchByDistance: frozen §0. Do not replace.
+- returnToPatchOrReassign: §15b Finding 4. Preserves assignedPatch correctly.
+- Mean(direct) = 2.929u matches EdgeEdge = 2.921u to 0.008u. Geometry is correct.
+- p-0 (0 reroutes, 169 trips) and p-1 (13 reroutes, 170 trips): completely locked in.
+- 4.5 w/p: -2.3% (solved).
+
+**What's broken:** 2-3 workers playing hot-potato on p-2..p-7, generating 385 rerouted trips out of 1150 steady-state trips. This single mechanism accounts for the entire +8.6% gap at 3.0 w/p.
+
+### Hot-potato ring (proven by HotPotatoTraceTest)
+
+Workers bounce through far patches in a ring (e.g., w-8: p-5→p-3→stays→p-7→p-2→p-5→p-7→p-5→p-6→stays×2→p-4) while p-0 and p-1 sit locked in. RerFROM ≈ RerTO on every patch (symmetric swaps):
+
+| Patch | Direct | RerFROM | RerTO | EdgeEdge |
+|-------|--------|---------|-------|----------|
+| p-0 | 169 | 0 | 1 | 2.26u (close) |
+| p-1 | 157 | 13 | 14 | 2.25u (close) |
+| p-2 | 107 | 62 | 64 | 2.36u (close) |
+| p-3 | 60 | 59 | 59 | 3.33u (far) |
+| p-4 | 101 | 64 | 65 | 3.28u (far) |
+| p-5 | 59 | 60 | 59 | 3.53u (far) |
+| p-6 | 64 | 56 | 54 | 3.28u (far) |
+| p-7 | 48 | 71 | 69 | 3.09u (far) |
 
 ### 2.0 w/p: -9.8% (EM 2.85u vs SC2 3.162u)
 
-Zero steady-state reroutes. Distribution [2,2,2,2,2,2,2,2]. Per-patch walks are 98-99% of edge-to-edge distances. SC2 run4 (3.214u) has a DIFFERENT distribution ([3,2,2,3,2,2,0,2]) with extra workers on north-face patches (3.28u each). The gap is from distribution difference + possible SC2 pathfinding adding distance.
+Zero steady-state reroutes. Distribution [2,2,2,2,2,2,2,2]. SC2 run4 has DIFFERENT distribution ([3,2,2,3,2,2,0,2]) with extra workers on north-face patches (3.28u each). Gap is from SC2 distribution difference, not EM logic.
 
-### 3.0 w/p: +8.6% (EM 4.29u vs SC2 3.948u)
+### Next session — single focused investigation
 
-Steady-state reroute rate: 60% (vs SC2's 14.1%). Per-patch reroute origin table (loop ≥ 2000):
+Capture the **rejection-side lr** for each reroute in the hot-potato ring. The current HotPotatoTraceTest shows lr at the DESTINATION patch (after rerouting), not at the patch where the reroute decision was made. Need the reroute callback's lr to see: are the bounces from correct ≥26 decisions, 2+-dock evacuations, or something else? This is a 1-line callback change to capture `harvesterLr` at the rejection dock — read-only, no production code.
 
-| Patch | EdgeEdge | Direct | RerFROM | RerTO |
-|-------|----------|--------|---------|-------|
-| p-0 (2.26u) | close | 169 | **0** | 1 |
-| p-1 (2.25u) | close | 157 | **13** | 14 |
-| p-2 (2.36u) | close | 107 | 62 | 64 |
-| p-3 (3.33u) | far | 60 | **59** | 59 |
-| p-4 (3.28u) | far | 101 | 64 | 65 |
-| p-5 (3.53u) | far | 59 | **60** | 59 |
-| p-6 (3.28u) | far | 64 | 56 | 54 |
-| p-7 (3.09u) | far | 48 | **71** | 69 |
-
-Close patches (p-0, p-1) have ~0% reroute-from rate. Far patches (p-3, p-5, p-7) have 50-60%. The distribution [4,4,5,2,4,2,2,1] is self-reinforcing — workers rerouted FROM far patches get sent TO close patches via the pick sort (emptyDock > notRM > distance). `returnToPatchOrReassign` preserves `assignedPatch` (§15b Finding 4, verified in code), so rerouted workers stay on the new patch. But the circulation persists because transient reroute visitors occupy far-patch docks, displacing the resident workers.
-
-**Next session's investigation:** Minimal reproducer — 3 workers on ONE far patch (p-7, 3.09u edge-to-edge). Trace the per-loop phase relationships to see WHY the 3rd worker arrives at lr ≥ 26 on 50-60% of trips. Compare against 3 workers on ONE close patch (p-0, 2.26u). This isolates the walk-distance-to-phase-offset relationship without reroute cascade noise.
+Also check: does SC2 also sustain a hot-potato ring, or does it damp out? In SC2 24w run3-6 (14.1% switch rate, 83/589), what happens when a rerouted worker arrives at its new patch and finds THAT one occupied too? If SC2 chains but damps while the EM chains and amplifies, the difference is in the pick target selection (which patch the reroute sends the worker to).
 
 ## Current walk distance profile (07163dc3 baseline — all tests pass)
 
