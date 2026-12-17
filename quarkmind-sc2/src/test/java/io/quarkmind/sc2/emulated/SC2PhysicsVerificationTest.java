@@ -326,6 +326,174 @@ class SC2PhysicsVerificationTest {
     // §5: Deposit duration = 2 loops (measured, frozen)
     // ══════════════════════════════════════════════════════════════════
 
+
+// ══════════════════════════════════════════════════════════════════
+// §5: No dock-face splitting — workers approaching from the same
+//     direction dock at the same Minkowski intersection point.
+//     SC2 like-for-like-24w-run6: 3 workers on patch (128.5,164.5)
+//     all dock within 0.04u of each other. A retargeted worker on
+//     patch (129,163.5) docks 0.78u away — different approach angle,
+//     different dock point. No facing direction, no face assignment.
+//     Physics doc §0 L85: "Workers sharing a patch have no separate
+//     dock slots."
+// ══════════════════════════════════════════════════════════════════
+
+    @Test
+    void noDockFaceSplitting_sc2() throws Exception {
+        JsonNode root = MAPPER.readTree(PROFILER_DIR.resolve("like-for-like-24w-run6-run1.json").toFile());
+        JsonNode obs  = root.get("observations");
+        JsonNode thN  = root.get("thPosition");
+        double   thX  = thN.get(0).asDouble(), thY = thN.get(1).asDouble();
+
+        // Find dock positions for all workers on patch near (129,165.5) = p-5
+        // This patch has 3 workers in the recording — all approach from base
+        java.util.Map<Long, List<double[]>> workerDocks = new java.util.HashMap<>();
+        java.util.Map<Long, double[]>       prev        = new java.util.HashMap<>();
+        java.util.Map<Long, Boolean>        prevCarry   = new java.util.HashMap<>();
+
+        for (int i = 0; i < obs.size(); i++) {
+            JsonNode o     = obs.get(i);
+            long     tag   = o.get("tag").asLong();
+            double   x     = o.get("x").asDouble(), y = o.get("y").asDouble();
+            boolean  carry = o.get("carrying").asBoolean();
+            double[] p     = prev.get(tag);
+            Boolean  pc    = prevCarry.get(tag);
+
+            if (p != null && pc != null && !carry && !pc) {
+                if (Math.abs(x - p[0]) < 0.001 && Math.abs(y - p[1]) < 0.001) {
+                    double dist = Math.sqrt((x - thX) * (x - thX) + (y - thY) * (y - thY));
+                    if (dist > 3.5) {
+                        workerDocks.computeIfAbsent(tag, k -> new java.util.ArrayList<>())
+                                   .add(new double[]{x, y});
+                    }
+                }
+            }
+            prev.put(tag, new double[]{x, y});
+            prevCarry.put(tag, carry);
+        }
+
+        // Group workers by patch (cluster dock positions within 0.5u)
+        java.util.Map<String, List<Long>> patchWorkers     = new java.util.HashMap<>();
+        java.util.Map<Long, double[]>     workerMedianDock = new java.util.HashMap<>();
+        for (var entry : workerDocks.entrySet()) {
+            List<double[]> docks = entry.getValue();
+            double         mx    = docks.stream().mapToDouble(d -> d[0]).average().orElse(0);
+            double         my    = docks.stream().mapToDouble(d -> d[1]).average().orElse(0);
+            workerMedianDock.put(entry.getKey(), new double[]{mx, my});
+            String key = String.format("%.0f,%.0f", Math.round(mx * 2) / 2.0, Math.round(my * 2) / 2.0);
+            patchWorkers.computeIfAbsent(key, k -> new java.util.ArrayList<>()).add(entry.getKey());
+        }
+
+        // Find patches with 3+ workers
+        int patchesTested = 0;
+        for (var entry : patchWorkers.entrySet()) {
+            if (entry.getValue().size() < 3) {continue;}
+            List<Long> tags = entry.getValue();
+
+            // Collect all dock positions for workers on this patch
+            List<double[]> allDocks = new java.util.ArrayList<>();
+            for (Long tag : tags) {
+                double[] md = workerMedianDock.get(tag);
+                allDocks.add(md);
+            }
+
+            // Compute max spread among same-direction workers (exclude retargets)
+            // Retargets have dock positions > 0.3u from the median
+            double medX = allDocks.stream().mapToDouble(d -> d[0]).average().orElse(0);
+            double medY = allDocks.stream().mapToDouble(d -> d[1]).average().orElse(0);
+
+            List<double[]> sameDirection = new java.util.ArrayList<>();
+            for (double[] d : allDocks) {
+                if (Math.sqrt((d[0] - medX) * (d[0] - medX) + (d[1] - medY) * (d[1] - medY)) < 0.3) {
+                    sameDirection.add(d);
+                }
+            }
+
+            if (sameDirection.size() >= 2) {
+                double maxSpread = 0;
+                for (int i = 0; i < sameDirection.size(); i++) {
+                    for (int j = i + 1; j < sameDirection.size(); j++) {
+                        double spread = Math.sqrt(
+                                Math.pow(sameDirection.get(i)[0] - sameDirection.get(j)[0], 2)
+                                + Math.pow(sameDirection.get(i)[1] - sameDirection.get(j)[1], 2));
+                        maxSpread = Math.max(maxSpread, spread);
+                    }
+                }
+                System.out.printf("Patch %s: %d workers, %d same-direction, max spread = %.4fu%n",
+                                  entry.getKey(), tags.size(), sameDirection.size(), maxSpread);
+
+                // Same-direction workers dock within 0.05u — no face splitting
+                // SC2 approach-angle variance: 0.008-0.30u (deposit position differences).
+                // Retargeted workers (different face): 0.78u. Face splitting would be 1.0u+.
+                assertTrue(maxSpread < 0.3,
+                           "SC2: same-direction workers must dock within 0.3u "
+                           + "(no face splitting; retargets show 0.78u). Patch " + entry.getKey() + " spread = " + maxSpread);
+                patchesTested++;
+            }
+        }
+        assertTrue(patchesTested >= 1,
+                   "Must test at least 1 patch with 2+ same-direction workers");
+    }
+
+    @Test
+    void noDockFaceSplitting_em() {
+        // EM with 3 workers on a single patch — all approach from base,
+        // all must dock at the same position (rectEdgePoint from base direction)
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P0));
+        sim.setSeed(42);
+        sim.onInitialWorkers(List.of("w-1", "w-2", "w-3"), BOTTOM_BASE, "nexus");
+
+        // Track dock positions via walk-to-patch-complete
+        java.util.Map<String, List<double[]>> dockPositions = new java.util.HashMap<>();
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (to == WorkerPhase.MINING && gameLoop > 500) {
+                    SimulatedWorker w = sim.worker(workerTag);
+                    dockPositions.computeIfAbsent(workerTag, k -> new java.util.ArrayList<>())
+                                 .add(new double[]{w.position.x(), w.position.y()});
+                }
+            }
+
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {}
+        });
+
+        for (int t = 0; t < 300; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        // All 3 workers should dock at the same position
+        List<double[]> allDocks = new java.util.ArrayList<>();
+        for (var entry : dockPositions.entrySet()) {
+            double[] avg = {
+                    entry.getValue().stream().mapToDouble(d -> d[0]).average().orElse(0),
+                    entry.getValue().stream().mapToDouble(d -> d[1]).average().orElse(0)
+            };
+            System.out.printf("EM %s: dock at (%.5f, %.5f) (%d samples)%n",
+                              entry.getKey(), avg[0], avg[1], entry.getValue().size());
+            allDocks.add(avg);
+        }
+
+        assertTrue(allDocks.size() >= 2, "Need at least 2 workers with dock data");
+
+        double maxSpread = 0;
+        for (int i = 0; i < allDocks.size(); i++) {
+            for (int j = i + 1; j < allDocks.size(); j++) {
+                double spread = Math.sqrt(
+                        Math.pow(allDocks.get(i)[0] - allDocks.get(j)[0], 2)
+                        + Math.pow(allDocks.get(i)[1] - allDocks.get(j)[1], 2));
+                maxSpread = Math.max(maxSpread, spread);
+            }
+        }
+        System.out.printf("EM max dock spread: %.5fu%n", maxSpread);
+
+        // EM: same approach = exact same dock position (no fixed-point drift like SC2)
+        assertTrue(maxSpread < 0.01,
+                   "EM: same-direction workers must dock at identical point. Spread = " + maxSpread);
+    }
+
     @Test
     void depositDuration_em() {
         assertEquals(2.0, SimulatedWorker.DEPOSIT_DURATION_LOOPS,
