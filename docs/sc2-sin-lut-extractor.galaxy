@@ -1,0 +1,42 @@
+// Dumps Sin(0 deg) through Sin(90 deg) in 1/4096 increments to a Bank file.
+// Total entries: 368,641 (indices 0 to 368640)
+// Run in SC2 Galaxy Editor. Output: Bank XML with comma-separated int chunks.
+// Load the bank in Java to build a static int[368641] lookup table for
+// bit-identical trig (zero drift over any number of ticks).
+//
+// Usage: Create a custom map trigger that calls DumpSC2SinTable() on map init.
+// The bank file will be saved to the player's SC2 Banks directory.
+
+void DumpSC2SinTable() {
+    bank b = BankLoad("SC2SinLUT", 1);
+    int i = 0;
+    int maxSteps = 368640;
+    int batchSize = 4096;
+    fixed angle;
+    fixed sinVal;
+    int rawInt;
+    string batchData = "";
+
+    while (i <= maxSteps) {
+        angle = IntToFixed(i / 4096) + (IntToFixed(i % 4096) / 4096.0);
+        sinVal = Sin(angle);
+        rawInt = (FixedToInt(sinVal) * 4096) + FixedToInt((sinVal - IntToFixed(FixedToInt(sinVal))) * 4096.0);
+
+        if (batchData == "") {
+            batchData = IntToString(rawInt);
+        } else {
+            batchData = batchData + "," + IntToString(rawInt);
+        }
+
+        if ((i % batchSize == batchSize - 1) || (i == maxSteps)) {
+            BankValueSetFromString(b, "LUT", "chunk_" + IntToString(i / batchSize), batchData);
+            batchData = "";
+            Wait(0.0625, c_timeGame);
+        }
+
+        i += 1;
+    }
+
+    BankSave(b);
+    UIDisplayMessage(PlayerGroupAll(), c_messageAreaSubtitle, StringToText("Sin LUT Dump Complete!"));
+}
