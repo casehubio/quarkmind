@@ -138,4 +138,39 @@ class HotPotatoTraceTest {
             System.out.println();
         }
     }
+
+    @Test
+    void distributionOverTime_3wp() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                TORCHES_BASE, "nexus");
+
+        System.out.println("=== EM Distribution Over Time — 3.0 w/p (24w) ===\n");
+        System.out.printf("%-8s | %-30s | %7s | %8s%n", "Loop", "Distribution", "Max-Min", "Reroutes");
+        System.out.println("-".repeat(65));
+
+        int prevReroutes = 0;
+        int[] sampleTicks = {5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200, 250, 300, 350, 400, 450, 500};
+        int sampleIdx = 0;
+        for (int t = 0; t < 500; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+            int tickNum = t + 1;
+            if (sampleIdx < sampleTicks.length && tickNum == sampleTicks[sampleIdx]) {
+                double loop = tickNum * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+                int[] dist = sim.assignedPatchDistribution(0);
+                int max = 0, min = Integer.MAX_VALUE;
+                for (int d : dist) { max = Math.max(max, d); min = Math.min(min, d); }
+                int deltaRer = sim.rerouteCount - prevReroutes;
+                System.out.printf("%-8.0f | %-30s | %7d | %8d%n",
+                        loop, java.util.Arrays.toString(dist), max - min, deltaRer);
+                prevReroutes = sim.rerouteCount;
+                sampleIdx++;
+            }
+        }
+        System.out.printf("%nTotal reroutes: %d%n", sim.rerouteCount);
+    }
+
 }
