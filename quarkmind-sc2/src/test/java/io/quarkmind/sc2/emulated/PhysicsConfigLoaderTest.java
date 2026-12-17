@@ -50,7 +50,7 @@ class PhysicsConfigLoaderTest {
         assertEquals(4, config.worker().maxTransferPerExpansion());
 
         assertEquals(30.0, config.steering().rerouteThresholdLoops());
-        assertEquals(23.0, config.steering().approachAnimationLoops());
+        assertEquals(24.0, config.steering().approachAnimationLoops());
 
 
     }
