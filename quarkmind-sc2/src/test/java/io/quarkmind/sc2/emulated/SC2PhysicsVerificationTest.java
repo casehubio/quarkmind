@@ -508,6 +508,71 @@ class SC2PhysicsVerificationTest {
                    "EM: same-direction workers must dock at identical point. Spread = " + maxSpread);
     }
 
+
+// ══════════════════════════════════════════════════════════════════
+// §5a: Departure speed after deposit — SC2 starts at 2 accel steps
+//      SC2 recording: 5 deposits, departure speed = 0.4279 u/s
+//      (exactly 2× the arrival speed of 0.2139 u/s).
+//      EM starts at 1 accel step (0.21875 u/s) — half SC2's value.
+// ══════════════════════════════════════════════════════════════════
+
+    @Test
+    void departureSpeedAfterDeposit_sc2AndEm() throws Exception {
+        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
+        JsonNode obs       = root.get("observations");
+        long     workerTag = obs.get(0).get("tag").asLong();
+
+        // Extract departure speed: distance from deposit loop to next loop
+        boolean      prevCarry       = false;
+        double       prevX           = 0, prevY = 0;
+        int          checked         = 0;
+        List<Double> departureSpeeds = new ArrayList<>();
+
+        for (int i = 1; i < obs.size() - 1; i++) {
+            JsonNode o = obs.get(i);
+            if (o.get("tag").asLong() != workerTag) {continue;}
+            boolean carry = o.get("carrying").asBoolean();
+            double  x     = o.get("x").asDouble(), y = o.get("y").asDouble();
+
+            if (prevCarry && !carry) {
+                // Deposit at this loop — find next loop for departure speed
+                JsonNode next = obs.get(i + 1);
+                if (next.get("tag").asLong() == workerTag) {
+                    double nx    = next.get("x").asDouble(), ny = next.get("y").asDouble();
+                    double dist  = Math.sqrt((nx - x) * (nx - x) + (ny - y) * (ny - y));
+                    double speed = dist / SimulatedWorker.LOOP_DURATION;
+                    departureSpeeds.add(speed);
+                    checked++;
+                }
+            }
+            prevX     = x;
+            prevY     = y;
+            prevCarry = carry;
+        }
+
+        assertTrue(checked >= 3, "Need at least 3 deposits");
+
+        // SC2: departure speed is consistently ~0.428 u/s (2 accel steps after truncation)
+        double sc2DepartureSpeed = departureSpeeds.stream().mapToDouble(d -> d).average().orElse(0);
+        double oneAccelStep      = SimulatedWorker.ACCELERATION * SimulatedWorker.LOOP_DURATION;
+        double twoAccelSteps     = 2 * oneAccelStep;
+
+        System.out.printf("SC2 departure speed: %.4f u/s (%.5fu/loop)%n",
+                          sc2DepartureSpeed, sc2DepartureSpeed * SimulatedWorker.LOOP_DURATION);
+        System.out.printf("1 accel step: %.4f u/s, 2 accel steps: %.4f u/s%n",
+                          oneAccelStep, twoAccelSteps);
+
+        // SC2 departure speed ≈ 2 accel steps (0.4375 theoretical, 0.4279 after truncation)
+        assertEquals(twoAccelSteps, sc2DepartureSpeed, 0.02,
+                     "SC2 departure speed must be ~2 accel steps");
+
+        // EM: check what speed the EM uses after deposit
+        // Currently: ACCELERATION * LOOP_DURATION = 1 accel step (half of SC2)
+        assertEquals(twoAccelSteps, oneAccelStep,
+                     "EM departure speed (" + oneAccelStep + ") must equal SC2's 2 accel steps ("
+                     + twoAccelSteps + "). Currently starts at half SC2's speed.");
+    }
+
     // SC2 deposit is instantaneous (0 loops) but EM uses DEPOSIT_DURATION=2 as a
 // compensation constant for the walk physics gap (EM walks 24+25=49 vs SC2 25+26=51).
 // The deposit and walk physics are coupled — fixing one requires fixing the other.
