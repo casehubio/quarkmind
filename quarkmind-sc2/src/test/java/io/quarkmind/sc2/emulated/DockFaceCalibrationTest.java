@@ -260,5 +260,90 @@ class DockFaceCalibrationTest {
                      "3 workers on far patch should have 0 steady-state reroutes (lr < 25 → STAY)");
     }
 
+    @Test
+    void gate4_threeWorkers_p0_exposeDockFaceProblem() {
+        var sim = new WorkerSimulation();
+        // p-0 (close patch, target) + p-3 (neighbor, reroute candidate)
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, List.of(
+                new Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new Resource("p-3", new Point2d(126.0f, 166.5f), 750, false)));
+        sim.setSeed(42);
+        var          patches = sim.bases().get(0).patches();
+        MineralPatch p0      = patches.get(0);
+
+        // Manually assign all 3 workers to p-0
+        Point2d spawnPos = TORCHES_BASE;
+        for (int i = 0; i < 3; i++) {
+            SimulatedWorker w = new SimulatedWorker("w-" + (i + 1), spawnPos, 0);
+            w.walkStartLoop    = WorkerSimulation.INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
+            w.assignedPatch    = p0;
+            w.walkToPatchAccum = 0;
+            w.targetPosition   = WorkerSimulation.rectEdgePoint(p0.position, spawnPos,
+                                                                WorkerSimulation.PATCH_HW, WorkerSimulation.PATCH_HH, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS);
+            w.clearWaypoints();
+            w.currentSpeed = 0;
+            w.task         = WorkerTask.MINING_MINERALS;
+            sim.addWorkerForTest(w);
+        }
+
+        // Track reroutes and dock face distances
+        int[] totalReroutes = {0};
+        sim.rerouteCallback = (workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch) -> {
+            totalReroutes[0]++;
+            System.out.printf("  REROUTE: %s at loop %.0f from patch-%d to patch-%d (lr=%.0f, dock=%d, total=%d)%n",
+                              workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch);
+        };
+
+        double                              warmupEnd     = 500;
+        java.util.Map<String, List<Double>> walkDistances = new java.util.HashMap<>();
+        for (int i = 1; i <= 3; i++) {walkDistances.put("w-" + i, new ArrayList<>());}
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {}
+
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {}
+
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                if (gameLoop >= warmupEnd) {
+                    walkDistances.computeIfAbsent(workerTag, k -> new ArrayList<>()).add(distance);
+                }
+            }
+        });
+
+        for (int t = 0; t < 300; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.printf("%nTotal reroutes: %d%n", totalReroutes[0]);
+
+        // Collect all walk distances for workers still on p-0 (patch index 0)
+        List<Double> p0WalkDists = new ArrayList<>();
+        for (int i = 1; i <= 3; i++) {
+            String          tag   = "w-" + i;
+            SimulatedWorker w     = sim.worker(tag);
+            int             idx   = patches.indexOf(w.assignedPatch);
+            List<Double>    dists = walkDistances.get(tag);
+            double          avg   = dists != null && !dists.isEmpty() ? dists.stream().mapToDouble(d -> d).average().orElse(0) : 0;
+            System.out.printf("%s: patch-%d, %d walks, avg distance = %.3fu%n", tag, idx, dists != null ? dists.size() : 0, avg);
+            if (idx == 0 && dists != null) {p0WalkDists.addAll(dists);}
+        }
+
+        // THE BUG: all p-0 walks use the same face (~2.2u south face)
+        // SC2 reference (run6 p-0): some workers use east face (~3.4u from base)
+        // No walk distance > 3.0u means no dock-face splitting
+        double maxWalk = p0WalkDists.stream().mapToDouble(d -> d).max().orElse(0);
+        double minWalk = p0WalkDists.stream().mapToDouble(d -> d).min().orElse(0);
+        System.out.printf("p-0 walk range: %.3f - %.3f (spread: %.3f)%n", minWalk, maxWalk, maxWalk - minWalk);
+
+        // All walks are ~2.2u — no worker uses the east face (3.4u). This is the bug.
+        // After fix: some walks should be ~3.4u, proving dock-face splitting.
+        assertTrue(maxWalk - minWalk < 0.5,
+                   "BUG CONFIRMED: all p-0 workers dock on the same face (spread < 0.5u = no splitting)");
+        assertTrue(maxWalk < 3.0,
+                   "BUG CONFIRMED: no worker uses the east face (all < 3.0u, east face would be ~3.4u)");
+    }
+
 
 }
