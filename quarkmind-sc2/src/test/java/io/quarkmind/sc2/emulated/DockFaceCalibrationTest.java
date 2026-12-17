@@ -187,5 +187,78 @@ class DockFaceCalibrationTest {
         assertTrue(w2Deliveries.size() >= 35, "w-2 should deliver ≥35 times in 4400 loops");
     }
 
+    @Test
+    void gate3_threeWorkers_p4_staysLocked() {
+        var sim = new WorkerSimulation();
+        // p-4 (target, far patch) + p-0 (reroute candidate)
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, List.of(
+                new Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false)));
+        sim.setSeed(42);
+        var          patches = sim.bases().get(0).patches();
+        MineralPatch p4      = patches.get(0);
+
+        // Manually assign all 3 workers to p-4 (bypasses rally-based nearest-patch)
+        Point2d spawnPos = TORCHES_BASE;
+        for (int i = 0; i < 3; i++) {
+            SimulatedWorker w = new SimulatedWorker("w-" + (i + 1), spawnPos, 0);
+            w.walkStartLoop    = WorkerSimulation.INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
+            w.assignedPatch    = p4;
+            w.walkToPatchAccum = 0;
+            w.targetPosition   = WorkerSimulation.rectEdgePoint(p4.position, spawnPos,
+                                                                WorkerSimulation.PATCH_HW, WorkerSimulation.PATCH_HH, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS);
+            w.clearWaypoints();
+            w.currentSpeed = 0;
+            w.task         = WorkerTask.MINING_MINERALS;
+            sim.addWorkerForTest(w);
+        }
+
+        // Track reroutes after warmup
+        int[]  steadyReroutes = {0};
+        double warmupEnd      = 500;
+        sim.rerouteCallback = (workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch) -> {
+            System.out.printf("  REROUTE: %s at loop %.0f from patch-%d to patch-%d (lr=%.0f, dock=%d, total=%d)%n",
+                              workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch);
+            if (currentLoop >= warmupEnd) {
+                steadyReroutes[0]++;
+            }
+        };
+
+        // Track deliveries
+        java.util.Map<String, List<Double>> deliveries = new java.util.HashMap<>();
+        for (int i = 1; i <= 3; i++) {deliveries.put("w-" + i, new ArrayList<>());}
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {}
+
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {
+                deliveries.get(workerTag).add(gameLoop);
+            }
+        });
+
+        for (int t = 0; t < 300; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        // Print steady-state cycles
+        for (int i = 1; i <= 3; i++) {
+            String       tag  = "w-" + i;
+            List<Double> dels = deliveries.get(tag);
+            System.out.printf("%s: %d deliveries%n", tag, dels.size());
+            for (int j = Math.max(1, dels.size() - 3); j < dels.size(); j++) {
+                System.out.printf("  %s delivery %2d: loop %6.0f, cycle = %3.0f%n",
+                                  tag, j, dels.get(j), dels.get(j) - dels.get(j - 1));
+            }
+        }
+
+        System.out.printf("Steady-state reroutes (after loop %.0f): %d%n", warmupEnd, steadyReroutes[0]);
+
+        // 3 workers on p-4 (121-loop 1w cycle): arrival lr ≈ 14 < 25 → STAY
+        // Workers wait at dock, cycle extends to ~160 loops, but they don't reroute to p-0
+        assertEquals(0, steadyReroutes[0],
+                     "3 workers on far patch should have 0 steady-state reroutes (lr < 25 → STAY)");
+    }
+
 
 }
