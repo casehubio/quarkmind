@@ -179,37 +179,54 @@ void gate3_threeWorkers_p4_staysLocked() {
 wip(#879): Gate 3 — 3 workers p-4 stays locked, lr ≤ 24
 ```
 
-### Task 5: Gate 4 — 3 workers on p-0 + neighbor (close patch, document lr ≥ 26)
+### Task 5: Gate 4 — 3 workers on p-0 + neighbor, lr ≤ 24 (THE HARD GATE)
 
-This gate EXPOSES the dock-face problem. 3 workers on p-0 with p-3 as neighbor. The worker CAN leave p-0 when lr ≥ 26, making the instability visible.
+This is the gate that matters. 3 workers on p-0 with p-3 as neighbor. The gate does NOT pass until all steady-state arrivals have lr ≤ 24 and there are zero reroutes. This is where the fix lives — do not move to Gate 5 until this passes.
+
+**Pass condition:** 0 reroutes in steady state (loop > 400), ALL arrival lr ≤ 24.
+
+**Current behavior (before fix):** all 3 on south face (2.26u), lr = 31 ≥ 26, reroutes present. Gate FAILS.
+
+**SC2 reference:** run6 p-0 shows south face (5.15u from center) + east face (6.39u from center). SC2 lr ≈ 11 on close patches. Zero reroutes.
+
+**Before writing any fix:** verify what SC2 actually does with 3 workers on a close patch. Check `debug-create-3w-run1.json` or the existing run4 p-1 data. Does SC2 mine on different faces simultaneously (MAX_MINERS > 1 per face)? Or queue on a single dock? The fix must match SC2's observed behavior.
 
 **Files:**
 - Modify: `DockFaceCalibrationTest.java`
+- Modify: `WorkerSimulation.java` (the fix — `miningTarget()` or dock model)
 
-- [ ] **Step 1: Write Gate 4 test — 3 workers on p-0 + p-3, print dock faces and lr**
+- [ ] **Step 1: Write Gate 4 test — 3 workers on p-0 + p-3, assert lr ≤ 24**
 
 ```java
 @Tag("diagnostic")
 @Test
-void gate4_threeWorkers_p0_exposeDockFaceProblem() {
-    // 3 workers on p-0 (104-loop cycle), p-3 as reroute target
-    // 135 - 104 = 31 >= 26 -> workers LEAVE p-0
-    // Print: dock face position per worker, lr on each arrival, reroute count
-    // SC2 reference (run6 p-0): 2 workers on east face (6.39u), 1 on south face (5.15u)
-    // SC2 lr on close patch: ~11 (135 - 124 = 11)
-    // Pass condition: THIS GATE IS EXPECTED TO FAIL — documents the problem
-    // Assert: at least 1 reroute in steady state (proving the instability exists)
+void gate4_threeWorkers_p0_allLrBelow25() {
+    // 3 workers on p-0 (close patch), p-3 as neighbor
+    // Pass condition: 0 reroutes, ALL steady-state arrival lr <= 24
+    // THIS GATE BLOCKS — do not proceed until it passes
 }
 ```
 
-- [ ] **Step 2: Run, record dock faces and lr values**
+- [ ] **Step 2: Run test — expected to FAIL on current code**
 
-Expected: all 3 workers on south face (~2.26u walk), lr ≥ 26, reroutes present.
+Record: dock face per worker, lr on each arrival, reroute count.
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 3: Investigate SC2's dock mechanism on close patches**
+
+Check existing recordings. How does SC2 keep 3 workers on a close patch? Answer determines the fix.
+
+- [ ] **Step 4: Implement fix — make Gate 4 pass**
+
+The fix goes here. One change, re-run Gate 4. Iterate until it passes.
+
+- [ ] **Step 5: Re-run Gates 1, 2, 2b, 3 — all must still pass**
+
+No regressions. If any prior gate breaks, the fix is wrong.
+
+- [ ] **Step 6: Commit**
 
 ```
-wip(#879): Gate 4 — 3 workers p-0 exposes dock-face problem (lr=31)
+feat(#879): Gate 4 — 3 workers p-0 lr ≤ 24 (dock-face fix)
 ```
 
 ---
