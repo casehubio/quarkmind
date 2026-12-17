@@ -610,6 +610,64 @@ class SC2PhysicsVerificationTest {
         assertEquals(sc2Speed, emSpeed, 0.001,
                      "EM departure speed must exactly match SC2");
     }
+// ══════════════════════════════════════════════════════════════════
+// §5c: Fixed-point precision — per-loop movement deltas must be
+//      multiples of 1/4096 (20.12 fixed-point, physics doc §Fixed-Point).
+//      SC2 truncates every movement component to 12 fractional bits.
+//      If toFixed is removed from moveX/moveY, this test fails.
+// ══════════════════════════════════════════════════════════════════
+
+    @Test
+    void movementDeltasAreFixedPointTruncated() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P0));
+        sim.setSeed(42);
+        sim.onInitialWorkers(List.of("probe-1"), BOTTOM_BASE, "nexus");
+
+        double       LSB        = 1.0 / 4096;
+        List<String> violations = new ArrayList<>();
+        double[]     prevPos    = {0, 0};
+        boolean[]    started    = {false};
+
+        sim.setPerLoopCallback((gameLoop, tag, pos, speed, task, target) -> {
+            if (!"probe-1".equals(tag)) {return;}
+            if (gameLoop < 200) {return;}
+            double x = pos.x(), y = pos.y();
+            if (started[0]) {
+                double dx = x - prevPos[0];
+                double dy = y - prevPos[1];
+                if (Math.abs(dx) > 0.0001) {
+                    double dxSteps = dx / LSB;
+                    if (Math.abs(dxSteps - Math.round(dxSteps)) > 0.01) {
+                        violations.add(String.format("loop %.0f dx=%.8f not multiple of 1/4096", gameLoop, dx));
+                    }
+                }
+                if (Math.abs(dy) > 0.0001) {
+                    double dySteps = dy / LSB;
+                    if (Math.abs(dySteps - Math.round(dySteps)) > 0.01) {
+                        violations.add(String.format("loop %.0f dy=%.8f not multiple of 1/4096", gameLoop, dy));
+                    }
+                }
+            }
+            prevPos[0] = x;
+            prevPos[1] = y;
+            started[0] = true;
+        });
+
+        for (int t = 0; t < 50; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        if (!violations.isEmpty()) {
+            System.out.printf("%d violations (first 5):%n", violations.size());
+            violations.stream().limit(5).forEach(v -> System.out.println("  " + v));
+        }
+
+        assertTrue(violations.isEmpty(),
+                   "All per-loop movement deltas must be multiples of 1/4096 (20.12 fixed-point). "
+                   + violations.size() + " violations found.");
+    }
+
 
     // SC2 deposit is instantaneous (0 loops) but EM uses DEPOSIT_DURATION=2 as a
 // compensation constant for the walk physics gap (EM walks 24+25=49 vs SC2 25+26=51).

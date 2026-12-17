@@ -64,7 +64,7 @@ class SimulatedWorker implements PhysicsBody {
 
     static final int FIXED_FRAC_BITS = 12;
     static final int FIXED_ONE = 1 << FIXED_FRAC_BITS;
-    static boolean useFixedPoint = false;
+    static boolean useFixedPoint = true;
 
     static double toFixed(double v) {
         long fixed = (long) (v * FIXED_ONE);
