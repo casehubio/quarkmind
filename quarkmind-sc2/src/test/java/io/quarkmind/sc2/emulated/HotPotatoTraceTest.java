@@ -26,8 +26,11 @@ class HotPotatoTraceTest {
             new Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
             new Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
 
+    record RejectionInfo(int fromPatch, int dockCount, double harvLr, int totalWorkers) {}
+
     record TripEvent(String worker, double depLoop, int startPatch, double arrLoop,
-                     double harvLr, int reroutedTo, double walkDist) {}
+                     double harvLr, int reroutedTo, double walkDist,
+                     List<RejectionInfo> rejections) {}
 
     @Test
     void hotPotatoTrace_3wp() {
@@ -38,6 +41,11 @@ class HotPotatoTraceTest {
         List<TripEvent> events = new ArrayList<>();
         Map<String, Integer> currentStart = new HashMap<>();
         Map<String, Double> depLoopMap = new HashMap<>();
+        Map<String, List<RejectionInfo>> pendingRejections = new HashMap<>();
+
+        sim.rerouteCallback = (workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch) ->
+                pendingRejections.computeIfAbsent(workerTag, k -> new ArrayList<>())
+                        .add(new RejectionInfo(fromPatch, workersAtDock, harvesterLr, totalOnPatch));
 
         sim.setPhaseListener(new WorkerPhaseListener() {
             @Override
@@ -66,8 +74,10 @@ class HotPotatoTraceTest {
                 if (!w.assignedPatch.miners.isEmpty()) {
                     lr = w.assignedPatch.miners.get(0).phaseEndLoop - gameLoop;
                 }
+                List<RejectionInfo> rejs = pendingRejections.remove(workerTag);
                 events.add(new TripEvent(workerTag, dep, startIdx, gameLoop, lr,
-                                         startIdx != endIdx ? endIdx : -1, distance));
+                                         startIdx != endIdx ? endIdx : -1, distance,
+                                         rejs != null ? rejs : List.of()));
             }
         });
 
@@ -101,16 +111,29 @@ class HotPotatoTraceTest {
                     .toList();
             System.out.printf("--- %s (%d trips, %d rerouted) ---%n", worker, workerTrips.size(),
                               workerTrips.stream().filter(e -> e.reroutedTo >= 0).count());
-            System.out.printf("%-4s | %8s | %6s | %8s | %6s | %6s | %8s%n",
-                              "Trip", "DepLoop", "Start", "ArrLoop", "HarvLr", "RerTo", "WalkDist");
-            System.out.println("-".repeat(60));
+            System.out.printf("%-4s | %8s | %6s | %8s | %6s | %6s | %8s | %s%n",
+                              "Trip", "DepLoop", "Start", "ArrLoop", "DstLr", "RerTo", "WalkDist", "RejectionChain");
+            System.out.println("-".repeat(100));
             int tripNum = 0;
             for (var e : workerTrips) {
                 tripNum++;
                 String rerStr = e.reroutedTo >= 0 ? "p-" + e.reroutedTo : "--";
                 String lrStr = Double.isNaN(e.harvLr) ? "empty" : String.format("%.0f", e.harvLr);
-                System.out.printf("%-4d | %8.0f | p-%-3d | %8.0f | %6s | %6s | %8.3f%n",
-                                  tripNum, e.depLoop, e.startPatch, e.arrLoop, lrStr, rerStr, e.walkDist);
+                String chain;
+                if (e.rejections.isEmpty()) {
+                    chain = "--";
+                } else {
+                    StringBuilder sb = new StringBuilder();
+                    for (int r = 0; r < e.rejections.size(); r++) {
+                        if (r > 0) sb.append(" → ");
+                        RejectionInfo ri = e.rejections.get(r);
+                        String rl = Double.isNaN(ri.harvLr) ? "NaN" : String.format("%.0f", ri.harvLr);
+                        sb.append(String.format("p-%d(dk=%d,lr=%s,tot=%d)", ri.fromPatch, ri.dockCount, rl, ri.totalWorkers));
+                    }
+                    chain = sb.toString();
+                }
+                System.out.printf("%-4d | %8.0f | p-%-3d | %8.0f | %6s | %6s | %8.3f | %s%n",
+                                  tripNum, e.depLoop, e.startPatch, e.arrLoop, lrStr, rerStr, e.walkDist, chain);
             }
             System.out.println();
         }
