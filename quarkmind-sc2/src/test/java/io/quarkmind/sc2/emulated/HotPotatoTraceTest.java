@@ -501,31 +501,29 @@ class HotPotatoTraceTest {
                 IntStream.rangeClosed(1, 8).mapToObj(i -> "w-" + i).toList(),
                 TORCHES_BASE, "nexus");
 
-        record Trip(String worker, int patchIdx, double outDist, double retDist, double cycleLoops, double depLoop) {}
-        List<Trip>          trips   = new ArrayList<>();
-        Map<String, Double> depLoop = new HashMap<>();
-        Map<String, Double> outDist = new HashMap<>();
-        Map<String, Double> retDist = new HashMap<>();
+        record CompletedTrip(String worker, int patchIdx, double outDist, double retDist, double depLoop, double cycle) {}
+        List<CompletedTrip> completed = new ArrayList<>();
+        Map<String, Double> lastDep = new HashMap<>();
+        Map<String, Double> lastOut = new HashMap<>();
 
         sim.setPhaseListener(new WorkerPhaseListener() {
             @Override
             public void onPhaseChange(String wt, WorkerPhase from, WorkerPhase to, double gl) {
                 if (to == WorkerPhase.WALKING_TO_PATCH && from == WorkerPhase.DEPOSITING) {
-                    depLoop.put(wt, gl);
+                    Double prevDep = lastDep.get(wt);
+                    if (prevDep != null && prevDep > 200) {
+                        SimulatedWorker w = sim.worker(wt);
+                        int pidx = w != null && w.assignedPatch != null ? patches.indexOf(w.assignedPatch) : -1;
+                        double od = lastOut.getOrDefault(wt, 0.0);
+                        completed.add(new CompletedTrip(wt, pidx, od, w != null ? w.walkToBaseAccum : 0, prevDep, gl - prevDep));
+                    }
+                    lastDep.put(wt, gl);
                 }
             }
-
-            @Override
-            public void onDelivery(String t, double m, double l) {}
-
+            @Override public void onDelivery(String t, double m, double l) {}
             @Override
             public void onWalkToPatchComplete(String wt, double dist, double gl) {
-                outDist.put(wt, dist);
-            }
-
-            @Override
-            public void onWalkToBaseComplete(String wt, double dist, double gl) {
-                retDist.put(wt, dist);
+                lastOut.put(wt, dist);
             }
         });
 
@@ -533,23 +531,23 @@ class HotPotatoTraceTest {
             sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
         }
 
-        // Collect completed trips from phase listener data
-        // Actually, let me use a simpler approach: snapshot at the end
         System.out.println("=== EM Per-Patch Cycle Time — 1.0 w/p (8w) ===\n");
-        System.out.printf("%-4s | %-6s | %8s | %8s | %8s%n", "Ptch", "Worker", "OutDist", "RetDist", "EdgeEdge");
-        System.out.println("-".repeat(50));
+        System.out.printf("%-4s | %-6s | %5s | %8s | %8s | %8s | %8s%n",
+                "Ptch", "Worker", "Trips", "OutDist", "RetDist", "RndTrip", "Cycle");
+        System.out.println("-".repeat(65));
+
         for (int i = 0; i < 8; i++) {
-            for (var w : sim.allWorkers()) {
-                if (patches.indexOf(w.assignedPatch) == i) {
-                    double od = outDist.getOrDefault(w.tag, 0.0);
-                    double rd = retDist.getOrDefault(w.tag, 0.0);
-                    double ee = TORCHES_BASE.distanceTo(patches.get(i).position);
-                    System.out.printf("p-%-2d | %-6s | %8.3f | %8.3f | %8.3f%n", i, w.tag, od, rd, ee);
-                }
-            }
+            final int pi = i;
+            var pTrips = completed.stream().filter(t -> t.patchIdx == pi).toList();
+            if (pTrips.isEmpty()) continue;
+            String worker = pTrips.get(0).worker;
+            double avgOut = pTrips.stream().mapToDouble(CompletedTrip::outDist).average().orElse(0);
+            double avgRet = pTrips.stream().mapToDouble(CompletedTrip::retDist).average().orElse(0);
+            double avgCyc = pTrips.stream().mapToDouble(CompletedTrip::cycle).average().orElse(0);
+            System.out.printf("p-%-2d | %-6s | %5d | %8.3f | %8.3f | %8.3f | %8.0f%n",
+                    i, worker, pTrips.size(), avgOut, avgRet, avgOut + avgRet, avgCyc);
         }
 
-        // Also print the distribution
         int[] dist = sim.assignedPatchDistribution(0);
         System.out.printf("%nDistribution: %s%n", java.util.Arrays.toString(dist));
         System.out.printf("Reroutes: %d%n", sim.rerouteCount);
