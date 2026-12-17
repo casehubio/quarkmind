@@ -134,6 +134,8 @@ class SC2PhysicsVerificationTest {
 
     @Test
     void singleWorkerCycleTime_em() throws Exception {
+        SimulatedWorker.useFixedPoint = true;
+        try {
         var sim = new WorkerSimulation();
         sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P0));
         sim.setSeed(42);
@@ -162,6 +164,7 @@ class SC2PhysicsVerificationTest {
             assertEquals(SC2_1W_CYCLE_LOOPS, cycle,
                     "EM cycle " + i + " must be exactly " + SC2_1W_CYCLE_LOOPS + " loops (SC2 verified)");
         }
+        } finally { SimulatedWorker.useFixedPoint = false; }
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -295,7 +298,8 @@ class SC2PhysicsVerificationTest {
                     }
                 }
                 if (to == WorkerPhase.WALKING_TO_BASE) walkToBaseStartLoop[0] = gameLoop;
-                if (to == WorkerPhase.DEPOSITING && from == WorkerPhase.WALKING_TO_BASE) {
+                if (from == WorkerPhase.WALKING_TO_BASE
+                    && (to == WorkerPhase.DEPOSITING || to == WorkerPhase.WALKING_TO_PATCH)) {
                     if (walkToBaseStartLoop[0] > 0 && count[0] > 0) {
                         walkToBaseLoops[0] = (int) (gameLoop - walkToBaseStartLoop[0]);
                     }
