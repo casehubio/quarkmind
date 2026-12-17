@@ -494,10 +494,49 @@ class SC2PhysicsVerificationTest {
                    "EM: same-direction workers must dock at identical point. Spread = " + maxSpread);
     }
 
+    // §5b: Deposit duration — SC2 deposit is instantaneous (0 loops).
+// EM DEPOSIT_DURATION_LOOPS = 2 is a compensation constant hiding a 2-loop walk deficit.
     @Test
-    void depositDuration_em() {
-        assertEquals(2.0, SimulatedWorker.DEPOSIT_DURATION_LOOPS,
-                "DEPOSIT_DURATION_LOOPS must be 2 (SC2 measured, commit 423e2515)");
+    void depositDuration_sc2AndEm() throws Exception {
+        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
+        JsonNode obs       = root.get("observations");
+        long     workerTag = obs.get(0).get("tag").asLong();
+
+        boolean prevCarry       = false;
+        int     depositsChecked = 0;
+        for (int i = 1; i < obs.size(); i++) {
+            JsonNode o = obs.get(i);
+            if (o.get("tag").asLong() != workerTag) {continue;}
+            boolean carry = o.get("carrying").asBoolean();
+
+            if (prevCarry && !carry && i + 1 < obs.size()) {
+                JsonNode next = obs.get(i + 1);
+                if (next.get("tag").asLong() != workerTag) {
+                    prevCarry = carry;
+                    continue;
+                }
+
+                double depX        = o.get("x").asDouble(), depY = o.get("y").asDouble();
+                double nextX       = next.get("x").asDouble(), nextY = next.get("y").asDouble();
+                double distFromDep = Math.sqrt((nextX - depX) * (nextX - depX) + (nextY - depY) * (nextY - depY));
+
+                System.out.printf("SC2 deposit at loop %d: next-loop dist = %.5fu%n",
+                                  o.get("gameLoop").asInt(), distFromDep);
+
+                assertTrue(distFromDep > 0.01,
+                           "SC2: worker must be moving on the loop after deposit (dist=" + distFromDep
+                           + "). Deposit is instantaneous.");
+                depositsChecked++;
+            }
+            prevCarry = carry;
+        }
+        assertTrue(depositsChecked >= 3, "Need at least 3 deposits checked");
+        System.out.printf("SC2: %d deposits verified as instantaneous (0 pause loops)%n", depositsChecked);
+
+        assertEquals(0.0, SimulatedWorker.DEPOSIT_DURATION_LOOPS,
+                     "EM DEPOSIT_DURATION_LOOPS must be 0 (SC2: instantaneous deposit). "
+                     + "Current value " + SimulatedWorker.DEPOSIT_DURATION_LOOPS
+                     + " is a compensation constant hiding a 2-loop walk deficit.");
     }
 
     // ══════════════════════════════════════════════════════════════════
