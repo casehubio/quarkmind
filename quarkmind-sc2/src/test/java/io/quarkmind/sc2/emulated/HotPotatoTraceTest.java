@@ -225,5 +225,160 @@ class HotPotatoTraceTest {
         System.out.printf("%nTotal reroute events in window: %d%n", arrivalLrs.size());
     }
 
+    @Test
+    void walkDistanceByWindow_3wp() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+        var patches = sim.bases().get(0).patches();
+
+        record Trip(String worker, double depLoop, int startPatch, int endPatch, double walkDist) {}
+        List<Trip>           trips        = new ArrayList<>();
+        Map<String, Integer> currentStart = new HashMap<>();
+        Map<String, Double>  depLoopMap   = new HashMap<>();
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (to == WorkerPhase.WALKING_TO_PATCH
+                    && (from == WorkerPhase.DEPOSITING || from == WorkerPhase.WALKING_TO_BASE)) {
+                    SimulatedWorker w = sim.worker(workerTag);
+                    if (w != null && w.assignedPatch != null) {
+                        currentStart.put(workerTag, patches.indexOf(w.assignedPatch));
+                        depLoopMap.put(workerTag, gameLoop);
+                    }
+                }
+            }
+
+            @Override
+            public void onDelivery(String t, double m, double l) {}
+
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                SimulatedWorker w = sim.worker(workerTag);
+                if (w == null || w.assignedPatch == null) {return;}
+                int    endIdx   = patches.indexOf(w.assignedPatch);
+                int    startIdx = currentStart.getOrDefault(workerTag, endIdx);
+                double dep      = depLoopMap.getOrDefault(workerTag, 0.0);
+                trips.add(new Trip(workerTag, dep, startIdx, endIdx, distance));
+            }
+        });
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                TORCHES_BASE, "nexus");
+
+        for (int t = 0; t < 500; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.println("=== EM Walk Distance By Window — 3.0 w/p (24w) ===\n");
+        System.out.printf("%-20s | %6s | %8s | %8s | %8s | %8s%n",
+                          "Window", "Trips", "Switched", "Rate", "MeanAll", "MeanDir");
+        System.out.println("-".repeat(75));
+
+        double[][] windows = {{400, 1145}, {600, 1145}, {800, 1145}, {2200, 5500}, {2200, 11000}};
+        for (double[] w : windows) {
+            var    window   = trips.stream().filter(t -> t.depLoop >= w[0] && t.depLoop <= w[1]).toList();
+            var    direct   = window.stream().filter(t -> t.startPatch == t.endPatch).toList();
+            var    switched = window.stream().filter(t -> t.startPatch != t.endPatch).toList();
+            double meanAll  = window.stream().mapToDouble(Trip::walkDist).average().orElse(0);
+            double meanDir  = direct.stream().mapToDouble(Trip::walkDist).average().orElse(0);
+            double rate     = window.isEmpty() ? 0 : 100.0 * switched.size() / window.size();
+            System.out.printf("%-20s | %6d | %8d | %7.1f%% | %8.3f | %8.3f%n",
+                              String.format("%.0f-%.0f", w[0], w[1]), window.size(), switched.size(), rate, meanAll, meanDir);
+        }
+        System.out.printf("%nSC2 reference: 3.948u mean, 14.1%% switch rate (loops 400-1145, 4 launches)%n");
+    }
+
+    @Test
+    void rejectionChains_earlyWindow_3wp() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TORCHES_BASE, TORCHES_PATCHES);
+        var patches = sim.bases().get(0).patches();
+
+        List<TripEvent>                  events            = new ArrayList<>();
+        Map<String, Integer>             currentStart      = new HashMap<>();
+        Map<String, Double>              depLoopMap        = new HashMap<>();
+        Map<String, List<RejectionInfo>> pendingRejections = new HashMap<>();
+
+        sim.rerouteCallback = (workerTag, currentLoop, fromPatch, toPatch, harvesterLr, workersAtDock, totalOnPatch) ->
+                                      pendingRejections.computeIfAbsent(workerTag, k -> new ArrayList<>())
+                                                       .add(new RejectionInfo(fromPatch, workersAtDock, harvesterLr, totalOnPatch));
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (to == WorkerPhase.WALKING_TO_PATCH
+                    && (from == WorkerPhase.DEPOSITING || from == WorkerPhase.WALKING_TO_BASE)) {
+                    SimulatedWorker w = sim.worker(workerTag);
+                    if (w != null && w.assignedPatch != null) {
+                        currentStart.put(workerTag, patches.indexOf(w.assignedPatch));
+                        depLoopMap.put(workerTag, gameLoop);
+                    }
+                }
+            }
+
+            @Override
+            public void onDelivery(String t, double m, double l) {}
+
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                SimulatedWorker w = sim.worker(workerTag);
+                if (w == null || w.assignedPatch == null) {return;}
+                int    endIdx   = patches.indexOf(w.assignedPatch);
+                int    startIdx = currentStart.getOrDefault(workerTag, endIdx);
+                double dep      = depLoopMap.getOrDefault(workerTag, 0.0);
+                double lr       = Double.NaN;
+                if (!w.assignedPatch.miners.isEmpty()) {
+                    lr = w.assignedPatch.miners.get(0).phaseEndLoop - gameLoop;
+                }
+                List<RejectionInfo> rejs = pendingRejections.remove(workerTag);
+                events.add(new TripEvent(workerTag, dep, startIdx, gameLoop, lr,
+                                         startIdx != endIdx ? endIdx : -1, distance,
+                                         rejs != null ? rejs : List.of()));
+            }
+        });
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                TORCHES_BASE, "nexus");
+
+        for (int t = 0; t < 500; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        System.out.println("=== Rejection Chains — Early Window (loops 400-1145) ===\n");
+
+        var window = events.stream()
+                           .filter(e -> e.depLoop >= 400 && e.depLoop <= 1145 && !e.rejections.isEmpty())
+                           .toList();
+
+        System.out.printf("%-6s | %7s | %5s | %5s | %8s | %s%n",
+                          "Worker", "DepLoop", "Start", "RerTo", "WalkDist", "RejectionChain");
+        System.out.println("-".repeat(100));
+
+        for (var e : window) {
+            String        rerStr = e.reroutedTo >= 0 ? "p-" + e.reroutedTo : "--";
+            StringBuilder sb     = new StringBuilder();
+            for (int r = 0; r < e.rejections.size(); r++) {
+                if (r > 0) {sb.append(" → ");}
+                RejectionInfo ri = e.rejections.get(r);
+                String        rl = Double.isNaN(ri.harvLr) ? "NaN" : String.format("%.0f", ri.harvLr);
+                sb.append(String.format("p-%d(dk=%d,lr=%s,tot=%d)", ri.fromPatch, ri.dockCount, rl, ri.totalWorkers));
+            }
+            System.out.printf("%-6s | %7.0f | p-%-2d | %5s | %8.3f | %s%n",
+                              e.worker, e.depLoop, e.startPatch, rerStr, e.walkDist, sb);
+        }
+
+        System.out.printf("%nTotal rerouted trips in window: %d out of %d trips%n",
+                          window.size(),
+                          events.stream().filter(e -> e.depLoop >= 400 && e.depLoop <= 1145).count());
+
+        int multiHop   = (int) window.stream().filter(e -> e.rejections.size() >= 2).count();
+        int bounceBack = (int) window.stream().filter(e -> e.reroutedTo < 0 && !e.rejections.isEmpty()).count();
+        System.out.printf("Multi-hop chains (2+ rejections): %d%n", multiHop);
+        System.out.printf("Bouncebacks (rerouted but ended at start): %d%n", bounceBack);
+    }
+
 
 }
