@@ -37,6 +37,10 @@ Each gate has:
 
 A gate PASSES when the EM's measured value matches SC2's reference within the stated threshold. No gate can be skipped. If a gate fails, the fix goes into the gate's task — do not move forward.
 
+**Each gate produces a permanent unit test** (not a diagnostic print). The test asserts the pass condition so future changes cannot regress the behavior.
+
+**Initial assignment contamination (Gates 2b, 3, 4):** When spawning N workers with a second patch available, workers may split during initial settling (e.g., Worker 2 hits p-0 with lr ≥ 26 and jumps to empty p-3, giving [1,1] instead of [2,0]). To force all workers onto the target patch: either pre-occupy p-3 with a dummy miner during settling, or verify the assignment after settling and re-assign if needed. Each gate documents its exact setup.
+
 ---
 
 ## Batch 1: Single-worker foundations (1 worker, 1 patch, zero contention)

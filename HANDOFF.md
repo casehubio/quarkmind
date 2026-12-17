@@ -158,22 +158,41 @@ Arrival LR histogram during balanced phase (loop 2200-5500, 388 reroute events):
 
 **Why the EM collapses but SC2 may not:** The EM's shorter walk (-6.5% to -9.8% at 1.0-2.0 w/p) means shorter cycles and tighter inter-arrival gaps. This provides less margin against phase collisions — a 20% timing variance on a 42-loop gap hits lr=25 more easily than on a 47-loop gap. The EM's weaker damping lets the feedback loop run hotter, increasing the chance of finding an absorbing state.
 
-### Next session — fix strategy
+### Root cause identified: dock-face splitting (this session)
 
-**Two problems, potentially one fix:**
-1. The balanced-phase churn (388 reroutes in 3300 loops despite perfect distribution) — excess rerouting from phase disruption
-2. The metastability collapse at loop ~8000 — distribution locks and can't recover
+**1-worker walk physics is correct.** debug-create-1w vs EM on p-2: 52 walk loops each, 4.600u vs 4.669u (1.5%). DEPOSIT_DURATION_LOOPS = 2 is correct (SC2 p-4/p-5/p-6 cycles match EM within 0-3 loops on matching dock faces). No changes needed to SimulatedWorker.java or ARRIVAL_THRESHOLD.
 
-**Hypothesis:** fixing the walk distance deficit at low w/p (the -6.5% to -9.8%) will increase cycle time, widen inter-arrival gaps, and weaken the phase-collision feedback loop enough to prevent collapse. The lookahead braking fix (dead end #1, correct physics) improved 1.0 w/p from -6.5% to -2.1% but was reverted because it amplified the reroute problem. If the reroute feedback is the reason it amplified, the fix might be stable once walk distance is correct at ALL saturations.
+**SC2 vs EM switch rate in same window (loops 400-1145, top base run6):**
+- SC2: 13.7% switch rate, MeanDirect = 3.269u
+- EM: 44.6% switch rate, MeanDirect = 3.107u (later corrected: 2.937u at stagger 1.4)
 
-**First check:** Re-run the distribution-over-time trace WITH the lookahead braking fix applied (temporarily, don't commit). Compare the balanced-churn phase: does the longer walk reduce the reroute rate? Does it delay or prevent the collapse? If it prevents collapse, the fix is simply: apply lookahead braking.
+**The dock-face split is the missing physics.** SC2 run6 p-0 (125.0, 165.5) shows workers docking on MULTIPLE faces:
+- South face: walkFromBase = 5.15u (317 observations)
+- East face: walkFromBase = 6.39u (57 observations, Worker 4356833282)
 
-**If that doesn't work:** The fix is in phase correction. Options (each must match a measurable SC2 rule or be derivable from SC2 physics):
-- SC2 may have a micro-braking effect at dock approach that naturally spaces arrivals
-- The EM's shuffle-order processing introduces artificial timing jitter that SC2 doesn't have
-- SC2's acceleration model may differ from the EM's, changing walk timing
+With the east-face walk (~3.4u per leg, ~131-loop cycle), lr = 135 - 131 = 4 ≤ 24 → STAY.
+The EM's `miningTarget()` always returns the same edge point (south face, 2.26u, 104-loop cycle), so lr = 135 - 104 = 31 ≥ 26 → LEAVE.
 
-**Principle: keep the model simple.** Any fix must match SC2 physics, not add heuristics.
+**The metastability collapse, phase-disruption feedback, and reroute chains are all SYMPTOMS of the dock-face problem.** Close patches cycle too fast (104 loops instead of ~124) because all workers use the short face, creating lr ≥ 26 on every third arrival, which triggers rerouting cascades.
+
+### Next session — gated calibration plan
+
+**Plan:** `docs/plans/2026-12-17-dock-face-calibration.md`
+
+Execute the 8-gate plan. Each gate is a permanent unit test. No gate can be skipped.
+
+| Gate | What | Workers | Patches | Batch |
+|------|------|---------|---------|-------|
+| 1 | 1 worker, p-0, cycle time | 1 | p-0 | 1 |
+| 2 | 1 worker, p-4, cycle time | 1 | p-4 | 1 |
+| 2b | 2 workers, p-0, zero-wait | 2 | p-0 + p-3 | 2 |
+| 3 | 3 workers, p-4, stays locked | 3 | p-4 + p-0 | 2 |
+| 4 | 3 workers, p-0, expose lr ≥ 26 | 3 | p-0 + p-3 | 2 |
+| 5 | 3 workers, p-0, fix verified | 3 | p-0 + p-3 | 3 |
+| 6 | 8 workers, distribution | 8 | 8 | 4 |
+| 7 | 24 workers, switch rate | 24 | 8 | 4 |
+
+**Principle: keep the model simple.** The fix is in `miningTarget()` dock-face routing, not in adding heuristics or compensation constants.
 
 ## Current walk distance profile (07163dc3 baseline — all tests pass)
 
