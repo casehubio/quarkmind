@@ -101,9 +101,19 @@ Zero steady-state reroutes. Distribution [2,2,2,2,2,2,2,2]. SC2 run4 has DIFFERE
 
 ### Next session — single focused investigation
 
-Capture the **rejection-side lr** for each reroute in the hot-potato ring. The current HotPotatoTraceTest shows lr at the DESTINATION patch (after rerouting), not at the patch where the reroute decision was made. Need the reroute callback's lr to see: are the bounces from correct ≥26 decisions, 2+-dock evacuations, or something else? This is a 1-line callback change to capture `harvesterLr` at the rejection dock — read-only, no production code.
+**Start here.** Print rejection-side (fromPatch, workersAtDock, harvLr, totalWorkers) on w-5's 8 rerouted trips (loops 2200-4000, from HotPotatoTraceTest commit 5badcc91). This tells us whether each hop is driven by:
+- **1-dock lr 26-28** (the 135-107=28 cliff on close patches with 3 workers at 2.28u/107-loop cycle), or
+- **2+-dock evacuation** (workersAtDock >= 2, unconditional leave)
 
-Also check: does SC2 also sustain a hot-potato ring, or does it damp out? In SC2 24w run3-6 (14.1% switch rate, 83/589), what happens when a rerouted worker arrives at its new patch and finds THAT one occupied too? If SC2 chains but damps while the EM chains and amplifies, the difference is in the pick target selection (which patch the reroute sends the worker to).
+The reroute callback in WorkerSimulation already has `harvesterLr`, `workersAtDock`, and `totalOnPatch`. HotPotatoTraceTest needs to capture these at the REJECTION dock (where the decision fires), not the destination dock.
+
+**Clues from the existing trace:**
+- w-5 Trips 7-9: 3 consecutive direct trips on p-2 at 2.28u (107-loop cycle). Trip 10: p-2→p-7. With 3 workers on p-2 (3×45=135 dock loops), worker returns at loop 107, occupant has 135-107=28≥26 → leaves. This is the close-patch cliff in action.
+- w-8 Trip 10: p-6 "direct" at 9.120u (3× the 3.28u edge-to-edge!). Check whether this is an obstacle pathing detour or a multi-hop chain that the diagnostic missed.
+
+**After capturing rejection lr:** Compare against SC2 24w run3-6 (14.1% switch rate). Does SC2 also chain reroutes, or does it damp? If SC2 damps, the difference is in the pick target selection (which patch the reroute sends the worker to — SC2 may break ties differently from the EM's emptyDock > notRM > distance > mapScan).
+
+**Principle: keep the model simple.** SC2's mining is a tiny state machine. Do not add heuristics. If the fix requires changing evaluateArrival or the pick sort, it must match a measurable SC2 rule, not a speculative damping mechanism.
 
 ## Current walk distance profile (07163dc3 baseline — all tests pass)
 
