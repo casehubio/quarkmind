@@ -99,21 +99,55 @@ Workers bounce through far patches in a ring (e.g., w-8: p-5→p-3→stays→p-7
 
 Zero steady-state reroutes. Distribution [2,2,2,2,2,2,2,2]. SC2 run4 has DIFFERENT distribution ([3,2,2,3,2,2,0,2]) with extra workers on north-face patches (3.28u each). Gap is from SC2 distribution difference, not EM logic.
 
-### Next session — single focused investigation
+### Rejection-side analysis (commit 6b9cac96 — DONE)
 
-**Start here.** Print rejection-side (fromPatch, workersAtDock, harvLr, totalWorkers) on w-5's 8 rerouted trips (loops 2200-4000, from HotPotatoTraceTest commit 5badcc91). This tells us whether each hop is driven by:
-- **1-dock lr 26-28** (the 135-107=28 cliff on close patches with 3 workers at 2.28u/107-loop cycle), or
-- **2+-dock evacuation** (workersAtDock >= 2, unconditional leave)
+HotPotatoTraceTest now wires `rerouteCallback` to capture full rejection chains per trip: fromPatch, workersAtDock, harvesterLr, totalWorkers at each hop.
 
-The reroute callback in WorkerSimulation already has `harvesterLr`, `workersAtDock`, and `totalOnPatch`. HotPotatoTraceTest needs to capture these at the REJECTION dock (where the decision fires), not the destination dock.
+**Finding 1 — mechanism is 1-dock lr ≥ 25, not 2+-dock evacuation.** ~90% of rejection events have dk=1. Only 5 out of ~30 total rejection events across 3 top workers have dk=2. RejLr ranges from 25 to 44 — broader than the "26-28 close-patch cliff."
 
-**Clues from the existing trace:**
-- w-5 Trips 7-9: 3 consecutive direct trips on p-2 at 2.28u (107-loop cycle). Trip 10: p-2→p-7. With 3 workers on p-2 (3×45=135 dock loops), worker returns at loop 107, occupant has 135-107=28≥26 → leaves. This is the close-patch cliff in action.
-- w-8 Trip 10: p-6 "direct" at 9.120u (3× the 3.28u edge-to-edge!). Check whether this is an obstacle pathing detour or a multi-hop chain that the diagnostic missed.
+**Finding 2 — multi-hop chains are common.** 7 of 24 rerouted trips involve 2-4 hops. Example: w-1 Trip 6 chains through 4 patches: p-7(lr=31)→p-1(dk=2,lr=23)→p-2(dk=2,lr=20)→p-7(lr=25)→lands at p-4. walkDist=8.722u.
 
-**After capturing rejection lr:** Compare against SC2 24w run3-6 (14.1% switch rate). Does SC2 also chain reroutes, or does it damp? If SC2 damps, the difference is in the pick target selection (which patch the reroute sends the worker to — SC2 may break ties differently from the EM's emptyDock > notRM > distance > mapScan).
+**Finding 3 — 9.120u mystery solved.** w-8 Trip 10 is a double-reroute bounceback: p-6(dk=1,lr=42)→p-4(dk=1,lr=32)→back to p-6. NOT obstacle pathing. Worker bounced out and back, registering as "direct" (start==end) with 3× edge-to-edge walk.
 
-**Principle: keep the model simple.** SC2's mining is a tiny state machine. Do not add heuristics. If the fix requires changing evaluateArrival or the pick sort, it must match a measurable SC2 rule, not a speculative damping mechanism.
+### SC2 chain analysis (DONE)
+
+Analyzed SC2 like-for-like-24w run3-6 (loop range 46-1145, 24 workers per loop).
+
+**SC2 does chain.** 213 retarget events across 500 trips (loop ≥ 400). 65% of events are part of chains. Example: p-5→p-1→p-5→p-4 across 150 loops.
+
+**But SC2 chains damp.** Only 73/500 trips = 14.6% end at a different patch than they started. Chains are mostly bouncebacks — workers get rerouted and come back. EM: 385/1150 = 33.5% end-to-end switch rate.
+
+**SC2 switch rate reproduces correctly.** At loop ≥ 400: 14.6% (73/500), consistent with the 14.1% (83/589) in the physics doc.
+
+### Root cause identified: distribution imbalance
+
+SC2 per-patch worker distribution (8 snapshots per run, 4 runs):
+- **max-min = 0-2.** Most snapshots: [3,3,3,3,3,3,3,3]. Worst case: one patch at 4, one at 2.
+- Distribution is **dynamically flat** — it fluctuates ±1 around 3 but never drifts.
+
+EM per-patch worker distribution:
+- **max-min = 4.** Locked at [4,4,5,2,4,2,2,1] in steady state.
+- Over-saturated patches (4-5 workers) have tight cycle spacing → lr 8-12 on arrival → workers always stay (< 25).
+- Under-saturated patches (1-2 workers) have empty docks on arrival → workers always stay.
+- Distribution is **self-reinforcing** — once locked, neither surplus nor deficit corrects.
+
+Physics doc line 229 confirms: "the EM enters lr≥26 on ~100% of trips vs SC2's 25% — driven by uneven distribution, not decision logic."
+
+### Next session — distribution rebalancing
+
+The evaluateArrival logic, pick-target sort, and return-to-patch mechanic are all faithful to SC2. The gap is entirely from the EM's distribution locking into an uneven state that SC2 never reaches.
+
+**Key question:** what mechanism keeps SC2's distribution flat? Both systems use the same per-arrival decision logic. Both return workers to their last-mined patch. Possible explanations:
+
+1. **Walk timing difference.** EM walks 6-10% shorter at low w/p (1.0-2.0). Faster cycles change which lr values arrivals see, potentially creating different reroute cascades during settling that lock in a different distribution.
+
+2. **Phase relationship.** With 3 workers per patch and correct walk distance, the inter-arrival gap should be ~47 loops vs 53-loop dock time. Workers arrive to lr = 6 (< 25, stay). But with the EM's short walk, the gap could be ~44 loops → lr = 9 (still < 25). Both should stabilize at [3,3,3,3,3,3,3,3]. The divergence might happen during the initial settling when all 24 workers arrive from the rally point in a staggered burst.
+
+3. **Some SC2 mechanism not yet modeled.** SC2 might have a subtle redistribution heuristic — e.g., when ALL patches have an occupant on arrival, pick the one with the most remaining walk distance for approaching workers (a "phase-aware" pick). This would prevent two workers from arriving at the same dock in quick succession.
+
+**First check:** Trace the EM's per-patch distribution over time (loop 0 to 2200) to identify WHEN the imbalance develops. If it develops during initial settling (loop 0-400), the fix is in the settling dynamics. If it develops gradually, the fix is in steady-state redistribution.
+
+**Principle: keep the model simple.** SC2's mining is a tiny state machine. Any fix must match a measurable SC2 rule. The evaluateArrival decision (99.97%), pick-target sort (829/829), and return-to-patch (179/179) are all frozen.
 
 ## Current walk distance profile (07163dc3 baseline — all tests pass)
 
