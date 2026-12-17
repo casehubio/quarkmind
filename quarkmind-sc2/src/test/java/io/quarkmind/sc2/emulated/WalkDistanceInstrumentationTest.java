@@ -2648,4 +2648,78 @@ class WalkDistanceInstrumentationTest {
                               wc, totalTrips > 0 ? totalMean / totalTrips : 0, totalTrips, sim.rerouteCount);
         }
     }
+
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void steadyStateVsAllLoops_3wp_torchesAIE() {
+        Point2d torchesBase = new Point2d(124.5f, 159.5f);
+        List<io.quarkmind.domain.Resource> torchesPatches = List.of(
+                new io.quarkmind.domain.Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-1", new Point2d(131.0f, 159.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-2", new Point2d(131.0f, 161.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-3", new Point2d(126.0f, 166.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-4", new Point2d(130.0f, 164.5f), 1500, false),
+                new io.quarkmind.domain.Resource("p-5", new Point2d(129.0f, 165.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-6", new Point2d(132.0f, 160.5f), 750, false),
+                new io.quarkmind.domain.Resource("p-7", new Point2d(131.0f, 163.5f), 750, false));
+
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", torchesBase, torchesPatches);
+
+        record Trip(double distance, double gameLoop, boolean rerouted) {}
+        List<Trip>            allTrips        = new java.util.ArrayList<>();
+        java.util.Set<String> reroutedWorkers = new java.util.HashSet<>();
+
+        sim.rerouteCallback = (tag, loop, from, to, hlr, atDock, total) -> {
+            reroutedWorkers.add(tag + "@" + (int) loop);
+        };
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String t, WorkerPhase f, WorkerPhase to, double l) {}
+
+            @Override
+            public void onDelivery(String t, double m, double l)                         {}
+
+            @Override
+            public void onWalkToPatchComplete(String workerTag, double distance, double gameLoop) {
+                boolean wasRerouted = false;
+                for (int dl = (int) gameLoop; dl >= (int) gameLoop - 200; dl--) {
+                    if (reroutedWorkers.contains(workerTag + "@" + dl)) {
+                        wasRerouted = true;
+                        break;
+                    }
+                }
+                allTrips.add(new Trip(distance, gameLoop, wasRerouted));
+            }
+        });
+
+        sim.onInitialWorkers(
+                IntStream.rangeClosed(1, 24).mapToObj(i -> "w-" + i).toList(),
+                torchesBase, "nexus");
+
+        for (int t = 0; t < 400; t++) {
+            sim.tick(t * (double) io.quarkmind.domain.SC2Data.LOOPS_PER_TICK);
+        }
+
+        double[] thresholds = {0, 1000, 2000, 3000, 4000};
+        System.out.println("=== Steady-State Analysis — 3.0 w/p (24w) TorchesAIE ===\n");
+        System.out.printf("%-12s | %8s | %8s | %10s | %10s | %10s%n",
+                          "Window", "Trips", "Rerouted", "Mean(all)", "Mean(dir)", "Mean(rer)");
+        System.out.println("-".repeat(75));
+
+        for (double thresh : thresholds) {
+            var    window   = allTrips.stream().filter(t -> t.gameLoop >= thresh).toList();
+            var    direct   = window.stream().filter(t -> !t.rerouted).toList();
+            var    rerouted = window.stream().filter(t -> t.rerouted).toList();
+            double meanAll  = window.stream().mapToDouble(Trip::distance).average().orElse(0);
+            double meanDir  = direct.stream().mapToDouble(Trip::distance).average().orElse(0);
+            double meanRer  = rerouted.stream().mapToDouble(Trip::distance).average().orElse(0);
+            System.out.printf(">= %-8.0f | %8d | %8d | %10.4f | %10.4f | %10.4f%n",
+                              thresh, window.size(), rerouted.size(), meanAll, meanDir, meanRer);
+        }
+
+        System.out.printf("%nTotal reroutes (all loops): %d%n", sim.rerouteCount);
+        System.out.printf("SC2 reference: 3.948u mean, 83/589 = 14.1%% switch rate%n");
+    }
 }
