@@ -133,21 +133,47 @@ EM per-patch worker distribution:
 
 Physics doc line 229 confirms: "the EM enters lr≥26 on ~100% of trips vs SC2's 25% — driven by uneven distribution, not decision logic."
 
-### Next session — distribution rebalancing
+### Metastability collapse (commit 11e69ee9 — DONE)
 
-The evaluateArrival logic, pick-target sort, and return-to-patch mechanic are all faithful to SC2. The gap is entirely from the EM's distribution locking into an uneven state that SC2 never reaches.
+Distribution-over-time trace (HotPotatoTraceTest#distributionOverTime_3wp) reveals the EM does NOT start unbalanced — it starts balanced and COLLAPSES:
 
-**Key question:** what mechanism keeps SC2's distribution flat? Both systems use the same per-arrival decision logic. Both return workers to their last-mined patch. Possible explanations:
+| Phase | Loops | Distribution | Max-Min | Reroutes/interval |
+|-------|-------|-------------|---------|-------------------|
+| Initial burst | 0-110 | [0,1,18,0,2,0,1,2] | 18 | 6 |
+| Settling | 110-660 | Rapidly equalizes | 3→0 | 27→14 |
+| Balanced churn | 660-7700 | [3,3,3,3,3,3,3,3] | 0-2 | 14→130 (increasing!) |
+| Phase transition | 7700-8800 | Collapses | 0→4 | 123→91 |
+| Locked | 8800+ | [4,4,5,2,4,2,2,1] | 4 | 0 |
 
-1. **Walk timing difference.** EM walks 6-10% shorter at low w/p (1.0-2.0). Faster cycles change which lr values arrivals see, potentially creating different reroute cascades during settling that lock in a different distribution.
+**Key finding:** The distribution is PERFECT [3,3,3,3,3,3,3,3] at loop 7700 with max-min=0. It collapses to [4,4,5,2,4,2,2,1] by loop 8800. SC2 recordings only cover loop 46-1145, where the EM also looks balanced. The collapse happens later — SC2 may or may not collapse, but we can't tell from 1100-loop recordings.
 
-2. **Phase relationship.** With 3 workers per patch and correct walk distance, the inter-arrival gap should be ~47 loops vs 53-loop dock time. Workers arrive to lr = 6 (< 25, stay). But with the EM's short walk, the gap could be ~44 loops → lr = 9 (still < 25). Both should stabilize at [3,3,3,3,3,3,3,3]. The divergence might happen during the initial settling when all 24 workers arrive from the rally point in a staggered burst.
+### Phase-disruption feedback loop (commit 9ded9458 — DONE)
 
-3. **Some SC2 mechanism not yet modeled.** SC2 might have a subtle redistribution heuristic — e.g., when ALL patches have an occupant on arrival, pick the one with the most remaining walk distance for approaching workers (a "phase-aware" pick). This would prevent two workers from arriving at the same dock in quick succession.
+Arrival LR histogram during balanced phase (loop 2200-5500, 388 reroute events):
+- Peak at lr=29-32 (approach phase collision) — workers arriving 21-24 loops after the occupant docked
+- With 3 workers per patch and ~140-loop cycle, ideal inter-arrival = 47 loops → lr=6 (stay)
+- Workers are NOT evenly spaced in phase despite balanced assignment counts
 
-**First check:** Trace the EM's per-patch distribution over time (loop 0 to 2200) to identify WHEN the imbalance develops. If it develops during initial settling (loop 0-400), the fix is in the settling dynamics. If it develops gradually, the fix is in steady-state redistribution.
+**Root mechanism:** Rerouting injects workers into a patch at a time determined by the SOURCE patch's cycle, not the DESTINATION's natural spacing. This creates phase collisions (two workers arriving close together), which triggers more rerouting, disrupting more phases. The feedback loop sustains a ~25% reroute rate even with perfect [3,3,3,3,3,3,3,3] distribution, until a fluctuation creates an absorbing state.
 
-**Principle: keep the model simple.** SC2's mining is a tiny state machine. Any fix must match a measurable SC2 rule. The evaluateArrival decision (99.97%), pick-target sort (829/829), and return-to-patch (179/179) are all frozen.
+**Why the EM collapses but SC2 may not:** The EM's shorter walk (-6.5% to -9.8% at 1.0-2.0 w/p) means shorter cycles and tighter inter-arrival gaps. This provides less margin against phase collisions — a 20% timing variance on a 42-loop gap hits lr=25 more easily than on a 47-loop gap. The EM's weaker damping lets the feedback loop run hotter, increasing the chance of finding an absorbing state.
+
+### Next session — fix strategy
+
+**Two problems, potentially one fix:**
+1. The balanced-phase churn (388 reroutes in 3300 loops despite perfect distribution) — excess rerouting from phase disruption
+2. The metastability collapse at loop ~8000 — distribution locks and can't recover
+
+**Hypothesis:** fixing the walk distance deficit at low w/p (the -6.5% to -9.8%) will increase cycle time, widen inter-arrival gaps, and weaken the phase-collision feedback loop enough to prevent collapse. The lookahead braking fix (dead end #1, correct physics) improved 1.0 w/p from -6.5% to -2.1% but was reverted because it amplified the reroute problem. If the reroute feedback is the reason it amplified, the fix might be stable once walk distance is correct at ALL saturations.
+
+**First check:** Re-run the distribution-over-time trace WITH the lookahead braking fix applied (temporarily, don't commit). Compare the balanced-churn phase: does the longer walk reduce the reroute rate? Does it delay or prevent the collapse? If it prevents collapse, the fix is simply: apply lookahead braking.
+
+**If that doesn't work:** The fix is in phase correction. Options (each must match a measurable SC2 rule or be derivable from SC2 physics):
+- SC2 may have a micro-braking effect at dock approach that naturally spaces arrivals
+- The EM's shuffle-order processing introduces artificial timing jitter that SC2 doesn't have
+- SC2's acceleration model may differ from the EM's, changing walk timing
+
+**Principle: keep the model simple.** Any fix must match SC2 physics, not add heuristics.
 
 ## Current walk distance profile (07163dc3 baseline — all tests pass)
 
