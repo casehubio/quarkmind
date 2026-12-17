@@ -1162,7 +1162,7 @@ class WalkDistanceInstrumentationTest {
         var     nearestPatch = new io.quarkmind.domain.Resource("p-nearest", new Point2d(125.0f, 42.5f), 1500, false);
 
         var sim = new WorkerSimulation();
-        SimulatedWorker.useFixedPoint = true;
+        // fixed-point always on (20.12, physics doc §Fixed-Point)
         try {
         sim.onTownHallCompleted("nexus", torchesBase, List.of(nearestPatch));
         sim.onInitialWorkers(List.of("probe-1"), torchesBase, "nexus");
@@ -1225,7 +1225,7 @@ class WalkDistanceInstrumentationTest {
             System.out.println(line);
         }
         } finally {
-            SimulatedWorker.useFixedPoint = false;
+            // fixed-point always on
         }
     }
 
@@ -1867,7 +1867,7 @@ class WalkDistanceInstrumentationTest {
         System.out.printf("SC2 p0 cycle: %d entries (deposit→deposit)%n", sc2Cycle.size());
 
         // Enable fixed-point to match SC2's truncation
-        SimulatedWorker.useFixedPoint = true;
+        // fixed-point always on (20.12, physics doc §Fixed-Point)
         try {
 
             WorkerSimulation sim;
@@ -1966,7 +1966,7 @@ class WalkDistanceInstrumentationTest {
             System.out.printf("Max delta: %.4fu  Cycle: SC2=%d EM=%d%n", maxDelta, sc2Cycle.size(), cycleLen);
 
         } finally {
-            SimulatedWorker.useFixedPoint = false;
+            // fixed-point always on
         }
     }
 
@@ -2005,7 +2005,7 @@ class WalkDistanceInstrumentationTest {
         }
         System.out.printf("SC2 p2 cycle: %d entries (deposit→deposit)%n", sc2Cycle.size());
 
-        SimulatedWorker.useFixedPoint = true;
+        // fixed-point always on (20.12, physics doc §Fixed-Point)
         try {
 
             WorkerSimulation sim;
@@ -2125,7 +2125,7 @@ class WalkDistanceInstrumentationTest {
             System.out.printf("Max delta: %.4fu  Cycle: SC2=%d EM=%d%n", maxDelta, sc2Cycle.size(), cycleLen);
 
         } finally {
-            SimulatedWorker.useFixedPoint = false;
+            // fixed-point always on
         }
     }
 

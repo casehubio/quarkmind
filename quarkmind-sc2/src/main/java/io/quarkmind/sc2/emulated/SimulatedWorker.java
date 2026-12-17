@@ -64,7 +64,7 @@ class SimulatedWorker implements PhysicsBody {
 
     static final int FIXED_FRAC_BITS = 12;
     static final int FIXED_ONE = 1 << FIXED_FRAC_BITS;
-    static boolean useFixedPoint = true;
+    // 20.12 fixed-point arithmetic is always on (SC2 uses fixed-point for all movement)
 
     static double toFixed(double v) {
         long fixed = (long) (v * FIXED_ONE);
@@ -218,11 +218,11 @@ class SimulatedWorker implements PhysicsBody {
 
     static double discreteStopDist(double speed, double decel, double loopDuration) {
         double stopDist = 0;
-        double delta    = decel * loopDuration;
-        double v        = speed;
+        double delta    = toFixed(decel * loopDuration);
+        double v        = toFixed(speed);
         while (v > 0) {
-            v = Math.max(0, v - delta);
-            stopDist += v * loopDuration;
+            v = toFixed(Math.max(0, v - delta));
+            stopDist += toFixed(v * loopDuration);
         }
         return stopDist;
     }
@@ -232,24 +232,27 @@ class SimulatedWorker implements PhysicsBody {
     int moveLoops(int loops) {
         if (targetPosition == null) {return loops;}
         for (int loop = 0; loop < loops; loop++) {
-            double dist = position.distanceTo(targetPosition);
+            double  dist          = toFixed(position.distanceTo(targetPosition));
             boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
             if (currentSpeed <= 0 && dist <= ARRIVAL_THRESHOLD) {
-                if (isFinalTarget) { currentSpeed = 0; position = targetPosition; }
+                if (isFinalTarget) {
+                    currentSpeed = 0;
+                    position     = targetPosition;
+                }
                 return loop;
             }
             if (isFinalTarget) {
                 if (dist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
-                    currentSpeed = Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION);
+                    currentSpeed = toFixed(Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION));
                 } else if (currentSpeed < MAX_SPEED) {
-                    currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
+                    currentSpeed = toFixed(Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION));
                 }
             } else {
                 if (currentSpeed < MAX_SPEED) {
-                    currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
+                    currentSpeed = toFixed(Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION));
                 }
             }
-            double stepDist = currentSpeed * LOOP_DURATION;
+            double stepDist = toFixed(currentSpeed * LOOP_DURATION);
             if (stepDist <= 0) {
                 if (isFinalTarget && dist <= ARRIVAL_THRESHOLD) {
                     currentSpeed = 0;
@@ -258,24 +261,24 @@ class SimulatedWorker implements PhysicsBody {
                 continue;
             }
             if (stepDist >= dist) {
-                if (isFinalTarget) currentSpeed = 0;
+                if (isFinalTarget) {currentSpeed = 0;}
                 position = targetPosition;
                 return loop + 1;
             }
-            float dx    = targetPosition.x() - position.x();
-            float dy    = targetPosition.y() - position.y();
-            double dirX = dx / dist;
-            double dirY = dy / dist;
-            float moveX = (float) toFixed(stepDist * dirX);
-            float moveY = (float) toFixed(stepDist * dirY);
+            float  dx    = targetPosition.x() - position.x();
+            float  dy    = targetPosition.y() - position.y();
+            double dirX  = toFixed(dx / dist);
+            double dirY  = toFixed(dy / dist);
+            float  moveX = (float) toFixed(stepDist * dirX);
+            float  moveY = (float) toFixed(stepDist * dirY);
             position = new Point2d(
-                    position.x() + moveX,
-                    position.y() + moveY
+                    (float) toFixed(position.x() + moveX),
+                    (float) toFixed(position.y() + moveY)
             );
             if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD
-                    && currentSpeed <= DECELERATION * LOOP_DURATION * 2) {
+                && currentSpeed <= DECELERATION * LOOP_DURATION * 2) {
                 currentSpeed = 0;
-                position = targetPosition;
+                position     = targetPosition;
                 return loop + 1;
             }
         }
@@ -284,14 +287,14 @@ class SimulatedWorker implements PhysicsBody {
 
     boolean moveOneLoop() {
         if (targetPosition == null) {return false;}
-        double  dist          = position.distanceTo(targetPosition);
+        double  dist          = toFixed(position.distanceTo(targetPosition));
         boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
 
         double totalRemainingDist = dist;
         if (!isFinalTarget) {
             Point2d prev = targetPosition;
             for (Point2d wp : waypoints) {
-                totalRemainingDist += prev.distanceTo(wp);
+                totalRemainingDist += toFixed(prev.distanceTo(wp));
                 prev = wp;
             }
         }
@@ -304,13 +307,11 @@ class SimulatedWorker implements PhysicsBody {
             return true;
         }
         if (totalRemainingDist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
-            currentSpeed = Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION);
+            currentSpeed = toFixed(Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION));
         } else if (currentSpeed < MAX_SPEED) {
-            currentSpeed = Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION);
+            currentSpeed = toFixed(Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION));
         }
-        if (useFixedPoint) {currentSpeed = toFixed(currentSpeed);}
-        double stepDist = currentSpeed * LOOP_DURATION;
-        if (useFixedPoint) {stepDist = toFixed(stepDist);}
+        double stepDist = toFixed(currentSpeed * LOOP_DURATION);
         if (stepDist <= 0) {
             if (isFinalTarget && dist <= ARRIVAL_THRESHOLD) {
                 currentSpeed = 0;
@@ -325,12 +326,12 @@ class SimulatedWorker implements PhysicsBody {
         }
         float  dx    = targetPosition.x() - position.x();
         float  dy    = targetPosition.y() - position.y();
-        double dirX  = dx / dist;
-        double dirY  = dy / dist;
+        double dirX  = toFixed(dx / dist);
+        double dirY  = toFixed(dy / dist);
         float  moveX = (float) toFixed(stepDist * dirX);
         float  moveY = (float) toFixed(stepDist * dirY);
-        float  newX  = useFixedPoint ? (float) toFixed(position.x() + moveX) : position.x() + moveX;
-        float  newY  = useFixedPoint ? (float) toFixed(position.y() + moveY) : position.y() + moveY;
+        float  newX  = (float) toFixed(position.x() + moveX);
+        float  newY  = (float) toFixed(position.y() + moveY);
         position = new Point2d(newX, newY);
         if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD
             && currentSpeed <= DECELERATION * LOOP_DURATION * 2) {
