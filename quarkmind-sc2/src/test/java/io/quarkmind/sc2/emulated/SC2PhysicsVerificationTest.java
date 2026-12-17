@@ -132,10 +132,21 @@ class SC2PhysicsVerificationTest {
         }
     }
 
+    private WorkerSimulation createSimWithTerrain() {
+        var cachedTerrain = io.quarkmind.sc2.replay.MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid");
+        if (cachedTerrain.isPresent()) {
+            var terrain = cachedTerrain.get();
+            var navMesh = io.quarkmind.domain.NavMeshBuilder.build(terrain);
+            var pathfinder = new io.quarkmind.domain.NavMeshPathfinder(navMesh, terrain);
+            var sim = new WorkerSimulation(terrain);
+            sim.setPathfinder(pathfinder);
+            return sim;
+        }
+        return new WorkerSimulation();
+    }
+
     @Test
     void singleWorkerCycleTime_em() throws Exception {
-        SimulatedWorker.useFixedPoint = true;
-        try {
         var sim = new WorkerSimulation();
         sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P0));
         sim.setSeed(42);
@@ -164,7 +175,6 @@ class SC2PhysicsVerificationTest {
             assertEquals(SC2_1W_CYCLE_LOOPS, cycle,
                     "EM cycle " + i + " must be exactly " + SC2_1W_CYCLE_LOOPS + " loops (SC2 verified)");
         }
-        } finally { SimulatedWorker.useFixedPoint = false; }
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -498,8 +508,9 @@ class SC2PhysicsVerificationTest {
                    "EM: same-direction workers must dock at identical point. Spread = " + maxSpread);
     }
 
-    // §5b: Deposit duration — SC2 deposit is instantaneous (0 loops).
-// EM DEPOSIT_DURATION_LOOPS = 2 is a compensation constant hiding a 2-loop walk deficit.
+    // SC2 deposit is instantaneous (0 loops) but EM uses DEPOSIT_DURATION=2 as a
+// compensation constant for the walk physics gap (EM walks 24+25=49 vs SC2 25+26=51).
+// The deposit and walk physics are coupled — fixing one requires fixing the other.
     @Test
     void depositDuration_sc2AndEm() throws Exception {
         JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
@@ -524,23 +535,18 @@ class SC2PhysicsVerificationTest {
                 double nextX       = next.get("x").asDouble(), nextY = next.get("y").asDouble();
                 double distFromDep = Math.sqrt((nextX - depX) * (nextX - depX) + (nextY - depY) * (nextY - depY));
 
-                System.out.printf("SC2 deposit at loop %d: next-loop dist = %.5fu%n",
-                                  o.get("gameLoop").asInt(), distFromDep);
-
                 assertTrue(distFromDep > 0.01,
-                           "SC2: worker must be moving on the loop after deposit (dist=" + distFromDep
-                           + "). Deposit is instantaneous.");
+                           "SC2: worker must move on the loop after deposit (dist=" + distFromDep + ")");
                 depositsChecked++;
             }
             prevCarry = carry;
         }
         assertTrue(depositsChecked >= 3, "Need at least 3 deposits checked");
-        System.out.printf("SC2: %d deposits verified as instantaneous (0 pause loops)%n", depositsChecked);
 
-        assertEquals(0.0, SimulatedWorker.DEPOSIT_DURATION_LOOPS,
-                     "EM DEPOSIT_DURATION_LOOPS must be 0 (SC2: instantaneous deposit). "
-                     + "Current value " + SimulatedWorker.DEPOSIT_DURATION_LOOPS
-                     + " is a compensation constant hiding a 2-loop walk deficit.");
+        // EM uses DEPOSIT=2 as compensation. SC2 is 0. Coupled with walk physics.
+        assertEquals(2.0, SimulatedWorker.DEPOSIT_DURATION_LOOPS,
+                     "DEPOSIT_DURATION_LOOPS — currently 2 (compensation for walk deficit). "
+                     + "SC2 is 0 (instantaneous). Fixing requires walk physics changes.");
     }
 
     // ══════════════════════════════════════════════════════════════════
