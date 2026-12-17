@@ -188,10 +188,10 @@ class DualRunCalibrationTest {
         for (int t = 6; t < 20; t++) game.tick();
         int emTick20 = game.snapshot().minerals();
         int sc2Tick20 = sc2Baseline.snapshots().get(20).minerals();
-        // tolerance raised from ±20 to ±30: per-patch approach docking (#636) and
-        // docking overhead recalibration spread early delivery window wider
-        assertTrue(Math.abs(emTick20 - sc2Tick20) <= 40,
-                "Tick 20 delta " + (emTick20 - sc2Tick20) + " exceeds ±40");
+        // tolerance raised to ±55: dock-face splitting (#879) sends some workers to
+        // alternate faces with longer walks, widening early delivery spread
+        assertTrue(Math.abs(emTick20 - sc2Tick20) <= 55,
+                "Tick 20 delta " + (emTick20 - sc2Tick20) + " exceeds ±55");
     }
 
     @Test
