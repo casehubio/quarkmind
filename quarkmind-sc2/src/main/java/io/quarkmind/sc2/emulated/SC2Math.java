@@ -36,15 +36,24 @@ public final class SC2Math {
 
     public static int sin(int angleDegFixed) {
         int angle = angleDegFixed % DEG_360;
-        if (angle < 0) angle += DEG_360;
+        if (angle < 0) {angle += DEG_360;}
         int sign = 1;
-        if (angle >= DEG_180) { angle -= DEG_180; sign = -1; }
-        if (angle > DEG_90) angle = DEG_180 - angle;
-        if (angle == 0) return 0;
-        if (angle == DEG_90) return sign * SCALE;
-        long t = ((long) angle << 28) / DEG_90;
-        long t2 = (t * t) >> 28;
-        long c1 = 421657428L, c3 = -173399672L, c5 = 21392320L;
+        if (angle >= DEG_180) {
+            angle -= DEG_180;
+            sign = -1;
+        }
+        if (angle > DEG_90) {angle = DEG_180 - angle;}
+        if (angle == 0) {return 0;}
+        if (angle == DEG_90) {return sign * SCALE;}
+
+        // Use SC2's exact LUT when available
+        int lut = SC2SinLUT.lookup(angle);
+        if (lut >= 0) {return sign * lut;}
+
+        // Fallback: minimax polynomial (not bit-identical to SC2)
+        long t    = ((long) angle << 28) / DEG_90;
+        long t2   = (t * t) >> 28;
+        long c1   = 421657428L, c3 = -173399672L, c5 = 21392320L;
         long poly = c3 + ((c5 * t2) >> 28);
         poly = c1 + ((poly * t2) >> 28);
         long result = (t * poly) >> 28;
