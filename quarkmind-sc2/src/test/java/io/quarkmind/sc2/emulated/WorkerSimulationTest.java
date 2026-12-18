@@ -1266,7 +1266,7 @@ class WorkerSimulationTest {
                     walkToGasTotal += phaseTicks;
                 }
                 walkToGasCount++;
-                entrySpeedList.add(gasWorker.currentSpeed);
+                entrySpeedList.add(SC2Fixed.toDouble(gasWorker.currentSpeed));
                 phaseTicks = 0;
             } else if (depositedGas) {
                 if (walkToThCount > 0) {
@@ -1316,13 +1316,13 @@ class WorkerSimulationTest {
             SimulatedWorker w = new SimulatedWorker("w-" + offset,
                     new Point2d((float) startDist, 0), 0);
             w.targetPosition = new Point2d(0, 0);
-            w.currentSpeed = SimulatedWorker.MAX_SPEED;
+            w.currentSpeed = SimulatedWorker.MAX_SPEED_FP;
 
             boolean decelerationStarted = false;
             int oscillations = 0;
 
             for (int loop = 0; loop < 500; loop++) {
-                double prevSpeed = w.currentSpeed;
+                int prevSpeed = w.currentSpeed;
                 boolean arrived = w.moveOneLoop();
 
                 if (w.currentSpeed < prevSpeed && prevSpeed > 0) {
@@ -1354,13 +1354,13 @@ class WorkerSimulationTest {
             SimulatedWorker w = new SimulatedWorker("w-" + offset,
                     new Point2d((float) startDist, 0), 0);
             w.targetPosition = new Point2d(0, 0);
-            w.currentSpeed = SimulatedWorker.MAX_SPEED;
+            w.currentSpeed = SimulatedWorker.MAX_SPEED_FP;
 
             for (int loop = 0; loop < 500; loop++) {
                 boolean arrived = w.moveOneLoop();
                 double dist = w.position.distanceTo(w.targetPosition);
                 if (dist <= entryDist) {
-                    double fraction = w.currentSpeed / SimulatedWorker.MAX_SPEED;
+                    double fraction = (double) w.currentSpeed / SimulatedWorker.MAX_SPEED_FP;
                     worstFraction = Math.min(worstFraction, fraction);
                     break;
                 }

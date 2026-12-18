@@ -649,7 +649,7 @@ class WorkerSimulation {
 
             if (perLoopCallback != null) {
                 for (SimulatedWorker w : mineralWorkers) {
-                    perLoopCallback.onLoop(currentLoop, w.tag, w.position, w.currentSpeed, w.task, w.targetPosition);
+                    perLoopCallback.onLoop(currentLoop, w.tag, w.position, SC2Fixed.toDouble(w.currentSpeed), w.task, w.targetPosition);
                 }
             }
         }
@@ -856,7 +856,7 @@ class WorkerSimulation {
 
             if (w.task == WorkerTask.RETURNING_MINERALS) {
                 Point2d beforeReturn = w.position;
-                double preArrivalSpeed = w.currentSpeed;
+                int preArrivalSpeed = w.currentSpeed;
                 boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
                 w.walkToBaseAccum += beforeReturn.distanceTo(w.position);
                 loopConsumed = true;
@@ -871,8 +871,7 @@ class WorkerSimulation {
                         if (SimulatedWorker.DEPOSIT_DURATION_LOOPS <= 0) {
                             notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.WALKING_TO_PATCH, currentLoop);
                             returnToPatchOrReassign(w, currentLoop);
-                            w.currentSpeed = Math.min(preArrivalSpeed,
-                                    SimulatedWorker.ACCELERATION * SimulatedWorker.LOOP_DURATION);
+                            w.currentSpeed = SC2Fixed.min(preArrivalSpeed, SimulatedWorker.ACCEL_STEP_FP);
                             return income;
                         }
                         w.task         = WorkerTask.DEPOSITING_MINERALS;
@@ -887,7 +886,7 @@ class WorkerSimulation {
                 if (currentLoop >= w.phaseEndLoop) {
                     notifyPhase(w.tag, WorkerPhase.DEPOSITING, WorkerPhase.WALKING_TO_PATCH, currentLoop);
                     returnToPatchOrReassign(w, currentLoop);
-                    w.currentSpeed = SimulatedWorker.ACCELERATION * SimulatedWorker.LOOP_DURATION;
+                    w.currentSpeed = SimulatedWorker.ACCEL_STEP_FP;
                     loopConsumed = true;
                     continue;
                 }

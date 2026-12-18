@@ -61,6 +61,11 @@ class SimulatedWorker implements PhysicsBody {
 
     static final double LOOP_DURATION     = 1.0 / io.quarkmind.domain.SC2Data.GAME_LOOPS_PER_SECOND;
     static final int    LOOPS_PER_TICK    = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
+    static final int    ACCEL_STEP_FP     = SC2Fixed.div(SC2Fixed.fromString("4.9"), SC2Fixed.fromString("22.4"));
+    static final int    DECEL_STEP_FP     = ACCEL_STEP_FP;
+    static final int    MAX_SPEED_FP      = SC2Fixed.fromString("3.15");
+    static final int    DT_FP             = SC2Fixed.div(SC2Fixed.ONE, SC2Fixed.fromString("22.4"));
+
 
     static final int FIXED_FRAC_BITS = 12;
     static final int FIXED_ONE = 1 << FIXED_FRAC_BITS;
@@ -117,7 +122,7 @@ class SimulatedWorker implements PhysicsBody {
     double cargo;
     double phaseEndLoop;
     double scoutReturnLoop;
-    double currentSpeed;
+    int currentSpeed;
     double walkStartLoop;
     double waitingSinceLoop;
     double geyserWaitStartLoop = -1;
@@ -195,10 +200,10 @@ class SimulatedWorker implements PhysicsBody {
     public double arrivalThreshold()            {return ARRIVAL_THRESHOLD;}
 
     @Override
-    public double currentSpeed()                {return currentSpeed;}
+    public double currentSpeed()                {return SC2Fixed.toDouble(currentSpeed);}
 
     @Override
-    public void setCurrentSpeed(double s)       {this.currentSpeed = s;}
+    public void setCurrentSpeed(double s)       {this.currentSpeed = SC2Fixed.fromDouble(s);}
 
     @Override
     public Point2d target()                     {return targetPosition;}
@@ -227,14 +232,33 @@ class SimulatedWorker implements PhysicsBody {
         return stopDist;
     }
 
+    static int discreteStopDistFp(int speedFp) {
+        int stopFp = 0;
+        int v      = speedFp;
+        while (v > 0) {
+            v = SC2Fixed.max(0, v - DECEL_STEP_FP);
+            stopFp += SC2Fixed.mul(v, DT_FP);
+        }
+        return stopFp;
+    }
+
+
     void moveToward() {moveLoops(LOOPS_PER_TICK);}
 
     int moveLoops(int loops) {
         if (targetPosition == null) {return loops;}
+        int arrThreshFp = SC2Fixed.fromString("0.07");
         for (int loop = 0; loop < loops; loop++) {
-            double  dist          = toFixed(position.distanceTo(targetPosition));
+            int     posXFp        = SC2Fixed.fromFloat(position.x());
+            int     posYFp        = SC2Fixed.fromFloat(position.y());
+            int     tgtXFp        = SC2Fixed.fromFloat(targetPosition.x());
+            int     tgtYFp        = SC2Fixed.fromFloat(targetPosition.y());
+            int     dxFp          = tgtXFp - posXFp;
+            int     dyFp          = tgtYFp - posYFp;
+            int     distFp        = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
             boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
-            if (currentSpeed <= 0 && dist <= ARRIVAL_THRESHOLD) {
+
+            if (currentSpeed <= 0 && distFp <= arrThreshFp) {
                 if (isFinalTarget) {
                     currentSpeed = 0;
                     position     = targetPosition;
@@ -242,41 +266,38 @@ class SimulatedWorker implements PhysicsBody {
                 return loop;
             }
             if (isFinalTarget) {
-                if (dist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
-                    currentSpeed = toFixed(Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION));
-                } else if (currentSpeed < MAX_SPEED) {
-                    currentSpeed = toFixed(Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION));
+                if (distFp <= discreteStopDistFp(currentSpeed)) {
+                    currentSpeed = SC2Fixed.max(0, currentSpeed - DECEL_STEP_FP);
+                } else if (currentSpeed < MAX_SPEED_FP) {
+                    currentSpeed = SC2Fixed.min(MAX_SPEED_FP, currentSpeed + ACCEL_STEP_FP);
                 }
             } else {
-                if (currentSpeed < MAX_SPEED) {
-                    currentSpeed = toFixed(Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION));
+                if (currentSpeed < MAX_SPEED_FP) {
+                    currentSpeed = SC2Fixed.min(MAX_SPEED_FP, currentSpeed + ACCEL_STEP_FP);
                 }
             }
-            double stepDist = toFixed(currentSpeed * LOOP_DURATION);
-            if (stepDist <= 0) {
-                if (isFinalTarget && dist <= ARRIVAL_THRESHOLD) {
+            int stepFp = SC2Fixed.mul(currentSpeed, DT_FP);
+            if (stepFp <= 0) {
+                if (isFinalTarget && distFp <= arrThreshFp) {
                     currentSpeed = 0;
                     return loop;
                 }
                 continue;
             }
-            if (stepDist >= dist) {
+            if (stepFp >= distFp) {
                 if (isFinalTarget) {currentSpeed = 0;}
                 position = targetPosition;
                 return loop + 1;
             }
-            float  dx    = targetPosition.x() - position.x();
-            float  dy    = targetPosition.y() - position.y();
-            double dirX  = toFixed(dx / dist);
-            double dirY  = toFixed(dy / dist);
-            float  moveX = (float) toFixed(stepDist * dirX);
-            float  moveY = (float) toFixed(stepDist * dirY);
+            int dirXFp  = SC2Fixed.div(dxFp, distFp);
+            int dirYFp  = SC2Fixed.div(dyFp, distFp);
+            int moveXFp = SC2Fixed.mul(stepFp, dirXFp);
+            int moveYFp = SC2Fixed.mul(stepFp, dirYFp);
             position = new Point2d(
-                    (float) toFixed(position.x() + moveX),
-                    (float) toFixed(position.y() + moveY)
-            );
-            if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD
-                && currentSpeed <= DECELERATION * LOOP_DURATION * 2) {
+                    SC2Fixed.toFloat(posXFp + moveXFp),
+                    SC2Fixed.toFloat(posYFp + moveYFp));
+            if (isFinalTarget && distFp - stepFp <= arrThreshFp
+                && currentSpeed <= DECEL_STEP_FP * 2) {
                 currentSpeed = 0;
                 position     = targetPosition;
                 return loop + 1;
@@ -287,54 +308,62 @@ class SimulatedWorker implements PhysicsBody {
 
     boolean moveOneLoop() {
         if (targetPosition == null) {return false;}
-        double  dist          = toFixed(position.distanceTo(targetPosition));
+        int     posXFp        = SC2Fixed.fromFloat(position.x());
+        int     posYFp        = SC2Fixed.fromFloat(position.y());
+        int     tgtXFp        = SC2Fixed.fromFloat(targetPosition.x());
+        int     tgtYFp        = SC2Fixed.fromFloat(targetPosition.y());
+        int     dxFp          = tgtXFp - posXFp;
+        int     dyFp          = tgtYFp - posYFp;
+        int     distFp        = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
         boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
 
-        double totalRemainingDist = dist;
+        int totalRemFp = distFp;
         if (!isFinalTarget) {
             Point2d prev = targetPosition;
             for (Point2d wp : waypoints) {
-                totalRemainingDist += toFixed(prev.distanceTo(wp));
+                int wdx = SC2Fixed.fromFloat(wp.x() - prev.x());
+                int wdy = SC2Fixed.fromFloat(wp.y() - prev.y());
+                totalRemFp += SC2Math.sqrt(SC2Fixed.mul(wdx, wdx) + SC2Fixed.mul(wdy, wdy));
                 prev = wp;
             }
         }
 
-        if (currentSpeed <= 0 && dist <= ARRIVAL_THRESHOLD) {
+        int arrThreshFp = SC2Fixed.fromString("0.07");
+        if (currentSpeed <= 0 && distFp <= arrThreshFp) {
             if (isFinalTarget) {
                 currentSpeed = 0;
                 position     = targetPosition;
             }
             return true;
         }
-        if (totalRemainingDist <= discreteStopDist(currentSpeed, DECELERATION, LOOP_DURATION)) {
-            currentSpeed = toFixed(Math.max(0, currentSpeed - DECELERATION * LOOP_DURATION));
-        } else if (currentSpeed < MAX_SPEED) {
-            currentSpeed = toFixed(Math.min(MAX_SPEED, currentSpeed + ACCELERATION * LOOP_DURATION));
+        int stopDistFp = discreteStopDistFp(currentSpeed);
+        if (totalRemFp <= stopDistFp) {
+            currentSpeed = SC2Fixed.max(0, currentSpeed - DECEL_STEP_FP);
+        } else if (currentSpeed < MAX_SPEED_FP) {
+            currentSpeed = SC2Fixed.min(MAX_SPEED_FP, currentSpeed + ACCEL_STEP_FP);
         }
-        double stepDist = toFixed(currentSpeed * LOOP_DURATION);
-        if (stepDist <= 0) {
-            if (isFinalTarget && dist <= ARRIVAL_THRESHOLD) {
+        int stepFp = SC2Fixed.mul(currentSpeed, DT_FP);
+        if (stepFp <= 0) {
+            if (isFinalTarget && distFp <= arrThreshFp) {
                 currentSpeed = 0;
                 return true;
             }
             return false;
         }
-        if (stepDist >= dist) {
+        if (stepFp >= distFp) {
             if (isFinalTarget) {currentSpeed = 0;}
             position = targetPosition;
             return true;
         }
-        float  dx    = targetPosition.x() - position.x();
-        float  dy    = targetPosition.y() - position.y();
-        double dirX  = toFixed(dx / dist);
-        double dirY  = toFixed(dy / dist);
-        float  moveX = (float) toFixed(stepDist * dirX);
-        float  moveY = (float) toFixed(stepDist * dirY);
-        float  newX  = (float) toFixed(position.x() + moveX);
-        float  newY  = (float) toFixed(position.y() + moveY);
-        position = new Point2d(newX, newY);
-        if (isFinalTarget && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD
-            && currentSpeed <= DECELERATION * LOOP_DURATION * 2) {
+        int dirXFp  = SC2Fixed.div(dxFp, distFp);
+        int dirYFp  = SC2Fixed.div(dyFp, distFp);
+        int moveXFp = SC2Fixed.mul(stepFp, dirXFp);
+        int moveYFp = SC2Fixed.mul(stepFp, dirYFp);
+        position = new Point2d(
+                SC2Fixed.toFloat(posXFp + moveXFp),
+                SC2Fixed.toFloat(posYFp + moveYFp));
+        if (isFinalTarget && distFp - stepFp <= arrThreshFp
+            && currentSpeed <= DECEL_STEP_FP * 2) {
             currentSpeed = 0;
             position     = targetPosition;
             return true;
