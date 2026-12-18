@@ -302,17 +302,12 @@ class SC2PhysicsVerificationTest {
             @Override
             public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
                 if (to == WorkerPhase.WALKING_TO_PATCH) walkToPatchStartLoop[0] = gameLoop;
-                if (to == WorkerPhase.MINING && from == WorkerPhase.WALKING_TO_PATCH) {
-                    if (walkToPatchStartLoop[0] > 0 && count[0] > 0) {
-                        walkToPatchLoops[0] = (int) (gameLoop - walkToPatchStartLoop[0]);
-                    }
+                if (to == WorkerPhase.MINING && walkToPatchStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToPatchLoops[0] = (int) (gameLoop - walkToPatchStartLoop[0]);
                 }
                 if (to == WorkerPhase.WALKING_TO_BASE) walkToBaseStartLoop[0] = gameLoop;
-                if (from == WorkerPhase.WALKING_TO_BASE
-                    && (to == WorkerPhase.DEPOSITING || to == WorkerPhase.WALKING_TO_PATCH)) {
-                    if (walkToBaseStartLoop[0] > 0 && count[0] > 0) {
-                        walkToBaseLoops[0] = (int) (gameLoop - walkToBaseStartLoop[0]);
-                    }
+                if (from == WorkerPhase.WALKING_TO_BASE && walkToBaseStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToBaseLoops[0] = (int) (gameLoop - walkToBaseStartLoop[0]);
                 }
             }
 
@@ -792,10 +787,9 @@ class SC2PhysicsVerificationTest {
         }
         assertTrue(depositsChecked >= 3, "Need at least 3 deposits checked");
 
-        // EM uses DEPOSIT=2 as compensation. SC2 is 0. Coupled with walk physics.
-        assertEquals(2.0, SimulatedWorker.DEPOSIT_DURATION_LOOPS,
-                     "DEPOSIT_DURATION_LOOPS — currently 2 (compensation for walk deficit). "
-                     + "SC2 is 0 (instantaneous). Fixing requires walk physics changes.");
+        // SC2 and EM both use 0 — deposit is instantaneous
+        assertEquals(0.0, SimulatedWorker.DEPOSIT_DURATION_LOOPS,
+                     "DEPOSIT_DURATION_LOOPS must be 0 (SC2 proven instantaneous)");
     }
 
     // ══════════════════════════════════════════════════════════════════
