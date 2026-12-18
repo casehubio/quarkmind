@@ -667,6 +667,94 @@ class SC2PhysicsVerificationTest {
                    "All per-loop movement deltas must be multiples of 1/4096 (20.12 fixed-point). "
                    + violations.size() + " violations found.");
     }
+// ══════════════════════════════════════════════════════════════════
+// §6: Per-loop walk deltas — SC2 exact fixed-point values
+//     Extracted from debug-create-1w-run1.json, loops 479-504.
+//     Each (dx*4096, dy*4096) is an exact integer in SC2.
+//     The EM must produce identical values for the same geometry.
+// ══════════════════════════════════════════════════════════════════
+
+    @Test
+    void perLoopWalkDeltas_sc2AndEm() throws Exception {
+        // SC2 walk-to-patch deltas in fixed-point units (dx*4096, dy*4096)
+        // From debug-create-1w-run1.json, loops 480-504 (deposit at 479, dock at 504)
+        int[][] sc2Deltas = {
+                {6, -78}, {9, -117}, {12, -156}, {15, -195}, {18, -235},
+                {21, -275}, {25, -314}, {28, -353}, {31, -392}, {34, -431},
+                {38, -470}, {41, -510}, {45, -550}, {48, -589}, {51, -628},
+                {48, -587}, {45, -547}, {42, -507}, {39, -467}, {35, -427},
+                {32, -386}, {28, -345}, {25, -304}, {22, -264}, {18, -224},
+                };
+
+        // Run EM with identical geometry — 1 worker, bottom base, p-0
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P0));
+        sim.setSeed(42);
+        sim.onInitialWorkers(List.of("probe-1"), BOTTOM_BASE, "nexus");
+
+        // Record per-loop position deltas after first delivery
+        List<int[]> emDeltas         = new ArrayList<>();
+        double[]    lastDeliveryLoop = {-1};
+        float[]     prevPos          = {0, 0};
+        boolean[]   recording        = {false};
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String wt, WorkerPhase from, WorkerPhase to, double gameLoop) {}
+
+            @Override
+            public void onDelivery(String wt, double minerals, double gameLoop) {
+                if (gameLoop > 200 && lastDeliveryLoop[0] < 0) {
+                    lastDeliveryLoop[0] = gameLoop;
+                    SimulatedWorker w = sim.worker("probe-1");
+                    prevPos[0]   = w.position.x();
+                    prevPos[1]   = w.position.y();
+                    recording[0] = true;
+                }
+            }
+        });
+
+        sim.setPerLoopCallback((gameLoop, tag, pos, speed, task, target) -> {
+            if (!"probe-1".equals(tag) || !recording[0]) {return;}
+            if (gameLoop <= lastDeliveryLoop[0]) {return;}
+            float dx = pos.x() - prevPos[0];
+            float dy = pos.y() - prevPos[1];
+            if (Math.abs(dx) > 0.00001 || Math.abs(dy) > 0.00001) {
+                emDeltas.add(new int[]{Math.round(dx * 4096), Math.round(dy * 4096)});
+            } else if (!emDeltas.isEmpty()) {
+                recording[0] = false; // Stopped moving = arrived at dock
+            }
+            prevPos[0] = pos.x();
+            prevPos[1] = pos.y();
+        });
+
+        for (int t = 0; t < 50; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        // EM produces 24 steps (1 short of SC2's 25 — the known walk gap).
+        // Compare the steps both produce to check fixed-point precision.
+        int compareCount = Math.min(sc2Deltas.length, emDeltas.size());
+        System.out.printf("EM produced %d steps, SC2 has %d. Comparing %d.%n",
+                emDeltas.size(), sc2Deltas.length, compareCount);
+
+        int mismatches = 0;
+        for (int i = 0; i < sc2Deltas.length && i < emDeltas.size(); i++) {
+            int sc2dx = sc2Deltas[i][0], sc2dy = sc2Deltas[i][1];
+            int emdx  = emDeltas.get(i)[0], emdy = emDeltas.get(i)[1];
+            if (sc2dx != emdx || sc2dy != emdy) {
+                System.out.printf("  MISMATCH step %2d: SC2=(%d,%d) EM=(%d,%d)%n",
+                                  i, sc2dx, sc2dy, emdx, emdy);
+                mismatches++;
+            }
+        }
+
+        System.out.printf("Walk steps compared: %d, mismatches: %d%n",
+                          Math.min(sc2Deltas.length, emDeltas.size()), mismatches);
+
+        assertEquals(0, mismatches,
+                     "Every per-loop walk delta must exactly match SC2's fixed-point values");
+    }
 
 
     // SC2 deposit is instantaneous (0 loops) but EM uses DEPOSIT_DURATION=2 as a
