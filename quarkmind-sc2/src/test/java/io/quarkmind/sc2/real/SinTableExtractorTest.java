@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -48,7 +50,8 @@ class SinTableExtractorTest {
 
         TreeMap<Integer, Integer> sinTable = new TreeMap<>();
         TreeMap<Integer, Integer> cosTable = new TreeMap<>();
-        boolean[] done = {false};
+        CountDownLatch latch = new CountDownLatch(1);
+        int[] frameCount = {0};
 
         transport.runGameLoop(new SC2FrameCallback() {
             @Override
@@ -56,7 +59,7 @@ class SinTableExtractorTest {
 
             @Override
             public void onStep(Observation obs) throws InterruptedException {
-                if (done[0]) throw new InterruptedException("done");
+                frameCount[0]++;
                 ObservationRaw raw = obs.getRaw().orElseThrow();
 
                 for (var u : raw.getUnits()) {
@@ -65,26 +68,35 @@ class SinTableExtractorTest {
 
                     float x = u.getPosition().getX();
                     float y = u.getPosition().getY();
-                    int angleDeg = Math.round(x);
-                    int valueFp = Math.round(y * 4096);
+                    int angleDeg = Math.round(x) - 20;
+                    if (angleDeg < 0 || angleDeg > 90) continue;
 
                     if (type == Units.PROTOSS_PROBE) {
-                        sinTable.put(angleDeg, valueFp);
+                        sinTable.put(angleDeg, Math.round((y - 60.0f) * 4096));
                     } else if (type == Units.PROTOSS_ZEALOT) {
-                        cosTable.put(angleDeg, valueFp);
+                        cosTable.put(angleDeg, Math.round((y - 90.0f) * 4096));
                     }
                 }
 
                 if (sinTable.size() >= 91 && cosTable.size() >= 91) {
-                    done[0] = true;
+                    latch.countDown();
+                    throw new InterruptedException("done");
+                }
+                if (frameCount[0] >= 100) {
+                    System.out.printf("Giving up after %d frames: %d sin, %d cos%n",
+                            frameCount[0], sinTable.size(), cosTable.size());
+                    latch.countDown();
+                    throw new InterruptedException("giving up");
                 }
             }
 
             @Override
-            public void onGameEnd(GameResult result) {}
+            public void onGameEnd(GameResult result) { latch.countDown(); }
         });
 
-        System.out.printf("Extracted %d sin values, %d cos values%n", sinTable.size(), cosTable.size());
+        latch.await(120, TimeUnit.SECONDS);
+        System.out.printf("Extracted %d sin values, %d cos values (after %d frames)%n",
+                sinTable.size(), cosTable.size(), frameCount[0]);
 
         String outPath = "src/test/resources/sc2-sin-cos-exact.csv";
         try (PrintWriter out = new PrintWriter(new FileWriter(outPath))) {
