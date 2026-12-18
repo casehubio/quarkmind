@@ -30,6 +30,17 @@ public final class SC2Fixed {
         return val << SHIFT;
     }
 
+    // Boundary converters for values already in the fixed-point pipeline
+// (positions/speeds truncated by toFixed). NOT for parsing raw data — use fromString.
+    static int fromFloat(float val) {
+        return Math.round(val * SCALE);
+    }
+
+    static int fromDouble(double val) {
+        return (int) Math.round(val * SCALE);
+    }
+
+
     public static int toInt(int fixed) {
         return fixed / SCALE;
     }
