@@ -6,48 +6,56 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 
 /**
- * SC2's exact sin lookup table — 368,641 entries covering 0° to 90° in 1/4096 steps.
- * Extracted from SC2 via Galaxy script ({@code docs/sc2-sin-lut-extractor.galaxy}).
+ * SC2's exact sin/cos values at integer degrees, extracted from the Galaxy
+ * Sin()/Cos() functions via unit-position encoding.
  *
- * <p>When the LUT is available, {@link SC2Math#sin(int)} uses direct lookup for
- * zero-drift bit-identical trig. Without it, falls back to minimax polynomial.
+ * <p>91 entries (0°–90°). For sub-degree angles, linearly interpolates
+ * between adjacent entries. When the LUT is available, {@link SC2Math#sin(int)}
+ * uses it instead of the minimax polynomial fallback.
  */
 public final class SC2SinLUT {
 
-    static final int ENTRIES = 368641;
-    private static final int[] TABLE;
+    private static final int SCALE = 4096;
+    private static final int[] SIN_TABLE;
+    private static final int[] COS_TABLE;
     private static final boolean LOADED;
 
     static {
-        int[] table = null;
+        int[] sinTab = null;
+        int[] cosTab = null;
         boolean loaded = false;
-        try (InputStream is = SC2SinLUT.class.getResourceAsStream("/sc2-sin-lut.csv")) {
+        try (InputStream is = SC2SinLUT.class.getResourceAsStream("/sc2-sin-cos-exact.csv")) {
             if (is != null) {
-                table = new int[ENTRIES];
+                sinTab = new int[91];
+                cosTab = new int[91];
                 BufferedReader reader = new BufferedReader(new InputStreamReader(is));
-                int idx = 0;
                 String line;
+                int count = 0;
                 while ((line = reader.readLine()) != null) {
                     line = line.trim();
-                    if (line.isEmpty()) continue;
-                    for (String val : line.split(",")) {
-                        val = val.trim();
-                        if (!val.isEmpty() && idx < ENTRIES) {
-                            table[idx++] = Integer.parseInt(val);
-                        }
+                    if (line.isEmpty() || line.startsWith("angle")) continue;
+                    String[] parts = line.split(",");
+                    int deg = Integer.parseInt(parts[0].trim());
+                    if (deg >= 0 && deg <= 90) {
+                        sinTab[deg] = Integer.parseInt(parts[1].trim());
+                        cosTab[deg] = Integer.parseInt(parts[2].trim());
+                        count++;
                     }
                 }
-                loaded = idx == ENTRIES;
+                loaded = count == 91;
                 if (!loaded) {
-                    System.err.printf("SC2SinLUT: expected %d entries, got %d — falling back to polynomial%n", ENTRIES, idx);
-                    table = null;
+                    System.err.printf("SC2SinLUT: expected 91 entries, got %d%n", count);
+                    sinTab = null;
+                    cosTab = null;
                 }
             }
         } catch (IOException | NumberFormatException e) {
             System.err.println("SC2SinLUT: failed to load — " + e.getMessage());
-            table = null;
+            sinTab = null;
+            cosTab = null;
         }
-        TABLE = table;
+        SIN_TABLE = sinTab;
+        COS_TABLE = cosTab;
         LOADED = loaded;
     }
 
@@ -57,11 +65,32 @@ public final class SC2SinLUT {
 
     /**
      * Sin lookup for angle in [0, 90] degrees (Q19.12 fixed-point).
+     * Exact at integer degrees; linearly interpolates between entries.
      * Returns Q19.12 sin value, or -1 if LUT not loaded.
      */
     public static int lookup(int angleDegFixed) {
         if (!LOADED || angleDegFixed < 0 || angleDegFixed > SC2Math.DEG_90) return -1;
-        return TABLE[angleDegFixed];
+        int deg = angleDegFixed / SCALE;
+        int frac = angleDegFixed % SCALE;
+        if (frac == 0) return SIN_TABLE[deg];
+        if (deg >= 90) return SIN_TABLE[90];
+        int a = SIN_TABLE[deg];
+        int b = SIN_TABLE[deg + 1];
+        return a + (int) (((long) (b - a) * frac) / SCALE);
+    }
+
+    /**
+     * Cos lookup for angle in [0, 90] degrees (Q19.12 fixed-point).
+     */
+    public static int lookupCos(int angleDegFixed) {
+        if (!LOADED || angleDegFixed < 0 || angleDegFixed > SC2Math.DEG_90) return -1;
+        int deg = angleDegFixed / SCALE;
+        int frac = angleDegFixed % SCALE;
+        if (frac == 0) return COS_TABLE[deg];
+        if (deg >= 90) return COS_TABLE[90];
+        int a = COS_TABLE[deg];
+        int b = COS_TABLE[deg + 1];
+        return a + (int) (((long) (b - a) * frac) / SCALE);
     }
 
     private SC2SinLUT() {}
