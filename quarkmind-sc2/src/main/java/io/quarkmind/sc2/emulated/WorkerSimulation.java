@@ -793,13 +793,13 @@ class WorkerSimulation {
                             w.advanceWaypoint();
                         } else {
                             w.currentSpeed = 0;
-                            w.position = w.targetPosition;
+                            w.position = w.targetPosition; w.syncFpFromPosition();
                             tryStartMining(w, currentLoop);
                         }
                     }
                     continue;
                 }
-                if (w.currentSpeed > 0) { w.currentSpeed = 0; w.position = w.targetPosition; }
+                if (w.currentSpeed > 0) { w.currentSpeed = 0; w.position = w.targetPosition; w.syncFpFromPosition(); }
                 if (!w.assignedPatch.miners.contains(w)) {
                     if (w.waitingSinceLoop <= 0 && !w.assignedPatch.miners.isEmpty()) {
                         BaseEntry rBase = bases.get(w.baseIndex);
@@ -956,7 +956,7 @@ class WorkerSimulation {
                     w.task = WorkerTask.RETURNING_GAS;
                     w.currentSpeed = 0;
                     if (w.gasEntryPosition != null) {
-                        w.position = w.gasEntryPosition;
+                        w.position = w.gasEntryPosition; w.syncFpFromPosition();
                     }
                     setTargetWithPath(w, gasReturnTarget(slot));
                 }

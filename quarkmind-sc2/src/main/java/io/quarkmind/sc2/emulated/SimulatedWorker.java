@@ -110,6 +110,8 @@ class SimulatedWorker implements PhysicsBody {
 
     final String tag;
     Point2d position;
+    int     posXFp, posYFp;
+
     WorkerTask task;
     int baseIndex;
 
@@ -135,11 +137,23 @@ class SimulatedWorker implements PhysicsBody {
 
 
     SimulatedWorker(String tag, Point2d position, int baseIndex) {
-        this.tag = tag;
-        this.position = position;
+        this.tag       = tag;
+        this.position  = position;
+        this.posXFp    = SC2Fixed.fromFloat(position.x());
+        this.posYFp    = SC2Fixed.fromFloat(position.y());
         this.baseIndex = baseIndex;
-        this.task = WorkerTask.IDLE;
+        this.task      = WorkerTask.IDLE;
     }
+
+    void syncPositionFromFp() {
+        position = new Point2d(SC2Fixed.toFloat(posXFp), SC2Fixed.toFloat(posYFp));
+    }
+
+    void syncFpFromPosition() {
+        posXFp = SC2Fixed.fromFloat(position.x());
+        posYFp = SC2Fixed.fromFloat(position.y());
+    }
+
 
     boolean isAtTarget() {
         return targetPosition != null
@@ -177,7 +191,7 @@ class SimulatedWorker implements PhysicsBody {
     public Point2d position()                   {return position;}
 
     @Override
-    public void setPosition(Point2d p)          {this.position = p;}
+    public void setPosition(Point2d p)          {this.position = p; syncFpFromPosition();}
 
     @Override
     public double collisionRadius() {
@@ -308,8 +322,6 @@ class SimulatedWorker implements PhysicsBody {
 
     boolean moveOneLoop() {
         if (targetPosition == null) {return false;}
-        int     posXFp        = SC2Fixed.fromFloat(position.x());
-        int     posYFp        = SC2Fixed.fromFloat(position.y());
         int     tgtXFp        = SC2Fixed.fromFloat(targetPosition.x());
         int     tgtYFp        = SC2Fixed.fromFloat(targetPosition.y());
         int     dxFp          = tgtXFp - posXFp;
@@ -333,6 +345,8 @@ class SimulatedWorker implements PhysicsBody {
             if (isFinalTarget) {
                 currentSpeed = 0;
                 position     = targetPosition;
+                posXFp       = tgtXFp;
+                posYFp       = tgtYFp;
             }
             return true;
         }
@@ -353,19 +367,23 @@ class SimulatedWorker implements PhysicsBody {
         if (stepFp >= distFp) {
             if (isFinalTarget) {currentSpeed = 0;}
             position = targetPosition;
+            posXFp   = tgtXFp;
+            posYFp   = tgtYFp;
             return true;
         }
         int dirXFp  = SC2Fixed.div(dxFp, distFp);
         int dirYFp  = SC2Fixed.div(dyFp, distFp);
         int moveXFp = SC2Fixed.mul(stepFp, dirXFp);
         int moveYFp = SC2Fixed.mul(stepFp, dirYFp);
-        position = new Point2d(
-                SC2Fixed.toFloat(posXFp + moveXFp),
-                SC2Fixed.toFloat(posYFp + moveYFp));
+        posXFp += moveXFp;
+        posYFp += moveYFp;
+        syncPositionFromFp();
         if (isFinalTarget && distFp - stepFp <= arrThreshFp
             && currentSpeed <= DECEL_STEP_FP * 2) {
             currentSpeed = 0;
             position     = targetPosition;
+            posXFp       = tgtXFp;
+            posYFp       = tgtYFp;
             return true;
         }
         return false;
