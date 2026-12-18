@@ -1,6 +1,6 @@
 # Handoff — quarkmind
 
-**Branch:** `issue-876-phase-offset-switch-rate`. Last updated 2026-12-18.
+**Branch:** `issue-876-phase-offset-switch-rate`. Last updated 2026-12-18 (session 2).
 
 **Read first:** `docs/sc2-physics-constants.md` §0, §Fixed-Point. Then this HANDOFF.
 
@@ -85,49 +85,37 @@ Every test loads SC2 recording data, extracts the SC2 value, runs the EM with id
 | Step 0 delta = (6,-78) | (6,-78) | (6,-78) | PASS |
 | Steps 1-24 deltas | exact integers | 1-2 LSB drift | FAIL |
 
-### 6. Sin LUT extraction — approach proven, blocked by SC2 installation
+### 6. Sin LUT extraction — DONE
 
-**4 attempts, each failure led to the next approach:**
+91 exact SC2 fixed-point sin/cos values (0°–90°) extracted from SC2's Galaxy Sin()/Cos() via unit-position encoding.
 
-1. **SC2 Editor GUI** — version conflict with sideloaded Base96883 engine. Editor wouldn't launch.
-2. **MPQ injection** (modify existing TorchesAIE) — StormLib didn't update MPQ v3 hash/block tables correctly. File wrote but couldn't be read back.
-3. **MPQ creation** (new archive, copy essential files, add Galaxy script) — Map loaded in SC2. Galaxy script didn't execute because binary `Triggers` file (copied from original) overrides the Galaxy source — SC2 runs pre-compiled triggers, ignores modified source.
-4. **MPQ without binary Triggers** — Excluded `Triggers` file. SC2 compiled `MapScript.galaxy` at runtime (PROVEN — melee init triggers fired, probes spawned). But `BankLoad`/`BankSave` silently failed because headless s2client has no authenticated player profile.
+**Three issues fixed during extraction:**
+1. **mpq_create only copied 15 of 192 files** → SC2 crashed on game init. Built `mpq_clone` (`/tmp/mpq_clone`) that copies ALL files from source map except binary `Triggers`, then replaces `MapScript.galaxy`.
+2. **TorchesAIE terrain displaced units** → switched to Flat128.SC2Map (completely flat terrain).
+3. **Probe-zealot collision** at same x when sin(α) ≈ cos(α) → separated probes (y=60+sin) and zealots (y=90+cos) to different Y bands.
 
-**Working approach (attempt 5, infrastructure ready):**
-- Galaxy script creates units at positions encoding sin values: `UnitCreate(1, "Probe", 0, 1, Point(angle, Sin(angle)), 0.0)`
-- Java reads positions from `ObservationRaw`: `Math.round(unit.getPos().getY() * 4096)` = exact SC2 sin value
-- No banks needed. 91 values (0°–90°) in a single game session.
-- **Blocked:** sideloaded SC2 (Base96883) reports "damaged installation." Needs repair/re-download.
+**Result:** `sc2-sin-cos-exact.csv` in both `src/test/resources/` and `src/main/resources/`. `SC2SinLUT` loads it on classpath; `SC2Math.sin()/cos()` uses LUT automatically. Integer-degree lookups are exact; sub-degree angles use linear interpolation.
 
-**Infrastructure ready:**
-- `SinTableExtractorTest.java` — connects to SC2, creates game with SinExtract map, reads unit positions
-- `SC2SinLUT.java` — loads table from `sc2-sin-lut.csv`, `SC2Math.sin()` uses LUT when available
-- `SC2SinLUTConverter.java` — converts bank XML to CSV (for bank approach if editor becomes available)
-- `docs/sc2-sin-lut-extractor.galaxy` — Galaxy script for both bank and unit-position approaches
-- `/tmp/mpq_create` — C tool using StormLib to create SC2Map without binary Triggers
+**SC2 sideloaded install works fine** — previous "damaged" error was caused by the incomplete map, not the installation.
 
-## What is NOT done
+**To re-extract** (if needed):
+1. Launch: `SC2PATH=~/.quarkmind/sc2-96883 ~/.quarkmind/sc2-96883/Versions/Base96883/SC2.app/Contents/MacOS/SC2 -listen 127.0.0.1 -port 8170 -displayMode 0`
+2. Build map: `/tmp/mpq_clone "/Applications/StarCraft II/Maps/Melee/Flat128.SC2Map" ~/.quarkmind/maps/SinExtract.SC2Map /tmp/sin_extract_positions.galaxy`
+3. Run: `mvn test -pl quarkmind-sc2 -Psc2 -Dtest="SinTableExtractorTest#extractSinCosTable" -Dstarcraft.sc2.port=8170 -Dstarcraft.sc2.skip-launch=true`
 
-### Per-loop walk delta precision (1-2 LSB drift on steps 1-24)
+## What is NOT done — next two issues in queue
+
+### #881 Per-loop walk delta precision (rectEdgePoint SC2Fixed migration)
 
 Step 0 matches SC2 exactly: `(6,-78)`. Steps 1+ drift by 1-2 fp units per step. Root cause: `rectEdgePoint` computes the dock target position in `double`, placing it 86 fp units (0.021u) from SC2's exact position in Y. The EM walks toward a slightly wrong target, so direction normalization produces different (moveX, moveY) on every step.
 
 **Fix:** Migrate `rectEdgePoint` and `depositEdgePoint` to SC2Fixed arithmetic. Same pattern as the `currentSpeed` migration — convert the internal math from double to SC2Fixed.div/SC2Fixed.mul. The per-loop delta test (`perLoopWalkDeltas_sc2AndEm`) is the specification: when all 25 deltas match SC2's exact values, the fix is complete.
 
-### Sin LUT from SC2
-
-1. Repair sideloaded SC2 at `~/.quarkmind/sc2-96883/` (re-download Base96883 if needed)
-2. Launch: `~/.quarkmind/sc2-96883/Versions/Base96883/SC2.app/Contents/MacOS/SC2 -listen 127.0.0.1 -port 8170 -displayMode 0`
-3. Run: `mvn test -pl quarkmind-sc2 -Psc2 -Dtest="SinTableExtractorTest#extractSinCosTable" -Dstarcraft.sc2.port=8170 -Dstarcraft.sc2.skip-launch=true`
-4. Output: `src/test/resources/sc2-sin-cos-exact.csv`
-5. `SC2Math.sin()` automatically switches to LUT when file is present
-
-### Full SC2Fixed migration (remaining doubles)
+### #882 Full SC2Fixed migration (remaining doubles)
 
 Fields still using `double` that should be `int` (SC2Fixed):
-- `rectEdgePoint` / `depositEdgePoint` — dock and deposit position computation
-- Position stored as `Point2d(float, float)` — should be `int posXFp, posYFp` (fields added, partially wired)
+- `rectEdgePoint` / `depositEdgePoint` — dock and deposit position computation (depends on #881)
+- Position stored as `Point2d(float, float)` — should use `int posXFp, posYFp` (fields added, partially wired)
 - Speed constants in `WorkerSimulation` (deposit speed initializers) — partially migrated
 
 ## Key files
@@ -138,7 +126,7 @@ Fields still using `double` that should be `int` (SC2Fixed):
 | `SC2FixedTest.java` | 12 tests for fixed-point arithmetic |
 | `SC2Fixed.java` | 20.12 fixed-point: fromString, mul, div, sqrt |
 | `SC2Math.java` | Integer-only sqrt, sin/cos/atan2 (polynomial fallback) |
-| `SC2SinLUT.java` | LUT loader (empty until SC2 extraction) |
+| `SC2SinLUT.java` | LUT loader — 91 entries from sc2-sin-cos-exact.csv, interpolates sub-degree |
 | `SinTableExtractorTest.java` | Extracts sin/cos from SC2 via unit positions |
 | `DockFaceCalibrationTest.java` | Gates 1-5: cycle, dock, face splitting |
 | `SimulatedWorker.java` | `currentSpeed` is `int`, `posXFp`/`posYFp` fields, SC2Fixed movement |
@@ -153,4 +141,8 @@ Fields still using `double` that should be `int` (SC2Fixed):
 9. **DEPOSIT_DURATION=2** — was a compensation constant, not a measured SC2 value. SC2 deposit is instantaneous (5 deposits verified, worker moves 0.019u on the loop after dropping cargo). The 2-loop value compensated for the double→fp speed gap (896 vs 895). Now DEPOSIT=0 with correct SC2Fixed speed.
 10. **Sin LUT via SC2 banks** — headless s2client has no authenticated player profile. BankLoad/BankSave silently fail. Use unit-position-encoding instead.
 11. **MPQ injection via StormLib on existing maps** — StormLib doesn't correctly update MPQ v3 hash/block tables when replacing files. Create a new MPQ v1 from scratch instead.
+12. **Binary Triggers file** — must be EXCLUDED from custom SC2Maps for Galaxy source to compile at runtime. Including it makes SC2 run the pre-compiled triggers, ignoring any changes to MapScript.galaxy.
+13. **Minimal mpq_create (15 files)** — only copying essential terrain/metadata files crashes SC2 on game init. The game needs almost ALL files from the source map (data, attributes, game strings). Use `mpq_clone` which copies everything except Triggers.
+14. **TorchesAIE for sin extraction** — terrain features displace ground units from their Galaxy-specified positions. Use Flat128 (completely flat) instead.
+15. **Probe+Zealot at same x position** — collision displaces both when sin(α) ≈ cos(α). Separate to different Y bands (30+ units apart).
 12. **Binary Triggers file** — must be EXCLUDED from custom SC2Maps for Galaxy source to compile at runtime. Including it makes SC2 run the pre-compiled triggers, ignoring any changes to MapScript.galaxy.
