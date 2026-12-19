@@ -116,6 +116,8 @@ class SimulatedWorker implements PhysicsBody {
     int baseIndex;
 
     Point2d targetPosition;
+    int     targetXFp, targetYFp;
+
     MineralPatch assignedPatch;
     boolean rerouted;
 
@@ -152,6 +154,13 @@ class SimulatedWorker implements PhysicsBody {
     void syncFpFromPosition() {
         posXFp = SC2Fixed.fromFloat(position.x());
         posYFp = SC2Fixed.fromFloat(position.y());
+    }
+
+    void syncTargetFpFromPosition() {
+        if (targetPosition != null) {
+            targetXFp = SC2Fixed.fromFloat(targetPosition.x());
+            targetYFp = SC2Fixed.fromFloat(targetPosition.y());
+        }
     }
 
 
@@ -322,8 +331,8 @@ class SimulatedWorker implements PhysicsBody {
 
     boolean moveOneLoop() {
         if (targetPosition == null) {return false;}
-        int     tgtXFp        = SC2Fixed.fromFloat(targetPosition.x());
-        int     tgtYFp        = SC2Fixed.fromFloat(targetPosition.y());
+        int     tgtXFp        = targetXFp;
+        int     tgtYFp        = targetYFp;
         int     dxFp          = tgtXFp - posXFp;
         int     dyFp          = tgtYFp - posYFp;
         int     distFp        = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));

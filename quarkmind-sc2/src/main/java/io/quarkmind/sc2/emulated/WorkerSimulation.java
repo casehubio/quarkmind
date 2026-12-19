@@ -46,6 +46,13 @@ class WorkerSimulation {
     static final float WORKER_DEPOSIT_RADIUS = 0.374f;
     static final float DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS;
     static final float NEXUS_CHAMFER    = 1.5f;
+    static final int   PATCH_HW_FP      = SC2Fixed.fromString("1.0");
+    static final int   PATCH_HH_FP      = SC2Fixed.fromString("0.5");
+    static final int   ARRIVAL_OUTLINE_RADIUS_FP = SC2Fixed.fromString("0.375");
+    static final int   WORKER_DEPOSIT_RADIUS_FP = SC2Fixed.fromString("0.374");
+    static final int   NEXUS_HW_FP = SC2Fixed.fromString("2.5");
+    static final int   NEXUS_HH_FP = SC2Fixed.fromString("2.5");
+    static final int   NEXUS_CHAMFER_FP = SC2Fixed.fromString("1.5");
 
 
     static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh, float workerRadius) {
@@ -63,6 +70,24 @@ class WorkerSimulation {
         double ry = SimulatedWorker.toFixed(center.y() + dy * t);
         return new Point2d((float) rx, (float) ry);
     }
+
+    static int[] rectEdgePointFp(int centerXFp, int centerYFp, int towardXFp, int towardYFp,
+                                 int hwFp, int hhFp, int radiusFp) {
+        int dxFp = towardXFp - centerXFp;
+        int dyFp = towardYFp - centerYFp;
+        int adx  = SC2Fixed.abs(dxFp);
+        int ady  = SC2Fixed.abs(dyFp);
+        if (adx < 41 && ady < 41) {return new int[]{centerXFp, centerYFp};}
+        int hwEff = hwFp + radiusFp;
+        int hhEff = hhFp + radiusFp;
+        int tx    = adx > 4 ? SC2Fixed.div(hwEff, adx) : Integer.MAX_VALUE;
+        int ty    = ady > 4 ? SC2Fixed.div(hhEff, ady) : Integer.MAX_VALUE;
+        int t     = Math.min(tx, ty);
+        int rx    = centerXFp + SC2Fixed.mul(dxFp, t);
+        int ry    = centerYFp + SC2Fixed.mul(dyFp, t);
+        return new int[]{rx, ry};
+    }
+
 
     static boolean isInsidePatchOutline(Point2d workerPos, Point2d patchPos) {
         float dx = Math.abs(workerPos.x() - patchPos.x());
@@ -98,24 +123,59 @@ class WorkerSimulation {
         return new Point2d((float) rx, (float) ry);
     }
 
+    static int[] depositEdgePointFp(int centerXFp, int centerYFp, int towardXFp, int towardYFp,
+                                    int hwFp, int hhFp, int radiusFp, int chamferFp) {
+        int dxFp = towardXFp - centerXFp;
+        int dyFp = towardYFp - centerYFp;
+        int adx  = SC2Fixed.abs(dxFp);
+        int ady  = SC2Fixed.abs(dyFp);
+        if (adx < 41 && ady < 41) {return new int[]{centerXFp, centerYFp};}
+        int hwEff = hwFp + radiusFp;
+        int hhEff = hhFp + radiusFp;
+        int tx    = adx > 4 ? SC2Fixed.div(hwEff, adx) : Integer.MAX_VALUE;
+        int ty    = ady > 4 ? SC2Fixed.div(hhEff, ady) : Integer.MAX_VALUE;
+        int tc    = Integer.MAX_VALUE;
+        if (chamferFp > 0 && (adx + ady) > 4) {
+            int perpNumer       = hwFp + hhFp - chamferFp;
+            int sqrt2Fp         = SC2Math.sqrt(SC2Fixed.fromInt(2));
+            int chamferPerpDist = SC2Fixed.div(perpNumer, sqrt2Fp) + radiusFp;
+            tc = SC2Fixed.div(SC2Fixed.mul(chamferPerpDist, sqrt2Fp), adx + ady);
+        }
+        int t  = Math.min(Math.min(tx, ty), tc);
+        int rx = centerXFp + SC2Fixed.mul(dxFp, t);
+        int ry = centerYFp + SC2Fixed.mul(dyFp, t);
+        return new int[]{rx, ry};
+    }
 
-    private Point2d returnTarget(SimulatedWorker w) {
+
+    private int[] returnTargetFp(SimulatedWorker w) {
         Point2d basePos = bases.get(w.baseIndex).position();
-        if (!useEdgeToEdge) {return basePos;}
-        return depositEdgePoint(basePos, w.position, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS, NEXUS_CHAMFER);
+        if (!useEdgeToEdge) {return new int[]{SC2Fixed.fromFloat(basePos.x()), SC2Fixed.fromFloat(basePos.y())};}
+        return depositEdgePointFp(
+                SC2Fixed.fromFloat(basePos.x()), SC2Fixed.fromFloat(basePos.y()),
+                w.posXFp, w.posYFp,
+                NEXUS_HW_FP, NEXUS_HH_FP, WORKER_DEPOSIT_RADIUS_FP, NEXUS_CHAMFER_FP);
     }
 
     static boolean useEdgeToEdge = true;
 
-    private Point2d miningTarget(MineralPatch patch, Point2d fromPosition) {
-        if (!useEdgeToEdge) {return patch.position;}
-        return rectEdgePoint(patch.position, fromPosition, PATCH_HW, PATCH_HH, ARRIVAL_OUTLINE_RADIUS);
+    private int[] miningTargetFp(MineralPatch patch, SimulatedWorker w) {
+        if (!useEdgeToEdge) {
+            return new int[]{SC2Fixed.fromFloat(patch.position.x()), SC2Fixed.fromFloat(patch.position.y())};
+        }
+        return rectEdgePointFp(
+                SC2Fixed.fromFloat(patch.position.x()), SC2Fixed.fromFloat(patch.position.y()),
+                w.posXFp, w.posYFp,
+                PATCH_HW_FP, PATCH_HH_FP, ARRIVAL_OUTLINE_RADIUS_FP);
     }
 
 
-    private Point2d depositTarget(SimulatedWorker w) {
-        if (!useEdgeToEdge) return bases.get(w.baseIndex).position();
-        return returnTarget(w);
+    private int[] depositTargetFp(SimulatedWorker w) {
+        if (!useEdgeToEdge) {
+            Point2d basePos = bases.get(w.baseIndex).position();
+            return new int[]{SC2Fixed.fromFloat(basePos.x()), SC2Fixed.fromFloat(basePos.y())};
+        }
+        return returnTargetFp(w);
     }
 
     private Point2d gasTarget(GasSlot slot) {
@@ -229,17 +289,37 @@ class WorkerSimulation {
         w.currentSpeed = 0;
         if (pathfinder == null || terrainGrid == null) {
             w.targetPosition = target;
+            w.syncTargetFpFromPosition();
             w.clearWaypoints();
             return;
         }
         java.util.List<Point2d> path = pathfinder.findPath(w.position, target);
         if (path.isEmpty()) {
             w.targetPosition = target;
+            w.syncTargetFpFromPosition();
             w.clearWaypoints();
         } else {
             w.setWaypoints(new java.util.ArrayDeque<>(path));
         }
     }
+
+    private void setTargetWithPathFp(SimulatedWorker w, int[] targetFp) {
+        w.targetXFp      = targetFp[0];
+        w.targetYFp      = targetFp[1];
+        w.targetPosition = new Point2d(SC2Fixed.toFloat(targetFp[0]), SC2Fixed.toFloat(targetFp[1]));
+        w.currentSpeed   = 0;
+        if (pathfinder == null || terrainGrid == null) {
+            w.clearWaypoints();
+            return;
+        }
+        java.util.List<Point2d> path = pathfinder.findPath(w.position, w.targetPosition);
+        if (path.isEmpty()) {
+            w.clearWaypoints();
+        } else {
+            w.setWaypoints(new java.util.ArrayDeque<>(path));
+        }
+    }
+
 
     double rerouteDistance(Point2d from, Point2d to) {
         if (pathfinder == null) {
@@ -815,7 +895,7 @@ class WorkerSimulation {
                             MineralPatch target = patches.get(decision.targetPatchIndex());
                             w.assignedPatch = target;
                             w.rerouted = true;
-                            setTargetWithPath(w, miningTarget(target, w.position));
+                            setTargetWithPathFp(w, miningTargetFp(target, w));
                             rerouteCount++;
                             loopConsumed = true;
                             continue;
@@ -846,7 +926,7 @@ class WorkerSimulation {
                     w.assignedPatch.lockEndLoop = currentLoop + SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS;
                     w.task = WorkerTask.RETURNING_MINERALS;
                     w.walkToBaseAccum = 0;
-                    setTargetWithPath(w, depositTarget(w));
+                    setTargetWithPathFp(w, depositTargetFp(w));
                     notifyPhase(w.tag, WorkerPhase.MINING, WorkerPhase.WALKING_TO_BASE, currentLoop);
                     loopConsumed = true;
                     continue;
@@ -1062,7 +1142,7 @@ class WorkerSimulation {
         // No home patch: the next trip targets the patch last mined (physics doc §15b VERIFIED,
         // Finding 4 — 179/179 SC2 trips). assignedPatch still holds it from the trip just finished.
         // No from-base reroute: workers don't check patch occupancy before walking (#840).
-        setTargetWithPath(w, miningTarget(w.assignedPatch, w.position));
+        setTargetWithPathFp(w, miningTargetFp(w.assignedPatch, w));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1097,7 +1177,7 @@ class WorkerSimulation {
 
         w.assignedPatch = nearest;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(nearest, w.position));
+        setTargetWithPathFp(w, miningTargetFp(nearest, w));
         w.task = WorkerTask.MINING_MINERALS;
         if (w.isAtFinalTarget()) {
             if (nearest.miners.size() < MineralPatch.MAX_MINERS || nearest.miners.contains(w)) {
@@ -1292,7 +1372,7 @@ class WorkerSimulation {
 
         w.assignedPatch    = nearest;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(nearest, w.position));
+        setTargetWithPathFp(w, miningTargetFp(nearest, w));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1311,7 +1391,8 @@ class WorkerSimulation {
             MineralPatch p = patches.get(i);
             if (p.isDepleted()) {continue;}
             int     assigned = countAssignedWorkers(p, w);
-            Point2d dock     = miningTarget(p, w.position);
+            int[]   dockFp   = miningTargetFp(p, w);
+            Point2d dock     = new Point2d(SC2Fixed.toFloat(dockFp[0]), SC2Fixed.toFloat(dockFp[1]));
             double  d        = w.position.distanceTo(dock);
             double  score    = d + assignmentDistanceWeight * assigned;
             if (score < bestScore) {
@@ -1328,7 +1409,7 @@ class WorkerSimulation {
 
         w.assignedPatch    = best;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(best, w.position));
+        setTargetWithPathFp(w, miningTargetFp(best, w));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1367,7 +1448,7 @@ class WorkerSimulation {
 
         w.assignedPatch = best;
         w.walkToPatchAccum = 0;
-        setTargetWithPath(w, miningTarget(best, w.position));
+        setTargetWithPathFp(w, miningTargetFp(best, w));
         w.task = WorkerTask.MINING_MINERALS;
     }
 
@@ -1697,7 +1778,7 @@ class WorkerSimulation {
             return;
         }
         w.assignedPatch = nearest;
-        setTargetWithPath(w, miningTarget(nearest, w.position));
+        setTargetWithPathFp(w, miningTargetFp(nearest, w));
         w.task         = WorkerTask.MINING_MINERALS;
         w.phaseEndLoop = -1;
     }
@@ -1727,7 +1808,7 @@ class WorkerSimulation {
                 w.cargo = w.assignedPatch.harvest(SC2Data.MULE_MINERAL_CARGO);
                 w.assignedPatch.lastMinedLoop = currentLoop;
                 w.task  = WorkerTask.RETURNING_MINERALS;
-                setTargetWithPath(w, depositTarget(w));
+                setTargetWithPathFp(w, depositTargetFp(w));
             }
             return 0;
         }
@@ -1764,7 +1845,7 @@ class WorkerSimulation {
 
     private void returnMuleToPath(SimulatedWorker w) {
         if (w.assignedPatch != null && !w.assignedPatch.isDepleted()) {
-            setTargetWithPath(w, miningTarget(w.assignedPatch, w.position));
+            setTargetWithPathFp(w, miningTargetFp(w.assignedPatch, w));
             w.task         = WorkerTask.MINING_MINERALS;
             w.phaseEndLoop = -1;
         } else {
