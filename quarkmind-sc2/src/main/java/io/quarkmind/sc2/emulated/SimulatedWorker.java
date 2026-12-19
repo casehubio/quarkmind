@@ -174,7 +174,8 @@ class SimulatedWorker implements PhysicsBody {
         this.waypoints = waypoints;
         if (waypoints != null && !waypoints.isEmpty()) {
             this.targetPosition = waypoints.poll();
-            this.currentSpeed   = 0;
+            syncTargetFpFromPosition();
+            this.currentSpeed = 0;
         }
     }
 
@@ -185,6 +186,7 @@ class SimulatedWorker implements PhysicsBody {
     void advanceWaypoint() {
         if (waypoints != null && !waypoints.isEmpty()) {
             this.targetPosition = waypoints.poll();
+            syncTargetFpFromPosition();
         }
     }
 
