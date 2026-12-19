@@ -61,28 +61,14 @@ class SimulatedWorker implements PhysicsBody {
 
     static final double LOOP_DURATION     = 1.0 / io.quarkmind.domain.SC2Data.GAME_LOOPS_PER_SECOND;
     static final int    LOOPS_PER_TICK    = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
-    /**
-     * Acceleration per game loop in fixed-point. 4.9 u/s² / 22.4 loops/s = 895 fp.
-     * 4.9 = 2.5 (Normal base) × 1.96 (Faster² scaling). Proven: #883-5.
-     */
-    static final int ACCEL_STEP_FP = SC2Fixed.div(SC2Fixed.fromString("4.9"), SC2Fixed.fromString("22.4"));
-    /**
-     * Deceleration per game loop = ACCEL_STEP (symmetric). Proven: #883-7.
-     */
-    static final int DECEL_STEP_FP = ACCEL_STEP_FP;
-    /**
-     * SC2 probe max speed at Faster game speed. SC2Data.unitSpeed(PROBE) = 3.94 u/s.
-     * fromString (not fromDouble) — SC2 parses XML strings directly to fixed-point.
-     * 3.94 × 4096 = 16138.24, truncated = 16138 fp.
-     * Note: community value 3.94 may be rounded from 3.9375 (2.8125 Normal × 1.4 Faster = 16128 fp exact).
-     * The 1-worker recording never reaches max speed (peak = 14320 fp at step 14), so the exact value
-     * cannot be determined from current data. Needs SC2 source data or a longer-walk recording.
-     */
-    static final int MAX_SPEED_FP = SC2Fixed.fromString("3.94");
-    /**
-     * Time step per game loop in fixed-point. 1/22.4 = 182 fp. Proven: #883-4.
-     */
-    static final int DT_FP = SC2Fixed.div(SC2Fixed.ONE, SC2Fixed.fromString("22.4"));
+    /** Acceleration per game loop in fp. From config worker.acceleration / GAME_LOOPS_PER_SECOND. Proven: #883-5. */
+    static int ACCEL_STEP_FP;
+    /** Deceleration per game loop = ACCEL_STEP (symmetric). Proven: #883-7. */
+    static int DECEL_STEP_FP;
+    /** SC2 probe max speed in fp. From config worker.speed. Proven: #883-6. */
+    static int MAX_SPEED_FP;
+    /** Time step per game loop in fp. 1/GAME_LOOPS_PER_SECOND = 182 fp. Proven: #883-4. */
+    static final int DT_FP = SC2Fixed.div(SC2Fixed.ONE, SC2Fixed.fromString(String.valueOf(io.quarkmind.domain.SC2Data.GAME_LOOPS_PER_SECOND)));
 
 
     static final int FIXED_FRAC_BITS = 12;
@@ -118,6 +104,13 @@ class SimulatedWorker implements PhysicsBody {
 
         WorkerSimulation.GAS_DEPOSIT_LOCK_LOOPS            = config.gas().depositLockLoops();
         WorkerSimulation.GAS_DEPOSIT_CONGESTION_PER_WORKER = config.gas().depositCongestionPerWorker();
+
+        String glpsStr = String.valueOf(io.quarkmind.domain.SC2Data.GAME_LOOPS_PER_SECOND);
+        ACCEL_STEP_FP = SC2Fixed.div(SC2Fixed.fromString(String.valueOf(config.worker().acceleration())), SC2Fixed.fromString(glpsStr));
+        DECEL_STEP_FP = ACCEL_STEP_FP;
+        MAX_SPEED_FP  = SC2Fixed.fromString(String.valueOf(config.worker().speed()));
+
+        WorkerSimulation.configureGeometry(config);
     }
 
     static void resetToDefaults() {

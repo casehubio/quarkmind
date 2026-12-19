@@ -14,6 +14,35 @@ public interface PhysicsConfig {
 
     Steering steering();
 
+    Geometry geometry();
+
+    interface Geometry {
+        @WithDefault("1.0")
+        double patchHw();
+
+        @WithDefault("0.5")
+        double patchHh();
+
+        @WithDefault("2.5")
+        double nexusHw();
+
+        @WithDefault("2.5")
+        double nexusHh();
+
+        @WithDefault("0.375")
+        double arrivalOutlineRadius();
+
+        @WithDefault("0.374")
+        double workerDepositRadius();
+
+        @WithDefault("1.5")
+        double nexusChamfer();
+
+        @WithDefault("0.353")
+        double workerDockRadius();
+    }
+
+
     interface Gas {
         @WithDefault("31.7")
         double harvestDurationLoops();

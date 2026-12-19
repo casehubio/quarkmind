@@ -35,31 +35,53 @@ class WorkerSimulation {
         return new Point2d(center.x() + dx / dist * radius, center.y() + dy / dist * radius);
     }
 
-    static final float NEXUS_HW = 2.5f;
-    static final float NEXUS_HH = 2.5f;
-    static final float PATCH_HW = 1.0f;
-    static final float PATCH_HH = 0.5f;
+    static float NEXUS_HW;
+    static float NEXUS_HH;
+    static float PATCH_HW;
+    static float PATCH_HH;
+    static float WORKER_DOCK_RADIUS;
+    static float ARRIVAL_OUTLINE_RADIUS;
+    static float WORKER_DEPOSIT_RADIUS;
+    static float DEPOSIT_DISTANCE;
+    static float NEXUS_CHAMFER;
+    /** 2×1 mineral patch half-width. Proven: #883-1. */
+    static int   PATCH_HW_FP;
+    /** 2×1 mineral patch half-height. Proven: #883-1. */
+    static int   PATCH_HH_FP;
+    /** Probe collision radius. SC2 API getRadius(). Proven: #883-3. */
+    static int   ARRIVAL_OUTLINE_RADIUS_FP;
+    /** Deposit arrival radius. 8-heading validated, RMSE=0.017u. Proven: #883-8. */
+    static int   WORKER_DEPOSIT_RADIUS_FP;
+    /** Nexus 5×5 footprint half-width. Proven: #883-2. */
+    static int   NEXUS_HW_FP;
+    /** Nexus 5×5 footprint half-height. Proven: #883-2. */
+    static int   NEXUS_HH_FP;
+    /** Nexus chamfer distance. Best-fit sweep, 0.017u RMSE. Proven: #883-9. */
+    static int   NEXUS_CHAMFER_FP;
 
-    static final float WORKER_DOCK_RADIUS = 0.353f;
-    static final float ARRIVAL_OUTLINE_RADIUS = 0.375f;
+    static {
+        configureGeometry(PhysicsConfigLoader.load());
+    }
 
-    static final float WORKER_DEPOSIT_RADIUS = 0.374f;
-    static final float DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS;
-    static final float NEXUS_CHAMFER    = 1.5f;
-    /** 2×1 mineral patch half-width = 1.0 → 4096 fp (exact). Proven: #883-1. */
-    static final int   PATCH_HW_FP      = SC2Fixed.fromString("1.0");
-    /** 2×1 mineral patch half-height = 0.5 → 2048 fp (exact). Proven: #883-1. */
-    static final int   PATCH_HH_FP      = SC2Fixed.fromString("0.5");
-    /** Probe collision radius = 0.375 → 1536 fp (exact). SC2 API getRadius(). Proven: #883-3. */
-    static final int   ARRIVAL_OUTLINE_RADIUS_FP = SC2Fixed.fromString("0.375");
-    /** Deposit arrival radius = 0.374 → 1531 fp. 8-heading validated, RMSE=0.017u. Proven: #883-8. */
-    static final int   WORKER_DEPOSIT_RADIUS_FP = SC2Fixed.fromString("0.374");
-    /** Nexus 5×5 footprint half-width = 2.5 → 10240 fp (exact). Proven: #883-2. */
-    static final int   NEXUS_HW_FP = SC2Fixed.fromString("2.5");
-    /** Nexus 5×5 footprint half-height = 2.5 → 10240 fp (exact). Proven: #883-2. */
-    static final int   NEXUS_HH_FP = SC2Fixed.fromString("2.5");
-    /** Nexus chamfer distance = 1.5 → 6144 fp (exact). Best-fit sweep, 0.017u RMSE. Proven: #883-9. */
-    static final int   NEXUS_CHAMFER_FP = SC2Fixed.fromString("1.5");
+    static void configureGeometry(PhysicsConfig config) {
+        PhysicsConfig.Geometry g = config.geometry();
+        PATCH_HW = (float) g.patchHw();
+        PATCH_HH = (float) g.patchHh();
+        NEXUS_HW = (float) g.nexusHw();
+        NEXUS_HH = (float) g.nexusHh();
+        ARRIVAL_OUTLINE_RADIUS = (float) g.arrivalOutlineRadius();
+        WORKER_DEPOSIT_RADIUS = (float) g.workerDepositRadius();
+        NEXUS_CHAMFER = (float) g.nexusChamfer();
+        WORKER_DOCK_RADIUS = (float) g.workerDockRadius();
+        DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS;
+        PATCH_HW_FP = SC2Fixed.fromString(String.valueOf(g.patchHw()));
+        PATCH_HH_FP = SC2Fixed.fromString(String.valueOf(g.patchHh()));
+        NEXUS_HW_FP = SC2Fixed.fromString(String.valueOf(g.nexusHw()));
+        NEXUS_HH_FP = SC2Fixed.fromString(String.valueOf(g.nexusHh()));
+        ARRIVAL_OUTLINE_RADIUS_FP = SC2Fixed.fromString(String.valueOf(g.arrivalOutlineRadius()));
+        WORKER_DEPOSIT_RADIUS_FP = SC2Fixed.fromString(String.valueOf(g.workerDepositRadius()));
+        NEXUS_CHAMFER_FP = SC2Fixed.fromString(String.valueOf(g.nexusChamfer()));
+    }
 
 
     static Point2d rectEdgePoint(Point2d center, Point2d toward, float hw, float hh, float workerRadius) {
