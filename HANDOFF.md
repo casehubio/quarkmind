@@ -134,7 +134,11 @@ Every test loads SC2 recording data, extracts the SC2 value, runs the EM with id
 
 9 constants to verify to exact SC2 fixed-point precision, ordered easiest to hardest. See issue body for the full table.
 
-## What is NOT done — active and queued
+## What to do NEXT SESSION
+
+**Start with #883 — prove every constant. Do NOT investigate the deceleration trigger or walk deltas until all 9 constants are proven exact.** The deceleration problem may resolve itself once the constants are right. Investigating it now would be re-deriving on top of unproven foundations.
+
+Work through #883's table in order (1→9). Items 1-4 are trivial (SC2 source data). Items 5-7 need recording analysis. Items 8-9 are hardest.
 
 ### #881 Per-loop walk delta precision — ACTIVE, NOT FINISHED
 
@@ -144,7 +148,7 @@ Every test loads SC2 recording data, extracts the SC2 value, runs the EM with id
 3. **MAX_SPEED was wrong** — fixed, but broke cycle time (105→103)
 4. **Deceleration trigger** — `discreteStopDistFp` doesn't match SC2's deceleration timing with correct max speed
 
-**Prerequisite:** #883 — every constant must be proven exact before the deltas can match.
+**Prerequisite:** #883 — every constant must be proven exact before the deltas can match. Do not touch deceleration until #883 is done.
 
 ### #883 TDD proof of all SC2 physics constants
 
