@@ -108,7 +108,7 @@ public final class SC2Data {
 
     /** Movement speed in tiles/sec at SC2 Faster speed (22.4 loops/sec). */
     public static final Map<UnitType, Double> UNIT_SPEEDS = Map.ofEntries(
-        Map.entry(UnitType.PROBE,        3.94),
+        Map.entry(UnitType.PROBE,        3.9375),
         Map.entry(UnitType.ZEALOT,       3.15),
         Map.entry(UnitType.STALKER,      4.13),
         Map.entry(UnitType.IMMORTAL,     3.15),

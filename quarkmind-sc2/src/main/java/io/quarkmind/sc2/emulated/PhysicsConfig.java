@@ -32,7 +32,7 @@ public interface PhysicsConfig {
         @WithDefault("0.375")
         double arrivalOutlineRadius();
 
-        @WithDefault("0.374")
+        @WithDefault("0.375")
         double workerDepositRadius();
 
         @WithDefault("1.5")
@@ -127,7 +127,7 @@ public interface PhysicsConfig {
         @WithDefault("4.9")
         double deceleration();
 
-        @WithDefault("3.94")
+        @WithDefault("3.9375")
         double speed();
 
         @WithDefault("0.75")

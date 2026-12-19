@@ -829,7 +829,7 @@ class SC2PhysicsVerificationTest {
     }
 
     /**
-     * Proves NEXUS_HH=2.5 and constrains WORKER_DEPOSIT_RADIUS from SC2 recording.
+     * Proves NEXUS_HH=2.5 and validates WORKER_DEPOSIT_RADIUS=0.375 from SC2 recording.
      * <p>
      * SC2 deposit positions (carry True→False) across 5 cycles:
      * - Offset from base center: 2.863u (steady state)
@@ -838,15 +838,13 @@ class SC2PhysicsVerificationTest {
      * <p>
      * The boundary is between 2.854 and 2.908 from center:
      * - NEXUS_HH + R ∈ (2.854, 2.908) → R ∈ (0.354, 0.408) given HH=2.5
-     * - WORKER_DEPOSIT_RADIUS=0.374 → boundary=2.874, consistent: 2.854 < 2.874 < 2.908
+     * - WORKER_DEPOSIT_RADIUS=0.375 → boundary=2.875, consistent: 2.854 < 2.875 < 2.908
      * <p>
-     * The deposit mechanism is arrival at a target (depositEdgePoint), not boundary
-     * crossing. The boundary validates the range; the exact value (0.374) comes from
-     * 8-heading validation (RMSE=0.017u, #852/#871).
+     * WORKER_DEPOSIT_RADIUS = probe collision radius (same as ARRIVAL_OUTLINE_RADIUS).
+     * The 8-heading fit can't distinguish 0.374 from 0.375 (RMSE 0.017u either way).
+     * Using the SC2 API collision radius eliminates a free parameter.
      * <p>
-     * Confidence: HIGH for NEXUS_HH=2.5 (5×5 footprint from SC2 FootprintData).
-     * MEDIUM for WORKER_DEPOSIT_RADIUS=0.374 (consistent with boundary range;
-     * 8-heading validated with 0.017u RMSE; not uniquely determined from 1 heading).
+     * Confidence: HIGH for both — NEXUS_HH from 5×5 footprint, DEPOSIT_RADIUS from SC2 API.
      */
     @Test
     void depositBoundaryConstraint_sc2() throws Exception {
@@ -856,7 +854,7 @@ class SC2PhysicsVerificationTest {
 
         double baseY         = BOTTOM_BASE.y();
         double nexusHh       = 2.5;
-        double depositRadius = 0.374;
+        double depositRadius = 0.375;
         double boundary      = nexusHh + depositRadius;
 
         boolean prevCarry    = false;
@@ -894,8 +892,8 @@ class SC2PhysicsVerificationTest {
 
         assertEquals(SC2Fixed.fromString("2.5"), WorkerSimulation.NEXUS_HH_FP,
                      "NEXUS_HH must be 2.5 (10240 fp) — SC2 5×5 Nexus footprint");
-        assertEquals(SC2Fixed.fromString("0.374"), WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP,
-                     "WORKER_DEPOSIT_RADIUS must be 0.374 — 8-heading validated, RMSE=0.017u");
+        assertEquals(SC2Fixed.fromString("0.375"), WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP,
+                     "WORKER_DEPOSIT_RADIUS must be 0.375 — probe collision radius, same as ARRIVAL_OUTLINE_RADIUS");
     }
 
 
@@ -1137,25 +1135,24 @@ class SC2PhysicsVerificationTest {
     }
 
     /**
-     * #883-6: MAX_SPEED_FP=16138 — probe max speed in fixed-point.
-     * Source: SC2Data.unitSpeed(PROBE) = 3.94 u/s at Faster.
-     * fromString("3.94") = 16138 fp (truncated from 16138.24).
-     * The 1-worker recording shows the probe reaches 14320 fp (16 × ACCEL_STEP)
-     * and decelerates — it never reaches MAX_SPEED. The speed cap is not tested
-     * by the 1-worker walk, only bounded from below.
-     * Note: SC2 may store base speed 2.8125 at Normal × 1.4 = 3.9375 (16128 fp, exact).
-     * Needs SC2 source data or a longer-walk recording to distinguish.
-     * Confidence: MEDIUM — from SC2Data, but 3.94 may be community-rounded.
+     * #883-6: MAX_SPEED_FP=16128 — probe max speed in fixed-point.
+     * Source: SC2 Normal speed 2.8125 (= 45/16, exact binary) × 1.4 Faster = 3.9375.
+     * 3.9375 × 4096 = 16128.0 (exact, zero truncation).
+     * Community reports 3.94 — a rounded value of 3.9375.
+     * The 1-worker recording never reaches max speed (peak = 14320 fp at step 14),
+     * but both 16128 and 16138 exceed the peak so neither is contradicted.
+     * Confidence: HIGH — 2.8125 is the SC2 Normal speed (exact binary fraction),
+     * 1.4 is the Faster multiplier, product is exactly representable in 20.12 fp.
      */
     @Test
     void constant883_6_maxSpeedFp() {
         double sc2Speed = SC2Data.unitSpeed(UnitType.PROBE);
-        assertEquals(3.94, sc2Speed, "SC2 probe speed at Faster = 3.94 u/s");
+        assertEquals(3.9375, sc2Speed, "SC2 probe speed at Faster = 3.9375 u/s (2.8125 Normal × 1.4)");
 
-        int expectedFp = SC2Fixed.fromString("3.94");
-        assertEquals(16138, expectedFp, "fromString(\"3.94\") = 16138 fp");
+        int expectedFp = SC2Fixed.fromString("3.9375");
+        assertEquals(16128, expectedFp, "fromString(\"3.9375\") = 16128 fp (exact, no truncation)");
         assertEquals(expectedFp, SimulatedWorker.MAX_SPEED_FP,
-                     "MAX_SPEED_FP must be fromString(\"3.94\") = 16138");
+                     "MAX_SPEED_FP must be fromString(\"3.9375\") = 16128");
 
         int observedPeak = 16 * SimulatedWorker.ACCEL_STEP_FP;
         assertTrue(SimulatedWorker.MAX_SPEED_FP > observedPeak,
@@ -1179,23 +1176,20 @@ class SC2PhysicsVerificationTest {
     }
 
     /**
-     * #883-8: WORKER_DEPOSIT_RADIUS=0.374 — deposit arrival radius.
-     * Source: 8-heading validation (RMSE=0.017u, #852/#871).
-     * Boundary constraint from SC2 recording: offset range [2.854, 2.908] from
-     * base center → R ∈ (0.354, 0.408) given NEXUS_HH=2.5.
-     * 0.374 is best fit from 8-heading sweep, not uniquely determined from 1 heading.
-     * fromString("0.374") = 1531 fp (truncated from 1531.904).
-     * Confidence: MEDIUM — boundary-constrained, 8-heading validated, 0.017u RMSE.
+     * #883-8: WORKER_DEPOSIT_RADIUS=0.375 — deposit arrival radius.
+     * Source: probe collision radius from SC2 API (same as ARRIVAL_OUTLINE_RADIUS).
+     * The 8-heading fit can't distinguish 0.374 from 0.375 (RMSE 0.0171 vs 0.0170).
+     * Using the proven probe collision radius eliminates a free parameter.
+     * 0.375 = 3/8, exactly representable in binary and in 20.12 fp (1536).
+     * Confidence: HIGH — same as ARRIVAL_OUTLINE_RADIUS, proven from SC2 API.
      */
     @Test
     void constant883_8_workerDepositRadius() {
-        int radiusFp = SC2Fixed.fromString("0.374");
-        assertEquals(1531, radiusFp, "fromString(\"0.374\") = 1531 fp");
+        int radiusFp = SC2Fixed.fromString("0.375");
+        assertEquals(1536, radiusFp, "fromString(\"0.375\") = 1536 fp (exact, no truncation)");
         assertEquals(radiusFp, WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP);
-
-        double boundary = 2.5 + 0.374;
-        assertTrue(boundary > 2.854, "Boundary 2.874 > 2.854 (SC2 deposit offset lower bound)");
-        assertTrue(boundary < 2.908, "Boundary 2.874 < 2.908 (SC2 deposit offset upper bound)");
+        assertEquals(WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP,
+                     "WORKER_DEPOSIT_RADIUS = ARRIVAL_OUTLINE_RADIUS = probe collision radius");
     }
 
     /**
