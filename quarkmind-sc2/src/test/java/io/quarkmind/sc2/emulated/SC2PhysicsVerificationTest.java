@@ -1212,6 +1212,52 @@ class SC2PhysicsVerificationTest {
         assertEquals(chamferFp, WorkerSimulation.NEXUS_CHAMFER_FP);
     }
 
+
+// ══════════════════════════════════════════════════════════════════
+// §883a: SC2 arrival overshoot — probe takes full step, no snap
+// SC2 dock is 87 fp INSIDE the Minkowski boundary because the last
+// deceleration step (225 fp) exceeds the remaining distance (139 fp),
+// and SC2 moves the full step without snapping to the boundary.
+// This is the root cause of the EM's 103-loop cycle (should be 105):
+// the EM snaps to the boundary, making each walk 1 loop shorter.
+// ══════════════════════════════════════════════════════════════════
+
+    /**
+     * Proves SC2's dock position is PAST the Minkowski boundary, not at it.
+     * The last step overshoots the boundary by step_magnitude - remaining_distance.
+     * If SC2 snapped, the dock would be at exactly hh+radius = 43.375.
+     * Instead it's at 43.354 — 87 fp inside the boundary.
+     */
+    @Test
+    void arrivalOvershoot_sc2() throws Exception {
+        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
+        JsonNode obs       = root.get("observations");
+        long     workerTag = obs.get(0).get("tag").asLong();
+
+        List<SC2Cycle> cycles = extractCycles(obs, workerTag);
+        assertTrue(cycles.size() >= 3, "Need at least 3 cycles");
+
+        double patchCenterY = BOTTOM_P0.position().y(); // 42.5
+        double boundary     = patchCenterY + WorkerSimulation.PATCH_HH + WorkerSimulation.ARRIVAL_OUTLINE_RADIUS; // 43.375
+
+        for (int i = 1; i < cycles.size(); i++) {
+            SC2Cycle c     = cycles.get(i);
+            double   dockY = c.dockY;
+
+            // SC2 dock is INSIDE the boundary (closer to patch center)
+            assertTrue(dockY < boundary,
+                       "SC2 cycle " + i + ": dock Y (" + dockY + ") must be < boundary (" + boundary
+                       + ") — SC2 overshoots, does not snap");
+
+            // The overshoot is consistent: ~87 fp (0.021u)
+            int dockYFp     = SC2Fixed.fromDouble(dockY);
+            int boundaryFp  = SC2Fixed.fromFloat(BOTTOM_P0.position().y()) + WorkerSimulation.PATCH_HH_FP + WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP;
+            int overshootFp = boundaryFp - dockYFp;
+            assertTrue(overshootFp > 50 && overshootFp < 120,
+                       "SC2 overshoot should be ~87 fp, got " + overshootFp + " fp in cycle " + i);
+        }
+    }
+
     @Test
     void arrivalThreshold_em() {
         assertEquals(0.07, SimulatedWorker.ARRIVAL_THRESHOLD, 0.001,
