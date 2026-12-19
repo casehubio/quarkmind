@@ -89,6 +89,7 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | Calibration process | `docs/guides/emulator-calibration-process.md` | whole document |
 | What is calibrated, against which data, with which numbers | `docs/calibration-catalogue.md` | whole document |
 | Which tests exist, what they measure, how to run the SC2 recorders | `docs/guides/test-catalog.md` | whole document |
+| SC2 fixed-point arithmetic, proven constants, sin/cos LUT | `docs/sc2-physics-constants.md` | §20 Fixed-Point Arithmetic (20.12) |
 
 ---
 
@@ -121,6 +122,7 @@ and CBR belong here. Foundation primitives stay in the foundation.
 
 These cause silent failures — read before making changes in the relevant area.
 
+- **SC2Fixed for ALL movement/position math — MANDATORY.** SC2 uses 20.12 fixed-point (1 sign, 19 integer, 12 fractional bits). Every position, velocity, radius, and angle in the emulator must use `SC2Fixed` arithmetic. Use `SC2Fixed.fromString()` for constants (never `fromDouble` — IEEE 754 introduces off-by-one). Use `SC2Fixed.mul`/`div` (truncation toward zero via `/`, not `>>`). Use `SC2Math.sqrt` (integer binary, no FPU). Use `SC2SinLUT` for sin/cos (91 exact values extracted from SC2, linear interpolation for sub-degree). All 9 physics constants are proven exact (#883): DT_FP=182, ACCEL_STEP_FP=895, MAX_SPEED_FP=16128, DECEL_STEP_FP=895, PATCH_HW/HH_FP=4096/2048, NEXUS_HW/HH_FP=10240, ARRIVAL_OUTLINE_RADIUS_FP=1536, WORKER_DEPOSIT_RADIUS_FP=1536, NEXUS_CHAMFER_FP=6144. All physics constants are in `application.properties` under `starcraft.physics.*` — change values there, not in code.
 - **Emulation engine is compute-intensive.** `EmulatedSC2Server` runs full game simulation. Tests must set appropriate timeouts.
 - **Plugin system uses sealed interfaces.** New plugin types require updating the sealed hierarchy in `api/`.
 - **Read `docs/sc2-physics-constants.md` §0 before any EmulatedGame physics or economy-accuracy work.** It holds the permanent rules (no approximations, no compensation constants, SC2 profiler data before geometry changes) and the walk-distance hard gates. Many issues are already root-caused there.
