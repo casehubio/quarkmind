@@ -46,3 +46,25 @@ The approach going forward: every constant gets a TDD test that proves it from S
 Five tests are in now — acceleration step, max speed bound, deceleration symmetry, dock boundary, and deposit boundary. Nine constants remain to be verified to exact SC2 fixed-point precision. Some just need the SC2 source data confirmed. Others need new recordings at different approach angles.
 
 The 1-worker cycle will match SC2 again when every constant in the chain is proven, not fitted.
+
+## Session 4: the constants were right all along
+
+All nine constants are now proven to exact fixed-point precision. Each has a TDD test that derives the value from its SC2 source, verifies every intermediate truncation in the fixed-point chain, and asserts the EM constant matches. PATCH_HW through NEXUS_CHAMFER — nine tests, nine passes.
+
+The cycle is still 103.
+
+Which means the constants were never the problem. The deceleration trigger fires at the same step in both engines. The speed profile is symmetric. The fixed-point arithmetic is identical. The 2-loop gap is somewhere else entirely.
+
+## The probe that didn't stop
+
+I found it by looking at the dock position in SC2's recording. The Minkowski boundary of a 2×1 patch grown by the probe radius sits at 43.375 from the patch centre. The EM's dock position matches exactly: 43.375. SC2's dock position is 43.354. That's 87 fp inside the boundary — the probe overshot it.
+
+SC2 doesn't snap to the target on the final movement step. It takes the full deceleration step, even when that step exceeds the remaining distance. The last step is 225 fp and the remaining distance is 139 fp, so the probe moves 86 fp past the boundary and docks there. Five cycles, all identical — not random, not drift. The overshoot is deterministic.
+
+The EM snaps: `if (stepFp >= distFp) { position = targetPosition; }`. Every game-engine tutorial teaches this. It's the obvious, robust approach. And it's wrong for this engine.
+
+The snap shortens each walk by 87 fp. At the final deceleration speed, 87 fp is roughly 1 loop of travel. Two walks per cycle, two snaps, two missing loops. 105 drops to 103.
+
+The fix is conceptually simple — take the full step instead of snapping. But the overshoot amount depends on the speed at arrival, which depends on the deceleration profile. Applying the fix with the current deceleration produces 102, not 105. The probe overshoots too far because the EM's step size on the final loop is larger than SC2's. The step sizes drift because direction decomposition in fixed-point doesn't preserve vector magnitude exactly, and the error accumulates differently when the target position is 87 fp off.
+
+This is the kind of problem where fixing one thing doesn't help until you fix everything. The constants, the deceleration, the target position, and the arrival logic all couple through the fixed-point truncation chain. The session proved the constants are right. The next session gets to find out what isn't.
