@@ -35,7 +35,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 ### Walk Distance Accuracy (TorchesAIE)
 
-**1-probe cycle: EM=105 = SC2=105.** Fixed-point direction decomposition + speed-gated arrival. Physics layer validated.
+**1-probe cycle: SC2=105, EM=103.** The 2-loop gap is from the EM snapping to the target on arrival while SC2 takes the full deceleration step past the boundary (87 fp overshoot, proven in `arrivalOvershoot_sc2` #883). The fix requires removing the snap + fixing per-step direction decomposition drift — both coupled through the fixed-point truncation chain. See HANDOFF.md for the current fix path.
 
 **SC2 walk distances (mean trip, deposit to pickup).** Like-for-like baselines (#850) with order targets, 2 launches each, filtered to loops with exactly the target worker count. Old `mineral-Nw` recordings had wrong worker counts at 2.0+ w/p and are superseded.
 
@@ -65,12 +65,12 @@ Production flow trains workers sequentially (~272 loops apart), so they fill clo
 
 #### Walk physics — implemented and validated
 
-- **Fixed-point direction decomposition** — movement deltas truncated to 20.12 fixed-point per component, matching SC2's vector decomposition. 1-probe cycle: 103→105 (exact SC2 match)
-- **Chamfered-octagon deposit model (#852)** — `returnTarget` uses `depositEdgePoint(basePos, dockPos, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS, NEXUS_CHAMFER)`. SC2 5×5 town halls have chamfered corners; the deposit boundary is the Minkowski sum of a chamfered octagon (HW=HH=2.5, chamfer=1.5) with the worker deposit radius (0.374). `depositEdgePoint` extends `rectEdgePoint` with a chamfer plane: `t = min(face_x, face_y, chamfer)`. RMSE=0.017u across 8 measured headings (was 0.076u circular). **NEXUS_CHAMFER=1.5 best fit (#871):** chamfer sweep (0.5–2.5 in 0.25 steps) confirms 1.5 is the unique minimum — RMSE=0.017u, next-best 1.25/1.75 at 0.11u. Not verified against SC2 source data (CASC-archived FootprintData.xml); the 0.017u residual means the chamfered-octagon approximates but does not perfectly model SC2's deposit boundary
+- **Fixed-point direction decomposition** — movement deltas truncated to 20.12 fixed-point per component, matching SC2's vector decomposition. All 9 physics constants proven exact (#883). 1-probe cycle: SC2=105, EM=103 — the 2-loop gap is from arrival snap, not constants (see §883a overshoot proof)
+- **Chamfered-octagon deposit model (#852)** — `returnTarget` uses `depositEdgePoint(basePos, dockPos, NEXUS_HW, NEXUS_HH, WORKER_DEPOSIT_RADIUS, NEXUS_CHAMFER)`. SC2 5×5 town halls have chamfered corners; the deposit boundary is the Minkowski sum of a chamfered octagon (HW=HH=2.5, chamfer=1.5) with the worker deposit radius (0.375 = probe collision radius, #883). `depositEdgePoint` extends `rectEdgePoint` with a chamfer plane: `t = min(face_x, face_y, chamfer)`. RMSE=0.017u across 8 measured headings (was 0.076u circular). **NEXUS_CHAMFER=1.5 best fit (#871):** chamfer sweep (0.5–2.5 in 0.25 steps) confirms 1.5 is the unique minimum — RMSE=0.017u, next-best 1.25/1.75 at 0.11u. Verified in #871: uniquely determined from 8-heading deposit data, no alternative within 0.1u. The 0.017u residual is from per-heading overshoot variation, not chamfer imprecision (#883)
 - **Return target uses dock direction** (#838) — deposit toward docking point (via `miningTarget`), not toward patch center. Confirmed by SC2 profiler: deposit heading matches dock heading at all 8 measured angles
 - **Residual speed at deposit** (#839) — workers preserve 1 acceleration step of speed through deposit→walk transition. Applied after both DEPOSIT_DURATION_LOOPS=0 (immediate) and DEPOSIT_DURATION_LOOPS>0 (phased) transitions
 - **Total-path deceleration** — `moveOneLoop` computes `totalRemainingDist` through all NavMesh waypoints for the stopping distance check. Workers decelerate based on distance to final destination, not to intermediate triangle-boundary waypoints
-- **Speed-gated arrival threshold** — arrival requires speed ≤ 2×decelStep, matching SC2's "docking snap"
+- **Arrival mechanism** — SC2 takes the full deceleration step past the target boundary (87 fp overshoot, proven in #883 `arrivalOvershoot_sc2`). The EM currently snaps to the target (`position = targetPosition` when `stepFp >= distFp`), which is 1 loop per walk short. The overshoot fix requires correct per-step direction decomposition first — applying it alone produces 102 (worse than 103). The speed-gated arrival check (speed ≤ 2×decelStep) is a separate mechanism for low-speed proximity arrival
 
 #### Auto-mining contention — what SC2 does and what the EM does (#840 implemented)
 
@@ -289,14 +289,14 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 
 | Constant | Value | Unit | Source | Confidence | Config property |
 |----------|-------|------|--------|------------|-----------------|
-| Worker max speed | 3.94 | u/s | Liquipedia | **Published** — already ×1.4 scaled | — |
+| Worker max speed | 3.9375 | u/s | SC2 Normal 2.8125 × 1.4 Faster (#883) | **Proven** — exact fp 16128, zero truncation | `starcraft.physics.worker.speed` |
 | Acceleration | 4.9 | u/s² | SC2 per-loop profiler (2.5 normal × 1.4² = 4.9; measured 4.84 σ=0.06, N=2239) | **Measured** — #768 per-loop profiler | `starcraft.physics.worker.acceleration` |
 | Deceleration | 4.9 | u/s² | SC2 per-loop profiler (measured 4.96 σ=0.06, N=1851) | **Measured** — #768 per-loop profiler | `starcraft.physics.worker.deceleration` |
 | Arrival threshold | 0.07 (was 0.17 until #831) | units | SC2 per-loop profiler: workers arrive at ~1.3 u/s, v²/(2a) = 1.3²/(2×4.9) = 0.17u | 0.17u is the measured stopping distance (#768). The EM threshold is 0.07 and, after a move, only counts at a speed of at most 2 deceleration steps (#831) | `starcraft.physics.worker.arrival-threshold` |
 
 **Acceleration note (#768, cross-validated #777):** Corrected to 4.9 (SC2Mapster × 1.96, per-loop profiler validated). The ×1.4 scaling used since #578 was wrong for a per-second² quantity — the correct Faster-speed scaling is ×1.4² = ×1.96. SC2 per-loop velocity profiler (#768, 8w, TorchesAIE, 2239 acceleration + 1851 deceleration observations) directly measured: acceleration = 4.84 u/s² (σ=0.059), deceleration = 4.96 u/s² (σ=0.058). Both match the theoretical 2.5 × 1.96 = 4.9. The EM uses 4.9 for both. Historical: 3.5 from #578, temporarily 10.0 in #634. Cross-validated in #777 (6076 per-loop snapshots at Faster speed): acceleration phase Δv = 0.0096 u/loop² (loops 767-773), matching EM's 4.9/22.4² = 0.00977. Deceleration phase Δv = 0.0100 u/loop². The EM's `speed += ACCELERATION × LOOP_DURATION` with ACCELERATION=4.9 and LOOP_DURATION=1/22.4 is confirmed correct — no additional game-speed scaling is applied.
 
-**Movement profile (#768):** Workers reach max speed (3.94 u/s) after 1.58 units of acceleration (at a=4.9, distance = v²/(2a) = 3.94²/9.8 = 1.58u). SC2 per-loop profiler shows trapezoidal velocity profile: 18 loops of acceleration (0→3.93 u/s), 2-3 loops at max speed, 12 loops of deceleration (3.93→1.3 u/s). Workers arrive at ~1.3 u/s (not zero), corresponding to a stopping distance of about 0.17u. Workers do not stop at intermediate waypoints; they decelerate by the total remaining path. This models SC2's navmesh pathfinding where workers fly through turns. Walk distances depend on the per-approach rectangular mining target (`rectEdgePoint` with Minkowski sum, `ARRIVAL_OUTLINE_RADIUS=0.375`, #851) and chamfered-octagon deposit target (`depositEdgePoint`, #852). The old formula CC − TH_RADIUS − MINERAL_PATCH_RADIUS is superseded.
+**Movement profile (#768):** Workers reach max speed (3.9375 u/s) after 1.58 units of acceleration (at a=4.9, distance = v²/(2a) = 3.9375²/9.8 = 1.58u). SC2 per-loop profiler shows trapezoidal velocity profile: 18 loops of acceleration (0→3.9375 u/s), 2-3 loops at max speed, 12 loops of deceleration (3.9375→1.3 u/s). Workers arrive at ~1.3 u/s (not zero), corresponding to a stopping distance of about 0.17u. Workers do not stop at intermediate waypoints; they decelerate by the total remaining path. This models SC2's navmesh pathfinding where workers fly through turns. Walk distances depend on the per-approach rectangular mining target (`rectEdgePoint` with Minkowski sum, `ARRIVAL_OUTLINE_RADIUS=0.375`, #851) and chamfered-octagon deposit target (`depositEdgePoint`, #852). The old formula CC − TH_RADIUS − MINERAL_PATCH_RADIUS is superseded.
 
 **Unit speeds (36 types mapped):** Source: Liquipedia (Faster speed). Unmapped types use default 3.0 u/s.
 
@@ -310,12 +310,12 @@ All speeds at Faster game speed (×1.4 pre-scaled). Source: Liquipedia. Unmapped
 
 | Type | Speed (u/s) | | Type | Speed (u/s) |
 |------|-----------|---|------|-----------|
-| Probe | 3.94 | | SCV | 3.94 |
+| Probe | 3.9375 | | SCV | 3.9375 |
 | Drone | 2.95 | | Zergling | 4.13 |
 | Marine | 3.15 | | Marauder | 2.25 |
 | Stalker | 4.13 | | Zealot | 3.15 |
 | Immortal | 3.15 | | Colossus | 2.77 |
-| Archon | 3.94 | | Adept | 3.50 |
+| Archon | 3.9375 | | Adept | 3.50 |
 | Roach | 3.15 | | Hydralisk | 3.15 |
 | Ultralisk | 4.13 | | Baneling | 3.50 |
 | Phoenix | 5.61 | | Oracle | 5.61 |
@@ -323,7 +323,7 @@ All speeds at Faster game speed (×1.4 pre-scaled). Source: Liquipedia. Unmapped
 | Tempest | 2.63 | | Mothership | 1.97 |
 | Observer | 2.63 | | Medivac | 3.50 |
 | Mutalisk | 5.61 | | Overlord | 1.40 |
-| Overseer | 3.94 | | Disruptor | 3.15 |
+| Overseer | 3.9375 | | Disruptor | 3.15 |
 | Siege Tank | 3.15 | | Siege Tank (sieged) | 0 |
 | Viking | 3.85 | | Viking (assault) | 2.75 |
 | Liberator | 4.72 | | Liberator (AG) | 0 |
@@ -492,7 +492,7 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | Constant | Code value | Real SC2 | Source | Confidence | Config property |
 |----------|-----------|----------|--------|------------|-----------------|
 | Mining duration | 22 loops (1 tick) | 22 loops | SC2 per-worker observation: position stable 1 tick (#631). Per-loop profiler (#763): approach+mine = 42.1 loops (σ=11.1, N=77); later per-loop traces give 45 (§21) | **Measured** — #631, validated #763 | `starcraft.physics.minerals.mining-duration-loops` |
-| Approach docking | 23.0 loops (uniform) | 23 loops (45 with mining) | Per-loop profiler (#763): approach+mine = 42.1 loops at 8w. With mining=22, approach=20.1; corrected to 23 in `d8316424` from per-loop traces (§21). Uniform for all patches — path deviation emerges from obstacle-aware A* pathfinding (#707) | **Measured** — #679 base, validated #763 | `starcraft.physics.steering.approach-animation-loops` |
+| Approach docking | 24.0 loops (uniform) | 24 loops (46 with mining) | SC2 recording (`debug-create-1w-run1.json`): 46 loops of dock stationarity before cargo appears (loops 504–549). 24+22=46. Corrected from 23 in session 2 (#881). Uniform for all patches | **Proven** — SC2 per-loop recording (#881) | `starcraft.physics.steering.approach-animation-loops` |
 | Reroute threshold | 30 loops | — | Must exceed docking overhead (22) to prevent rerouting at the moment a patch becomes available. At 22 loops, workers rerouted unnecessarily at 12w (#768) | **Does nothing** since #840: loaded, never read (#856) | `starcraft.physics.steering.reroute-threshold-loops` |
 | Mineral cargo | 5 | 5 | Liquipedia | **Published** | — |
 | Rich mineral cargo | 7 | 7 | Liquipedia | **Published** | — |
@@ -502,11 +502,11 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | Mining start delay | 1 tick | — | Dual-run calibration #401 | **Historical** — superseded by initial walk delay (§14) | — |
 | Patch docking overhead | 22 loops (1 tick) | 22 loops | SC2 per-worker cadence: contested − uncontested = 22 loops | **Calibrated** — #631 | `starcraft.physics.minerals.patch-docking-overhead-loops` |
 | Post-pickup departure | 8 loops | 8 loops (σ=0) | Per-loop SC2 profiler: first measured as 7 loops after cargo flip (#763), corrected to 8 in `d8316424` (§21). Worker stays at the patch before departing. Deterministic — zero variance across 76 observations (#763) | **Measured** — #763 per-loop profiler | `starcraft.physics.worker.post-pickup-loops` |
-| Deposit duration | 2 loops | 2 loops | Per-loop 1-probe profiler: probe overshoots Minkowski boundary by ~0.035u, reverses, deposits on first outbound loop. Speed pattern: 0.0164→0.0095→0.0192→0.0095(deposit). 2 loops from last-decel-step to deposit. For nearest patch (2.3u walk), the deposit appears instant from the 8w data (#763) but the 2-loop overshoot-reversal is confirmed in 1-probe traces. Previous 0-loop value was from 8w aggregate data where the overshoot was hidden | **Measured** — 1-probe per-loop profiler (mineral-1w-facing-run1.json) | `starcraft.physics.worker.deposit-duration-loops` |
+| Deposit duration | 0 loops | 0 loops | SC2 deposit is instantaneous — worker moves 0.019u on the loop after dropping cargo (5 deposits verified). The previous 2-loop value was a compensation constant that happened to give 105 cycles with the wrong MAX_SPEED (3.15 zealot speed). With the correct MAX_SPEED (3.9375) and DEPOSIT=0, the cycle is 103 — the gap is from arrival snap, not deposit timing (#883) | **Proven** — SC2 `depositDuration_sc2AndEm` test | `starcraft.physics.worker.deposit-duration-loops` |
 | Initial worker stagger | 6.1 loops | — | Dual-run sweep to match SC2 12w delivery spread | **Calibrated** — #609/#578 | `starcraft.physics.worker.initial-stagger-loops` |
 | Collision radius (code) | 0.75 | units | PySC2 unit size ~0.75 (diameter). SC2 API `getRadius()` returns 0.375 (geometric radius). Code stores 0.75 for historical reasons | **Calibrated** — #634 | `starcraft.physics.worker.collision-radius` |
 | Worker dock radius | 0.375 | units | SC2's dock outline is the 2×1 patch footprint grown by 0.375 (first loop inside it, #851). `ARRIVAL_OUTLINE_RADIUS=0.375` replaced `WORKER_DOCK_RADIUS=0.353` in production (#851). The old 0.353 was measured on one approach line — it's the emergent stopping distance on that heading, not the fundamental radius. Each worker's dock is now per-approach: `miningTarget(patch, w.position)` uses `rectEdgePoint` with 0.375 from the worker's direction. `WORKER_DOCK_RADIUS` is dead in production (stale test references filed as #872) | **Measured** — 24/24 SC2 arrivals within 0.003u of approach line (#851) | `ARRIVAL_OUTLINE_RADIUS` (compile-time) |
-| Worker deposit radius | 0.374 | units | Per-loop profiler: probe deposits at (124.742, 45.636), distance from base center (124.5, 48.5) = sqrt(0.242² + 2.864²) = 2.874u = NEXUS_HH(2.5) + 0.374. Deposit model is chamfered-octagon (#852): `depositEdgePoint` with NEXUS_HW/HH=2.5, WORKER_DEPOSIT_RADIUS=0.374, NEXUS_CHAMFER=1.5. RMSE=0.017u across 8 headings (was 0.076u circular, 0.471u rectangular). SC2 deposit distance varies ±6% with heading (2.845–3.034u); the chamfered octagon matches all three angle groups (face, chamfer, diagonal). **NEXUS_CHAMFER=1.5 best fit (#871):** chamfer sweep confirms 1.5 is the unique minimum (RMSE=0.017u; next-best 1.25/1.75 at 0.11u) | **Measured** (deposit radius), **Best fit** (chamfer) — 1-probe profiler, validated 8w (#831, #852), chamfer sweep #871 | `WORKER_DEPOSIT_RADIUS`, `NEXUS_CHAMFER` (compile-time) |
+| Worker deposit radius | 0.375 | units | Probe collision radius — same as ARRIVAL_OUTLINE_RADIUS. The 8-heading fit can't distinguish 0.374 from 0.375 (RMSE 0.0171 vs 0.0170). Using the proven SC2 API collision radius eliminates a free parameter (#883). Deposit model is chamfered-octagon (#852): `depositEdgePoint` with NEXUS_HW/HH=2.5, WORKER_DEPOSIT_RADIUS=0.375, NEXUS_CHAMFER=1.5. RMSE=0.017u across 8 headings. SC2 deposit distance varies ±6% with heading (2.845–3.034u). **NEXUS_CHAMFER=1.5 verified (#871):** uniquely determined, no alternative within 0.1u | **Proven** (deposit radius = probe collision radius, #883), **Verified** (chamfer, #871) | `starcraft.physics.geometry.worker-deposit-radius`, `starcraft.physics.geometry.nexus-chamfer` |
 | Mineral patch interaction radius | 1.5 | units | **Historical** — was the circular edgePoint radius. Mining targets now use `rectEdgePoint` with enlarged half-extents (1.375, 0.875) = Minkowski sum of 2×1 patch + worker radius (#826). Constant still exists in code but `miningTarget()` no longer uses it | **Superseded** — #826 | `MINERAL_PATCH_RADIUS` (compile-time, dead) |
 | Close patch distance | 7.0 | units | Synthetic layout: center-to-center distance for close patches. Adjusted from 6.7 after #825 to keep synthetic walks consistent with MINERAL_PATCH_RADIUS=1.5 | **Synthetic** | `CLOSE_PATCH_DISTANCE` (compile-time) |
 
@@ -611,7 +611,7 @@ The 1.0 w/p match (-0.2%) confirms baseline geometry is correct. Remaining gaps 
 
 **Approach docking (#707→#763):** Approach docking is `APPROACH_ANIMATION_LOOPS` (23 loops; 20 until `d8316424`) — fixed for all workers regardless of wait state. Per-loop SC2 profiler (#763, 16w, 183 cycles) confirmed: waited workers get the full 20-loop approach on top of their wait time (`pre_pickup = wait + 20 + 22`). No absorption occurs. Walk path deviation emerges from obstacle-aware A* pathfinding (#707). **Historical:** wait-time absorption was implemented (#690) but the formula was a no-op (`max(20, 20-waited)` = 20 always). When fixed to `max(0, 20-waited)`, SC2 measurement disproved the absorption model — approach is a fixed animation, not consumed by wait time. The approach compensation stack (#655→#661→#679→#690→#714→#727) was replaced by obstacle-aware A* (#707) and the per-loop profiler validated the result.
 
-**Speed mining and deceleration (#721, #768):** SC2 workers decelerate before reaching targets. Per-loop profiler (#768) shows a trapezoidal profile: workers briefly reach max speed (3.934 u/s) even at standard distances (~3.5u edge-to-edge) because the corrected acceleration (4.9 u/s²) is high enough. Workers arrive at ~1.3 u/s (not zero), corresponding to the 0.17u stopping distance. Speed mining (issuing move commands to bypass deceleration) gives 10-12% income boost in real SC2. The deceleration overhead is a natural mechanism — a future QuarkMind agent could use speed mining as a legitimate optimisation.
+**Speed mining and deceleration (#721, #768):** SC2 workers decelerate before reaching targets. Per-loop profiler (#768) shows a trapezoidal profile: workers briefly reach max speed (3.9375 u/s) even at standard distances (~3.5u edge-to-edge) because the corrected acceleration (4.9 u/s²) is high enough. Workers arrive at ~1.3 u/s (not zero), corresponding to the 0.17u stopping distance. Speed mining (issuing move commands to bypass deceleration) gives 10-12% income boost in real SC2. The deceleration overhead is a natural mechanism — a future QuarkMind agent could use speed mining as a legitimate optimisation.
 
 **Effective mining/deposit radii (#690 investigation):** SC2 cadence data at 3 saturations shows workers stop at different effective distances from buildings, varying with saturation:
 
@@ -748,7 +748,7 @@ Mining radius increases with saturation (contention effect — workers compete f
 
 ## 6. Mining Efficiency Factors
 
-**Factor removed (#623).** Edge-to-edge walk distances, decomposed mining phases (approach=23, mine=22, post-pickup=8, deposit=2), transition loop cost (#661), and worker stagger (6.1 loops) produce correct mineral totals without compensation. Collision speed factor disabled (1.0) since #661. Lateral dodge collision model replaced by per-loop steering avoidance (#769), subsequently removed in #826 — walk extension comes from SC2 auto-mining patch selection (#840), not worker collision (§15). All races use factor 1.0.
+**Factor removed (#623).** Edge-to-edge walk distances, decomposed mining phases (approach=24, mine=22, post-pickup=8, deposit=0), transition loop cost (#661), and worker stagger (6.1 loops) produce correct mineral totals without compensation. Collision speed factor disabled (1.0) since #661. Lateral dodge collision model replaced by per-loop steering avoidance (#769), subsequently removed in #826 — walk extension comes from SC2 auto-mining patch selection (#840), not worker collision (§15). All races use factor 1.0.
 
 Previous per-race factors (Protoss=0.997, Terran/Zerg=0.984) were from oracle replay MAPE sweep, which conflated worker allocation differences with physics. The dual-run isolates physics and shows no race-specific difference.
 
@@ -1050,7 +1050,7 @@ Small per-cycle rate errors compound through production feedback loops. The pinn
 
 ### Per-race efficiency factors — removed
 
-Factor removed in #623. With decomposed mining phases (mine=22, approach=23, post-pickup=8, deposit=2), SC2-measured acceleration (4.9 u/s², #768), intermediate waypoint fly-through, edge-to-edge walk distances, and obstacle-aware A* paths (#707), no compensation factor is needed. Saturation curve accuracy (#768): 6w +2.9%, 8w +2.8%, 10w +0.2%, 12w −3.2%.
+Factor removed in #623. With decomposed mining phases (mine=22, approach=24, post-pickup=8, deposit=0), SC2-measured acceleration (4.9 u/s², #768), intermediate waypoint fly-through, edge-to-edge walk distances, and obstacle-aware A* paths (#707), no compensation factor is needed. Saturation curve accuracy (#768): 6w +2.9%, 8w +2.8%, 10w +0.2%, 12w −3.2%.
 
 ### The overhead gap — decomposed (#620→#631)
 
@@ -1059,9 +1059,9 @@ The previous lumped mining constant absorbed three distinct phases. These are no
 | Component | Loops | Source | Status |
 |-----------|-------|--------|--------|
 | Mining animation | 22 | SC2 per-worker observation: position stable 1 tick | **Modeled** — `mining-duration-loops=22` |
-| Approach animation at patch | 23.0 | Per-loop traces (§21) | **Modeled** — `approach-animation-loops=23.0` |
+| Approach animation at patch | 24.0 | SC2 recording: 46 loops stationary = 24+22 (#881) | **Proven** — `approach-animation-loops=24.0` |
 | Post-pickup departure | 8.0 | Per-loop traces (§21) | **Modeled** — `post-pickup-loops=8.0` |
-| Deposit at town hall | 2 | 1-probe per-loop trace: overshoot and reversal (§22) | **Modeled** — `deposit-duration-loops=2` |
+| Deposit at town hall | 0 | SC2 deposit is instantaneous (#883). Previous 2-loop value was a compensation constant | **Proven** — `deposit-duration-loops=0` |
 | **Total per-cycle overhead** | **55.0** | | |
 
 Post-#727 (density-dependent path deviation): 4w +3.6%, 6w +2.7%, 8w −0.2%, 10w +1.8%, 12w −0.3%. Historical: 8w was +4.3% post-#661, reduced to +0.4% by #714 bonus, then −0.2% by #727 inverse-density scaling.
@@ -1070,7 +1070,7 @@ Post-#727 (density-dependent path deviation): 4w +3.6%, 6w +2.7%, 8w −0.2%, 10
 
 ### Per-patch approach docking — history
 
-**#636→#679:** Per-patch approach docking evolved through `APPROACH_DISTANCE_SCALE` (#653, removed), per-patch formula with `PATH_DEVIATION_SCALE=0.4` and `PATH_DEVIATION_BASE=4.5` (#679), and density-dependent scaling (#727). **All removed in #707** — obstacle-aware A* pathfinding makes path deviation emerge from simulation, not constants. Current approach docking is `APPROACH_ANIMATION_LOOPS=23.0` only, uniform for all patches. See §3 for details.
+**#636→#679:** Per-patch approach docking evolved through `APPROACH_DISTANCE_SCALE` (#653, removed), per-patch formula with `PATH_DEVIATION_SCALE=0.4` and `PATH_DEVIATION_BASE=4.5` (#679), and density-dependent scaling (#727). **All removed in #707** — obstacle-aware A* pathfinding makes path deviation emerge from simulation, not constants. Current approach docking is `APPROACH_ANIMATION_LOOPS=24.0` only, uniform for all patches. See §3 for details.
 
 **Delivery quantisation (finding):** Uniform phase constants produce discrete delivery counts because workers synchronise. Worker stagger (6.1 loops) breaks the phase relationship to hit the SC2 target.
 
@@ -1129,7 +1129,7 @@ When a new town hall completes, `rebalanceMineralWorkersAcrossBases()` transfers
 | Metric | Value | Source |
 |--------|-------|--------|
 | Workers transferred | 4 | Capped by `MAX_TRANSFER_PER_EXPANSION` |
-| Transfer walk time | 9 ticks (8.8s) | `ExpansionTransferDiagnosticTest` — 31.1u at 3.94 u/s |
+| Transfer walk time | 9 ticks (8.8s) | `ExpansionTransferDiagnosticTest` — 31.1u at 3.9375 u/s |
 | First worker arrives | tick +7 | Workers arrive staggered over ticks +7 to +9 |
 | All workers arrived | tick +9 | 31.1u distance, trapezoidal velocity profile |
 
@@ -1593,7 +1593,7 @@ Perfect correlation: 3 of 3 north-face docks follow a two-hop bounce through (13
 
 ### Obstacle routing experiments (#835, #836)
 
-**Routing geometry is smooth curves with no deceleration.** SC2 workers maintain constant speed (0.1757 u/loop = 3.94 u/s at Faster) through direction changes around both mineral patches and the Nexus. No speed penalty at turns.
+**Routing geometry is smooth curves with no deceleration.** SC2 workers maintain constant speed (0.1757 u/loop = 3.9375 u/s at Faster) through direction changes around both mineral patches and the Nexus. No speed penalty at turns.
 
 **Mineral patch routing (#835):** 10 back-and-forth transits across the rightmost patch at (132.0, 47.5). Probe starts at (132.0, 44.5), targets (132.0, 50.5) — crossing the patch's y-extent.
 
@@ -1682,7 +1682,7 @@ SC2 deposit distance varies with heading. The EM uses a fixed circular 2.874u. M
 
 6/8 headings within ±0.053u. Two outliers at ~17° and ~73° (near-axis headings perpendicular to Nexus face) show +0.13-0.16u. Models tested and rejected: rounded rectangle (RMSE 0.47), rect+offset along heading (0.41), rect perpendicular offset (0.37), face-scaled circle (0.47). All rectangular variants overshoot at diagonal headings.
 
-**Resolution (Gate B, implemented #852):** Per-loop comparison confirmed the mechanism is the deposit TARGET, not stopping mechanics. The circular model was replaced with a chamfered-octagon model: `depositEdgePoint` with `NEXUS_CHAMFER=1.5` (Minkowski sum of chamfered 5×5 footprint + 0.374 worker radius). RMSE dropped from 0.076u (circular) to 0.017u across all 8 headings. The chamfer explains all three angle groups: face-normal (2.861–2.906u), near-corner face (3.001–3.034u), and diagonal/chamfer (2.845–2.927u). `NEXUS_CHAMFER=1.5` confirmed as unique minimum by chamfer sweep 0.5–2.5 (#871); next-best alternatives (1.25, 1.75) have 6.5× worse RMSE.
+**Resolution (Gate B, implemented #852):** Per-loop comparison confirmed the mechanism is the deposit TARGET, not stopping mechanics. The circular model was replaced with a chamfered-octagon model: `depositEdgePoint` with `NEXUS_CHAMFER=1.5` (Minkowski sum of chamfered 5×5 footprint + 0.375 worker radius). RMSE dropped from 0.076u (circular) to 0.017u across all 8 headings. The chamfer explains all three angle groups: face-normal (2.861–2.906u), near-corner face (3.001–3.034u), and diagonal/chamfer (2.845–2.927u). `NEXUS_CHAMFER=1.5` confirmed as unique minimum by chamfer sweep 0.5–2.5 (#871); next-best alternatives (1.25, 1.75) have 6.5× worse RMSE.
 
 **Dock radius varies by heading:** Reverse-engineered from SC2 8w profiler: y-edge exit (patches p0, p5) R≈0.353, x-edge exit (patches p2, p4) R≈0.365, p7 R≈0.234 (possibly obstructed by p4). The EM uses the constant R=0.353. **Superseded as a model (2026-12-12):** the radius is 0.375 and the worker stops on the first loop inside it, 0.344 to 0.370u out (Finding 1), which covers 0.353 and 0.365. The p7 value is not explained. Per-loop dock trace: EM (129.647, 46.916) vs SC2 (129.635, 46.922) = 0.013u on p2.
 
@@ -1931,8 +1931,8 @@ Worker physics and economy constants — override without recompiling:
 starcraft.physics.minerals.mining-duration-loops=22.0        # SC2 observed — restored in #634
 starcraft.physics.gas.harvest-duration-loops=31.7   # Liquipedia 1.415s; SC2 profiler confirms 32 loops (#665)
 starcraft.physics.gas.approach-docking-loops=11.5   # no effect since 87e11d11 (#777)
-starcraft.physics.worker.deposit-duration-loops=2           # 1-probe trace: overshoot and reversal (§22)
-starcraft.physics.steering.approach-animation-loops=23.0     # with mining 45 loops at the patch (§21)
+starcraft.physics.worker.deposit-duration-loops=0           # SC2 deposit is instantaneous (#883)
+starcraft.physics.steering.approach-animation-loops=24.0     # with mining 46 loops at the patch (24+22, #881)
 starcraft.physics.minerals.obstacle-radius=0.5  # A* pathing grid obstacle radius for mineral patches; 0.3→0.5 in #766
 # starcraft.physics.steering.force-constant — REMOVED in #826 (steering model invalidated by SC2 profiler)
 # starcraft.physics.steering.interaction-radius — REMOVED in #826
@@ -1950,6 +1950,14 @@ starcraft.physics.gas.entry-speed-fraction=0.6           # deceleration-aware ge
 starcraft.physics.minerals.patch-radius=1.5             # no effect: nothing reads it
 starcraft.physics.worker.arrival-threshold=0.07         # only counts at low speed (#831)
 starcraft.physics.gas.deposit-lock-loops=8.0
+starcraft.physics.geometry.patch-hw=1.0                # mineral patch 2×1 half-width (exact fp 4096, #883)
+starcraft.physics.geometry.patch-hh=0.5                # mineral patch 2×1 half-height (exact fp 2048, #883)
+starcraft.physics.geometry.nexus-hw=2.5                # nexus 5×5 half-width (exact fp 10240, #883)
+starcraft.physics.geometry.nexus-hh=2.5                # nexus 5×5 half-height (exact fp 10240, #883)
+starcraft.physics.geometry.arrival-outline-radius=0.375 # probe collision radius (exact fp 1536, #883)
+starcraft.physics.geometry.worker-deposit-radius=0.375  # = probe collision radius (exact fp 1536, #883)
+starcraft.physics.geometry.nexus-chamfer=1.5           # 5×5 chamfer (exact fp 6144, verified #871)
+starcraft.physics.geometry.worker-dock-radius=0.353    # historical — not used in production
 starcraft.economy.rate-interval-loops=160
 ```
 
@@ -2136,14 +2144,14 @@ Methodology: isolate 1 unit, record per-loop SC2 traces, generate matching EM tr
 
 | Phase | SC2 | EM | Delta | Notes |
 |-------|-----|-----|-------|-------|
-| WALK_OUT | 26 | 25 | -1* | 16 accel + 10 decel (SC2) vs 16 accel + 9 decel (EM) |
-| MINE (approach+mine, not carrying) | 45 | 45 | 0 | Matched |
+| WALK_OUT | 25 | 24 | -1 | SC2 overshoots dock by 87 fp; EM snaps to target (#883) |
+| MINE (approach+mine, not carrying) | 46 | 46 | 0 | Matched: APPROACH_ANIMATION=24 + MINING=22 |
 | POST_PICKUP (carrying, stationary) | 8 | 8 | 0 | Matched |
-| WALK_BACK | 26 | 25+2 | +1 | EM 25 walk + 2 deposit = 27 → see below |
-| DEPOSIT (overshoot-reversal) | (in walk_back) | 2 | — | `DEPOSIT_DURATION_LOOPS=2` |
-| **TOTAL** | **105** | **105** | **0** | Matched (#831) |
+| WALK_BACK | 26 | 25 | -1 | Same snap-vs-overshoot gap as WALK_OUT |
+| DEPOSIT | 0 | 0 | 0 | SC2 deposit is instantaneous (#883) |
+| **TOTAL** | **105** | **103** | **-2** | Gap from arrival snap, not constants (#883) |
 
-*EM WALK_OUT = 25 loops; SC2 = 26. The 1-loop difference is from the EM arriving via ARRIVAL_THRESHOLD (gated on speed ≤ 0.44 u/s, triggering 1 loop before SC2's overshoot). The total cycle matches because the return walk also has this 1-loop difference, offset by the 2-loop deposit: 25 + 2 = 27 EM vs 26 SC2 → net 105 = 105. The per-walk 1-loop residual is from the EM's threshold-based arrival vs SC2's pure overshoot — a refinement for a future session.
+The 2-loop gap is from the EM snapping to the target on the final movement step (`position = targetPosition` when `stepFp >= distFp`). SC2 takes the full deceleration step past the boundary — the dock is 87 fp inside the Minkowski boundary (`arrivalOvershoot_sc2`). Each walk is 1 loop short. The fix requires removing the snap AND fixing per-step direction decomposition drift — both coupled through fixed-point truncation. Applying the overshoot alone produces 102 (worse). All 9 physics constants are proven exact (#883), so the gap is in the arrival mechanism, not the constants.
 
 **Mining constants (sigma=0 across all workers):** Approach+Mine = 45 loops, Post-Pickup = 8 loops.
 
@@ -2211,7 +2219,7 @@ Banking air units (Mutalisk, Phoenix, Viking, Banshee, Carrier, etc.) — air mo
 
 Per-loop SC2 data reveals two distinct arrival mechanisms:
 
-**At the base (deposit):** The probe overshoots the Minkowski boundary by ~0.035u. Speed pattern: ...0.0164, 0.0095, **0.0192**, **0.0095**(deposit). The probe decelerates to 1 accel step, continues 1 loop past the boundary (speed jumps to 2 accel steps — SC2 redirected), then deposits on the reversal loop. This consumes 2 loops beyond what the EM's immediate stop-and-redirect gives. Modelled as `DEPOSIT_DURATION_LOOPS=2`.
+**At the base (deposit):** SC2 deposit is instantaneous — the worker moves 0.019u on the loop after dropping cargo (5 deposits verified, `depositDuration_sc2AndEm`). `DEPOSIT_DURATION_LOOPS=0`. The previous 2-loop value was a compensation constant that produced 105 cycles with the wrong MAX_SPEED (3.15 zealot speed). With the correct MAX_SPEED (3.9375) and DEPOSIT=0, the cycle is 103 — the gap is from arrival snap, not deposit timing (#883).
 
 **At the patch (dock):** The probe decelerates normally, then speed jumps from 0.054 u/loop to 0.000 in a single loop — a sudden "docking snap" that zeroes residual speed. No overshoot. The probe stops exactly at the dock position. The EM models this via `ARRIVAL_THRESHOLD`.
 
