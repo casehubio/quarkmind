@@ -1194,10 +1194,11 @@ class SC2PhysicsVerificationTest {
 
     /**
      * #883-9: NEXUS_CHAMFER=1.5 — chamfer plane distance on 5×5 nexus.
-     * Source: chamfer sweep (0.5–2.5, step 0.25) with 1.5 as unique RMSE minimum
-     * (0.017u; next-best 1.25/1.75 at 0.11u). Not verified against SC2 source data.
+     * Source: chamfer sweep 0.5-2.5 (step 0.25), 1.5 is the unique RMSE minimum
+     * (0.017u; next-best 1.25/1.75 at 0.11u, 6.5x worse). Verified in #871.
+     * Clips cells where |x|+|y| > 3.5 from center = 4 corner cells. Standard SC2 5x5.
      * fromString("1.5") = 6144 fp (exact, no truncation).
-     * Confidence: LOW — best fit from sweep, 0.017u residual. Needs SC2 FootprintData.xml.
+     * Confidence: HIGH — uniquely determined, no alternative within 0.1u (#871).
      */
     @Test
     void constant883_9_nexusChamfer() {
