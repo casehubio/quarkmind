@@ -1,6 +1,6 @@
 # Handoff — quarkmind
 
-**Branch:** `issue-876-phase-offset-switch-rate`. Last updated 2026-12-18 (session 2).
+**Branch:** `issue-876-phase-offset-switch-rate`. Last updated 2026-12-19 (session 3).
 
 **Read first:** `docs/sc2-physics-constants.md` §0, §Fixed-Point. Then this HANDOFF.
 
@@ -103,26 +103,70 @@ Every test loads SC2 recording data, extracts the SC2 value, runs the EM with id
 2. Build map: `/tmp/mpq_clone "/Applications/StarCraft II/Maps/Melee/Flat128.SC2Map" ~/.quarkmind/maps/SinExtract.SC2Map /tmp/sin_extract_positions.galaxy`
 3. Run: `mvn test -pl quarkmind-sc2 -Psc2 -Dtest="SinTableExtractorTest#extractSinCosTable" -Dstarcraft.sc2.port=8170 -Dstarcraft.sc2.skip-launch=true`
 
-## What is NOT done — next two issues in queue
+## Session 3 — what was done
 
-### #881 Per-loop walk delta precision (rectEdgePoint SC2Fixed migration)
+### 7. MAX_SPEED_FP was zealot speed (3.15), not probe speed (3.94)
 
-Step 0 matches SC2 exactly: `(6,-78)`. Steps 1+ drift by 1-2 fp units per step. Root cause: `rectEdgePoint` computes the dock target position in `double`, placing it 86 fp units (0.021u) from SC2's exact position in Y. The EM walks toward a slightly wrong target, so direction normalization produces different (moveX, moveY) on every step.
+`MAX_SPEED_FP = fromString("3.15") = 12902` was a copy-paste bug — 3.15 is the zealot speed. SC2Data.unitSpeed(PROBE) = 3.94 → 16138 fp. Fixed to `fromDouble(MAX_SPEED)`.
 
-**Fix:** Migrate `rectEdgePoint` and `depositEdgePoint` to SC2Fixed arithmetic. Same pattern as the `currentSpeed` migration — convert the internal math from double to SC2Fixed.div/SC2Fixed.mul. The per-loop delta test (`perLoopWalkDeltas_sc2AndEm`) is the specification: when all 25 deltas match SC2's exact values, the fix is complete.
+**Evidence:** SC2 recording shows triangular speed profile: 16 accel steps to peak 630 fp, 10 decel steps. Peak speed = 16 × ACCEL_STEP = 14320 fp > 12902 (old cap). The EM was showing a trapezoidal profile capped at 573 fp.
+
+**Consequence:** Cycle time broke: 105 → 103 loops. The old MAX_SPEED was a compensation constant — capping speed too early happened to give the right total. The deceleration trigger needs investigation.
+
+### 8. SC2Fixed infrastructure for edge points
+
+- `rectEdgePointFp` / `depositEdgePointFp` — pure SC2Fixed arithmetic, no doubles
+- `targetXFp` / `targetYFp` fields on SimulatedWorker — avoids float round-trip
+- `miningTargetFp` / `returnTargetFp` / `depositTargetFp` — all mineral/deposit callers migrated
+- `setTargetWithPathFp` — sets fp target directly
+- `moveOneLoop` reads `targetXFp`/`targetYFp` instead of converting from float each loop
+- Gas/transfer paths still use old float `setTargetWithPath` — part of #882
+
+### 9. TDD tests for physics constants (5 tests)
+
+- `accelerationStep_sc2` — magnitude increments ~39 fp/step
+- `maxSpeed_emNotCappedTooEarly` — SC2 reaches 14320, EM must not cap below
+- `decelStepEqualsAccelStep_sc2` — decel decrements match accel within direction artifact
+- `dockBoundaryProof_sc2` — dock is first loop inside 0.375u Minkowski boundary
+- `depositBoundaryConstraint_sc2` — deposit boundary consistent with R=0.374
+
+### 10. Issue #883 created — TDD proof of all SC2 physics constants
+
+9 constants to verify to exact SC2 fixed-point precision, ordered easiest to hardest. See issue body for the full table.
+
+## What is NOT done — active and queued
+
+### #881 Per-loop walk delta precision — ACTIVE, NOT FINISHED
+
+24 of 25 deltas still mismatch. Root causes identified:
+1. **Deposit position 44 fp off in Y** — from `depositEdgePoint` in double (now has fp version but constants may be wrong)
+2. **Dock target 87 fp off in Y** — from `rectEdgePoint` in double with potentially wrong radius
+3. **MAX_SPEED was wrong** — fixed, but broke cycle time (105→103)
+4. **Deceleration trigger** — `discreteStopDistFp` doesn't match SC2's deceleration timing with correct max speed
+
+**Prerequisite:** #883 — every constant must be proven exact before the deltas can match.
+
+### #883 TDD proof of all SC2 physics constants
+
+| # | Constant | Status |
+|---|---|---|
+| 1 | PATCH_HW/HH | SC2 source, TDD test written |
+| 2 | NEXUS_HW/HH | SC2 source, TDD test written |
+| 3 | ARRIVAL_OUTLINE_RADIUS | SC2 API, TDD test written |
+| 4 | DT_FP | Computed, needs TDD |
+| 5 | ACCEL_STEP_FP | TDD test written |
+| 6 | MAX_SPEED_FP | Fixed, exact fp TBD |
+| 7 | DECEL_STEP_FP | TDD test (consistent ±2 fp) |
+| 8 | WORKER_DEPOSIT_RADIUS | MEDIUM — range [0.354, 0.408] |
+| 9 | NEXUS_CHAMFER | LOW — best fit only |
 
 ### #882 Full SC2Fixed migration (remaining doubles)
-
-Fields still using `double` that should be `int` (SC2Fixed):
-- `rectEdgePoint` / `depositEdgePoint` — dock and deposit position computation (depends on #881)
-- Position stored as `Point2d(float, float)` — should use `int posXFp, posYFp` (fields added, partially wired)
-- Speed constants in `WorkerSimulation` (deposit speed initializers) — partially migrated
 
 ## Key files
 
 | File | What |
 |------|------|
-| `SC2PhysicsVerificationTest.java` | 16 tests — the regression firewall |
+| `SC2PhysicsVerificationTest.java` | 21 tests — the regression firewall (5 new TDD constant proofs) |
 | `SC2FixedTest.java` | 12 tests for fixed-point arithmetic |
 | `SC2Fixed.java` | 20.12 fixed-point: fromString, mul, div, sqrt |
 | `SC2Math.java` | Integer-only sqrt, sin/cos/atan2 (polynomial fallback) |
@@ -144,5 +188,6 @@ Fields still using `double` that should be `int` (SC2Fixed):
 12. **Binary Triggers file** — must be EXCLUDED from custom SC2Maps for Galaxy source to compile at runtime. Including it makes SC2 run the pre-compiled triggers, ignoring any changes to MapScript.galaxy.
 13. **Minimal mpq_create (15 files)** — only copying essential terrain/metadata files crashes SC2 on game init. The game needs almost ALL files from the source map (data, attributes, game strings). Use `mpq_clone` which copies everything except Triggers.
 14. **TorchesAIE for sin extraction** — terrain features displace ground units from their Galaxy-specified positions. Use Flat128 (completely flat) instead.
+16. **MAX_SPEED_FP=3.15 as a "working" value** — was a compensation constant. The 105-loop cycle matched because the wrong speed cap produced the right total by accident. The correct value (3.94) gives 103 loops. The deceleration trigger must be fixed, not the speed.
 15. **Probe+Zealot at same x position** — collision displaces both when sin(α) ≈ cos(α). Separate to different Y bands (30+ units apart).
 12. **Binary Triggers file** — must be EXCLUDED from custom SC2Maps for Galaxy source to compile at runtime. Including it makes SC2 run the pre-compiled triggers, ignoring any changes to MapScript.galaxy.
