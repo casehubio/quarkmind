@@ -63,7 +63,15 @@ class SimulatedWorker implements PhysicsBody {
     static final int    LOOPS_PER_TICK    = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
     static final int    ACCEL_STEP_FP     = SC2Fixed.div(SC2Fixed.fromString("4.9"), SC2Fixed.fromString("22.4"));
     static final int    DECEL_STEP_FP     = ACCEL_STEP_FP;
-    static final int MAX_SPEED_FP = SC2Fixed.fromDouble(MAX_SPEED);
+    /**
+     * SC2 probe max speed at Faster game speed. SC2Data.unitSpeed(PROBE) = 3.94 u/s.
+     * fromString (not fromDouble) — SC2 parses XML strings directly to fixed-point.
+     * 3.94 × 4096 = 16138.24, truncated = 16138 fp.
+     * Note: community value 3.94 may be rounded from 3.9375 (2.8125 Normal × 1.4 Faster = 16128 fp exact).
+     * The 1-worker recording never reaches max speed (peak = 14320 fp at step 14), so the exact value
+     * cannot be determined from current data. Needs SC2 source data or a longer-walk recording.
+     */
+    static final int MAX_SPEED_FP = SC2Fixed.fromString("3.94");
     static final int    DT_FP             = SC2Fixed.div(SC2Fixed.ONE, SC2Fixed.fromString("22.4"));
 
 

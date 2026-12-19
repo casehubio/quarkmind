@@ -2,9 +2,11 @@ package io.quarkmind.sc2.emulated;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkmind.domain.BuildingType;
 import io.quarkmind.domain.Point2d;
 import io.quarkmind.domain.Resource;
 import io.quarkmind.domain.SC2Data;
+import io.quarkmind.domain.UnitType;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -1023,6 +1025,192 @@ class SC2PhysicsVerificationTest {
     // ══════════════════════════════════════════════════════════════════
     // §6: Arrival threshold = 0.07 (frozen)
     // ══════════════════════════════════════════════════════════════════
+
+
+// ══════════════════════════════════════════════════════════════════
+// §883: Exact SC2 physics constant proofs
+// Each test derives the constant from its SC2 source, computes the
+// exact fixed-point integer, and asserts the EM constant matches.
+// Confidence: HIGH = SC2 source data, exact fp. MEDIUM = boundary
+// constrained. LOW = best-fit sweep.
+// ══════════════════════════════════════════════════════════════════
+
+    /**
+     * #883-1: PATCH_HW=1.0, PATCH_HH=0.5 — mineral patch half-dimensions.
+     * Source: SC2 mineral patches occupy 2×1 placement tiles (FootprintData).
+     * Each tile = 1 game unit. Both values are exactly representable in 20.12 fp.
+     * Confidence: HIGH — SC2 source data, zero truncation.
+     */
+    @Test
+    void constant883_1_patchHalfDimensions() {
+        int hwFp = SC2Fixed.fromString("1.0");
+        int hhFp = SC2Fixed.fromString("0.5");
+        assertEquals(4096, hwFp, "1.0 × 4096 = 4096 (exact, no truncation)");
+        assertEquals(2048, hhFp, "0.5 × 4096 = 2048 (exact, no truncation)");
+        assertEquals(hwFp, WorkerSimulation.PATCH_HW_FP,
+                     "PATCH_HW_FP must be fromString(\"1.0\") = 4096");
+        assertEquals(hhFp, WorkerSimulation.PATCH_HH_FP,
+                     "PATCH_HH_FP must be fromString(\"0.5\") = 2048");
+    }
+
+    /**
+     * #883-2: NEXUS_HW=2.5, NEXUS_HH=2.5 — nexus half-dimensions.
+     * Source: SC2Data.buildingFootprint(NEXUS) = 5×5 tiles.
+     * 2.5 is exactly representable in 20.12 fp (10240 = 2.5 × 4096).
+     * Confidence: HIGH — SC2 source data, zero truncation.
+     */
+    @Test
+    void constant883_2_nexusHalfDimensions() {
+        SC2Data.Footprint fp = SC2Data.buildingFootprint(BuildingType.NEXUS);
+        assertEquals(5, fp.width(), "Nexus footprint width = 5 tiles");
+        assertEquals(5, fp.height(), "Nexus footprint height = 5 tiles");
+
+        int hwFp = SC2Fixed.fromString(String.valueOf(fp.halfWidth()));
+        int hhFp = SC2Fixed.fromString(String.valueOf(fp.halfHeight()));
+        assertEquals(10240, hwFp, "2.5 × 4096 = 10240 (exact, no truncation)");
+        assertEquals(10240, hhFp, "2.5 × 4096 = 10240 (exact, no truncation)");
+        assertEquals(hwFp, WorkerSimulation.NEXUS_HW_FP);
+        assertEquals(hhFp, WorkerSimulation.NEXUS_HH_FP);
+    }
+
+    /**
+     * #883-3: ARRIVAL_OUTLINE_RADIUS=0.375 — probe collision radius.
+     * Source: SC2Data.unitCollisionRadius(PROBE) = 0.375.
+     * 0.375 = 3/8, exactly representable in binary and in 20.12 fp (1536).
+     * Confidence: HIGH — SC2 API getRadius(), zero truncation.
+     */
+    @Test
+    void constant883_3_arrivalOutlineRadius() {
+        double sc2Radius = SC2Data.unitCollisionRadius(UnitType.PROBE);
+        assertEquals(0.375, sc2Radius, "SC2 probe collision radius = 0.375");
+
+        int radiusFp = SC2Fixed.fromString("0.375");
+        assertEquals(1536, radiusFp, "0.375 × 4096 = 1536 (exact, no truncation)");
+        assertEquals(radiusFp, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP);
+    }
+
+    /**
+     * #883-4: DT_FP=182 — time step per game loop.
+     * Derivation: 1 / GAME_LOOPS_PER_SECOND = 1 / 22.4.
+     * 22.4 = 16 loops/game-sec × 1.4 Faster multiplier.
+     * SC2Fixed: fromString("22.4") = 91750 fp (truncated from 91750.4).
+     * div(4096, 91750) = 16777216 / 91750 = 182 (truncated from 182.87).
+     * Confidence: HIGH — derived from SC2Data.GAME_LOOPS_PER_SECOND.
+     */
+    @Test
+    void constant883_4_dtFp() {
+        assertEquals(22.4, SC2Data.GAME_LOOPS_PER_SECOND,
+                     "SC2 Faster speed = 22.4 game loops per real-time second");
+
+        int glpsFp = SC2Fixed.fromString("22.4");
+        assertEquals(91750, glpsFp, "fromString(\"22.4\") = 91750 fp");
+
+        int dtFp = SC2Fixed.div(SC2Fixed.ONE, glpsFp);
+        assertEquals(182, dtFp, "div(4096, 91750) = 182 fp");
+        assertEquals(dtFp, SimulatedWorker.DT_FP,
+                     "DT_FP must be div(ONE, fromString(\"22.4\")) = 182");
+    }
+
+    /**
+     * #883-5: ACCEL_STEP_FP=895 — acceleration per loop in fixed-point.
+     * Derivation: acceleration / GAME_LOOPS_PER_SECOND = 4.9 / 22.4.
+     * 4.9 u/s² = 2.5 (Normal base) × 1.96 (Faster² — per-second² scaling).
+     * SC2Fixed: fromString("4.9") = 20070, fromString("22.4") = 91750.
+     * div(20070, 91750) = 82206720 / 91750 = 895 (truncated from 895.76).
+     * Confidence: HIGH — derivation verified against SC2 recording
+     * (magnitude increments ~39 fp/step = mul(895, 182) = 39).
+     */
+    @Test
+    void constant883_5_accelStepFp() {
+        int accelFp = SC2Fixed.fromString("4.9");
+        assertEquals(20070, accelFp, "fromString(\"4.9\") = 20070 fp");
+
+        int glpsFp = SC2Fixed.fromString("22.4");
+        int stepFp = SC2Fixed.div(accelFp, glpsFp);
+        assertEquals(895, stepFp, "div(20070, 91750) = 895 fp");
+        assertEquals(stepFp, SimulatedWorker.ACCEL_STEP_FP,
+                     "ACCEL_STEP_FP must be div(fromString(\"4.9\"), fromString(\"22.4\")) = 895");
+
+        int perLoopIncrement = SC2Fixed.mul(stepFp, SimulatedWorker.DT_FP);
+        assertEquals(39, perLoopIncrement,
+                     "Per-loop speed increment: mul(895, 182) = 39 fp (matches SC2 recording)");
+    }
+
+    /**
+     * #883-6: MAX_SPEED_FP=16138 — probe max speed in fixed-point.
+     * Source: SC2Data.unitSpeed(PROBE) = 3.94 u/s at Faster.
+     * fromString("3.94") = 16138 fp (truncated from 16138.24).
+     * The 1-worker recording shows the probe reaches 14320 fp (16 × ACCEL_STEP)
+     * and decelerates — it never reaches MAX_SPEED. The speed cap is not tested
+     * by the 1-worker walk, only bounded from below.
+     * Note: SC2 may store base speed 2.8125 at Normal × 1.4 = 3.9375 (16128 fp, exact).
+     * Needs SC2 source data or a longer-walk recording to distinguish.
+     * Confidence: MEDIUM — from SC2Data, but 3.94 may be community-rounded.
+     */
+    @Test
+    void constant883_6_maxSpeedFp() {
+        double sc2Speed = SC2Data.unitSpeed(UnitType.PROBE);
+        assertEquals(3.94, sc2Speed, "SC2 probe speed at Faster = 3.94 u/s");
+
+        int expectedFp = SC2Fixed.fromString("3.94");
+        assertEquals(16138, expectedFp, "fromString(\"3.94\") = 16138 fp");
+        assertEquals(expectedFp, SimulatedWorker.MAX_SPEED_FP,
+                     "MAX_SPEED_FP must be fromString(\"3.94\") = 16138");
+
+        int observedPeak = 16 * SimulatedWorker.ACCEL_STEP_FP;
+        assertTrue(SimulatedWorker.MAX_SPEED_FP > observedPeak,
+                   "MAX_SPEED (" + SimulatedWorker.MAX_SPEED_FP
+                   + ") must exceed observed peak (" + observedPeak + ")");
+    }
+
+    /**
+     * #883-7: DECEL_STEP_FP = ACCEL_STEP_FP — symmetric acceleration/deceleration.
+     * Source: SC2 recording shows deceleration magnitude decrements within ±2 fp
+     * of acceleration magnitude increments (direction normalization artifact).
+     * Confidence: HIGH — 10 decel steps verified, all within tolerance.
+     * See decelStepEqualsAccelStep_sc2() for the full proof.
+     */
+    @Test
+    void constant883_7_decelStepFp() {
+        assertEquals(SimulatedWorker.ACCEL_STEP_FP, SimulatedWorker.DECEL_STEP_FP,
+                     "DECEL_STEP must equal ACCEL_STEP (symmetric, proven from SC2 recording)");
+        assertEquals(895, SimulatedWorker.DECEL_STEP_FP,
+                     "DECEL_STEP_FP = 895 fp");
+    }
+
+    /**
+     * #883-8: WORKER_DEPOSIT_RADIUS=0.374 — deposit arrival radius.
+     * Source: 8-heading validation (RMSE=0.017u, #852/#871).
+     * Boundary constraint from SC2 recording: offset range [2.854, 2.908] from
+     * base center → R ∈ (0.354, 0.408) given NEXUS_HH=2.5.
+     * 0.374 is best fit from 8-heading sweep, not uniquely determined from 1 heading.
+     * fromString("0.374") = 1531 fp (truncated from 1531.904).
+     * Confidence: MEDIUM — boundary-constrained, 8-heading validated, 0.017u RMSE.
+     */
+    @Test
+    void constant883_8_workerDepositRadius() {
+        int radiusFp = SC2Fixed.fromString("0.374");
+        assertEquals(1531, radiusFp, "fromString(\"0.374\") = 1531 fp");
+        assertEquals(radiusFp, WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP);
+
+        double boundary = 2.5 + 0.374;
+        assertTrue(boundary > 2.854, "Boundary 2.874 > 2.854 (SC2 deposit offset lower bound)");
+        assertTrue(boundary < 2.908, "Boundary 2.874 < 2.908 (SC2 deposit offset upper bound)");
+    }
+
+    /**
+     * #883-9: NEXUS_CHAMFER=1.5 — chamfer plane distance on 5×5 nexus.
+     * Source: chamfer sweep (0.5–2.5, step 0.25) with 1.5 as unique RMSE minimum
+     * (0.017u; next-best 1.25/1.75 at 0.11u). Not verified against SC2 source data.
+     * fromString("1.5") = 6144 fp (exact, no truncation).
+     * Confidence: LOW — best fit from sweep, 0.017u residual. Needs SC2 FootprintData.xml.
+     */
+    @Test
+    void constant883_9_nexusChamfer() {
+        int chamferFp = SC2Fixed.fromString("1.5");
+        assertEquals(6144, chamferFp, "1.5 × 4096 = 6144 (exact, no truncation)");
+        assertEquals(chamferFp, WorkerSimulation.NEXUS_CHAMFER_FP);
+    }
 
     @Test
     void arrivalThreshold_em() {
