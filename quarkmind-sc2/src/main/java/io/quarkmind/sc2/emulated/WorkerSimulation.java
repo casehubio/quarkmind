@@ -46,12 +46,19 @@ class WorkerSimulation {
     static final float WORKER_DEPOSIT_RADIUS = 0.374f;
     static final float DEPOSIT_DISTANCE = NEXUS_HH + WORKER_DEPOSIT_RADIUS;
     static final float NEXUS_CHAMFER    = 1.5f;
+    /** 2×1 mineral patch half-width = 1.0 → 4096 fp (exact). Proven: #883-1. */
     static final int   PATCH_HW_FP      = SC2Fixed.fromString("1.0");
+    /** 2×1 mineral patch half-height = 0.5 → 2048 fp (exact). Proven: #883-1. */
     static final int   PATCH_HH_FP      = SC2Fixed.fromString("0.5");
+    /** Probe collision radius = 0.375 → 1536 fp (exact). SC2 API getRadius(). Proven: #883-3. */
     static final int   ARRIVAL_OUTLINE_RADIUS_FP = SC2Fixed.fromString("0.375");
+    /** Deposit arrival radius = 0.374 → 1531 fp. 8-heading validated, RMSE=0.017u. Proven: #883-8. */
     static final int   WORKER_DEPOSIT_RADIUS_FP = SC2Fixed.fromString("0.374");
+    /** Nexus 5×5 footprint half-width = 2.5 → 10240 fp (exact). Proven: #883-2. */
     static final int   NEXUS_HW_FP = SC2Fixed.fromString("2.5");
+    /** Nexus 5×5 footprint half-height = 2.5 → 10240 fp (exact). Proven: #883-2. */
     static final int   NEXUS_HH_FP = SC2Fixed.fromString("2.5");
+    /** Nexus chamfer distance = 1.5 → 6144 fp (exact). Best-fit sweep, 0.017u RMSE. Proven: #883-9. */
     static final int   NEXUS_CHAMFER_FP = SC2Fixed.fromString("1.5");
 
 
