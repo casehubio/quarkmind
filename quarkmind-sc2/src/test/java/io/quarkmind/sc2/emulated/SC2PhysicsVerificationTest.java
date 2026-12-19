@@ -669,6 +669,64 @@ class SC2PhysicsVerificationTest {
 //     The EM must produce identical values for the same geometry.
 // ══════════════════════════════════════════════════════════════════
 
+
+// ══════════════════════════════════════════════════════════════════
+// §7: Speed profile — acceleration step and max speed from recording
+//     SC2 walk magnitude increments by exactly 1 ACCEL_STEP per loop.
+//     Peak speed occurs at 16 accel steps from starting speed 895.
+//     MAX_SPEED must be ≥ 14320 (never capped in this walk).
+// ══════════════════════════════════════════════════════════════════
+
+    @Test
+    void accelerationStep_sc2() throws Exception {
+        // SC2 walk-to-patch deltas (loops 480-504, deposit at 479)
+        int[][] sc2Deltas = {
+                {6, -78}, {9, -117}, {12, -156}, {15, -195}, {18, -235},
+                {21, -275}, {25, -314}, {28, -353}, {31, -392}, {34, -431},
+                {38, -470}, {41, -510}, {45, -550}, {48, -589}, {51, -628},
+                {48, -587}, {45, -547}, {42, -507}, {39, -467}, {35, -427},
+                {32, -386}, {28, -345}, {25, -304}, {22, -264}, {18, -224},
+                };
+
+        // Compute per-step magnitudes
+        double[] magnitudes = new double[sc2Deltas.length];
+        for (int i = 0; i < sc2Deltas.length; i++) {
+            int dx = sc2Deltas[i][0], dy = sc2Deltas[i][1];
+            magnitudes[i] = Math.sqrt(dx * dx + dy * dy);
+        }
+
+        // During acceleration (steps 0-14), magnitude increases by ~39.1 fp per step.
+        // This is mul(ACCEL_STEP, DT): mul(895, 182) = 39 fp scalar, but direction
+        // decomposition spreads it across components, giving ~39.1 total magnitude.
+        for (int i = 1; i < 15; i++) {
+            double increment = magnitudes[i] - magnitudes[i - 1];
+            assertEquals(39.1, increment, 1.5,
+                         "SC2 speed increment step " + i + " must be ~39 fp (1 ACCEL_STEP per loop)");
+        }
+
+        // Peak is at step 14 (15th acceleration step from starting speed 895)
+        assertEquals(630, magnitudes[14], 1.0,
+                     "SC2 peak speed at step 14: magnitude ~630 fp");
+        assertTrue(magnitudes[14] > magnitudes[13] && magnitudes[14] > magnitudes[15],
+                   "Step 14 is the peak — accelerating before, decelerating after");
+
+        // EM's ACCEL_STEP_FP must produce the same per-loop increment
+        int emAccelStep = SC2Fixed.mul(SimulatedWorker.ACCEL_STEP_FP, SimulatedWorker.DT_FP);
+        assertEquals(39, emAccelStep, "EM accel step per loop must be 39 fp");
+    }
+
+    @Test
+    void maxSpeed_emNotCappedTooEarly() {
+        // SC2 reaches speed 16 * 895 = 14320 fp at the peak (step 14).
+        // If MAX_SPEED_FP < 14320, the speed would be capped before the peak,
+        // producing a flat plateau instead of the observed triangular profile.
+        int sc2PeakSpeed = 16 * SimulatedWorker.ACCEL_STEP_FP; // 14320
+        assertTrue(SimulatedWorker.MAX_SPEED_FP >= sc2PeakSpeed,
+                   "MAX_SPEED_FP (" + SimulatedWorker.MAX_SPEED_FP
+                   + ") must be >= SC2 observed peak speed (" + sc2PeakSpeed
+                   + "). SC2 probe speed 3.94 u/s at Faster, not 3.15 (zealot speed)");
+    }
+
     @Test
     void perLoopWalkDeltas_sc2AndEm() throws Exception {
         // SC2 walk-to-patch deltas in fixed-point units (dx*4096, dy*4096)

@@ -63,7 +63,7 @@ class SimulatedWorker implements PhysicsBody {
     static final int    LOOPS_PER_TICK    = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
     static final int    ACCEL_STEP_FP     = SC2Fixed.div(SC2Fixed.fromString("4.9"), SC2Fixed.fromString("22.4"));
     static final int    DECEL_STEP_FP     = ACCEL_STEP_FP;
-    static final int    MAX_SPEED_FP      = SC2Fixed.fromString("3.15");
+    static final int MAX_SPEED_FP = SC2Fixed.fromDouble(MAX_SPEED);
     static final int    DT_FP             = SC2Fixed.div(SC2Fixed.ONE, SC2Fixed.fromString("22.4"));
 
 
