@@ -2,60 +2,58 @@
 
 ## Last Session
 
-Session 5 conducted a systematic investigation of the per-loop walk delta divergence (#881). **Finding: SC2's internal direction decomposition does NOT use any standard normalization method.** Tested 12 combinations (4 methods × 3 targets) against SC2's exact per-loop positions from profiler data. Best result: 3/25 matches (`B(frac)+Dock-arrv`). The EM's `dirY` is consistently ~-4082 while SC2's deltas imply ~-4044 (38 fp less, ~1% difference in direction magnitude). This gap is uniform across all tested approaches.
+Session 6 implemented F+Dock direction decomposition and arrival overshoot. **Cycle improved from 103 to 104.** Walk-to-base now matches SC2 at 26 loops. Walk-to-patch still 1 short (24 vs 25).
 
-### What was eliminated
+### What was implemented
 
-| Hypothesis | Result | Evidence |
-|-----------|--------|----------|
-| `rectEdgePoint` using doubles | Already migrated to FP | `miningTargetFp` → `rectEdgePointFp` in production path |
-| Div-based vs trig (atan2+sin/cos) normalization | Both produce same results | Diagnostic test: DIV and TRIG columns identical for steps 0-10 |
-| Wrong dock target (Minkowski edge vs center vs arrival) | No target matches | 3 targets tested, all produce ~-4082 dirY |
-| Starting position offset from deposit snap | Not the cause (contributes 4 fp X difference in target) | Using SC2's actual per-loop positions still doesn't match |
-| Fixed direction (compute once, hold for walk) | Doesn't help | `Tf` method tested, same results |
-| `frac = step/dist` instead of `dir = dx/dist` | Slightly better for dock arrival target (3/25) but not close | Tested as method B |
+| Change | Effect |
+|--------|--------|
+| **F+Dock direction** in `moveOneLoop` and `moveLoops` — `frac=step/dist`, `move=comp*frac` replaces `dir=comp/dist`, `move=step*dir` | Matches SC2 steps 1-3 exactly from SC2 positions (3/25 in diagnostic). Double-truncation naturally produces the ~1.4% sub-unit magnitude. |
+| **Arrival overshoot** — when `stepFp >= distFp` on final target, take full fractional step past target. Zero speed. Arrival deferred to next loop via speed-zero check. | Walk-to-base: 25→26 loops (matches SC2). Walk-to-patch unchanged at 24. |
+| **Near-arrival snap removed** — no early snap when `distFp-stepFp <= arrThresh`. `distFp <= 0` guard added. | Was a compensation mechanism intercepting natural overshoot. |
+| **Return-walk speed fix** — unconditional `ACCEL_STEP_FP` replaces `min(preArrivalSpeed, ACCEL_STEP_FP)` | Overshoot zeroes speed; the min gave 0 for the return walk start. |
 
-### Progress: alpha-max-beta-min distance approximation — 8/25 matches
+### Investigation 1 — Step 0 divergence: CONFIRMED
 
-Built LUT-based atan2 (inverts SC2's exact sin table). Then proved atan2+sin/cos is IMPOSSIBLE for SC2's deltas: `sin²+cos²≈1` constrains direction to unit-circle, but SC2's deltas have sub-unit magnitude (~0.985). SC2 uses an algebraic method.
+D (div method) matches step 0 but not steps 1-3. F (fraction method) matches steps 1-3 but not step 0. From the diagnostic test:
 
-**Beta sweep discovery:** `dist = max(|dx|,|dy|) + (min(|dx|,|dy|)*17) >> 7` with single-expression move `moveComp = comp * step / dist` gives **8/25** exact matches. All 8 are in the acceleration phase (steps 0-13). Deceleration phase (14-24) diverges with growing Y error (1 fp at step 14, 11 fp at step 24).
+| Step | SC2 | D | F | E5r8 |
+|------|-----|---|---|------|
+| 0 | (6,-78) | (6,-78)✓ | (6,-77) | (6,-78)✓ |
+| 1 | (9,-117) | (9,-118) | (9,-117)✓ | (9,-117)✓ |
+| 2 | (12,-156) | (12,-158) | (12,-156)✓ | (12,-157) |
+| 3 | (15,-195) | (15,-197) | (15,-195)✓ | (15,-195)✓ |
 
-**Pattern:**
-- Acceleration (steps 0-13): 8/13 exact, remaining 5 off by 1 in X or Y
-- Deceleration (steps 14-24): consistently too-negative Y, error grows linearly
-- The growing decel error suggests the worker is walking "past" where SC2 stops — the ARRIVAL mechanism is coupled with the direction computation
+The difference at step 0: D's `mul(79, -4083) = -78.75 → -78`, F's `mul(-9351, 34) = -77.62 → -77`. The intermediate value `frac=34` is 1 too low to match SC2. Possibly a first-step timing or speed difference in SC2 that shifts the fraction by 1 on the first tick.
 
-**Also tested:**
-- Recomputing dock target every loop from current position → 1/25 (worse)
-- Unified alpha-max-beta-min for movement + decel → 0/25 (breaks speed profile)
-- F+Dock (fraction method) matches steps 1-3 exactly (3/25) but can't match step 0
+### Investigation 2 — Steps 4+ divergence: Speed profiles match, direction truncation grows
 
-### Core algorithm: F+Dock (algebraic fraction method)
+**Key finding: speed profiles are identical between EM and SC2.** Both accelerate through step 14 and decelerate from step 15. The deceleration timing matches perfectly. The growing error is NOT from speed divergence.
 
-The fraction method (`frac = step*4096/dist; moveComp = comp*frac/4096`) with the dock arrival target matches steps 1-3 EXACTLY (3 consecutive). The double-truncation (div then mul) naturally produces the ~1.4% sub-unit magnitude seen in SC2's data. This is the primary line of investigation — the vector math is solved for the steady-state walk. The remaining divergence at step 0 and steps 4+ is about **movement lifecycle state transitions**, not the fraction computation itself.
+The error grows because the step/dist ratio increases as the worker approaches the target:
 
-The beta=17/128 sweep (8/25 scattered matches) is secondary evidence — it may be overfitting one angle. F+Dock's 3 consecutive matches are a stronger signal for the core algorithm.
+| Step | step/dist | SC2 mag | EM step | Ratio |
+|------|-----------|---------|---------|-------|
+| 0 | 0.8% | 78 | 79 | 99.0% |
+| 10 | 7.0% | 471 | 477 | 98.9% |
+| 20 | 26.0% | 387 | 397 | 97.6% |
+| 24 | 107.7% | 224 | 238 | 94.4% |
 
-### What remains — two investigations
+At step 24, the step EXCEEDS the remaining distance (107.7%). This is the overshoot. The direction truncation error grows proportionally with step/dist, from 1% to 5.6%.
 
-**Investigation 1: Step 0 divergence (walk start transition)**
+**No single-distance formula can produce SC2's deltas at steps 4+.** For step 4, SC2's (18, -235) requires the intermediate value to satisfy incompatible X and Y constraints simultaneously — no integer frac or distance value satisfies both. This means SC2 either uses a different algorithm at high step/dist, or has intermediate precision we can't replicate with 20.12 fixed-point.
 
-F+Dock gives step 0 moveY = -77, SC2 gives -78. The fraction `frac=34` is one less than needed. This is likely a **movement lifecycle effect on the first tick** after the order starts:
-- **Turn rate / partial-tick turn delay:** SC2 probes have turnRate=999.8°/s. On the exact frame a Harvest order starts, SC2 may apply a partial-tick turn, changing the effective step or direction on tick 0.
-- **Order latency:** the transition from DEPOSITING to WALKING_TO_PATCH may consume a sub-loop interval, reducing the effective step on the first movement tick.
-- **Initial speed:** the EM sets `currentSpeed = ACCEL_STEP_FP` after deposit. SC2 may set speed differently (e.g., 0, then accel on the same loop — giving a different stepFp on tick 0).
+### Walk-to-patch gap — root cause
 
-**Method:** Compare SC2's first-step delta (loop 478→479: (3,-39)) with the EM's first step. Check if the EM produces the same delta. If not, the speed/direction at walk start differs. Also check if method D (single expression `dy*step/dist`) matches step 0 while F matches steps 1+ — that would indicate a computation mode switch at walk start.
+Walk-to-patch = 24 loops (need 25). The EM's target is the Minkowski boundary at 177664 fp. SC2's dock is at 177577 fp — **87 fp past the boundary** toward the patch center. The EM walks 87 fp less distance.
 
-**Investigation 2: Steps 4+ divergence (approach/arrival transition)**
+F+Dock's slightly more efficient direction decomposition brings the worker to the boundary 1 step sooner than D, negating the overshoot's +1 step. The two effects cancel: F+Dock −1 + overshoot +1 = 0 change.
 
-F+Dock's Y error grows from 1 fp at step 4 to 18+ fp at step 24. This is likely a **deceleration or arrival mechanism** effect:
-- **Arrival clamping:** as the worker enters the Minkowski outline, SC2 may clamp the final step to land on the dock point rather than taking the full computed step.
-- **Deceleration profile:** SC2's deceleration near the dock may differ from the EM's `discreteStopDistFp` formula — SC2 might start decelerating earlier or use a different braking curve.
-- **Separation/repulsion:** SC2 may add a small correction vector near the dock (though the 1-worker case should have no other units to repel from).
+**Removing the snap** (letting the worker stay at the overshoot position) was tried: the return walk shortens by the overshoot distance, losing the walk-to-base's +1. Net result: back to 103.
 
-**Method:** Compare the SPEED PROFILE between SC2 and EM step-by-step. From SC2's delta magnitudes, derive the effective stepFp at each loop and compare with the EM's speed ramp. If the speed profiles match but deltas diverge, the arrival clamping is the cause. If speeds diverge too, the deceleration formula is wrong.
+**Next investigation needed:** The dock position (87 fp past boundary) must emerge from the physics. Either:
+1. The EM's target needs to be the dock (not boundary), computed by running the first cycle and storing the overshoot position
+2. Or there's a different arrival mechanism — SC2 may target the dock from the previous cycle, not the boundary
 
 ## Session discipline — MANDATORY
 
@@ -81,3 +79,4 @@ F+Dock's Y error grows from 1 fp at step 4 to 18+ fp at step 24. This is likely 
 19. **Trig-based direction (atan2+sin/cos) is geometrically impossible** — sin²+cos² ≈ 1 constrains direction to unit-circle magnitude (~4096 fp). SC2's deltas require effective magnitude ~4039 (1.4% less). No angle satisfies both X and Y constraints simultaneously.
 20. **Recomputing dock target every loop** — target shifts by only 1-2 fp between steps, doesn't improve matches (1/25 vs 1/25 for fixed target).
 21. **Unified alpha-max-beta-min for movement + deceleration** — breaks the speed profile completely (0/25). SC2 must use Euclidean for deceleration timing.
+22. **Removing position snap on walk-to-patch arrival** — cycle goes back to 103 (from 104). The overshoot position is closer to base, shortening the return walk by 1 step, negating the overshoot's +1.
