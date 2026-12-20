@@ -321,23 +321,28 @@ class SimulatedWorker implements PhysicsBody {
                 continue;
             }
             if (stepFp >= distFp) {
-                if (isFinalTarget) {currentSpeed = 0;}
-                position = targetPosition;
-                return loop + 1;
+                if (!isFinalTarget) {
+                    position = targetPosition;
+                    return loop + 1;
+                }
+                // Overshoot: take full step past target, zero speed.
+                // Next iteration catches arrival via speed-zero check.
+                int fracFp  = SC2Fixed.div(stepFp, distFp);
+                int moveXFp = SC2Fixed.mul(dxFp, fracFp);
+                int moveYFp = SC2Fixed.mul(dyFp, fracFp);
+                position     = new Point2d(
+                        SC2Fixed.toFloat(posXFp + moveXFp),
+                        SC2Fixed.toFloat(posYFp + moveYFp));
+                currentSpeed = 0;
+                continue;
             }
-            int dirXFp  = SC2Fixed.div(dxFp, distFp);
-            int dirYFp  = SC2Fixed.div(dyFp, distFp);
-            int moveXFp = SC2Fixed.mul(stepFp, dirXFp);
-            int moveYFp = SC2Fixed.mul(stepFp, dirYFp);
+            // F+Dock direction decomposition
+            int fracFp  = SC2Fixed.div(stepFp, distFp);
+            int moveXFp = SC2Fixed.mul(dxFp, fracFp);
+            int moveYFp = SC2Fixed.mul(dyFp, fracFp);
             position = new Point2d(
                     SC2Fixed.toFloat(posXFp + moveXFp),
                     SC2Fixed.toFloat(posYFp + moveYFp));
-            if (isFinalTarget && distFp - stepFp <= arrThreshFp
-                && currentSpeed <= DECEL_STEP_FP * 2) {
-                currentSpeed = 0;
-                position     = targetPosition;
-                return loop + 1;
-            }
         }
         return loops;
     }
@@ -362,6 +367,10 @@ class SimulatedWorker implements PhysicsBody {
             }
         }
 
+        if (distFp <= 0) {
+            currentSpeed = 0;
+            return true;
+        }
         int arrThreshFp = SC2Fixed.fromString("0.07");
         if (currentSpeed <= 0 && distFp <= arrThreshFp) {
             if (isFinalTarget) {
@@ -387,27 +396,31 @@ class SimulatedWorker implements PhysicsBody {
             return false;
         }
         if (stepFp >= distFp) {
-            if (isFinalTarget) {currentSpeed = 0;}
-            position = targetPosition;
-            posXFp   = tgtXFp;
-            posYFp   = tgtYFp;
-            return true;
+            if (!isFinalTarget) {
+                position = targetPosition;
+                posXFp   = tgtXFp;
+                posYFp   = tgtYFp;
+                return true;
+            }
+            // SC2 takes the full step past the target (overshoot).
+            // Arrival is detected on the next loop via the speed-zero check.
+            int fracFp  = SC2Fixed.div(stepFp, distFp);
+            int moveXFp = SC2Fixed.mul(dxFp, fracFp);
+            int moveYFp = SC2Fixed.mul(dyFp, fracFp);
+            posXFp += moveXFp;
+            posYFp += moveYFp;
+            syncPositionFromFp();
+            currentSpeed = 0;
+            return false;
         }
-        int dirXFp  = SC2Fixed.div(dxFp, distFp);
-        int dirYFp  = SC2Fixed.div(dyFp, distFp);
-        int moveXFp = SC2Fixed.mul(stepFp, dirXFp);
-        int moveYFp = SC2Fixed.mul(stepFp, dirYFp);
+        // F+Dock: frac = step/dist, moveComp = comp*frac — shared fraction
+        // preserves the sub-unit magnitude seen in SC2's walk deltas
+        int fracFp  = SC2Fixed.div(stepFp, distFp);
+        int moveXFp = SC2Fixed.mul(dxFp, fracFp);
+        int moveYFp = SC2Fixed.mul(dyFp, fracFp);
         posXFp += moveXFp;
         posYFp += moveYFp;
         syncPositionFromFp();
-        if (isFinalTarget && distFp - stepFp <= arrThreshFp
-            && currentSpeed <= DECEL_STEP_FP * 2) {
-            currentSpeed = 0;
-            position     = targetPosition;
-            posXFp       = tgtXFp;
-            posYFp       = tgtYFp;
-            return true;
-        }
         return false;
     }
 

@@ -980,7 +980,7 @@ class WorkerSimulation {
                         if (SimulatedWorker.DEPOSIT_DURATION_LOOPS <= 0) {
                             notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.WALKING_TO_PATCH, currentLoop);
                             returnToPatchOrReassign(w, currentLoop);
-                            w.currentSpeed = SC2Fixed.min(preArrivalSpeed, SimulatedWorker.ACCEL_STEP_FP);
+                            w.currentSpeed = SimulatedWorker.ACCEL_STEP_FP;
                             return income;
                         }
                         w.task         = WorkerTask.DEPOSITING_MINERALS;
