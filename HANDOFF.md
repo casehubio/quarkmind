@@ -2,58 +2,42 @@
 
 ## Last Session
 
-Session 6 implemented F+Dock direction decomposition and arrival overshoot. **Cycle improved from 103 to 104.** Walk-to-base now matches SC2 at 26 loops. Walk-to-patch still 1 short (24 vs 25).
+Session 7 fixed the 1-probe cycle from 104 to 105. **Walk-to-patch: 24→25. Walk-to-base: 26 (unchanged). Cycle: 104→105 (matches SC2).**
 
-### What was implemented
+### What was implemented (session 7)
 
 | Change | Effect |
 |--------|--------|
-| **F+Dock direction** in `moveOneLoop` and `moveLoops` — `frac=step/dist`, `move=comp*frac` replaces `dir=comp/dist`, `move=step*dir` | Matches SC2 steps 1-3 exactly from SC2 positions (3/25 in diagnostic). Double-truncation naturally produces the ~1.4% sub-unit magnitude. |
-| **Arrival overshoot** — when `stepFp >= distFp` on final target, take full fractional step past target. Zero speed. Arrival deferred to next loop via speed-zero check. | Walk-to-base: 25→26 loops (matches SC2). Walk-to-patch unchanged at 24. |
-| **Near-arrival snap removed** — no early snap when `distFp-stepFp <= arrThresh`. `distFp <= 0` guard added. | Was a compensation mechanism intercepting natural overshoot. |
-| **Return-walk speed fix** — unconditional `ACCEL_STEP_FP` replaces `min(preArrivalSpeed, ACCEL_STEP_FP)` | Overshoot zeroes speed; the min gave 0 for the return walk start. |
+| **Circular ability-range target** in `miningTargetFp` — walk-to-patch target is now a point on the worker→patch center ray at distance `R_worker + R_patch + R_harvest` from the patch center, replacing `rectEdgePointFp` (rectangular Minkowski boundary) | Walk-to-patch: 24→25 loops (matches SC2). Cycle: 104→105. |
+| **`SC2Math.dist` utility added** — full-precision Euclidean distance without intermediate truncation. Not used in production (SC2 uses `SC2Fixed.mul` truncation for direction — the truncation IS the algorithm). Available for diagnostics. | No production impact. |
 
-### Investigation 1 — Step 0 divergence: CONFIRMED
+### Root cause — circular vs rectangular approach geometry
 
-D (div method) matches step 0 but not steps 1-3. F (fraction method) matches steps 1-3 but not step 0. From the diagnostic test:
+SC2's `HARVEST_GATHER` ability uses **unit-to-unit circular collision radii + ability Range**, not the rectangular pathing footprint. The dock (87 fp past the rectangular boundary) was simply the geometric difference between the two approaches:
 
-| Step | SC2 | D | F | E5r8 |
-|------|-----|---|---|------|
-| 0 | (6,-78) | (6,-78)✓ | (6,-77) | (6,-78)✓ |
-| 1 | (9,-117) | (9,-118) | (9,-117)✓ | (9,-117)✓ |
-| 2 | (12,-156) | (12,-158) | (12,-156)✓ | (12,-157) |
-| 3 | (15,-195) | (15,-197) | (15,-195)✓ | (15,-195)✓ |
+- **Rectangular boundary** (old): `HH + ARRIVAL_OUTLINE_RADIUS = 0.5 + 0.375 = 0.875 tiles` from patch center
+- **Circular ability range** (new): `R_worker + R_patch + R_harvest = 0.375 + 0.375 + 0.1 = 0.85 tiles` from patch center
+- **Difference**: 0.025 tiles = 102 fp at the face, **85 fp along the approach direction** — the dock offset
 
-The difference at step 0: D's `mul(79, -4083) = -78.75 → -78`, F's `mul(-9351, 34) = -77.62 → -77`. The intermediate value `frac=34` is 1 too low to match SC2. Possibly a first-step timing or speed difference in SC2 that shifts the fraction by 1 on the first tick.
+No physics changes were needed. Same `discreteStopDistFp`, same speed profile, same DT=182, same F+Dock direction decomposition. The deceleration naturally brings the worker to 0 speed at the circular target in 25 steps.
 
-### Investigation 2 — Steps 4+ divergence: Speed profiles match, direction truncation grows
+### Remaining calibration — 28 fp dock distance residual
 
-**Key finding: speed profiles are identical between EM and SC2.** Both accelerate through step 14 and decelerate from step 15. The deceleration timing matches perfectly. The growing error is NOT from speed divergence.
+The circular target gives R_gather = 3482 fp. SC2's measured dock distance from patch center = 3510 fp. The 28 fp gap (0.007 tiles) is along the approach direction. Analysis (Gemini) suggests it's CAbilHarvest's approach buffer — prevents the worker from landing 1 fp out of range due to fixed-point truncation. Not yet calibrated; does not affect walk count.
 
-The error grows because the step/dist ratio increases as the worker approaches the target:
+To verify: check the SC2 Data Editor for exact `MineralField.Radius`, `Probe.Radius`, and `ProbeGather.Range` CFixed values. Or check if 3510 fp is constant across all 8 mineral patches at the bottom base.
 
-| Step | step/dist | SC2 mag | EM step | Ratio |
-|------|-----------|---------|---------|-------|
-| 0 | 0.8% | 78 | 79 | 99.0% |
-| 10 | 7.0% | 471 | 477 | 98.9% |
-| 20 | 26.0% | 387 | 397 | 97.6% |
-| 24 | 107.7% | 224 | 238 | 94.4% |
+### Pre-existing test failures
 
-At step 24, the step EXCEEDS the remaining distance (107.7%). This is the overshoot. The direction truncation error grows proportionally with step/dist, from 1% to 5.6%.
+`perLoopWalkDeltas_sc2AndEm` (24/24 mismatches) and `departureSpeedAfterDeposit_sc2AndEm` — both pre-existing from session 6's F+Dock direction implementation. The delta mismatches are from the EM's starting position differing from SC2's by 1-2 fp (deposit edge calibration). Not caused by and not affected by the circular radius fix.
 
-**No single-distance formula can produce SC2's deltas at steps 4+.** For step 4, SC2's (18, -235) requires the intermediate value to satisfy incompatible X and Y constraints simultaneously — no integer frac or distance value satisfies both. This means SC2 either uses a different algorithm at high step/dist, or has intermediate precision we can't replicate with 20.12 fixed-point.
+### Session 6 summary
 
-### Walk-to-patch gap — root cause
+Session 6 implemented F+Dock direction decomposition and arrival overshoot. Cycle improved from 103 to 104. Walk-to-base: 25→26 (matches SC2). Walk-to-patch unchanged at 24 (fixed in session 7).
 
-Walk-to-patch = 24 loops (need 25). The EM's target is the Minkowski boundary at 177664 fp. SC2's dock is at 177577 fp — **87 fp past the boundary** toward the patch center. The EM walks 87 fp less distance.
+### Key session 6 findings (retained)
 
-F+Dock's slightly more efficient direction decomposition brings the worker to the boundary 1 step sooner than D, negating the overshoot's +1 step. The two effects cancel: F+Dock −1 + overshoot +1 = 0 change.
-
-**Removing the snap** (letting the worker stay at the overshoot position) was tried: the return walk shortens by the overshoot distance, losing the walk-to-base's +1. Net result: back to 103.
-
-**Next investigation needed:** The dock position (87 fp past boundary) must emerge from the physics. Either:
-1. The EM's target needs to be the dock (not boundary), computed by running the first cycle and storing the overshoot position
-2. Or there's a different arrival mechanism — SC2 may target the dock from the previous cycle, not the boundary
+**Speed profiles are identical between EM and SC2.** Both accelerate through step 14 and decelerate from step 15. F+Dock direction (`frac=step/dist`, `move=comp*frac`) matches SC2 at steps 1-3 from hardcoded SC2 positions (3/25 in diagnostic). The growing error at steps 4+ is inherent direction truncation at high step/dist ratios, not speed divergence.
 
 ## Session discipline — MANDATORY
 
@@ -80,3 +64,9 @@ F+Dock's slightly more efficient direction decomposition brings the worker to th
 20. **Recomputing dock target every loop** — target shifts by only 1-2 fp between steps, doesn't improve matches (1/25 vs 1/25 for fixed target).
 21. **Unified alpha-max-beta-min for movement + deceleration** — breaks the speed profile completely (0/25). SC2 must use Euclidean for deceleration timing.
 22. **Removing position snap on walk-to-patch arrival** — cycle goes back to 103 (from 104). The overshoot position is closer to base, shortening the return walk by 1 step, negating the overshoot's +1.
+23. **Decel offset (decelerate against boundary, walk toward dock/patch center)** — the boundary deceleration brings speed to exactly 0 at the boundary regardless of target. Past the boundary, the decel check uses Euclidean distance to the boundary point, which INCREASES as the worker passes → continues decelerating → speed stays at 0. No residual speed to carry past.
+24. **1D binary search for dock along approach line** — the EM's deceleration is so precisely calibrated (`discreteStopDistFp`) that ALL target offsets along the approach line give walk=24. The decel matches the remaining distance exactly. The dock (87 fp past boundary) requires a DIFFERENT starting position or less precise stopDist to emerge.
+25. **Kinematic formula `v²/(2a)` for stopDist** — gives walk=25 and cycle=105, but shifts decel start by 1 step relative to SC2. All 25 per-step deltas mismatch. Right answer, wrong physics. SC2 uses the discrete sum (session 6 proved matching speed profiles at step 15 decel start). The kinematic formula is too aggressive (too small stopDist).
+26. **`SC2Math.dist` full-precision Euclidean** — using `(long)dx*dx + (long)dy*dy` for the distance computation in `moveOneLoop` changes the per-step direction truncation, breaking the proven delta match (all 24 steps mismatch). SC2 uses `SC2Fixed.mul` truncation for distances — the truncation IS SC2's algorithm.
+27. **DT=256 encoding (16 game-loops/game-second)** — rescaling speed/accel/decel from "Faster" real-time (DT=182) to game-time (DT=256) with data editor values (speed=2.8125=11520fp, accel=2.5→640fp) gives per-step magnitudes 1-4 fp too large (23/24 mismatches). Walk stays at 24. The observed SC2 per-step values match DT=182 exactly (0 mismatches), confirming DT=182 is the correct encoding for the EM's speed/accel constants.
+28. **Strict `<` instead of `<=` in decel check** (`totalRemFp < stopDistFp`) — cascades through initial walk timing → different deposit edge → different boundary target → all 24 deltas shift. Walk stays at 24.
