@@ -47,6 +47,34 @@ public final class SC2Math {
     }
 
     /**
+     * Euclidean distance in Q19.12 fixed-point without intermediate truncation.
+     * Standard SC2Fixed.mul truncates small-value squares to zero (e.g., 18² >> 12 = 0).
+     * This method uses full-precision 64-bit squaring before the sqrt.
+     *
+     * <p><b>Not used in production movement code.</b> SC2 uses SC2Fixed.mul truncation
+     * for distance in direction decomposition — the truncation IS SC2's algorithm.
+     * This method is for diagnostics and dock distance verification.
+     */
+    public static int dist(int dxFp, int dyFp) {
+        long sumSq = (long) dxFp * dxFp + (long) dyFp * dyFp;
+        if (sumSq <= 0) {return 0;}
+        long res = 0;
+        long bit = 1L << 46;
+        while (bit > sumSq) {bit >>= 2;}
+        while (bit != 0) {
+            if (sumSq >= res + bit) {
+                sumSq -= res + bit;
+                res = (res >> 1) + bit;
+            } else {
+                res >>= 1;
+            }
+            bit >>= 2;
+        }
+        return (int) res;
+    }
+
+
+    /**
      * SC2-exact sin from the extracted LUT. Fails fast if the LUT is not loaded —
      * no polynomial fallback. See class Javadoc for rationale.
      */

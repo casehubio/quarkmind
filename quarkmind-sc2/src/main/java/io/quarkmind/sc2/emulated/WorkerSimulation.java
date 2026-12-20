@@ -58,6 +58,18 @@ class WorkerSimulation {
     static int   NEXUS_HH_FP;
     /** Nexus chamfer distance. Best-fit sweep, 0.017u RMSE. Proven: #883-9. */
     static int   NEXUS_CHAMFER_FP;
+    /**
+     * Mineral field circular unit radius for gather ability contact (0.375 tiles = 1536 fp).
+     * SC2's CAbilHarvest uses circular unit-to-unit distance, not the 2×1 rectangular pathing footprint.
+     * Approximate — 28 fp discrepancy from SC2 dock distance (CAbilHarvest approach buffer).
+     */
+    static final int PATCH_GATHER_RADIUS_FP = SC2Fixed.fromString("0.375");
+    /**
+     * Gather ability range (0.1 tiles = 410 fp). Part of the R_gather sum for circular dock target.
+     * From SC2 Data Editor: CAbilHarvest → Stats → Range.
+     */
+    static final int HARVEST_RANGE_FP = SC2Fixed.fromString("0.1");
+
 
     static {
         configureGeometry(PhysicsConfigLoader.load());
@@ -188,14 +200,27 @@ class WorkerSimulation {
 
     static boolean useEdgeToEdge = true;
 
+    /**
+     * Walk-to-patch target using SC2's circular ability-range geometry.
+     * SC2's HARVEST_GATHER uses unit-to-unit circular collision radii (R_worker + R_patch)
+     * plus the ability's Range field — NOT the rectangular 2×1 pathing footprint.
+     * The target is on the worker→patch-center ray at distance R_gather from the patch center.
+     * This places the dock ~85 fp inside the rectangular Minkowski boundary on flat faces
+     * (0.875 rect vs 0.85 circular = 0.025 tile difference).
+     */
     private int[] miningTargetFp(MineralPatch patch, SimulatedWorker w) {
         if (!useEdgeToEdge) {
             return new int[]{SC2Fixed.fromFloat(patch.position.x()), SC2Fixed.fromFloat(patch.position.y())};
         }
-        return rectEdgePointFp(
-                SC2Fixed.fromFloat(patch.position.x()), SC2Fixed.fromFloat(patch.position.y()),
-                w.posXFp, w.posYFp,
-                PATCH_HW_FP, PATCH_HH_FP, ARRIVAL_OUTLINE_RADIUS_FP);
+        int pcx  = SC2Fixed.fromFloat(patch.position.x());
+        int pcy  = SC2Fixed.fromFloat(patch.position.y());
+        int dx   = w.posXFp - pcx;
+        int dy   = w.posYFp - pcy;
+        int dist = SC2Math.sqrt(SC2Fixed.mul(dx, dx) + SC2Fixed.mul(dy, dy));
+        if (dist <= 0) {return new int[]{pcx, pcy};}
+        int gatherRadius = ARRIVAL_OUTLINE_RADIUS_FP + PATCH_GATHER_RADIUS_FP + HARVEST_RANGE_FP;
+        int t            = SC2Fixed.div(gatherRadius, dist);
+        return new int[]{pcx + SC2Fixed.mul(dx, t), pcy + SC2Fixed.mul(dy, t)};
     }
 
 
