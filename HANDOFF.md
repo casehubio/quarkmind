@@ -15,30 +15,31 @@ Session 5 conducted a systematic investigation of the per-loop walk delta diverg
 | Fixed direction (compute once, hold for walk) | Doesn't help | `Tf` method tested, same results |
 | `frac = step/dist` instead of `dir = dx/dist` | Slightly better for dock arrival target (3/25) but not close | Tested as method B |
 
-### Breakthrough: F+Dock matches steps 1-3
+### Progress: alpha-max-beta-min distance approximation — 8/25 matches
 
-The fraction method (`frac = step/dist; moveComp = dComp * frac`) toward SC2's actual dock arrival position (511701, 177577) matches steps 1-3 EXACTLY:
-- Step 1: frac=52, moveY = -9273*52/4096 = -117 ✓
-- Step 2: frac=70, moveY = -9156*70/4096 = -156 ✓
-- Step 3: frac=89, moveY = -9034*89/4096 = -195 ✓
+Built LUT-based atan2 (inverts SC2's exact sin table). Then proved atan2+sin/cos is IMPOSSIBLE for SC2's deltas: `sin²+cos²≈1` constrains direction to unit-circle, but SC2's deltas have sub-unit magnitude (~0.985). SC2 uses an algebraic method.
 
-Step 0 gives -77 (SC2: -78) because frac=34 is one less than needed. Steps 4+ drift as the fraction truncation pattern shifts.
+**Beta sweep discovery:** `dist = max(|dx|,|dy|) + (min(|dx|,|dy|)*17) >> 7` with single-expression move `moveComp = comp * step / dist` gives **8/25** exact matches. All 8 are in the acceleration phase (steps 0-13). Deceleration phase (14-24) diverges with growing Y error (1 fp at step 14, 11 fp at step 24).
 
-**Hypothesis: SC2 caches the previous cycle's dock position.** The worker's first cycle docked at (511701, 177577). On the second cycle, SC2 reuses this as the walk target. This would explain why the dock arrival position (which is the Minkowski boundary + overshoot) works as the target — it IS the target SC2 uses, cached from the previous arrival.
+**Pattern:**
+- Acceleration (steps 0-13): 8/13 exact, remaining 5 off by 1 in X or Y
+- Deceleration (steps 14-24): consistently too-negative Y, error grows linearly
+- The growing decel error suggests the worker is walking "past" where SC2 stops — the ARRIVAL mechanism is coupled with the direction computation
 
-**Testable predictions:**
-1. The FIRST cycle's walk (from rally to patch) should use a DIFFERENT target (computed Minkowski edge, not cached), producing different deltas
-2. At different saturation levels, dock positions shift (different worker approach angles give different overshoots), and each walk should target the PREVIOUS cycle's specific dock position
+**Also tested:**
+- Recomputing dock target every loop from current position → 1/25 (worse)
+- Unified alpha-max-beta-min for movement + decel → 0/25 (breaks speed profile)
+- F+Dock (fraction method) matches steps 1-3 exactly (3/25) but can't match step 0
 
 ### What remains
 
-1. **Test the cached-dock hypothesis** — Compare first-cycle vs second-cycle walk deltas from the profiler. If the first cycle uses a different direction, the caching hypothesis is confirmed.
+1. **Fix the deceleration divergence** — the decel phase error grows because the EM snaps to target while SC2 overshoots. Implementing the overshoot (taking the full step past the Minkowski boundary) is the prerequisite. The ~1 fp errors during acceleration may also resolve once the arrival mechanism is correct.
 
-2. **Fix the step 0 mismatch** — The fraction method gives step 0 = -77 instead of -78. This might be from a combined computation (like `move = dx * step / dist` as a single long division instead of two separate FP operations).
+2. **Record walks at DIFFERENT ANGLES** — the current data is from one nearly-vertical walk (~85°). Testing different approach angles would reveal whether beta=17/128 is a universal coefficient or specific to this geometry.
 
-3. **Fix deposit arrival overshoot** — The deposit snap causes a (12, 45) fp starting position offset. Required regardless of direction fix.
+3. **Fix deposit arrival overshoot** — the deposit snap causes a (12, 45) fp starting position offset.
 
-4. **Record more walks at different angles** — Validate that the fraction+cached-dock approach works across different patch/base geometries.
+4. **Investigate SC2's movement algorithm** — search s2client-proto, Galaxy VM internals, BW movement system. The alpha-max-beta-min hypothesis needs more angles to confirm or rule out.
 
 ## Session discipline — MANDATORY
 
@@ -61,3 +62,6 @@ Step 0 gives -77 (SC2: -78) because frac=34 is one less than needed. Steps 4+ dr
 1–16. See git history (prior sessions).
 17. **Applying overshoot without fixing direction decomposition** — cycle goes to 102 (worse than 103). The overshoot amount depends on the speed at arrival, which depends on cumulative direction truncation across all steps. Must fix both together.
 18. **Standard direction normalization methods** — div (dx/dist), frac (step/dist), trig (atan2+sin/cos), and trig-fixed (angle computed once) all produce dirY ~-4082. SC2's deltas require ~-4044. The 38 fp gap is NOT explained by target choice, starting position, or normalization method.
+19. **Trig-based direction (atan2+sin/cos) is geometrically impossible** — sin²+cos² ≈ 1 constrains direction to unit-circle magnitude (~4096 fp). SC2's deltas require effective magnitude ~4039 (1.4% less). No angle satisfies both X and Y constraints simultaneously.
+20. **Recomputing dock target every loop** — target shifts by only 1-2 fp between steps, doesn't improve matches (1/25 vs 1/25 for fixed target).
+21. **Unified alpha-max-beta-min for movement + deceleration** — breaks the speed profile completely (0/25). SC2 must use Euclidean for deceleration timing.
