@@ -42,11 +42,9 @@ class SC2SinLUTTest {
 
     @Test
     void sin45_isqrt2Over2() {
-        // sin(45°) = sqrt(2)/2 ≈ 0.7071 → fixed = 2896
+        // sin(45°) = sqrt(2)/2 ≈ 0.7071 → fixed = 2896. SC2 LUT gives exact 2896.
         int sin45 = SC2Math.sin(SC2Math.DEG_45);
-        // Polynomial: should be close to 2896
-        assertTrue(Math.abs(sin45 - 2896) <= 2,
-                "sin(45°) should be ~2896 (sqrt(2)/2 in Q19.12), got " + sin45);
+        assertEquals(2896, sin45, "sin(45°) must be 2896 from SC2 LUT");
     }
 
     @Test

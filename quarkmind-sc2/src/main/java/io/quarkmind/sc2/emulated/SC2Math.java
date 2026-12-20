@@ -2,8 +2,20 @@ package io.quarkmind.sc2.emulated;
 
 /**
  * Deterministic integer-only math for SC2 fixed-point. No IEEE 754 anywhere.
- * sqrt uses binary digit-by-digit. sin/cos/atan2 use minimax polynomials.
  * All inputs and outputs are Q19.12 fixed-point (SC2Fixed values).
+ *
+ * <p><b>FAIL-FAST POLICY:</b> Every function in this class must produce values
+ * bit-identical to SC2's Galaxy engine. No approximations, no polynomial
+ * fallbacks, no "close enough." If the SC2 sin/cos LUT is not loaded,
+ * sin/cos/atan2 throw immediately rather than return approximate values.
+ * An approximate result that silently passes through corrupts every downstream
+ * calculation — direction decomposition, walk deltas, arrival positions — and
+ * the error compounds across hundreds of loops. Fail-fast surfaces the problem
+ * at the source instead of producing plausible-but-wrong simulation output.
+ *
+ * <p>sqrt uses binary digit-by-digit (integer-only, deterministic).
+ * sin/cos use SC2's exact LUT extracted from the Galaxy engine via unit-position encoding.
+ * atan2 inverts the sin LUT (binary search + linear interpolation).
  */
 public final class SC2Math {
     private static final int SHIFT = 12;
@@ -34,6 +46,10 @@ public final class SC2Math {
         return (int) res;
     }
 
+    /**
+     * SC2-exact sin from the extracted LUT. Fails fast if the LUT is not loaded —
+     * no polynomial fallback. See class Javadoc for rationale.
+     */
     public static int sin(int angleDegFixed) {
         int angle = angleDegFixed % DEG_360;
         if (angle < 0) {angle += DEG_360;}
@@ -46,41 +62,25 @@ public final class SC2Math {
         if (angle == 0) {return 0;}
         if (angle == DEG_90) {return sign * SCALE;}
 
-        // Use SC2's exact LUT when available
         int lut = SC2SinLUT.lookup(angle);
-        if (lut >= 0) {return sign * lut;}
-
-        // Fallback: minimax polynomial (not bit-identical to SC2)
-        long t    = ((long) angle << 28) / DEG_90;
-        long t2   = (t * t) >> 28;
-        long c1   = 421657428L, c3 = -173399672L, c5 = 21392320L;
-        long poly = c3 + ((c5 * t2) >> 28);
-        poly = c1 + ((poly * t2) >> 28);
-        long result = (t * poly) >> 28;
-        return sign * (int) (result >> 16);
+        if (lut < 0) {throw new IllegalStateException("SC2 sin LUT not loaded — exact SC2 values required");}
+        return sign * lut;
     }
 
     public static int cos(int angleDegFixed) {
         return sin(angleDegFixed + DEG_90);
     }
 
+    /**
+     * atan2 derived from the SC2 sin LUT by inverse lookup. Fails fast if the
+     * LUT is not loaded. Uses the smaller of |y|/dist or |x|/dist for the
+     * inverse-sin search to maximise precision near axis-aligned directions.
+     */
     public static int atan2(int y, int x) {
         if (x == 0 && y == 0) {return 0;}
-        if (SC2SinLUT.isLoaded()) {return atan2Lut(y, x);}
-        long absX = Math.abs((long) x);
-        long absY = Math.abs((long) y);
-        long angle;
-        if (absX >= absY) {
-            angle = atanOctantDeg((absY << 28) / absX);
-        } else {
-            angle = DEG_90 - atanOctantDeg((absX << 28) / absY);
+        if (!SC2SinLUT.isLoaded()) {
+            throw new IllegalStateException("SC2 sin LUT not loaded — exact SC2 values required");
         }
-        if (x < 0) {angle = DEG_180 - angle;}
-        if (y < 0) {angle = -angle;}
-        return (int) angle;
-    }
-
-    private static int atan2Lut(int y, int x) {
         int absX = Math.abs(x);
         int absY = Math.abs(y);
         int dist = sqrt(SC2Fixed.mul(absX, absX) + SC2Fixed.mul(absY, absY));
@@ -96,18 +96,6 @@ public final class SC2Math {
         if (x < 0) {angle = DEG_180 - angle;}
         if (y < 0) {angle = -angle;}
         return angle;
-    }
-
-
-    private static long atanOctantDeg(long r) {
-        long r2 = (r * r) >> 28;
-        long a1 = 15380218880L, a3 = -5126738944L, a5 = 3076043776L;
-        long a7 = -2197174272L, a9 = 1026201600L;
-        long poly = a7 + ((a9 * r2) >> 28);
-        poly = a5 + ((poly * r2) >> 28);
-        poly = a3 + ((poly * r2) >> 28);
-        poly = a1 + ((poly * r2) >> 28);
-        return ((r * poly) >> 28) >> 16;
     }
 
     private SC2Math() {}
