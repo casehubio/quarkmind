@@ -994,124 +994,85 @@ class SC2PhysicsVerificationTest {
 
         int patchCenterXFp = SC2Fixed.fromFloat(BOTTOM_P0.position().x());
         int patchCenterYFp = SC2Fixed.fromFloat(BOTTOM_P0.position().y());
-        int[] minkTgt = WorkerSimulation.rectEdgePointFp(
-                patchCenterXFp, patchCenterYFp, sc2Positions[0][0], sc2Positions[0][1],
-                WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP);
 
-        int[][]  targets  = {minkTgt, {patchCenterXFp, patchCenterYFp}, {511701, 177577}};
-        String[] tgtNames = {"Mink", "Cntr", "Dock"};
+        // Target: dock arrival position from previous cycle
+        int tgtX = 511701, tgtY = 177577;
 
-        // Compute initial direction at walk start (loop 478 position: 510942, 186967)
-        int walkStartX = 510942, walkStartY = 186967;
+        // Methods:
+        // D: dirComp = dx/dist_euclidean, moveComp = step*dirComp (current EM)
+        // F: frac = step/dist_euclidean, moveComp = comp*frac
+        // E: moveComp = comp * step / dist_approx (single long division, alpha-max-beta-min distance)
+        //    dist_approx = max(|dx|,|dy|) + (min(|dx|,|dy|) * beta_num + rounding) >> beta_shift
+        // S: moveComp = (long)comp * step / dist_euclidean (single expression, no intermediate FP)
+        String[] methodNames = {"D", "F", "E5r8", "E5r0", "S"};
+        int      numMethods  = methodNames.length;
+        int      speed       = SimulatedWorker.ACCEL_STEP_FP;
 
-        System.out.printf("Mink target: (%d, %d)  Patch center: (%d, %d)  Dock arrival: (511701, 177577)%n",
-                          minkTgt[0], minkTgt[1], patchCenterXFp, patchCenterYFp);
+        System.out.printf("Target: (%d, %d) = (%.5f, %.5f)%n", tgtX, tgtY,
+                          SC2Fixed.toDouble(tgtX), SC2Fixed.toDouble(tgtY));
+        System.out.println("\n  Step | SC2 (dx,dy) | D          | F          | E5r8       | E5r0       | S");
+        System.out.println("  -----+-------------+------------+------------+------------+------------+-----------");
 
-        System.out.println("\nMethod legend: D=div/step, F=frac, T=trig/step, Tf=trig-fixed");
-        System.out.println("  Step | SC2 (dx,dy) | Method+Target | Computed    | Match");
-        System.out.println("  -----+-------------+---------------+------------+------");
+        int[] matches = new int[numMethods];
 
-        int    speed       = SimulatedWorker.ACCEL_STEP_FP;
-        int    bestMatches = 0;
-        String bestLabel   = "";
-
-        for (int ti = 0; ti < targets.length; ti++) {
-            int tgtX = targets[ti][0], tgtY = targets[ti][1];
-
-            // Method D: div normalization per-step
-            // Method F: fraction per-step
-            // Method T: trig normalization per-step
-            // Method Tf: trig direction fixed from walk start
-            for (int mi = 0; mi < 4; mi++) {
-                String mLabel   = mi == 0 ? "D" : mi == 1 ? "F" : mi == 2 ? "T" : "Tf";
-                String label    = mLabel + "+" + tgtNames[ti];
-                int    matches  = 0;
-                int    simSpeed = speed;
-
-                // For trig-fixed: compute direction once from walk start
-                int fixedDx    = tgtX - walkStartX, fixedDy = tgtY - walkStartY;
-                int fixedAngle = SC2Math.atan2(fixedDy, fixedDx);
-                int fixedCos   = SC2Math.cos(fixedAngle);
-                int fixedSin   = SC2Math.sin(fixedAngle);
-
-                for (int i = 0; i < 25; i++) {
-                    int posX   = sc2Positions[i][0], posY = sc2Positions[i][1];
-                    int dx     = tgtX - posX, dy = tgtY - posY;
-                    int distFp = SC2Math.sqrt(SC2Fixed.mul(dx, dx) + SC2Fixed.mul(dy, dy));
-
-                    int stopDist = discreteStopDistFpHelper(simSpeed);
-                    if (distFp <= stopDist) {
-                        simSpeed = SC2Fixed.max(0, simSpeed - SimulatedWorker.DECEL_STEP_FP);
-                    } else if (simSpeed < SimulatedWorker.MAX_SPEED_FP) {
-                        simSpeed = SC2Fixed.min(SimulatedWorker.MAX_SPEED_FP, simSpeed + SimulatedWorker.ACCEL_STEP_FP);
-                    }
-                    int stepFp = SC2Fixed.mul(simSpeed, SimulatedWorker.DT_FP);
-
-                    int moveX, moveY;
-                    if (mi == 0) { // D: dir = dx/dist, move = step*dir
-                        int dirX = SC2Fixed.div(dx, distFp);
-                        int dirY = SC2Fixed.div(dy, distFp);
-                        moveX = SC2Fixed.mul(stepFp, dirX);
-                        moveY = SC2Fixed.mul(stepFp, dirY);
-                    } else if (mi == 1) { // F: frac = step/dist, move = dx*frac
-                        int frac = SC2Fixed.div(stepFp, distFp);
-                        moveX = SC2Fixed.mul(dx, frac);
-                        moveY = SC2Fixed.mul(dy, frac);
-                    } else if (mi == 2) { // T: trig per-step
-                        int angle = SC2Math.atan2(dy, dx);
-                        moveX = SC2Fixed.mul(stepFp, SC2Math.cos(angle));
-                        moveY = SC2Fixed.mul(stepFp, SC2Math.sin(angle));
-                    } else { // Tf: trig fixed from walk start
-                        moveX = SC2Fixed.mul(stepFp, fixedCos);
-                        moveY = SC2Fixed.mul(stepFp, fixedSin);
-                    }
-
-                    int     sc2dx = sc2Positions[i + 1][0] - sc2Positions[i][0];
-                    int     sc2dy = sc2Positions[i + 1][1] - sc2Positions[i][1];
-                    boolean match = (moveX == sc2dx && moveY == sc2dy);
-                    if (match) {matches++;}
-
-                    if ((ti == 2 && mi == 1) || i < 3 || i == 14 || i == 24) {
-                        System.out.printf("  %4d | (%3d,%4d)  |  %-12s | (%3d,%4d)  |  %s%n",
-                                          i, sc2dx, sc2dy, label, moveX, moveY, match ? "OK" : "XX");
-                    }
-                }
-                System.out.printf("  >> %s: %d/25 matches%n", label, matches);
-                if (matches > bestMatches) {
-                    bestMatches = matches;
-                    bestLabel   = label;
-                }
-            }
-        }
-        System.out.printf("%nBest: %s with %d/25 matches%n", bestLabel, bestMatches);
-
-        // Also: reverse-engineer the dirY that would match each SC2 step
-        System.out.println("\nReverse-engineered dirY from SC2 deltas:");
-        int simSpd = speed;
         for (int i = 0; i < 25; i++) {
-            int distFp = SC2Math.sqrt(SC2Fixed.mul(minkTgt[0] - sc2Positions[i][0], minkTgt[0] - sc2Positions[i][0])
-                                      + SC2Fixed.mul(minkTgt[1] - sc2Positions[i][1], minkTgt[1] - sc2Positions[i][1]));
-            int stopDist = discreteStopDistFpHelper(simSpd);
-            if (distFp <= stopDist) {
-                simSpd = SC2Fixed.max(0, simSpd - SimulatedWorker.DECEL_STEP_FP);
-            } else if (simSpd < SimulatedWorker.MAX_SPEED_FP) {
-                simSpd = SC2Fixed.min(SimulatedWorker.MAX_SPEED_FP, simSpd + SimulatedWorker.ACCEL_STEP_FP);
-            }
-            int stepFp = SC2Fixed.mul(simSpd, SimulatedWorker.DT_FP);
+            int posX    = sc2Positions[i][0], posY = sc2Positions[i][1];
+            int dx      = tgtX - posX, dy = tgtY - posY;
+            int adx     = Math.abs(dx), ady = Math.abs(dy);
+            int distEuc = SC2Math.sqrt(SC2Fixed.mul(dx, dx) + SC2Fixed.mul(dy, dy));
 
-            int sc2dy = sc2Positions[i + 1][1] - sc2Positions[i][1];
-            // Find dirY range: SC2Fixed.mul(stepFp, dirY) == sc2dy
-            int emDirY = SC2Fixed.div(minkTgt[1] - sc2Positions[i][1], distFp);
-            // Search for the dirY value
-            int foundDirY = 0;
-            for (int d = -4096; d >= -4096 * 2; d--) {
-                if (SC2Fixed.mul(stepFp, d) == sc2dy) {
-                    foundDirY = d;
-                    break;
-                }
+            int stopDist = discreteStopDistFpHelper(speed);
+            if (distEuc <= stopDist) {
+                speed = SC2Fixed.max(0, speed - SimulatedWorker.DECEL_STEP_FP);
+            } else if (speed < SimulatedWorker.MAX_SPEED_FP) {
+                speed = SC2Fixed.min(SimulatedWorker.MAX_SPEED_FP, speed + SimulatedWorker.ACCEL_STEP_FP);
             }
-            System.out.printf("  step %2d: stepFp=%3d  sc2dy=%4d  emDirY=%d  sc2DirY=%d  diff=%d%n",
-                              i, stepFp, sc2dy, emDirY, foundDirY, emDirY - foundDirY);
+            int stepFp = SC2Fixed.mul(speed, SimulatedWorker.DT_FP);
+
+            int sc2dx = sc2Positions[i + 1][0] - sc2Positions[i][0];
+            int sc2dy = sc2Positions[i + 1][1] - sc2Positions[i][1];
+
+            int[][] results = new int[numMethods][2];
+
+            // D: dir normalization
+            int dirX = SC2Fixed.div(dx, distEuc);
+            int dirY = SC2Fixed.div(dy, distEuc);
+            results[0][0] = SC2Fixed.mul(stepFp, dirX);
+            results[0][1] = SC2Fixed.mul(stepFp, dirY);
+
+            // F: fraction
+            int frac = SC2Fixed.div(stepFp, distEuc);
+            results[1][0] = SC2Fixed.mul(dx, frac);
+            results[1][1] = SC2Fixed.mul(dy, frac);
+
+            // E5r8: alpha-max-beta-min with beta=5/32, rounding=+8
+            int maxD     = Math.max(adx, ady), minD = Math.min(adx, ady);
+            int distE5r8 = maxD + ((minD * 5 + 8) >> 5);
+            results[2][0] = (int) ((long) dx * stepFp / distE5r8);
+            results[2][1] = (int) ((long) dy * stepFp / distE5r8);
+
+            // E5r0: alpha-max-beta-min with beta=5/32, no rounding
+            int distE5r0 = maxD + ((minD * 5) >> 5);
+            results[3][0] = (int) ((long) dx * stepFp / distE5r0);
+            results[3][1] = (int) ((long) dy * stepFp / distE5r0);
+
+            // S: single expression with euclidean dist
+            results[4][0] = (int) ((long) dx * stepFp / distEuc);
+            results[4][1] = (int) ((long) dy * stepFp / distEuc);
+
+            StringBuilder sb = new StringBuilder();
+            sb.append(String.format("  %4d | (%3d,%4d)  |", i, sc2dx, sc2dy));
+            for (int m = 0; m < numMethods; m++) {
+                boolean match = results[m][0] == sc2dx && results[m][1] == sc2dy;
+                if (match) {matches[m]++;}
+                sb.append(String.format(" (%3d,%4d)%s|", results[m][0], results[m][1], match ? "*" : " "));
+            }
+            System.out.println(sb);
+        }
+
+        System.out.println("\n  Matches:");
+        for (int m = 0; m < numMethods; m++) {
+            System.out.printf("    %s: %d/25%n", methodNames[m], matches[m]);
         }
     }
 
