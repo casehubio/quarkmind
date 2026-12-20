@@ -31,15 +31,31 @@ Built LUT-based atan2 (inverts SC2's exact sin table). Then proved atan2+sin/cos
 - Unified alpha-max-beta-min for movement + decel → 0/25 (breaks speed profile)
 - F+Dock (fraction method) matches steps 1-3 exactly (3/25) but can't match step 0
 
-### What remains
+### Core algorithm: F+Dock (algebraic fraction method)
 
-1. **Fix the deceleration divergence** — the decel phase error grows because the EM snaps to target while SC2 overshoots. Implementing the overshoot (taking the full step past the Minkowski boundary) is the prerequisite. The ~1 fp errors during acceleration may also resolve once the arrival mechanism is correct.
+The fraction method (`frac = step*4096/dist; moveComp = comp*frac/4096`) with the dock arrival target matches steps 1-3 EXACTLY (3 consecutive). The double-truncation (div then mul) naturally produces the ~1.4% sub-unit magnitude seen in SC2's data. This is the primary line of investigation — the vector math is solved for the steady-state walk. The remaining divergence at step 0 and steps 4+ is about **movement lifecycle state transitions**, not the fraction computation itself.
 
-2. **Record walks at DIFFERENT ANGLES** — the current data is from one nearly-vertical walk (~85°). Testing different approach angles would reveal whether beta=17/128 is a universal coefficient or specific to this geometry.
+The beta=17/128 sweep (8/25 scattered matches) is secondary evidence — it may be overfitting one angle. F+Dock's 3 consecutive matches are a stronger signal for the core algorithm.
 
-3. **Fix deposit arrival overshoot** — the deposit snap causes a (12, 45) fp starting position offset.
+### What remains — two investigations
 
-4. **Investigate SC2's movement algorithm** — search s2client-proto, Galaxy VM internals, BW movement system. The alpha-max-beta-min hypothesis needs more angles to confirm or rule out.
+**Investigation 1: Step 0 divergence (walk start transition)**
+
+F+Dock gives step 0 moveY = -77, SC2 gives -78. The fraction `frac=34` is one less than needed. This is likely a **movement lifecycle effect on the first tick** after the order starts:
+- **Turn rate / partial-tick turn delay:** SC2 probes have turnRate=999.8°/s. On the exact frame a Harvest order starts, SC2 may apply a partial-tick turn, changing the effective step or direction on tick 0.
+- **Order latency:** the transition from DEPOSITING to WALKING_TO_PATCH may consume a sub-loop interval, reducing the effective step on the first movement tick.
+- **Initial speed:** the EM sets `currentSpeed = ACCEL_STEP_FP` after deposit. SC2 may set speed differently (e.g., 0, then accel on the same loop — giving a different stepFp on tick 0).
+
+**Method:** Compare SC2's first-step delta (loop 478→479: (3,-39)) with the EM's first step. Check if the EM produces the same delta. If not, the speed/direction at walk start differs. Also check if method D (single expression `dy*step/dist`) matches step 0 while F matches steps 1+ — that would indicate a computation mode switch at walk start.
+
+**Investigation 2: Steps 4+ divergence (approach/arrival transition)**
+
+F+Dock's Y error grows from 1 fp at step 4 to 18+ fp at step 24. This is likely a **deceleration or arrival mechanism** effect:
+- **Arrival clamping:** as the worker enters the Minkowski outline, SC2 may clamp the final step to land on the dock point rather than taking the full computed step.
+- **Deceleration profile:** SC2's deceleration near the dock may differ from the EM's `discreteStopDistFp` formula — SC2 might start decelerating earlier or use a different braking curve.
+- **Separation/repulsion:** SC2 may add a small correction vector near the dock (though the 1-worker case should have no other units to repel from).
+
+**Method:** Compare the SPEED PROFILE between SC2 and EM step-by-step. From SC2's delta magnitudes, derive the effective stepFp at each loop and compare with the EM's speed ramp. If the speed profiles match but deltas diverge, the arrival clamping is the cause. If speeds diverge too, the deceleration formula is wrong.
 
 ## Session discipline — MANDATORY
 
