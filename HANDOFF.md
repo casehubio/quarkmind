@@ -15,15 +15,30 @@ Session 5 conducted a systematic investigation of the per-loop walk delta diverg
 | Fixed direction (compute once, hold for walk) | Doesn't help | `Tf` method tested, same results |
 | `frac = step/dist` instead of `dir = dx/dist` | Slightly better for dock arrival target (3/25) but not close | Tested as method B |
 
+### Breakthrough: F+Dock matches steps 1-3
+
+The fraction method (`frac = step/dist; moveComp = dComp * frac`) toward SC2's actual dock arrival position (511701, 177577) matches steps 1-3 EXACTLY:
+- Step 1: frac=52, moveY = -9273*52/4096 = -117 ✓
+- Step 2: frac=70, moveY = -9156*70/4096 = -156 ✓
+- Step 3: frac=89, moveY = -9034*89/4096 = -195 ✓
+
+Step 0 gives -77 (SC2: -78) because frac=34 is one less than needed. Steps 4+ drift as the fraction truncation pattern shifts.
+
+**Hypothesis: SC2 caches the previous cycle's dock position.** The worker's first cycle docked at (511701, 177577). On the second cycle, SC2 reuses this as the walk target. This would explain why the dock arrival position (which is the Minkowski boundary + overshoot) works as the target — it IS the target SC2 uses, cached from the previous arrival.
+
+**Testable predictions:**
+1. The FIRST cycle's walk (from rally to patch) should use a DIFFERENT target (computed Minkowski edge, not cached), producing different deltas
+2. At different saturation levels, dock positions shift (different worker approach angles give different overshoots), and each walk should target the PREVIOUS cycle's specific dock position
+
 ### What remains
 
-The 38 fp dirY gap is consistent and unexplained. SC2's movement algorithm likely uses a different internal representation or computation not covered by standard approaches. Next steps:
+1. **Test the cached-dock hypothesis** — Compare first-cycle vs second-cycle walk deltas from the profiler. If the first cycle uses a different direction, the caching hypothesis is confirmed.
 
-1. **Search for SC2 engine movement documentation** — SC2 modding community, s2client-proto, Galaxy VM internals, Brood War movement system (predecessor). The ~1% direction reduction might come from a lookup table, angular quantization scheme, or non-Euclidean distance approximation that reduces the effective direction magnitude.
+2. **Fix the step 0 mismatch** — The fraction method gives step 0 = -77 instead of -78. This might be from a combined computation (like `move = dx * step / dist` as a single long division instead of two separate FP operations).
 
-2. **Record more walks at different angles** — the current data is from a nearly-vertical walk (~85.3° from horizontal). Testing different approach angles would reveal whether the ~1% reduction is constant (suggesting a systematic bias like a distance approximation) or angle-dependent (suggesting angular quantization).
+3. **Fix deposit arrival overshoot** — The deposit snap causes a (12, 45) fp starting position offset. Required regardless of direction fix.
 
-3. **Fix deposit arrival overshoot first** — the deposit snap causes a (12, 45) fp starting position offset. Even though fixing this alone doesn't match the deltas, it's a prerequisite for the coupled overshoot+direction fix. The EM starts 45 fp below SC2's walk start, which shifts the dock target by 4 fp in X.
+4. **Record more walks at different angles** — Validate that the fraction+cached-dock approach works across different patch/base geometries.
 
 ## Session discipline — MANDATORY
 

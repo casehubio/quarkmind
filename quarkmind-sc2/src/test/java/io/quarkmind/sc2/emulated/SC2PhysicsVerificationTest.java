@@ -1071,7 +1071,7 @@ class SC2PhysicsVerificationTest {
                     boolean match = (moveX == sc2dx && moveY == sc2dy);
                     if (match) {matches++;}
 
-                    if (i < 3 || i == 14 || i == 24) {
+                    if ((ti == 2 && mi == 1) || i < 3 || i == 14 || i == 24) {
                         System.out.printf("  %4d | (%3d,%4d)  |  %-12s | (%3d,%4d)  |  %s%n",
                                           i, sc2dx, sc2dy, label, moveX, moveY, match ? "OK" : "XX");
                     }
