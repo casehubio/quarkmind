@@ -76,4 +76,54 @@ class SC2SinLUTTest {
         assertEquals(val, SC2Math.sin(SC2Math.DEG_45),
                 "SC2Math.sin must use LUT when loaded");
     }
+
+    @Test
+    void atan2Lut_cardinalDirections() {
+        if (!SC2SinLUT.isLoaded()) {return;}
+        assertEquals(0, SC2Math.atan2(0, 4096));
+        assertEquals(SC2Math.DEG_90, SC2Math.atan2(4096, 0));
+        assertEquals(SC2Math.DEG_180, SC2Math.atan2(0, -4096));
+        assertEquals(-SC2Math.DEG_90, SC2Math.atan2(-4096, 0));
+    }
+
+    @Test
+    void atan2Lut_45degrees() {
+        if (!SC2SinLUT.isLoaded()) {return;}
+        int angle = SC2Math.atan2(1000, 1000);
+        int diff  = Math.abs(angle - SC2Math.DEG_45);
+        assertTrue(diff <= 200,
+                   "atan2(1000,1000) should be ~45° (tolerance for sqrt truncation), got " +
+                   SC2Fixed.toDouble(angle) + "° (diff=" + diff + " fp)");
+    }
+
+    @Test
+    void atan2Lut_roundTrip() {
+        if (!SC2SinLUT.isLoaded()) {return;}
+        int[] testAngles = {
+                0, SC2Math.DEG_45, SC2Math.DEG_90,
+                30 * 4096, 60 * 4096, 85 * 4096,
+                10 * 4096, 75 * 4096
+        };
+        for (int angleFp : testAngles) {
+            int s         = SC2Math.sin(angleFp);
+            int c         = SC2Math.cos(angleFp);
+            int recovered = SC2Math.atan2(s, c);
+            int diff      = Math.abs(recovered - angleFp);
+            assertTrue(diff <= 4096,
+                       "Round-trip atan2(sin(a),cos(a)) for " + SC2Fixed.toDouble(angleFp) +
+                       "°: expected ~" + angleFp + " got " + recovered + " (diff=" + diff + " fp)");
+        }
+    }
+
+    @Test
+    void lookupAngle_inversesLookup() {
+        if (!SC2SinLUT.isLoaded()) {return;}
+        for (int deg = 0; deg <= 90; deg++) {
+            int sinVal    = SC2Math.sin(deg * 4096);
+            int recovered = SC2SinLUT.lookupAngle(sinVal);
+            int expected  = deg * 4096;
+            assertTrue(Math.abs(recovered - expected) <= 1,
+                       "lookupAngle(sin(" + deg + "°)) = " + recovered + ", expected " + expected);
+        }
+    }
 }

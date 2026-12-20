@@ -93,5 +93,26 @@ public final class SC2SinLUT {
         return a + (int) (((long) (b - a) * frac) / SCALE);
     }
 
+
+    /**
+     * Inverse sin lookup: given a sin value in [0, SCALE], returns the angle
+     * in Q19.12 fixed-point degrees in [0, DEG_90].
+     * Uses binary search on the sin table + linear interpolation for sub-degree.
+     */
+    public static int lookupAngle(int sinVal) {
+        if (!LOADED) {return -1;}
+        if (sinVal <= 0) {return 0;}
+        if (sinVal >= SCALE) {return SC2Math.DEG_90;}
+        int lo = 0, hi = 89;
+        while (lo < hi) {
+            int mid = (lo + hi + 1) / 2;
+            if (SIN_TABLE[mid] <= sinVal) {lo = mid;} else {hi = mid - 1;}
+        }
+        int a    = SIN_TABLE[lo];
+        int b    = SIN_TABLE[lo + 1];
+        int frac = (b > a) ? (int) (((long) (sinVal - a) * SCALE) / (b - a)) : 0;
+        return lo * SCALE + frac;
+    }
+
     private SC2SinLUT() {}
 }

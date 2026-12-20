@@ -65,7 +65,8 @@ public final class SC2Math {
     }
 
     public static int atan2(int y, int x) {
-        if (x == 0 && y == 0) return 0;
+        if (x == 0 && y == 0) {return 0;}
+        if (SC2SinLUT.isLoaded()) {return atan2Lut(y, x);}
         long absX = Math.abs((long) x);
         long absY = Math.abs((long) y);
         long angle;
@@ -74,10 +75,29 @@ public final class SC2Math {
         } else {
             angle = DEG_90 - atanOctantDeg((absX << 28) / absY);
         }
-        if (x < 0) angle = DEG_180 - angle;
-        if (y < 0) angle = -angle;
+        if (x < 0) {angle = DEG_180 - angle;}
+        if (y < 0) {angle = -angle;}
         return (int) angle;
     }
+
+    private static int atan2Lut(int y, int x) {
+        int absX = Math.abs(x);
+        int absY = Math.abs(y);
+        int dist = sqrt(SC2Fixed.mul(absX, absX) + SC2Fixed.mul(absY, absY));
+        if (dist == 0) {return 0;}
+        int angle;
+        if (absY <= absX) {
+            int sinVal = SC2Fixed.div(absY, dist);
+            angle = SC2SinLUT.lookupAngle(sinVal);
+        } else {
+            int cosVal = SC2Fixed.div(absX, dist);
+            angle = DEG_90 - SC2SinLUT.lookupAngle(cosVal);
+        }
+        if (x < 0) {angle = DEG_180 - angle;}
+        if (y < 0) {angle = -angle;}
+        return angle;
+    }
+
 
     private static long atanOctantDeg(long r) {
         long r2 = (r * r) >> 28;
