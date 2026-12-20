@@ -979,6 +979,152 @@ class SC2PhysicsVerificationTest {
                      "Every per-loop walk delta must exactly match SC2's fixed-point values");
     }
 
+    @Test
+    @org.junit.jupiter.api.Tag("diagnostic")
+    void directionNormalization_divVsTrig() {
+        int[][] sc2Positions = {
+                {510945, 186928}, {510951, 186850}, {510960, 186733}, {510972, 186577},
+                {510987, 186382}, {511005, 186147}, {511026, 185872}, {511051, 185558},
+                {511079, 185205}, {511110, 184813}, {511144, 184382}, {511182, 183912},
+                {511223, 183402}, {511268, 182852}, {511316, 182263}, {511367, 181635},
+                {511415, 181048}, {511460, 180501}, {511502, 179994}, {511541, 179527},
+                {511576, 179100}, {511608, 178714}, {511636, 178369}, {511661, 178065},
+                {511683, 177801}, {511701, 177577},
+                };
+
+        int patchCenterXFp = SC2Fixed.fromFloat(BOTTOM_P0.position().x());
+        int patchCenterYFp = SC2Fixed.fromFloat(BOTTOM_P0.position().y());
+        int[] minkTgt = WorkerSimulation.rectEdgePointFp(
+                patchCenterXFp, patchCenterYFp, sc2Positions[0][0], sc2Positions[0][1],
+                WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP);
+
+        int[][]  targets  = {minkTgt, {patchCenterXFp, patchCenterYFp}, {511701, 177577}};
+        String[] tgtNames = {"Mink", "Cntr", "Dock"};
+
+        // Compute initial direction at walk start (loop 478 position: 510942, 186967)
+        int walkStartX = 510942, walkStartY = 186967;
+
+        System.out.printf("Mink target: (%d, %d)  Patch center: (%d, %d)  Dock arrival: (511701, 177577)%n",
+                          minkTgt[0], minkTgt[1], patchCenterXFp, patchCenterYFp);
+
+        System.out.println("\nMethod legend: D=div/step, F=frac, T=trig/step, Tf=trig-fixed");
+        System.out.println("  Step | SC2 (dx,dy) | Method+Target | Computed    | Match");
+        System.out.println("  -----+-------------+---------------+------------+------");
+
+        int    speed       = SimulatedWorker.ACCEL_STEP_FP;
+        int    bestMatches = 0;
+        String bestLabel   = "";
+
+        for (int ti = 0; ti < targets.length; ti++) {
+            int tgtX = targets[ti][0], tgtY = targets[ti][1];
+
+            // Method D: div normalization per-step
+            // Method F: fraction per-step
+            // Method T: trig normalization per-step
+            // Method Tf: trig direction fixed from walk start
+            for (int mi = 0; mi < 4; mi++) {
+                String mLabel   = mi == 0 ? "D" : mi == 1 ? "F" : mi == 2 ? "T" : "Tf";
+                String label    = mLabel + "+" + tgtNames[ti];
+                int    matches  = 0;
+                int    simSpeed = speed;
+
+                // For trig-fixed: compute direction once from walk start
+                int fixedDx    = tgtX - walkStartX, fixedDy = tgtY - walkStartY;
+                int fixedAngle = SC2Math.atan2(fixedDy, fixedDx);
+                int fixedCos   = SC2Math.cos(fixedAngle);
+                int fixedSin   = SC2Math.sin(fixedAngle);
+
+                for (int i = 0; i < 25; i++) {
+                    int posX   = sc2Positions[i][0], posY = sc2Positions[i][1];
+                    int dx     = tgtX - posX, dy = tgtY - posY;
+                    int distFp = SC2Math.sqrt(SC2Fixed.mul(dx, dx) + SC2Fixed.mul(dy, dy));
+
+                    int stopDist = discreteStopDistFpHelper(simSpeed);
+                    if (distFp <= stopDist) {
+                        simSpeed = SC2Fixed.max(0, simSpeed - SimulatedWorker.DECEL_STEP_FP);
+                    } else if (simSpeed < SimulatedWorker.MAX_SPEED_FP) {
+                        simSpeed = SC2Fixed.min(SimulatedWorker.MAX_SPEED_FP, simSpeed + SimulatedWorker.ACCEL_STEP_FP);
+                    }
+                    int stepFp = SC2Fixed.mul(simSpeed, SimulatedWorker.DT_FP);
+
+                    int moveX, moveY;
+                    if (mi == 0) { // D: dir = dx/dist, move = step*dir
+                        int dirX = SC2Fixed.div(dx, distFp);
+                        int dirY = SC2Fixed.div(dy, distFp);
+                        moveX = SC2Fixed.mul(stepFp, dirX);
+                        moveY = SC2Fixed.mul(stepFp, dirY);
+                    } else if (mi == 1) { // F: frac = step/dist, move = dx*frac
+                        int frac = SC2Fixed.div(stepFp, distFp);
+                        moveX = SC2Fixed.mul(dx, frac);
+                        moveY = SC2Fixed.mul(dy, frac);
+                    } else if (mi == 2) { // T: trig per-step
+                        int angle = SC2Math.atan2(dy, dx);
+                        moveX = SC2Fixed.mul(stepFp, SC2Math.cos(angle));
+                        moveY = SC2Fixed.mul(stepFp, SC2Math.sin(angle));
+                    } else { // Tf: trig fixed from walk start
+                        moveX = SC2Fixed.mul(stepFp, fixedCos);
+                        moveY = SC2Fixed.mul(stepFp, fixedSin);
+                    }
+
+                    int     sc2dx = sc2Positions[i + 1][0] - sc2Positions[i][0];
+                    int     sc2dy = sc2Positions[i + 1][1] - sc2Positions[i][1];
+                    boolean match = (moveX == sc2dx && moveY == sc2dy);
+                    if (match) {matches++;}
+
+                    if (i < 3 || i == 14 || i == 24) {
+                        System.out.printf("  %4d | (%3d,%4d)  |  %-12s | (%3d,%4d)  |  %s%n",
+                                          i, sc2dx, sc2dy, label, moveX, moveY, match ? "OK" : "XX");
+                    }
+                }
+                System.out.printf("  >> %s: %d/25 matches%n", label, matches);
+                if (matches > bestMatches) {
+                    bestMatches = matches;
+                    bestLabel   = label;
+                }
+            }
+        }
+        System.out.printf("%nBest: %s with %d/25 matches%n", bestLabel, bestMatches);
+
+        // Also: reverse-engineer the dirY that would match each SC2 step
+        System.out.println("\nReverse-engineered dirY from SC2 deltas:");
+        int simSpd = speed;
+        for (int i = 0; i < 25; i++) {
+            int distFp = SC2Math.sqrt(SC2Fixed.mul(minkTgt[0] - sc2Positions[i][0], minkTgt[0] - sc2Positions[i][0])
+                                      + SC2Fixed.mul(minkTgt[1] - sc2Positions[i][1], minkTgt[1] - sc2Positions[i][1]));
+            int stopDist = discreteStopDistFpHelper(simSpd);
+            if (distFp <= stopDist) {
+                simSpd = SC2Fixed.max(0, simSpd - SimulatedWorker.DECEL_STEP_FP);
+            } else if (simSpd < SimulatedWorker.MAX_SPEED_FP) {
+                simSpd = SC2Fixed.min(SimulatedWorker.MAX_SPEED_FP, simSpd + SimulatedWorker.ACCEL_STEP_FP);
+            }
+            int stepFp = SC2Fixed.mul(simSpd, SimulatedWorker.DT_FP);
+
+            int sc2dy = sc2Positions[i + 1][1] - sc2Positions[i][1];
+            // Find dirY range: SC2Fixed.mul(stepFp, dirY) == sc2dy
+            int emDirY = SC2Fixed.div(minkTgt[1] - sc2Positions[i][1], distFp);
+            // Search for the dirY value
+            int foundDirY = 0;
+            for (int d = -4096; d >= -4096 * 2; d--) {
+                if (SC2Fixed.mul(stepFp, d) == sc2dy) {
+                    foundDirY = d;
+                    break;
+                }
+            }
+            System.out.printf("  step %2d: stepFp=%3d  sc2dy=%4d  emDirY=%d  sc2DirY=%d  diff=%d%n",
+                              i, stepFp, sc2dy, emDirY, foundDirY, emDirY - foundDirY);
+        }
+    }
+
+    private static int discreteStopDistFpHelper(int speed) {
+        int dist = 0;
+        int s    = speed;
+        while (s > 0) {
+            s = SC2Fixed.max(0, s - SimulatedWorker.DECEL_STEP_FP);
+            dist += SC2Fixed.mul(s, SimulatedWorker.DT_FP);
+        }
+        return dist;
+    }
+
 
     // SC2 deposit is instantaneous (0 loops) but EM uses DEPOSIT_DURATION=2 as a
 // compensation constant for the walk physics gap (EM walks 24+25=49 vs SC2 25+26=51).
