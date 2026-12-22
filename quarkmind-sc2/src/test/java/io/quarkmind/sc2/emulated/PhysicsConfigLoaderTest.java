@@ -39,7 +39,7 @@ class PhysicsConfigLoaderTest {
 
         assertEquals(4.9, config.worker().acceleration());
         assertEquals(4.9, config.worker().deceleration());
-        assertEquals(3.94, config.worker().speed());
+        assertEquals(3.9375, config.worker().speed());
         assertEquals(0.75, config.worker().collisionRadius());
         assertEquals(0.07, config.worker().arrivalThreshold());
         assertEquals(6.1, config.worker().initialStaggerLoops());

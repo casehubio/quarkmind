@@ -586,7 +586,7 @@
     "UNKNOWN": 0
   },
   "unitSpeeds": {
-    "PROBE": 3.94,
+    "PROBE": 3.9375,
     "ZEALOT": 3.15,
     "STALKER": 4.13,
     "IMMORTAL": 3.15,
