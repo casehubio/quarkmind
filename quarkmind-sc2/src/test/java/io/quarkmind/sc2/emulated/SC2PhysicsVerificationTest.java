@@ -328,10 +328,10 @@ class SC2PhysicsVerificationTest {
         System.out.printf("EM walk to patch: %d loops, walk to base: %d loops%n",
                 walkToPatchLoops[0], walkToBaseLoops[0]);
 
-        assertEquals(25, walkToPatchLoops[0], 1,
-                "EM walk to patch must match SC2 (~25 loops)");
-        assertEquals(26, walkToBaseLoops[0], 1,
-                "EM walk to base must match SC2 (~26 loops)");
+        assertEquals(25, walkToPatchLoops[0],
+                "EM walk to patch must match SC2 (25 loops)");
+        assertEquals(26, walkToBaseLoops[0],
+                "EM walk to base must match SC2 (26 loops)");
     }
 
     // ══════════════════════════════════════════════════════════════════
