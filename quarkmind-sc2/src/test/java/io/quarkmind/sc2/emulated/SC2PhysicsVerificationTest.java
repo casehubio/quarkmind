@@ -162,6 +162,7 @@ class SC2PhysicsVerificationTest {
         sim.setSeed(42);
 
         sim.onInitialWorkers(List.of("probe-1"), BOTTOM_BASE, "nexus");
+        sim.placeAtDeposit("probe-1", 0, 510942, 186967); // SC2's own steady deposit point, debug-create-1w-run1
 
         List<Double> deliveryLoops = new ArrayList<>();
         sim.setPhaseListener(new WorkerPhaseListener() {
@@ -182,9 +183,7 @@ class SC2PhysicsVerificationTest {
 
         for (int i = 1; i < deliveryLoops.size(); i++) {
             int cycle = (int) (deliveryLoops.get(i) - deliveryLoops.get(i - 1));
-            // Velocity-blend model gives +2 loops (26+27 instead of 25+26) until outline braking lands (#885 commits 2-3)
-            assertEquals(SC2_1W_CYCLE_LOOPS, cycle, 2,
-                    "EM cycle " + i + " must be within 2 of " + SC2_1W_CYCLE_LOOPS + " loops (SC2 verified)");
+            assertEquals(SC2_1W_CYCLE_LOOPS, cycle, "EM cycle " + i + " must equal SC2's");
         }
     }
 
@@ -300,47 +299,28 @@ class SC2PhysicsVerificationTest {
     void walkLoopCounts_em() {
         var sim = new WorkerSimulation();
         sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P0));
-        sim.setSeed(42);
         sim.onInitialWorkers(List.of("probe-1"), BOTTOM_BASE, "nexus");
+        sim.placeAtDeposit("probe-1", 0, 510942, 186967); // SC2's own steady deposit point, debug-create-1w-run1
 
-        int[] walkToPatchLoops = {0};
-        int[] walkToBaseLoops = {0};
-        double[] walkToPatchStartLoop = {-1};
-        double[] walkToBaseStartLoop = {-1};
-        int[] count = {0};
-
-        sim.setPhaseListener(new WorkerPhaseListener() {
-            @Override
-            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
-                if (to == WorkerPhase.WALKING_TO_PATCH) walkToPatchStartLoop[0] = gameLoop;
-                if (to == WorkerPhase.MINING && walkToPatchStartLoop[0] > 0 && gameLoop > 300) {
-                    walkToPatchLoops[0] = (int) (gameLoop - walkToPatchStartLoop[0]);
-                }
-                if (to == WorkerPhase.WALKING_TO_BASE) walkToBaseStartLoop[0] = gameLoop;
-                if (from == WorkerPhase.WALKING_TO_BASE && walkToBaseStartLoop[0] > 0 && gameLoop > 300) {
-                    walkToBaseLoops[0] = (int) (gameLoop - walkToBaseStartLoop[0]);
-                }
-
-            }
-
-            @Override
-            public void onDelivery(String workerTag, double minerals, double gameLoop) {
-                count[0]++;
-            }
+        // Lengths of the alternating runs of moving and standing loops. Phase events are not used: they are stamped
+        // on different sides of a step for the two legs, which once made 27 steps read as 26.
+        List<Integer> runs     = new ArrayList<>();
+        float[]       previous = {510942 / 4096f, 186967 / 4096f};
+        boolean[]     moving   = {false};
+        sim.setPerLoopCallback((gameLoop, tag, pos, speed, task, target) -> {
+            boolean moved = pos.x() != previous[0] || pos.y() != previous[1];
+            if (runs.isEmpty() || moved != moving[0]) {runs.add(0);}
+            runs.set(runs.size() - 1, runs.getLast() + 1);
+            moving[0]   = moved;
+            previous[0] = pos.x();
+            previous[1] = pos.y();
         });
-
-        for (int t = 0; t < 50; t++) {
+        for (int t = 0; t < 20; t++) {
             sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
         }
 
-        assertTrue(count[0] >= 3, "Need at least 3 deliveries");
-        System.out.printf("EM walk to patch: %d loops, walk to base: %d loops%n",
-                walkToPatchLoops[0], walkToBaseLoops[0]);
-
-        assertEquals(25, walkToPatchLoops[0],
-                "EM walk to patch must match SC2 (25 loops)");
-        assertEquals(26, walkToBaseLoops[0],
-                "EM walk to base must match SC2 (26 loops)");
+        // SC2 (debug-create-1w-run1): out 26, stand 53, back and out again 26 + 26, stand 53, ...
+        assertEquals(List.of(26, 53, 52, 53, 52, 53, 52), runs.subList(0, 7));
     }
 
     /**
