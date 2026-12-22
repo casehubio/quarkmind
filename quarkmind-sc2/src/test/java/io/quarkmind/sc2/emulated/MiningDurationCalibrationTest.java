@@ -48,7 +48,7 @@ class MiningDurationCalibrationTest {
             SimulatedWorker.MAX_SPEED, SimulatedWorker.LOOPS_PER_TICK);
 
         SimulatedWorker tracer = new SimulatedWorker("tracer", new Point2d(50, 50), 0);
-        tracer.targetPosition = new Point2d(56, 50);
+        tracer.setTarget(new Point2d(56, 50));
         tracer.currentSpeed = 0;
         int tripLoops = 0;
         while (!tracer.isAtTarget()) { tracer.moveLoops(1); tripLoops++; }

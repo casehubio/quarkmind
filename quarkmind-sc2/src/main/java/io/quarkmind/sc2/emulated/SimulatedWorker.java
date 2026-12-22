@@ -388,7 +388,10 @@ class SimulatedWorker implements PhysicsBody {
     public Point2d target()                     {return targetPosition;}
 
     @Override
-    public void setTarget(Point2d t)            {this.targetPosition = t;}
+    public void setTarget(Point2d t)            {
+        this.targetPosition = t;
+        syncTargetFpFromPosition();
+    }
 
     @Override
     public java.util.Deque<Point2d> waypoints() {return waypoints;}
