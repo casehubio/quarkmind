@@ -37,6 +37,8 @@ class ArrivalDecisionTest {
         int pickAgree = 0, pickDisagree = 0;
         int twoPickAgree = 0, twoPickDisagree = 0;
         List<String> unacceptablePicks = new ArrayList<>();
+        int forcedLeaves = 0;
+        List<String> forcedNotFewest = new ArrayList<>();
         int total = 0;
         List<String> exc = new ArrayList<>();
 
@@ -217,6 +219,16 @@ class ArrivalDecisionTest {
                             if (anyAcceptable && !pis[em].isAcceptable()) {
                                 unacceptablePicks.add(String.format("%s L%d", name, gl));
                             }
+                            if (!anyAcceptable) {
+                                forcedLeaves++;
+                                int fewest = Integer.MAX_VALUE;
+                                for (int j = 0; j < pc; j++) {
+                                    if (j != pi) {fewest = Math.min(fewest, pis[j].totalWorkers());}
+                                }
+                                if (pis[em].totalWorkers() != fewest || pis[t2i.get(newTgt)].totalWorkers() != fewest) {
+                                    forcedNotFewest.add(String.format("%s L%d", name, gl));
+                                }
+                            }
                         }
                         else if (sc2Left) { twoLeaveDisagree++; exc.add(String.format("2+ %s L%d lr=%.0f SC2=leave EM=stay", name, gl, mlr)); }
                         else if (!emLeft) twoStayAgree++;
@@ -273,8 +285,10 @@ class ArrivalDecisionTest {
 
         // A claimed or busy patch is only chosen when no acceptable one exists
         assertThat(unacceptablePicks).as("2+dock picks of an unacceptable patch").isEmpty();
-        // 112 of 193 today (50 before claims were respected, #895); raise it when the pick order improves
-        assertThat(twoPickAgree).as("2+dock picks that match SC2").isGreaterThanOrEqualTo(112);
+        assertThat(forcedLeaves).as("2+dock leaves with no acceptable patch").isGreaterThanOrEqualTo(15);
+        assertThat(forcedNotFewest).as("forced leaves where SC2 or the EM skipped the fewest-worker patch").isEmpty();
+        // 117 of 193 today (50 before claims were respected, #895); raise it when the pick order improves
+        assertThat(twoPickAgree).as("2+dock picks that match SC2").isGreaterThanOrEqualTo(117);
 
         // Volume checks
         assertThat(twoLeaveAgree).as("2+dock agreed leaves").isGreaterThan(180);
