@@ -209,28 +209,49 @@ class WorkerSimulation {
      * (0.875 rect vs 0.85 circular = 0.025 tile difference).
      */
     private int[] miningTargetFp(MineralPatch patch, SimulatedWorker w) {
+        int pcx = SC2Fixed.fromFloat(patch.position.x());
+        int pcy = SC2Fixed.fromFloat(patch.position.y());
         if (!useEdgeToEdge) {
-            return new int[]{SC2Fixed.fromFloat(patch.position.x()), SC2Fixed.fromFloat(patch.position.y())};
+            w.clearOutline();
+            w.setNeighbourBoxes(null);
+            return new int[]{pcx, pcy};
         }
-        int pcx  = SC2Fixed.fromFloat(patch.position.x());
-        int pcy  = SC2Fixed.fromFloat(patch.position.y());
-        int dx   = w.posXFp - pcx;
-        int dy   = w.posYFp - pcy;
-        int dist = SC2Math.sqrt(SC2Fixed.mul(dx, dx) + SC2Fixed.mul(dy, dy));
-        if (dist <= 0) {return new int[]{pcx, pcy};}
-        int gatherRadius = ARRIVAL_OUTLINE_RADIUS_FP + PATCH_GATHER_RADIUS_FP + HARVEST_RANGE_FP;
-        int t            = SC2Fixed.div(gatherRadius, dist);
-        return new int[]{pcx + SC2Fixed.mul(dx, t), pcy + SC2Fixed.mul(dy, t)};
+        w.setOutline(PATCH_HW_FP, PATCH_HH_FP, ARRIVAL_OUTLINE_RADIUS_FP, 0);
+        w.setNeighbourBoxes(buildNeighbourBoxes(w.baseIndex, patch));
+        return new int[]{pcx, pcy};
     }
 
 
     private int[] depositTargetFp(SimulatedWorker w) {
+        Point2d basePos = bases.get(w.baseIndex).position();
+        int     bx      = SC2Fixed.fromFloat(basePos.x());
+        int     by      = SC2Fixed.fromFloat(basePos.y());
         if (!useEdgeToEdge) {
-            Point2d basePos = bases.get(w.baseIndex).position();
-            return new int[]{SC2Fixed.fromFloat(basePos.x()), SC2Fixed.fromFloat(basePos.y())};
+            w.clearOutline();
+            w.setNeighbourBoxes(null);
+            return new int[]{bx, by};
         }
-        return returnTargetFp(w);
+        w.setOutline(NEXUS_HW_FP, NEXUS_HH_FP, WORKER_DEPOSIT_RADIUS_FP, NEXUS_CHAMFER_FP);
+        w.setNeighbourBoxes(buildNeighbourBoxes(w.baseIndex, w.assignedPatch));
+        return new int[]{bx, by};
     }
+
+    private int[][] buildNeighbourBoxes(int baseIndex, MineralPatch excludePatch) {
+        if (baseIndex < 0 || baseIndex >= bases.size()) {return null;}
+        List<MineralPatch>    patches = bases.get(baseIndex).patches();
+        java.util.List<int[]> boxes   = new java.util.ArrayList<>();
+        for (MineralPatch p : patches) {
+            if (p == excludePatch) {continue;}
+            boxes.add(new int[]{
+                    SC2Fixed.fromFloat(p.position.x()),
+                    SC2Fixed.fromFloat(p.position.y()),
+                    PATCH_HW_FP + SimulatedWorker.BOX_INFLATE_FP,
+                    PATCH_HH_FP + SimulatedWorker.BOX_INFLATE_FP
+            });
+        }
+        return boxes.toArray(new int[0][]);
+    }
+
 
     private Point2d gasTarget(GasSlot slot) {
         if (!useEdgeToEdge) return slot.position;
@@ -1002,9 +1023,10 @@ class WorkerSimulation {
                         w.cargo = 0;
                         notifyDelivery(w.tag, delivered, currentLoop);
                         if (SimulatedWorker.DEPOSIT_DURATION_LOOPS <= 0) {
-                            notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.WALKING_TO_PATCH, currentLoop);
+                            notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.DEPOSITING, currentLoop);
                             returnToPatchOrReassign(w, currentLoop);
                             w.resetVelocity(); w.currentSpeed = 0;
+                            notifyPhase(w.tag, WorkerPhase.DEPOSITING, WorkerPhase.WALKING_TO_PATCH, currentLoop + 1);
                             loopConsumed = false;
                             continue;
                         }

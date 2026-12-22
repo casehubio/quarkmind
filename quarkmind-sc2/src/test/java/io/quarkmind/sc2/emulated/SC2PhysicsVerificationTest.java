@@ -32,6 +32,14 @@ class SC2PhysicsVerificationTest {
     // Bottom base geometry from debug-create-1w-run1.json
     private static final Point2d BOTTOM_BASE = new Point2d(124.5f, 48.5f);
     private static final Resource BOTTOM_P0 = new Resource("p-0", new Point2d(125.0f, 42.5f), 1500, false);
+    // Mid-distance: patch 6 (132.0, 47.5), 7.57 tiles from bottom base
+    private static final Resource BOTTOM_P6 = new Resource("p-6", new Point2d(132.0f, 47.5f), 1500, false);
+
+    // Top base geometry from debug-create-1w-far-run1.json
+    private static final Point2d  TOP_BASE = new Point2d(124.5f, 159.5f);
+    // Far: patch 7 at top base (131.0, 163.5), 7.63 tiles
+    private static final Resource TOP_P7   = new Resource("p-7", new Point2d(131.0f, 163.5f), 1500, false);
+
 
     // ── SC2 reference values extracted from debug-create-1w-run1.json ──
 
@@ -312,6 +320,7 @@ class SC2PhysicsVerificationTest {
                 if (from == WorkerPhase.WALKING_TO_BASE && walkToBaseStartLoop[0] > 0 && gameLoop > 300) {
                     walkToBaseLoops[0] = (int) (gameLoop - walkToBaseStartLoop[0]);
                 }
+
             }
 
             @Override
@@ -333,6 +342,260 @@ class SC2PhysicsVerificationTest {
         assertEquals(26, walkToBaseLoops[0],
                 "EM walk to base must match SC2 (26 loops)");
     }
+
+    /**
+     * Mid-distance walk gate: patch (132,47.5), 7.57 tiles. SC2: cycle 124, out 34, back 36.
+     */
+    @Test
+    void walkLoopCounts_em_mid() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P6));
+        sim.setSeed(42);
+        sim.onInitialWorkers(List.of("probe-1"), BOTTOM_BASE, "nexus");
+
+        int[]    walkToPatchLoops     = {0};
+        int[]    walkToBaseLoops      = {0};
+        double[] walkToPatchStartLoop = {-1};
+        double[] walkToBaseStartLoop  = {-1};
+        int[]    count                = {0};
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (to == WorkerPhase.WALKING_TO_PATCH) {walkToPatchStartLoop[0] = gameLoop;}
+                if (to == WorkerPhase.MINING && walkToPatchStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToPatchLoops[0] = (int) (gameLoop - walkToPatchStartLoop[0]);
+                }
+                if (to == WorkerPhase.WALKING_TO_BASE) {walkToBaseStartLoop[0] = gameLoop;}
+                if (from == WorkerPhase.WALKING_TO_BASE && walkToBaseStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToBaseLoops[0] = (int) (gameLoop - walkToBaseStartLoop[0]);
+                }
+            }
+
+            double[] lastDelivery = {-1};
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {
+                count[0]++;
+                if (lastDelivery[0] > 0) {
+                    System.out.printf("Cycle: %.0f loops (delivery %.0f → %.0f)%n",
+                                      gameLoop - lastDelivery[0], lastDelivery[0], gameLoop);
+                }
+                lastDelivery[0] = gameLoop;
+            }
+        });
+
+        for (int t = 0; t < 50; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        assertTrue(count[0] >= 2, "Need at least 2 deliveries");
+        System.out.printf("EM mid walk to patch: %d loops, walk to base: %d loops%n",
+                          walkToPatchLoops[0], walkToBaseLoops[0]);
+
+        assertEquals(34, walkToPatchLoops[0], 1,
+                     "EM mid walk to patch must match SC2 (34 loops, ±1 known early-arrival)");
+        assertEquals(36, walkToBaseLoops[0], 2,
+                     "EM mid walk to base must match SC2 (36 loops, ±2 pending back-row waypoint)");
+    }
+
+    /**
+     * Far-distance walk gate: patch (131,163.5), 7.63 tiles, top base. SC2: cycle 119, out 32, back 33.
+     */
+    @Test
+    void walkLoopCounts_em_far() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TOP_BASE, List.of(TOP_P7));
+        sim.setSeed(42);
+        sim.onInitialWorkers(List.of("probe-1"), TOP_BASE, "nexus");
+
+        int[]    walkToPatchLoops     = {0};
+        int[]    walkToBaseLoops      = {0};
+        double[] walkToPatchStartLoop = {-1};
+        double[] walkToBaseStartLoop  = {-1};
+        int[]    count                = {0};
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (to == WorkerPhase.WALKING_TO_PATCH) {walkToPatchStartLoop[0] = gameLoop;}
+                if (to == WorkerPhase.MINING && walkToPatchStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToPatchLoops[0] = (int) (gameLoop - walkToPatchStartLoop[0]);
+                }
+                if (to == WorkerPhase.WALKING_TO_BASE) {walkToBaseStartLoop[0] = gameLoop;}
+                if (from == WorkerPhase.WALKING_TO_BASE && walkToBaseStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToBaseLoops[0] = (int) (gameLoop - walkToBaseStartLoop[0]);
+                }
+            }
+
+            double[] lastDelivery = {-1};
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {
+                count[0]++;
+                if (lastDelivery[0] > 0) {
+                    System.out.printf("Cycle: %.0f loops (delivery %.0f → %.0f)%n",
+                                      gameLoop - lastDelivery[0], lastDelivery[0], gameLoop);
+                }
+                lastDelivery[0] = gameLoop;
+            }
+        });
+
+        for (int t = 0; t < 50; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        assertTrue(count[0] >= 2, "Need at least 2 deliveries");
+        System.out.printf("EM far walk to patch: %d loops, walk to base: %d loops%n",
+                          walkToPatchLoops[0], walkToBaseLoops[0]);
+
+        assertEquals(32, walkToPatchLoops[0], 1,
+                     "EM far walk to patch must match SC2 (32 loops, ±1 known early-arrival)");
+        assertEquals(33, walkToBaseLoops[0], 1,
+                     "EM far walk to base must match SC2 (33 loops, ±1 known early-arrival)");
+    }
+
+    /**
+     * Single-leg walk gates: exact SC2 start positions, zero velocity, one walk to the
+     * outline. Step count includes the first 39-40 fp step.
+     *
+     * <pre>
+     *           out start              dock / back start      patch          out  back
+     * near    (124.7468, 45.6482)    (124.9285, 43.3538)    (125, 42.5)     26   26
+     * mid     (127.3704, 48.0991)    (130.6277, 47.6719)    (132, 47.5)     35   36
+     * far     (126.9756, 161.0259)   (129.7451, 162.7275)   (131, 163.5)    33   33
+     * </pre>
+     */
+    @Test
+    void singleLeg_nearOut() {
+        assertEquals(26, walkOneLeg(
+                             124.7468f, 45.6482f, 125.0f, 42.5f,
+                             WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
+                             WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0),
+                     "near out must be 26 steps");
+    }
+
+    @Test
+    void singleLeg_nearBack() {
+        assertEquals(26, walkOneLeg(
+                             124.9285f, 43.3538f, BOTTOM_BASE.x(), BOTTOM_BASE.y(),
+                             WorkerSimulation.NEXUS_HW_FP, WorkerSimulation.NEXUS_HH_FP,
+                             WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP, WorkerSimulation.NEXUS_CHAMFER_FP),
+                     "near back must be 26 steps");
+    }
+
+    @Test
+    void singleLeg_midOut() {
+        assertEquals(35, walkOneLeg(
+                             127.3704f, 48.0991f, 132.0f, 47.5f,
+                             WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
+                             WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0),
+                     "mid out must be 35 steps");
+    }
+
+    @Test
+    void singleLeg_midBack() {
+        assertEquals(36, walkOneLeg(
+                             130.6277f, 47.6719f, BOTTOM_BASE.x(), BOTTOM_BASE.y(),
+                             WorkerSimulation.NEXUS_HW_FP, WorkerSimulation.NEXUS_HH_FP,
+                             WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP, WorkerSimulation.NEXUS_CHAMFER_FP),
+                     "mid back must be 36 steps");
+    }
+
+    @Test
+    void singleLeg_farOut() {
+        assertEquals(33, walkOneLeg(
+                             126.9756f, 161.0259f, 131.0f, 163.5f,
+                             WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
+                             WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0),
+                     "far out must be 33 steps");
+    }
+
+    @Test
+    void singleLeg_farBack() {
+        assertEquals(33, walkOneLeg(
+                             129.7451f, 162.7275f, TOP_BASE.x(), TOP_BASE.y(),
+                             WorkerSimulation.NEXUS_HW_FP, WorkerSimulation.NEXUS_HH_FP,
+                             WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP, WorkerSimulation.NEXUS_CHAMFER_FP),
+                     "far back must be 33 steps");
+    }
+
+    private static final float[][] BOTTOM_PATCHES = {
+            {125.0f, 42.5f}, {131.0f, 48.5f}, {131.0f, 46.5f}, {126.0f, 41.5f},
+            {130.0f, 43.5f}, {129.0f, 42.5f}, {132.0f, 47.5f}, {131.0f, 44.5f}
+    };
+
+    private static int[][] bottomNeighbourBoxes(float excludeX, float excludeY) {
+        java.util.List<int[]> boxes   = new java.util.ArrayList<>();
+        int                   inflate = SimulatedWorker.BOX_INFLATE_FP;
+        for (float[] p : BOTTOM_PATCHES) {
+            if (p[0] == excludeX && p[1] == excludeY) {continue;}
+            boxes.add(new int[]{
+                    SC2Fixed.fromFloat(p[0]), SC2Fixed.fromFloat(p[1]),
+                    WorkerSimulation.PATCH_HW_FP + inflate,
+                    WorkerSimulation.PATCH_HH_FP + inflate
+            });
+        }
+        return boxes.toArray(new int[0][]);
+    }
+
+    /**
+     * P6 out with back-row waypoint. SC2: 35 steps, dock at (130.6277, 47.6719).
+     */
+    @Test
+    void singleLeg_midOut_withWaypoint() {
+        SimulatedWorker w = new SimulatedWorker("test", new Point2d(127.3704f, 48.0991f), 0);
+        w.targetPosition = new Point2d(132.0f, 47.5f);
+        w.syncTargetFpFromPosition();
+        w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
+                     WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);
+        w.setNeighbourBoxes(bottomNeighbourBoxes(132.0f, 47.5f));
+        w.resetVelocity();
+        int steps = 0;
+        while (!w.moveOneLoop() && steps < 200) {steps++;}
+        steps++;
+        System.out.printf("  P6 out with waypoint: %d steps, dock (%.4f, %.4f)%n",
+                          steps, w.position.x(), w.position.y());
+            assertEquals(35, steps, "P6 out must be 35 steps");
+        assertEquals(130.6277f, w.position.x(), 0.001f, "P6 dock x");
+        assertEquals(47.6719f, w.position.y(), 0.001f, "P6 dock y");
+    }
+
+    /**
+     * P6 back with back-row waypoint. SC2: 36 steps.
+     */
+    @Test
+    void singleLeg_midBack_withWaypoint() {
+        SimulatedWorker w = new SimulatedWorker("test", new Point2d(130.6277f, 47.6719f), 0);
+        w.targetPosition = new Point2d(BOTTOM_BASE.x(), BOTTOM_BASE.y());
+        w.syncTargetFpFromPosition();
+        w.setOutline(WorkerSimulation.NEXUS_HW_FP, WorkerSimulation.NEXUS_HH_FP,
+                     WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP, WorkerSimulation.NEXUS_CHAMFER_FP);
+        w.setNeighbourBoxes(bottomNeighbourBoxes(132.0f, 47.5f));
+        w.resetVelocity();
+        int steps = 0;
+        while (!w.moveOneLoop() && steps < 200) {steps++;}
+        steps++;
+        System.out.printf("  P6 back with waypoint: %d steps%n", steps);
+        assertEquals(36, steps, "P6 back must be 36 steps");
+    }
+
+
+    private static int walkOneLeg(float startX, float startY, float targetX, float targetY,
+                                  int outHw, int outHh, int outRadius, int outChamfer) {
+        SimulatedWorker w = new SimulatedWorker("test", new Point2d(startX, startY), 0);
+        w.targetPosition = new Point2d(targetX, targetY);
+        w.syncTargetFpFromPosition();
+        w.setOutline(outHw, outHh, outRadius, outChamfer);
+        w.resetVelocity();
+        int steps = 0;
+        while (!w.moveOneLoop() && steps < 200) {
+            steps++;
+        }
+        steps++;
+        System.out.printf("  walkOneLeg (%.4f,%.4f)→(%.4f,%.4f): %d steps%n",
+                          startX, startY, targetX, targetY, steps);
+        return steps;
+    }
+
 
     // ══════════════════════════════════════════════════════════════════
     // §5: Deposit duration = 2 loops (measured, frozen)

@@ -5,7 +5,7 @@ package io.quarkmind.sc2.emulated;
  *
  * <p>Each loop the engine computes a new velocity vector that IS the displacement:
  * <ol>
- *   <li>speed = min(CAP, round(|v|) ± ACCEL)</li>
+ *   <li>speed = clamp(round(|v|) ± ACCEL, ACCEL, CAP)</li>
  *   <li>d = unit(target - pos) — re-aimed every loop</li>
  *   <li>w = unitBlend(16·d + 15·unit(v)) — heading blend (skip when |v|² &lt; ONE)</li>
  *   <li>v = trunc(w · speed / 4096) — v IS the displacement</li>
@@ -16,7 +16,7 @@ package io.quarkmind.sc2.emulated;
  * The bias 7 in unitBlend is empirical — no known mechanism.
  *
  * <p>Discovered via SC2 profiler recordings at 8 mineral patch headings.
- * Validated: 97.8% exact on front-row patches (182/186 steps).
+ * Validated: 97.8% exact on front-row patches (182/185 steps).
  */
 public final class VelocityBlend {
 
@@ -25,7 +25,7 @@ public final class VelocityBlend {
     static final int ACCEL = 40;
     static final int BLEND_BIAS = 7;
 
-    private static long isqrt(long n) {
+    static long isqrt(long n) {
         if (n <= 0) return 0;
         long r = (long) Math.sqrt((double) n);
         while (r * r > n) r--;
@@ -76,7 +76,7 @@ public final class VelocityBlend {
      * @return new velocity = this loop's displacement {vx, vy}
      */
     public static int[] step(int vx, int vy, int toX, int toY, int op) {
-        int speed = Math.max(0, Math.min(CAP, lengthRounded(vx, vy) + op * ACCEL));
+        int speed = Math.max(ACCEL, Math.min(CAP, lengthRounded(vx, vy) + op * ACCEL));
 
         long n  = (long) toX * toX + (long) toY * toY;
         long v2 = (long) vx * vx + (long) vy * vy;
