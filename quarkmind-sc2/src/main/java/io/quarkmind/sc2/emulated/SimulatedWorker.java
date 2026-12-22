@@ -166,80 +166,111 @@ class SimulatedWorker implements PhysicsBody {
     static final int WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125");
     int[][] neighbourBoxesFp;
 
+    private int[][] waypointsFp;     // {x, y}, rebuilt when boxes, target or outline change
+    private long[]  waypointCostFp;  // shortest clear distance waypoint -> target footprint
+    private int     routedTargetX, routedTargetY;
+
     void setNeighbourBoxes(int[][] boxes) {
         this.neighbourBoxesFp = boxes;
+        this.waypointsFp      = null;
     }
 
     int[] computeAim(int posX, int posY) {
-        if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0) {
-            return new int[]{targetXFp, targetYFp};
+        int[] target = {targetXFp, targetYFp};
+        if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0 || clearToTarget(posX, posY)) {
+            return target;
         }
-        if (!lineHitsAnyBox(posX, posY, targetXFp, targetYFp)) {
-            return new int[]{targetXFp, targetYFp};
+        if (waypointsFp == null || routedTargetX != targetXFp || routedTargetY != targetYFp) {
+            buildWaypoints();
         }
-        return findWaypointAim(posX, posY);
+        int[] best     = target;
+        long  bestCost = Long.MAX_VALUE;
+        for (int i = 0; i < waypointsFp.length; i++) {
+            int[] wp = waypointsFp[i];
+            if (waypointCostFp[i] == Long.MAX_VALUE || (wp[0] == posX && wp[1] == posY)
+                || lineHitsAnyBox(posX, posY, wp[0], wp[1])) {continue;}
+            long cost = euclideanDist(posX, posY, wp[0], wp[1]) + waypointCostFp[i];
+            if (cost < bestCost) {
+                bestCost = cost;
+                best     = wp;
+            }
+        }
+        return best;
+    }
+
+    /** Corner waypoints, each with its shortest clear distance to the target (may pass other waypoints). */
+    private void buildWaypoints() {
+        java.util.List<int[]> wps = new java.util.ArrayList<>();
+        for (int[] box : neighbourBoxesFp) {
+            int hw = box[2] - BOX_INFLATE_FP, hh = box[3] - BOX_INFLATE_FP;
+            for (int sx = -1; sx <= 1; sx += 2) {
+                for (int sy = -1; sy <= 1; sy += 2) {
+                    int     cx   = box[0] + sx * hw, cy = box[1] + sy * hh;
+                    int[][] pair = {{cx + sx * WAYPOINT_SHIFT_FP, cy}, {cx, cy + sy * WAYPOINT_SHIFT_FP}};
+                    for (int[] wp : pair) {
+                        if (!isInsideAnyBox(wp[0], wp[1])) {wps.add(wp);}
+                    }
+                }
+            }
+        }
+        int n = wps.size();
+        waypointsFp    = wps.toArray(new int[0][]);
+        waypointCostFp = new long[n];
+        for (int i = 0; i < n; i++) {
+            int[] w = waypointsFp[i], e = footprintEntry(w[0], w[1]);
+            waypointCostFp[i] = clearToTarget(w[0], w[1]) ? euclideanDist(w[0], w[1], e[0], e[1]) : Long.MAX_VALUE;
+        }
+        for (boolean changed = true; changed; ) {
+            changed = false;
+            for (int i = 0; i < n; i++) {
+                for (int k = 0; k < n; k++) {
+                    if (i == k || waypointCostFp[k] == Long.MAX_VALUE) {continue;}
+                    int[] a = waypointsFp[i], b = waypointsFp[k];
+                    long  c = euclideanDist(a[0], a[1], b[0], b[1]) + waypointCostFp[k];
+                    if (c < waypointCostFp[i] && !lineHitsAnyBox(a[0], a[1], b[0], b[1])) {
+                        waypointCostFp[i] = c;
+                        changed           = true;
+                    }
+                }
+            }
+        }
+        routedTargetX = targetXFp;
+        routedTargetY = targetYFp;
+    }
+
+    private boolean clearToTarget(int x, int y) {
+        int[] e = footprintEntry(x, y);
+        return !lineHitsAnyBox(x, y, e[0], e[1]);
+    }
+
+    /** Where the line from (x, y) to the target centre enters the target's own footprint. */
+    private int[] footprintEntry(int x, int y) {
+        long dx = x - targetXFp, dy = y - targetYFp, ax = Math.abs(dx), ay = Math.abs(dy);
+        if (ax <= outlineHwFp && ay <= outlineHhFp) {return new int[]{x, y};}
+        return ax * outlineHhFp >= ay * outlineHwFp
+               ? new int[]{targetXFp + (int) (dx * outlineHwFp / ax), targetYFp + (int) (dy * outlineHwFp / ax)}
+               : new int[]{targetXFp + (int) (dx * outlineHhFp / ay), targetYFp + (int) (dy * outlineHhFp / ay)};
     }
 
     private boolean lineHitsAnyBox(int x0, int y0, int x1, int y1) {
         for (int[] box : neighbourBoxesFp) {
-            if (lineHitsBox(x0, y0, x1, y1, box[0], box[1], box[2], box[3])
-                && !insideBox(x0, y0, box)) {
-                return true;
-            }
+            if (!insideBox(x0, y0, box) && lineHitsBox(x0, y0, x1, y1, box)) {return true;}
         }
         return false;
     }
 
     private static boolean insideBox(int px, int py, int[] box) {
-        return SC2Fixed.abs(px - box[0]) <= box[2] && SC2Fixed.abs(py - box[1]) <= box[3];
+        return SC2Fixed.abs(px - box[0]) < box[2] && SC2Fixed.abs(py - box[1]) < box[3];
     }
 
-    private static boolean lineHitsBox(int x0, int y0, int x1, int y1, int cx, int cy, int hw, int hh) {
-        int   dx    = x1 - x0, dy = y1 - y0;
-        float invDx = dx != 0 ? 1.0f / dx : Float.MAX_VALUE;
-        float invDy = dy != 0 ? 1.0f / dy : Float.MAX_VALUE;
-        float t1x   = (cx - hw - x0) * invDx;
-        float t2x   = (cx + hw - x0) * invDx;
-        float t1y   = (cy - hh - y0) * invDy;
-        float t2y   = (cy + hh - y0) * invDy;
-        float tmin  = Math.max(Math.min(t1x, t2x), Math.min(t1y, t2y));
-        float tmax  = Math.min(Math.max(t1x, t2x), Math.max(t1y, t2y));
-        return tmax >= tmin && tmax > 0 && tmin < 1;
-    }
-
-    private int[] findWaypointAim(int posX, int posY) {
-        int bestX    = targetXFp, bestY = targetYFp;
-        int bestDist = Integer.MAX_VALUE;
-
-        for (int[] box : neighbourBoxesFp) {
-            int hw = box[2] - BOX_INFLATE_FP;
-            int hh = box[3] - BOX_INFLATE_FP;
-            int[][] corners = {
-                    {box[0] - hw, box[1] - hh}, {box[0] + hw, box[1] - hh},
-                    {box[0] - hw, box[1] + hh}, {box[0] + hw, box[1] + hh}
-            };
-            for (int[] c : corners) {
-                int[][] shifts = {
-                        {c[0] + WAYPOINT_SHIFT_FP, c[1]}, {c[0] - WAYPOINT_SHIFT_FP, c[1]},
-                        {c[0], c[1] + WAYPOINT_SHIFT_FP}, {c[0], c[1] - WAYPOINT_SHIFT_FP}
-                };
-                for (int[] wp : shifts) {
-                    if (isInsideAnyBox(wp[0], wp[1])) {continue;}
-                    if (lineHitsAnyBox(posX, posY, wp[0], wp[1])) {continue;}
-                    boolean wpInsideOutline = isInsideTargetOutline(wp[0], wp[1]);
-                    if (!wpInsideOutline && lineHitsAnyBox(wp[0], wp[1], targetXFp, targetYFp)) {continue;}
-                    int d1    = euclideanDist(posX, posY, wp[0], wp[1]);
-                    int d2    = wpInsideOutline ? 0 : euclideanDist(wp[0], wp[1], targetXFp, targetYFp);
-                    int total = d1 + d2;
-                    if (total < bestDist) {
-                        bestDist = total;
-                        bestX    = wp[0];
-                        bestY    = wp[1];
-                    }
-                }
-            }
-        }
-        return new int[]{bestX, bestY};
+    /** Exact integer segment/box overlap (separating axes); touching an edge is not a hit. */
+    private static boolean lineHitsBox(int x0, int y0, int x1, int y1, int[] box) {
+        long ex = x1 - x0, ey = y1 - y0;
+        long mx = (long) x0 + x1 - 2L * box[0], my = (long) y0 + y1 - 2L * box[1];
+        long ax = Math.abs(ex), ay = Math.abs(ey);
+        return Math.abs(mx) < 2L * box[2] + ax
+               && Math.abs(my) < 2L * box[3] + ay
+               && Math.abs(ex * my - ey * mx) < 2L * (box[3] * ax + box[2] * ay);
     }
 
     private boolean isInsideAnyBox(int px, int py) {
@@ -253,18 +284,6 @@ class SimulatedWorker implements PhysicsBody {
         int dx = x1 - x0, dy = y1 - y0;
         return SC2Math.sqrt(SC2Fixed.mul(dx, dx) + SC2Fixed.mul(dy, dy));
     }
-
-    private boolean isInsideTargetOutline(int px, int py) {
-        int dx    = SC2Fixed.abs(px - targetXFp);
-        int dy    = SC2Fixed.abs(py - targetYFp);
-        int hwEff = outlineHwFp + outlineRadiusFp;
-        int hhEff = outlineHhFp + outlineRadiusFp;
-        return dx <= hwEff && dy <= hhEff;
-    }
-
-
-
-
 
     SimulatedWorker(String tag, Point2d position, int baseIndex) {
         this.tag       = tag;
@@ -396,6 +415,12 @@ class SimulatedWorker implements PhysicsBody {
     }
 
     /** Stop distance for the velocity-blend model. Speed in fp/loop (cap 720, step 40). */
+    /** Distance SC2 reserves for stopping, from the speed the worker would have after one more accelerating loop. */
+    static int stopDistFp(int speedPerLoop) {
+        int next = Math.min(VelocityBlend.CAP, speedPerLoop + VelocityBlend.ACCEL);
+        return (next - VelocityBlend.ACCEL) * (next / VelocityBlend.ACCEL) / 2;
+    }
+
     static int stopDistVB(int speedPerLoop) {
         int s = 0;
         for (int v = speedPerLoop - VelocityBlend.ACCEL; v > 0; v -= VelocityBlend.ACCEL) {
@@ -444,8 +469,7 @@ class SimulatedWorker implements PhysicsBody {
         // Compute gap: distance to outline (or to target if no outline)
         int gapFp;
         if (hasOutline) {
-            int outlineDist = outlineDistAlongRay(posXFp, posYFp);
-            gapFp = distFp - outlineDist;
+            gapFp = gapToOutlineFp(-toX, -toY);
             if (gapFp <= 0) {
                 resetVelocity();
                 currentSpeed = 0;
@@ -483,7 +507,7 @@ class SimulatedWorker implements PhysicsBody {
         // Accel/brake decision
         int op;
         if (hasOutline) {
-            op = (80L * gapFp <= (long) speedPerLoop * speedPerLoop) ? -1 : 1;
+            op = gapFp <= stopDistFp(speedPerLoop) ? -1 : 1;
         } else {
             op = gapFp <= stopDistVB(speedPerLoop) ? -1 : 1;
         }
@@ -514,11 +538,7 @@ class SimulatedWorker implements PhysicsBody {
 
         // Post-move arrival
         if (hasOutline) {
-            int newOutlineDist = outlineDistAlongRay(posXFp, posYFp);
-            int newToX         = targetXFp - posXFp;
-            int newToY         = targetYFp - posYFp;
-            int newDist        = SC2Math.sqrt(SC2Fixed.mul(newToX, newToX) + SC2Fixed.mul(newToY, newToY));
-            if (newDist <= newOutlineDist) {
+            if (gapToOutlineFp(posXFp - targetXFp, posYFp - targetYFp) == 0) {
                 resetVelocity();
                 currentSpeed = 0;
                 targetPosition = position;
@@ -540,54 +560,31 @@ class SimulatedWorker implements PhysicsBody {
         return false;
     }
 
-    int outlineDistAlongRay(int fromXFp, int fromYFp) {
-        if (outlineChamferFp > 0) {
-            int[] edgePt = WorkerSimulation.depositEdgePointFp(
-                    targetXFp, targetYFp, fromXFp, fromYFp,
-                    outlineHwFp, outlineHhFp, outlineRadiusFp, outlineChamferFp);
-            int edx = edgePt[0] - targetXFp;
-            int edy = edgePt[1] - targetYFp;
-            return SC2Math.sqrt(SC2Fixed.mul(edx, edx) + SC2Fixed.mul(edy, edy));
+    /** Distance along the ray to the target centre until the worker is within outlineRadius of the footprint; 0 = docked. */
+    int gapToOutlineFp(int dx, int dy) {
+        long x = Math.abs((long) dx) << 8, y = Math.abs((long) dy) << 8;   // 1/256 fp
+        if (withinOutline(x, y)) {return 0;}
+        long lo = 0, hi = 1L << 20;                                        // fraction travelled towards the centre
+        while (hi - lo > 1) {
+            long mid = (lo + hi) >>> 1, left = (1L << 20) - mid;
+            if (withinOutline((x * left) >> 20, (y * left) >> 20)) {hi = mid;} else {lo = mid;}
         }
-
-        int dx  = fromXFp - targetXFp;
-        int dy  = fromYFp - targetYFp;
-        int adx = SC2Fixed.abs(dx);
-        int ady = SC2Fixed.abs(dy);
-        if (adx < 41 && ady < 41) {return 0;}
-
-        int hwEff = outlineHwFp + outlineRadiusFp;
-        int hhEff = outlineHhFp + outlineRadiusFp;
-        int tx    = adx > 4 ? SC2Fixed.div(hwEff, adx) : Integer.MAX_VALUE;
-        int ty    = ady > 4 ? SC2Fixed.div(hhEff, ady) : Integer.MAX_VALUE;
-        int t     = Math.min(tx, ty);
-
-        int edx = SC2Fixed.mul(adx, t);
-        int edy = SC2Fixed.mul(ady, t);
-
-        if (edx > outlineHwFp && edy > outlineHhFp) {
-            long fadx = adx, fady = ady, fhw = outlineHwFp, fhh = outlineHhFp, fr = outlineRadiusFp;
-            long a64  = fadx * fadx + fady * fady;
-            long b64  = fadx * fhw + fady * fhh;
-            long c64  = fhw * fhw + fhh * fhh - fr * fr;
-            long disc = b64 * b64 - a64 * c64;
-            if (disc >= 0) {
-                long sqrtDisc = (long) Math.sqrt((double) disc);
-                while (sqrtDisc * sqrtDisc > disc) {sqrtDisc--;}
-                while ((sqrtDisc + 1) * (sqrtDisc + 1) <= disc) {sqrtDisc++;}
-                long tNumer  = b64 + sqrtDisc;
-                int  tCorner = (int) (tNumer * 4096 / a64);
-                if (tCorner > 0 && tCorner < t) {
-                    int cedx = SC2Fixed.mul(adx, tCorner);
-                    int cedy = SC2Fixed.mul(ady, tCorner);
-                    return SC2Math.sqrt(SC2Fixed.mul(cedx, cedx) + SC2Fixed.mul(cedy, cedy));
-                }
-            }
-        }
-
-        return SC2Math.sqrt(SC2Fixed.mul(edx, edx) + SC2Fixed.mul(edy, edy));
+        long dist = VelocityBlend.isqrt(x * x + y * y);
+        return (int) Math.max(1, (dist * hi) >> 28);
     }
 
+    private boolean withinOutline(long x, long y) {
+        long hw = (long) outlineHwFp << 8, hh = (long) outlineHhFp << 8, c = (long) outlineChamferFp << 8, r = (long) outlineRadiusFp << 8;
+        if (x <= hw && y <= hh && x + y <= hw + hh - c) {return true;}
+        if (y <= hh - c) {return x - hw <= r;}
+        if (x <= hw - c) {return y - hh <= r;}
+        long ax = x - hw, ay = y - (hh - c), bx = x - (hw - c), by = y - hh;   // offsets from the two chamfer ends
+        if (c > 0 && ay >= ax && bx >= by) {                                    // nearest point is on the 45-degree cut
+            long over = x + y - (hw + hh - c);
+            return over * over <= 2 * r * r;
+        }
+        return Math.min(ax * ax + ay * ay, bx * bx + by * by) <= r * r;
+    }
 
     static double DEPOSIT_DURATION_LOOPS;
 
