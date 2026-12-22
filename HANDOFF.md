@@ -2,7 +2,26 @@
 
 ## Last Session
 
-Session 7 fixed the 1-probe cycle from 104 to 105. **Walk-to-patch: 24→25. Walk-to-base: 26 (unchanged). Cycle: 104→105 (matches SC2).**
+Session 8 discovered SC2's movement model — velocity-blend — and wired it into SimulatedWorker.
+**Walk-to-patch: 26 loops (+1). Walk-to-base: 27 loops (+1). Cycle: ~107 (+2 vs SC2's 105). The +2 is from missing outline braking (#885 commits 2-3).**
+
+### What was implemented (session 8, #885)
+
+| Change | Effect |
+|--------|--------|
+| **VelocityBlend.step()** — SC2's per-loop displacement model: speed = min(720, round(\|v\|) ± 40); direction re-aimed via heading blend (16·d + 15·unit(v)); v = trunc(w·speed/4096); pos += v. Velocity IS displacement. | Exact SC2 match at 5/6 front-row headings (P0 26/26, P4 36/36, P2 28/28 blind, P1 28/28 blind, P4-bottom 33/33) |
+| **SimulatedWorker wired** to VelocityBlend — velocity vector fields, moveOneLoop delegated, deposit resets v=(0,0) | Walk gates pass within ±1 tolerance |
+| **8 SC2 recordings** at all mineral patch headings (p0-p7) | Validation data for all 8 headings |
+| **13 unit tests** in VelocityBlendTest documenting what IS and IS NOT proven | Future sessions can verify model correctness |
+
+### Key corrections to prior sessions
+
+- **F+Dock is superseded.** `frac=step/dist`, `move=comp*frac` does NOT match SC2. Disabled in tests.
+- **Speed is NOT N×40 off-axis.** Truncation shortens v each loop, feeding back into next loop's speed. P4 step 17 speed = 705, not 720.
+- **Direction is NOT cached.** Re-aimed every loop via heading blend. The apparent "dir_x=2970 constant" was from overstating speed.
+- **Deposit starts from v=(0,0)**, not ACCEL_STEP_FP.
+
+### Previous session (session 7)
 
 ### What was implemented (session 7)
 
