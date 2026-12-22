@@ -159,6 +159,7 @@ class SimulatedWorker implements PhysicsBody {
     }
 
     void clearOutline() {
+        setNeighbourBoxes(null);   // boxes belong to the outlined target; stale ones would steer later walks
         outlineHwFp = outlineHhFp = outlineRadiusFp = outlineChamferFp = 0;
     }
 
@@ -414,13 +415,13 @@ class SimulatedWorker implements PhysicsBody {
         return stopFp;
     }
 
-    /** Stop distance for the velocity-blend model. Speed in fp/loop (cap 720, step 40). */
     /** Distance SC2 reserves for stopping, from the speed the worker would have after one more accelerating loop. */
     static int stopDistFp(int speedPerLoop) {
         int next = Math.min(VelocityBlend.CAP, speedPerLoop + VelocityBlend.ACCEL);
         return (next - VelocityBlend.ACCEL) * (next / VelocityBlend.ACCEL) / 2;
     }
 
+    /** Stop distance for the velocity-blend model. Speed in fp/loop (cap 720, step 40). */
     static int stopDistVB(int speedPerLoop) {
         int s = 0;
         for (int v = speedPerLoop - VelocityBlend.ACCEL; v > 0; v -= VelocityBlend.ACCEL) {
@@ -481,7 +482,7 @@ class SimulatedWorker implements PhysicsBody {
             }
         } else {
             gapFp = distFp;
-            if (speedPerLoop <= 0 && distFp <= ARR_THRESH_FP) {
+            if (speedPerLoop <= VelocityBlend.ACCEL && distFp <= ARR_THRESH_FP) {
                 if (isFinalTarget) {
                     resetVelocity();
                     currentSpeed = 0;
@@ -551,7 +552,7 @@ class SimulatedWorker implements PhysicsBody {
             int newToX  = targetXFp - posXFp;
             int newToY  = targetYFp - posYFp;
             int newDist = SC2Math.sqrt(SC2Fixed.mul(newToX, newToX) + SC2Fixed.mul(newToY, newToY));
-            if (isFinalTarget && speedPerLoop <= 0 && newDist <= ARR_THRESH_FP) {
+            if (isFinalTarget && speedPerLoop <= VelocityBlend.ACCEL && newDist <= ARR_THRESH_FP) {
                 resetVelocity();
                 currentSpeed = 0;
                 return true;
