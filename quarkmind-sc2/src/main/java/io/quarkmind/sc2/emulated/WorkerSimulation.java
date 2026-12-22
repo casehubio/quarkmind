@@ -982,7 +982,6 @@ class WorkerSimulation {
                     w.walkToBaseAccum = 0;
                     setTargetWithPathFp(w, depositTargetFp(w));
                     notifyPhase(w.tag, WorkerPhase.MINING, WorkerPhase.WALKING_TO_BASE, currentLoop);
-                    loopConsumed = true;
                     continue;
                 }
                 return income;
@@ -1006,7 +1005,8 @@ class WorkerSimulation {
                             notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.WALKING_TO_PATCH, currentLoop);
                             returnToPatchOrReassign(w, currentLoop);
                             w.resetVelocity(); w.currentSpeed = 0;
-                            return income;
+                            loopConsumed = false;
+                            continue;
                         }
                         w.task         = WorkerTask.DEPOSITING_MINERALS;
                         w.phaseEndLoop = currentLoop + SimulatedWorker.DEPOSIT_DURATION_LOOPS;
