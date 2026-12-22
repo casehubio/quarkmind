@@ -1027,7 +1027,7 @@ class WorkerSimulation {
                             returnToPatchOrReassign(w, currentLoop);
                             w.resetVelocity(); w.currentSpeed = 0;
                             notifyPhase(w.tag, WorkerPhase.DEPOSITING, WorkerPhase.WALKING_TO_PATCH, currentLoop + 1);
-                            loopConsumed = false;
+                            // The worker moved onto the deposit point this loop; SC2 takes the first step out on the next one.
                             continue;
                         }
                         w.task         = WorkerTask.DEPOSITING_MINERALS;
@@ -1054,6 +1054,17 @@ class WorkerSimulation {
         return income;
     }
 
+
+    /** Test hook: the worker stands on a recorded deposit point and walks to the given patch from the next loop on. */
+    void placeAtDeposit(String tag, int patch, int xFp, int yFp) {
+        SimulatedWorker w = workers.get(tag);
+        w.assignedPatch = bases.get(w.baseIndex).patches().get(patch);
+        w.position      = new Point2d(xFp / 4096f, yFp / 4096f);
+        w.syncFpFromPosition();
+        w.resetVelocity();
+        w.walkStartLoop = 0;
+        setTargetWithPathFp(w, miningTargetFp(w.assignedPatch, w));
+    }
 
     private void tryStartMining(SimulatedWorker w, double currentLoop) {
         if (w.assignedPatch.miners.size() >= MineralPatch.MAX_MINERS) {return;}

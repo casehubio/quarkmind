@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Scanner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Walks every uninterrupted leg of the debug-create-1w-p0..p7 recordings and compares it with SC2.
@@ -43,7 +42,7 @@ class RecordedLegReplayTest {
             if (w.posXFp == x && w.posYFp == y) {exactDocks++;}
         }
         assertEquals(KNOWN_LOOP_MISMATCHES, mismatches);
-        assertTrue(exactDocks >= 38, "docks matching SC2 to the last bit: " + exactDocks + "/60");
+        assertEquals(38, exactDocks, "docks matching SC2 to the last bit, of 60. Raise it when it improves");
     }
 
     /** One loop at a time from SC2's own state, so errors cannot accumulate or cancel. */
@@ -66,7 +65,7 @@ class RecordedLegReplayTest {
             }
         }
         assertEquals(1884, total);
-        assertTrue(exact >= 1842, "exact displacements: " + exact + "/" + total);
+        assertEquals(1842, exact, "exact displacements, of 1884. Raise it when it improves");
     }
 
     private static SimulatedWorker worker(Leg leg) {
