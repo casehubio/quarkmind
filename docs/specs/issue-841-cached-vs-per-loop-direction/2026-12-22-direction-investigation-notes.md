@@ -1,0 +1,185 @@
+# Direction Investigation Notes — #885
+
+**Date:** 2026-12-22
+**Branch:** issue-841-cached-vs-per-loop-direction
+
+## Confirmed
+
+1. **Speed model: N × 40 fp/loop.** Verified at 0° and 42° headings. SC2Math blog
+   confirms accel step = 40 fp at normal speed (velocity × dt = 0.15625 × 1/16 = 40 fp).
+
+2. **Direction method D — cached.** `dir = div(dx, dist)`, computed once at trip start.
+   dir_x = 2970 is perfectly constant across all 18 accel steps at 42.3° heading.
+
+3. **DDA sub-pixel accumulation.** Same speed gives different dy during accel vs decel
+   (p1 at 0°: speed 320 → dy=1 accel, dy=2 decel). Impossible under simple `mul(dir, speed)`.
+
+## BW Architecture (from OpenBW source)
+
+- **Direction table:** 256-entry LUT with pre-computed (cos, sin) × 256 in fp8 (8.8 format)
+- **Velocity:** `direction_table[angle] × speed` (fp8 mul, truncated)
+- **Position:** `exact_position += velocity` (sub-pixel accumulation in fp8)
+- **Displacement:** change in `(exact_position >> 8)` — DDA effect from sub-pixel carry
+- **xy_length:** NOT Euclidean — alpha-max-beta-min:
+  `x - x/16 + y*3/8 - x/64 + y*3/256` (≈ x×0.922 + y×0.387)
+- **Halt distance:** `speed² / (2 × acceleration)` in fixed-point
+
+SC2 differs: 20.12 fp (not 8.8), 91-entry sin LUT (not 256-direction table),
+direction from div(dx,dist) not table lookup. But position accumulation may be similar.
+
+## Models Tested
+
+| Model | Formula | P4 y (42°) | P1 y (0°) | P0 y (85°) |
+|-------|---------|------------|-----------|------------|
+| A: Simple mul | `disp = mul(dir, speed)` | 7/18 best | 11/25 | 5/16 |
+| B: Cumulative | `pos += dir*speed; disp = diff(pos>>12)` | 6/18 best | 12/25 | 5/16 |
+| Bresenham DDA | `accum += dir*speed; disp = accum>>12` | 6/18 | 12/25 | — |
+| DDA + offset | Same with starting sub-pixel S | 4/18 | 12/25 | — |
+| Single division | `disp = floor(comp*speed/dist)` | 6/18 | 13/25 | — |
+| BW xy_length | AMBM distance for normalization | 18/18 | 25/25 | — |
+| Various AMBM | Different alpha/beta coefficients | Worse | Worse | — |
+
+## Why No Model Matches
+
+Mathematical proof: for P4 y-axis, the cumulative position constraints at different steps
+yield dir_y ranges that DON'T INTERSECT. Steps 8-9 require dir_y ≥ 2704.5, step 10
+requires dir_y ≤ 2704.3. No single dir_y satisfies both.
+
+This means the displacement is NOT `floor(dir_y × cum_speed / 4096)` for any constant
+dir_y. The actual computation involves some operation that modifies the truncation pattern.
+
+## Possible Explanations (untested)
+
+1. **Internal precision wider than 20.12.** If SC2 tracks position at 20.N where N > 12,
+   the truncation pattern changes. The DDA effect frequency depends on N.
+2. **Different mul variant.** SC2 might use rounding mul ((a*b+2048)>>12) for some
+   operations, or a widening mul that keeps intermediate precision.
+3. **Velocity decomposed differently.** Not `vel = dir × speed` but perhaps
+   `vel = comp × speed / dist` (single division, higher intermediate precision).
+4. **Initial sub-pixel state.** The starting position's fractional bits (from previous
+   trip arrival) affect the DDA pattern. We don't know the exact internal position.
+
+## External Sources Consulted
+
+- OpenBW source (github.com/OpenBW/openbw) — full movement pipeline code
+- SC2Math blog (sc2math.wordpress.com) — per-tick SCV position data
+- "Inside Brood War" (marianogappa.github.io) — BW engine overview
+- "Making Computer Do Things" blog — BW movement mechanics
+- SC2 Galaxy API — confirms fixed-point atan2 exists
+- SC2Mapster wiki — Q19.12 fixed-point type details
+- Liquipedia — movement speed/acceleration values
+
+## Recordings Available
+
+| File | Heading | Steps | Major axis |
+|------|---------|-------|------------|
+| debug-create-1w-p0-run1 | -85.5° | 26 | y |
+| debug-create-1w-p1-run1 | 0.3° | 25 | x |
+| debug-create-1w-p4-run1 | 42.3° | 36 | x |
+| p2 (-17°), p3 (-78°), p5 (-53°), p6 (-8°), p7 (-32°) | — | Not recorded |
+
+## Gemini Analysis (pasted by user)
+
+Two key hypotheses:
+
+**Hypothesis A: Speed is ~39.22 fp/loop, not 40.** If direction comes from
+SC2's sin/cos LUT (dir at 42.29° ≈ (3030, 2756), |dir|=4096), and speed
+is slightly less than 40, both components shrink by ~2%. RULED OUT:
+at 0° heading, displacement = 40 exactly (not 39).
+
+**Hypothesis B: Distance approximation overestimates by ~2%.** If speed
+is 40, the normalization distance is ~2% larger than Euclidean. This reduces
+both dir components. At 0°, dist = dx (exact). At 42°, dist > Euclidean.
+
+**Key observation from Gemini:** `|dir| = sqrt(2970² + 2704²) = 4017`
+(vs 4096). The ratio 4017/4096 = 0.9807 — both axes are scaled down
+by ~1.9% relative to the unit circle.
+
+**Community evidence (from Gemini search):** Players measured ~2% speed
+difference depending on movement angle in SC2, attributing it to
+fixed-point truncation toward zero.
+
+## Narrowed Conclusion
+
+The direction is NOT constant during the trip. The effective dir_y drifts
+from ~2714 (step 2) to ~2699 (step 17), a monotonic decrease of ~15 fp.
+This is consistent with per-loop recomputation from remaining displacement
+to target, BUT:
+
+- Euclidean distance gives dir_y ≈ 2814 (too high by ~100 fp, ~4%)
+- No AMBM formula with constant coefficients matches at both 0° and 42°
+- No sin/cos LUT angle produces (2970, ~2700) — Pythagorean identity
+  forces sin at 2970-related angles to ~2820, not 2700
+
+The ~2% magnitude shortfall (|dir| = 4017 vs 4096) is angle-dependent:
+0% at 0°, ~1.6% at 85.5°, ~1.9% at 42°. This signature matches an
+integer distance approximation that overestimates near diagonal.
+
+## SOLVED — Velocity-blend model (cloud session)
+
+**P4: 0/36 mismatches. P0: 0/26 mismatches. Zero fitted parameters.**
+
+The displacement model is NOT dir × speed. It's a velocity-feedback loop:
+
+```
+speed = min(720, round(|v|) ± 40)     // |v| from last loop's TRUNCATED v
+d     = unit(patchCentre - pos)        // re-aimed every loop
+w     = unit(unit(v) + d)              // blend old heading with target
+v     = trunc(w * speed / 4096)        // v IS this loop's displacement
+pos  += v
+```
+
+### Why all prior models failed:
+
+1. **"Speed = N × 40" is wrong off-axis.** Truncation shortens v each loop, and
+   the next loop's speed derives from |truncated_v|. P4 step 17 speed is 705,
+   not 720.
+
+2. **"dir_x = 2970 is cached" is wrong.** Direction is re-aimed every loop via
+   heading blend. The real per-loop dir_x ≈ 3030 (Euclidean toward patch center).
+   The apparent 2970 came from dividing dx by overstated speed (N×40 instead of
+   round(|v|)+40).
+
+3. **The 26/27 "DDA pattern" is truncation feedback**, not an accumulator. Each
+   loop's displacement truncation changes the next loop's speed, which changes
+   the next loop's displacement — a feedback loop, not a carry register.
+
+4. **The impossibility proof was valid** — no constant dir_y satisfies all steps —
+   because the model doesn't USE a constant direction.
+
+### Key implementation details:
+
+- `unit(c, n)` = round(c × 4096 / sqrt(n)) — rounded, not truncated
+- `len(x, y)` = round(sqrt(x² + y²)) — rounded
+- Loops 0-1 skip the heading blend (w = d) when |v|² < 4096
+- Target = PATCH CENTER for mining walk, not the mining target point
+- Keep R_gather = 0.85 for arrival/braking only
+
+### Open:
+
+1. **Last-bit rounding:** Every miss in the 30K-loop validation is ±1 fp.
+   SC2's normalise may round slightly differently. Need to pin down.
+2. **Brake onset:** Verify discreteStopDistFp triggers correctly when speed
+   = round(|v|).
+
+## Next Steps
+
+1. **Test SC2Math.atan2 → LUT direction** in Java: use the exact SC2 atan2
+   implementation to compute the angle, then look up direction from the
+   sin/cos LUT. The LUT interpolation might produce different values than
+   manual cos/sin computation.
+
+2. **Test SC2Fixed-based Euclidean with ceiling**: `isqrt(sq) + 1` or
+   `(isqrt(sq * 16) + 2) >> 2` — rounding variants of integer sqrt.
+
+3. **Test per-loop recomputation in Java**: write a test in
+   SC2PhysicsVerificationTest that recomputes direction each loop from
+   remaining displacement, using SC2Math.sqrt for distance. Compare against
+   the recorded SC2 deltas.
+
+4. **Record p2-p7 headings**: add `recordDebugCreateByIndex(1, ...)` tests
+   for all 8 patch indices. Run against live SC2.
+
+5. **Check SC2 turn rate**: record whether the probe's facing angle changes
+   during the first few loops of the walk trip. The facing may differ from
+   the movement direction.
