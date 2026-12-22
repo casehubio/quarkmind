@@ -518,6 +518,67 @@ class SC2PhysicsVerificationTest {
                      "far back must be 33 steps");
     }
 
+    private static final float[][] BOTTOM_PATCHES = {
+            {125.0f, 42.5f}, {131.0f, 48.5f}, {131.0f, 46.5f}, {126.0f, 41.5f},
+            {130.0f, 43.5f}, {129.0f, 42.5f}, {132.0f, 47.5f}, {131.0f, 44.5f}
+    };
+
+    private static int[][] bottomNeighbourBoxes(float excludeX, float excludeY) {
+        java.util.List<int[]> boxes   = new java.util.ArrayList<>();
+        int                   inflate = SimulatedWorker.BOX_INFLATE_FP;
+        for (float[] p : BOTTOM_PATCHES) {
+            if (p[0] == excludeX && p[1] == excludeY) {continue;}
+            boxes.add(new int[]{
+                    SC2Fixed.fromFloat(p[0]), SC2Fixed.fromFloat(p[1]),
+                    WorkerSimulation.PATCH_HW_FP + inflate,
+                    WorkerSimulation.PATCH_HH_FP + inflate
+            });
+        }
+        return boxes.toArray(new int[0][]);
+    }
+
+    /**
+     * P6 out with back-row waypoint. SC2: 35 steps, dock at (130.6277, 47.6719).
+     */
+    @Test
+    void singleLeg_midOut_withWaypoint() {
+        SimulatedWorker w = new SimulatedWorker("test", new Point2d(127.3704f, 48.0991f), 0);
+        w.targetPosition = new Point2d(132.0f, 47.5f);
+        w.syncTargetFpFromPosition();
+        w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
+                     WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);
+        w.setNeighbourBoxes(bottomNeighbourBoxes(132.0f, 47.5f));
+        w.resetVelocity();
+        int steps = 0;
+        while (!w.moveOneLoop() && steps < 200) {steps++;}
+        steps++;
+        System.out.printf("  P6 out with waypoint: %d steps, dock (%.4f, %.4f)%n",
+                          steps, w.position.x(), w.position.y());
+            assertEquals(35, steps, "P6 out must be 35 steps");
+        assertEquals(130.6277f, w.position.x(), 0.001f, "P6 dock x");
+        assertEquals(47.6719f, w.position.y(), 0.001f, "P6 dock y");
+    }
+
+    /**
+     * P6 back with back-row waypoint. SC2: 36 steps.
+     */
+    @Test
+    void singleLeg_midBack_withWaypoint() {
+        SimulatedWorker w = new SimulatedWorker("test", new Point2d(130.6277f, 47.6719f), 0);
+        w.targetPosition = new Point2d(BOTTOM_BASE.x(), BOTTOM_BASE.y());
+        w.syncTargetFpFromPosition();
+        w.setOutline(WorkerSimulation.NEXUS_HW_FP, WorkerSimulation.NEXUS_HH_FP,
+                     WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP, WorkerSimulation.NEXUS_CHAMFER_FP);
+        w.setNeighbourBoxes(bottomNeighbourBoxes(132.0f, 47.5f));
+        w.resetVelocity();
+        int steps = 0;
+        while (!w.moveOneLoop() && steps < 200) {steps++;}
+        steps++;
+        System.out.printf("  P6 back with waypoint: %d steps%n", steps);
+        assertEquals(36, steps, "P6 back must be 36 steps");
+    }
+
+
     private static int walkOneLeg(float startX, float startY, float targetX, float targetY,
                                   int outHw, int outHh, int outRadius, int outChamfer) {
         SimulatedWorker w = new SimulatedWorker("test", new Point2d(startX, startY), 0);

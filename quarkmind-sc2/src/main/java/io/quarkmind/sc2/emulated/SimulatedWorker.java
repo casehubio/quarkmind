@@ -162,6 +162,109 @@ class SimulatedWorker implements PhysicsBody {
         outlineHwFp = outlineHhFp = outlineRadiusFp = outlineChamferFp = 0;
     }
 
+    static final int BOX_INFLATE_FP    = SC2Fixed.fromString("0.223");
+    static final int WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125");
+    int[][] neighbourBoxesFp;
+
+    void setNeighbourBoxes(int[][] boxes) {
+        this.neighbourBoxesFp = boxes;
+    }
+
+    int[] computeAim(int posX, int posY) {
+        if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0) {
+            return new int[]{targetXFp, targetYFp};
+        }
+        if (!lineHitsAnyBox(posX, posY, targetXFp, targetYFp)) {
+            return new int[]{targetXFp, targetYFp};
+        }
+        return findWaypointAim(posX, posY);
+    }
+
+    private boolean lineHitsAnyBox(int x0, int y0, int x1, int y1) {
+        for (int[] box : neighbourBoxesFp) {
+            if (lineHitsBox(x0, y0, x1, y1, box[0], box[1], box[2], box[3])
+                && !insideBox(x0, y0, box)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean insideBox(int px, int py, int[] box) {
+        return SC2Fixed.abs(px - box[0]) <= box[2] && SC2Fixed.abs(py - box[1]) <= box[3];
+    }
+
+    private static boolean lineHitsBox(int x0, int y0, int x1, int y1, int cx, int cy, int hw, int hh) {
+        int   dx    = x1 - x0, dy = y1 - y0;
+        float invDx = dx != 0 ? 1.0f / dx : Float.MAX_VALUE;
+        float invDy = dy != 0 ? 1.0f / dy : Float.MAX_VALUE;
+        float t1x   = (cx - hw - x0) * invDx;
+        float t2x   = (cx + hw - x0) * invDx;
+        float t1y   = (cy - hh - y0) * invDy;
+        float t2y   = (cy + hh - y0) * invDy;
+        float tmin  = Math.max(Math.min(t1x, t2x), Math.min(t1y, t2y));
+        float tmax  = Math.min(Math.max(t1x, t2x), Math.max(t1y, t2y));
+        return tmax >= tmin && tmax > 0 && tmin < 1;
+    }
+
+    private int[] findWaypointAim(int posX, int posY) {
+        int bestX    = targetXFp, bestY = targetYFp;
+        int bestDist = Integer.MAX_VALUE;
+
+        for (int[] box : neighbourBoxesFp) {
+            int hw = box[2] - BOX_INFLATE_FP;
+            int hh = box[3] - BOX_INFLATE_FP;
+            int[][] corners = {
+                    {box[0] - hw, box[1] - hh}, {box[0] + hw, box[1] - hh},
+                    {box[0] - hw, box[1] + hh}, {box[0] + hw, box[1] + hh}
+            };
+            for (int[] c : corners) {
+                int[][] shifts = {
+                        {c[0] + WAYPOINT_SHIFT_FP, c[1]}, {c[0] - WAYPOINT_SHIFT_FP, c[1]},
+                        {c[0], c[1] + WAYPOINT_SHIFT_FP}, {c[0], c[1] - WAYPOINT_SHIFT_FP}
+                };
+                for (int[] wp : shifts) {
+                    if (isInsideAnyBox(wp[0], wp[1])) {continue;}
+                    if (lineHitsAnyBox(posX, posY, wp[0], wp[1])) {continue;}
+                    boolean wpInsideOutline = isInsideTargetOutline(wp[0], wp[1]);
+                    if (!wpInsideOutline && lineHitsAnyBox(wp[0], wp[1], targetXFp, targetYFp)) {continue;}
+                    int d1    = euclideanDist(posX, posY, wp[0], wp[1]);
+                    int d2    = wpInsideOutline ? 0 : euclideanDist(wp[0], wp[1], targetXFp, targetYFp);
+                    int total = d1 + d2;
+                    if (total < bestDist) {
+                        bestDist = total;
+                        bestX    = wp[0];
+                        bestY    = wp[1];
+                    }
+                }
+            }
+        }
+        return new int[]{bestX, bestY};
+    }
+
+    private boolean isInsideAnyBox(int px, int py) {
+        for (int[] box : neighbourBoxesFp) {
+            if (insideBox(px, py, box)) {return true;}
+        }
+        return false;
+    }
+
+    private static int euclideanDist(int x0, int y0, int x1, int y1) {
+        int dx = x1 - x0, dy = y1 - y0;
+        return SC2Math.sqrt(SC2Fixed.mul(dx, dx) + SC2Fixed.mul(dy, dy));
+    }
+
+    private boolean isInsideTargetOutline(int px, int py) {
+        int dx    = SC2Fixed.abs(px - targetXFp);
+        int dy    = SC2Fixed.abs(py - targetYFp);
+        int hwEff = outlineHwFp + outlineRadiusFp;
+        int hhEff = outlineHhFp + outlineRadiusFp;
+        return dx <= hwEff && dy <= hhEff;
+    }
+
+
+
+
 
     SimulatedWorker(String tag, Point2d position, int baseIndex) {
         this.tag       = tag;
@@ -385,8 +488,11 @@ class SimulatedWorker implements PhysicsBody {
             op = gapFp <= stopDistVB(speedPerLoop) ? -1 : 1;
         }
 
-        // Velocity-blend step: v IS the displacement
-        int[] v = VelocityBlend.step(velXFp, velYFp, toX, toY, op);
+        // Velocity-blend step: aim may differ from target (back-row waypoint)
+        int[] aim = computeAim(posXFp, posYFp);
+        int aimToX = aim[0] - posXFp;
+        int aimToY = aim[1] - posYFp;
+        int[] v = VelocityBlend.step(velXFp, velYFp, aimToX, aimToY, op);
         velXFp       = v[0];
         velYFp       = v[1];
         currentSpeed = SC2Fixed.fromDouble(currentSpeedFromVelocity());

@@ -213,9 +213,11 @@ class WorkerSimulation {
         int pcy = SC2Fixed.fromFloat(patch.position.y());
         if (!useEdgeToEdge) {
             w.clearOutline();
+            w.setNeighbourBoxes(null);
             return new int[]{pcx, pcy};
         }
         w.setOutline(PATCH_HW_FP, PATCH_HH_FP, ARRIVAL_OUTLINE_RADIUS_FP, 0);
+        w.setNeighbourBoxes(buildNeighbourBoxes(w.baseIndex, patch));
         return new int[]{pcx, pcy};
     }
 
@@ -226,11 +228,30 @@ class WorkerSimulation {
         int     by      = SC2Fixed.fromFloat(basePos.y());
         if (!useEdgeToEdge) {
             w.clearOutline();
+            w.setNeighbourBoxes(null);
             return new int[]{bx, by};
         }
         w.setOutline(NEXUS_HW_FP, NEXUS_HH_FP, WORKER_DEPOSIT_RADIUS_FP, NEXUS_CHAMFER_FP);
+        w.setNeighbourBoxes(buildNeighbourBoxes(w.baseIndex, w.assignedPatch));
         return new int[]{bx, by};
     }
+
+    private int[][] buildNeighbourBoxes(int baseIndex, MineralPatch excludePatch) {
+        if (baseIndex < 0 || baseIndex >= bases.size()) {return null;}
+        List<MineralPatch>    patches = bases.get(baseIndex).patches();
+        java.util.List<int[]> boxes   = new java.util.ArrayList<>();
+        for (MineralPatch p : patches) {
+            if (p == excludePatch) {continue;}
+            boxes.add(new int[]{
+                    SC2Fixed.fromFloat(p.position.x()),
+                    SC2Fixed.fromFloat(p.position.y()),
+                    PATCH_HW_FP + SimulatedWorker.BOX_INFLATE_FP,
+                    PATCH_HH_FP + SimulatedWorker.BOX_INFLATE_FP
+            });
+        }
+        return boxes.toArray(new int[0][]);
+    }
+
 
     private Point2d gasTarget(GasSlot slot) {
         if (!useEdgeToEdge) return slot.position;
