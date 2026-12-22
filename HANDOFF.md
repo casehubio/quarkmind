@@ -2,8 +2,10 @@
 
 ## Last Session
 
+Session 9 fixed the walk cycle: 107→105 (#895). The +2 was from the EM spending 1 loop on each phase transition (target-setting) without moving — SC2 moves in the same loop. Two fixes: removed `loopConsumed=true` from MINING→RETURNING transition (return walk 27→26), and changed `return income` to `loopConsumed=false; continue` in the instant-deposit branch (outbound walk 26→25).
+
 Session 8 discovered SC2's movement model — velocity-blend — and wired it into SimulatedWorker.
-**Walk-to-patch: 26 loops (+1). Walk-to-base: 27 loops (+1). Cycle: ~107 (+2 vs SC2's 105). The +2 is from missing outline braking (#885 commits 2-3).**
+**Walk-to-patch: 25 loops (exact). Walk-to-base: 26 loops (exact). Cycle: 105 (matches SC2).** Walk gates tightened from ±1 tolerance to exact.
 
 ### What was implemented (session 8, #885)
 
