@@ -1824,6 +1824,15 @@ class WorkerPhysicsProfilerTest {
     @Test void profileDebugCreate9w_mid() throws Exception { recordDebugCreateDistribution(9, "debug-create-9w-mid", 300, 800, PatchTarget.SECOND_FROM_END); }
     @Test void profileDebugCreate10w_mid() throws Exception { recordDebugCreateDistribution(10, "debug-create-10w-mid", 300, 800, PatchTarget.SECOND_FROM_END); }
 
+    @Test void profileDebugCreate1w_p0() throws Exception {recordDebugCreateByIndex(1, "debug-create-1w-p0", 300, 500, 0);}
+    @Test void profileDebugCreate1w_p1() throws Exception {recordDebugCreateByIndex(1, "debug-create-1w-p1", 300, 500, 1);}
+    @Test void profileDebugCreate1w_p2() throws Exception {recordDebugCreateByIndex(1, "debug-create-1w-p2", 300, 500, 2);}
+    @Test void profileDebugCreate1w_p3() throws Exception {recordDebugCreateByIndex(1, "debug-create-1w-p3", 300, 500, 3);}
+    @Test void profileDebugCreate1w_p4() throws Exception {recordDebugCreateByIndex(1, "debug-create-1w-p4", 300, 500, 4);}
+    @Test void profileDebugCreate1w_p5() throws Exception {recordDebugCreateByIndex(1, "debug-create-1w-p5", 300, 500, 5);}
+    @Test void profileDebugCreate1w_p6() throws Exception {recordDebugCreateByIndex(1, "debug-create-1w-p6", 300, 500, 6);}
+    @Test void profileDebugCreate1w_p7() throws Exception {recordDebugCreateByIndex(1, "debug-create-1w-p7", 300, 500, 7);}
+
     @Test
     void profileDebugCreate4w_p0() throws Exception         {recordDebugCreateByIndex(4, "debug-create-4w-p0", 300, 500, 0);}
 
