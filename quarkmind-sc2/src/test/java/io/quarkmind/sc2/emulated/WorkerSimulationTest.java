@@ -1317,6 +1317,7 @@ class WorkerSimulationTest {
                     new Point2d((float) startDist, 0), 0);
             w.targetPosition = new Point2d(0, 0);
             w.currentSpeed = SimulatedWorker.MAX_SPEED_FP;
+            w.velXFp = -VelocityBlend.CAP; // full speed towards the target; currentSpeed alone moves nothing
 
             boolean decelerationStarted = false;
             int oscillations = 0;
@@ -1355,6 +1356,7 @@ class WorkerSimulationTest {
                     new Point2d((float) startDist, 0), 0);
             w.targetPosition = new Point2d(0, 0);
             w.currentSpeed = SimulatedWorker.MAX_SPEED_FP;
+            w.velXFp = -VelocityBlend.CAP; // full speed towards the target; currentSpeed alone moves nothing
 
             for (int loop = 0; loop < 500; loop++) {
                 boolean arrived = w.moveOneLoop();
