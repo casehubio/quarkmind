@@ -340,7 +340,7 @@ class WorkerSimulation {
     }
 
     private void setTargetWithPath(SimulatedWorker w, Point2d target) {
-        w.currentSpeed = 0;
+        w.resetVelocity(); w.currentSpeed = 0;
         if (pathfinder == null || terrainGrid == null) {
             w.targetPosition = target;
             w.syncTargetFpFromPosition();
@@ -361,7 +361,7 @@ class WorkerSimulation {
         w.targetXFp      = targetFp[0];
         w.targetYFp      = targetFp[1];
         w.targetPosition = new Point2d(SC2Fixed.toFloat(targetFp[0]), SC2Fixed.toFloat(targetFp[1]));
-        w.currentSpeed   = 0;
+        w.resetVelocity(); w.currentSpeed = 0;
         if (pathfinder == null || terrainGrid == null) {
             w.clearWaypoints();
             return;
@@ -783,7 +783,7 @@ class WorkerSimulation {
 
             if (perLoopCallback != null) {
                 for (SimulatedWorker w : mineralWorkers) {
-                    perLoopCallback.onLoop(currentLoop, w.tag, w.position, SC2Fixed.toDouble(w.currentSpeed), w.task, w.targetPosition);
+                    perLoopCallback.onLoop(currentLoop, w.tag, w.position, w.currentSpeedFromVelocity(), w.task, w.targetPosition);
                 }
             }
         }
@@ -926,14 +926,14 @@ class WorkerSimulation {
                         if (!w.isAtFinalTarget()) {
                             w.advanceWaypoint();
                         } else {
-                            w.currentSpeed = 0;
+                            w.resetVelocity(); w.currentSpeed = 0;
                             w.position = w.targetPosition; w.syncFpFromPosition();
                             tryStartMining(w, currentLoop);
                         }
                     }
                     continue;
                 }
-                if (w.currentSpeed > 0) { w.currentSpeed = 0; w.position = w.targetPosition; w.syncFpFromPosition(); }
+                if (w.currentSpeed > 0) { w.resetVelocity(); w.currentSpeed = 0; w.position = w.targetPosition; w.syncFpFromPosition(); }
                 if (!w.assignedPatch.miners.contains(w)) {
                     if (w.waitingSinceLoop <= 0 && !w.assignedPatch.miners.isEmpty()) {
                         BaseEntry rBase = bases.get(w.baseIndex);
@@ -1005,7 +1005,7 @@ class WorkerSimulation {
                         if (SimulatedWorker.DEPOSIT_DURATION_LOOPS <= 0) {
                             notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.WALKING_TO_PATCH, currentLoop);
                             returnToPatchOrReassign(w, currentLoop);
-                            w.currentSpeed = SimulatedWorker.ACCEL_STEP_FP;
+                            w.resetVelocity(); w.currentSpeed = 0;
                             return income;
                         }
                         w.task         = WorkerTask.DEPOSITING_MINERALS;
@@ -1020,7 +1020,7 @@ class WorkerSimulation {
                 if (currentLoop >= w.phaseEndLoop) {
                     notifyPhase(w.tag, WorkerPhase.DEPOSITING, WorkerPhase.WALKING_TO_PATCH, currentLoop);
                     returnToPatchOrReassign(w, currentLoop);
-                    w.currentSpeed = SimulatedWorker.ACCEL_STEP_FP;
+                    w.resetVelocity(); w.currentSpeed = 0;
                     loopConsumed = true;
                     continue;
                 }
@@ -1088,7 +1088,7 @@ class WorkerSimulation {
                     w.cargo = SimulatedWorker.GAS_CARGO;
                     slot.exitBuilding(w);
                     w.task = WorkerTask.RETURNING_GAS;
-                    w.currentSpeed = 0;
+                    w.resetVelocity(); w.currentSpeed = 0;
                     if (w.gasEntryPosition != null) {
                         w.position = w.gasEntryPosition; w.syncFpFromPosition();
                     }
@@ -1098,7 +1098,7 @@ class WorkerSimulation {
             }
             boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
             boolean onFinalApproach = (w.waypoints == null || w.waypoints.isEmpty());
-            if (onFinalApproach && w.currentSpeed > 0 && w.targetPosition != null) {
+            if (onFinalApproach && VelocityBlend.lengthRounded(w.velXFp, w.velYFp) > 0 && w.targetPosition != null) {
                 double entrySpeed = SimulatedWorker.GAS_ENTRY_SPEED_FRACTION * SimulatedWorker.MAX_SPEED;
                 double entryDist = entrySpeed * entrySpeed / (2.0 * SimulatedWorker.DECELERATION);
                 double distToTarget = w.position.distanceTo(w.targetPosition);
