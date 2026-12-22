@@ -162,7 +162,8 @@ public final class NavMeshPathfinder {
             }
         }
 
-        path.add(end);
+        // The goal can itself be a funnel corner; a repeated goal would look like a waypoint before the final target.
+        if (path.isEmpty() || !path.getLast().equals(end)) {path.add(end);}
         return path;
     }
 
