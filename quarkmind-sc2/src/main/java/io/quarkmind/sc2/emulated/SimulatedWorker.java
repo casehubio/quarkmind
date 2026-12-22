@@ -201,7 +201,8 @@ class SimulatedWorker implements PhysicsBody {
 
     /** Corner waypoints, each with its shortest clear distance to the target (may pass other waypoints). */
     private void buildWaypoints() {
-        java.util.List<int[]> wps = new java.util.ArrayList<>();
+        java.util.List<int[]> wps     = new java.util.ArrayList<>();
+        java.util.List<int[]> corners = new java.util.ArrayList<>();   // corner each waypoint belongs to
         for (int[] box : neighbourBoxesFp) {
             int hw = box[2] - BOX_INFLATE_FP, hh = box[3] - BOX_INFLATE_FP;
             for (int sx = -1; sx <= 1; sx += 2) {
@@ -209,7 +210,10 @@ class SimulatedWorker implements PhysicsBody {
                     int     cx   = box[0] + sx * hw, cy = box[1] + sy * hh;
                     int[][] pair = {{cx + sx * WAYPOINT_SHIFT_FP, cy}, {cx, cy + sy * WAYPOINT_SHIFT_FP}};
                     for (int[] wp : pair) {
-                        if (!isInsideAnyBox(wp[0], wp[1])) {wps.add(wp);}
+                        if (!isInsideAnyBox(wp[0], wp[1])) {
+                            wps.add(wp);
+                            corners.add(pair[0]);
+                        }
                     }
                 }
             }
@@ -228,7 +232,9 @@ class SimulatedWorker implements PhysicsBody {
                     if (i == k || waypointCostFp[k] == Long.MAX_VALUE) {continue;}
                     int[] a = waypointsFp[i], b = waypointsFp[k];
                     long  c = euclideanDist(a[0], a[1], b[0], b[1]) + waypointCostFp[k];
-                    if (c < waypointCostFp[i] && !lineHitsAnyBox(a[0], a[1], b[0], b[1])) {
+                    // The two waypoints of one corner are always linked: that is how SC2 workers round it.
+                    boolean linked = corners.get(i) == corners.get(k) || !lineHitsAnyBox(a[0], a[1], b[0], b[1]);
+                    if (c < waypointCostFp[i] && linked) {
                         waypointCostFp[i] = c;
                         changed           = true;
                     }
