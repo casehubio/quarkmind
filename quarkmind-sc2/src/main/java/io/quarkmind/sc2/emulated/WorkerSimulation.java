@@ -1061,6 +1061,7 @@ class WorkerSimulation {
         if (!wasWaiting && currentLoop < w.assignedPatch.lockEndLoop) {return;}
         WorkerPhase from = wasWaiting ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
         w.assignedPatch.miners.add(w);
+        w.rerouted         = false; // a claim lasts for the rerouted trip only
         w.phaseEndLoop     = currentLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
         w.waitingSinceLoop = 0;
         notifyPhase(w.tag, from, WorkerPhase.MINING, currentLoop);
@@ -1372,7 +1373,10 @@ class WorkerSimulation {
             patchObjs.add(new MineralPatch(pi.centre, 0, pi.depleted ? 0 : 1000));
         }
 
-        record Candidate(int index, boolean emptyDock, boolean notRecentlyMined,
+        // With two or more at the dock the arrival always leaves, but it only goes to a patch that is claimed or busy
+        // when no acceptable one exists (physics doc: 18 of 18 such leaves had no acceptable patch). Among those it takes
+        // one with the fewest workers (15 of 15 in the recordings, 8 of them with unequal counts).
+        record Candidate(int index, boolean acceptable, int unacceptableWorkers, boolean emptyDock, boolean notRecentlyMined,
                           int wholeDistance, int mapScanOrder) {}
 
         int[] mapScan = computeMapScanOrder(patches);
@@ -1393,14 +1397,17 @@ class WorkerSimulation {
                 d = Math.floor(d) + 1;
             }
             boolean empty = patches[i].workersAtDock == 0;
-            candidates.add(new Candidate(i, empty, !patches[i].recentlyMined,
+            candidates.add(new Candidate(i, patches[i].isAcceptable(),
+                    patches[i].isAcceptable() ? 0 : patches[i].totalWorkers, empty, !patches[i].recentlyMined,
                     (int) Math.floor(d), mapScan[i]));
         }
 
         if (candidates.isEmpty()) return ArrivalDecision.STAY;
 
         candidates.sort(Comparator
-                .comparing(Candidate::emptyDock, Comparator.reverseOrder())
+                .comparing(Candidate::acceptable, Comparator.reverseOrder())
+                .thenComparingInt(Candidate::unacceptableWorkers)
+                .thenComparing(Candidate::emptyDock, Comparator.reverseOrder())
                 .thenComparing(Candidate::notRecentlyMined, Comparator.reverseOrder())
                 .thenComparingInt(Candidate::wholeDistance)
                 .thenComparingInt(Candidate::mapScanOrder));

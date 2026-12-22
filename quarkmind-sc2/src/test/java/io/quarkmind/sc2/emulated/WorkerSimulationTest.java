@@ -678,7 +678,7 @@ class WorkerSimulationTest {
 
         // Trace single worker movement at 6-unit distance
         SimulatedWorker tracer = new SimulatedWorker("tracer", new Point2d(50,50), 0);
-        tracer.targetPosition = new Point2d(56, 50);
+        tracer.setTarget(new Point2d(56, 50));
         tracer.currentSpeed = 0;
         int loops = 0;
         while (!tracer.isAtTarget()) { tracer.moveLoops(1); loops++; }

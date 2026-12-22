@@ -31,6 +31,21 @@ class NavMeshPathfinderTest {
         assertEquals(1, path.size(), "Same-triangle path should return just the goal");
     }
 
+    /** A repeated goal reads as a waypoint before the final target, and workers then walk into the patch centre (#895). */
+    @Test
+    void goalIsNeverRepeated() {
+        TerrainGrid       grid = TerrainGrid.flatMap(20, 20);
+        NavMeshPathfinder pf   = new NavMeshPathfinder(NavMeshBuilder.build(grid), grid);
+        for (float x = 1; x < 19; x += 0.5f) {
+            for (float y = 1; y < 19; y += 0.5f) {
+                List<Point2d> path = pf.findPath(new Point2d(8, 5.2f), new Point2d(x, y));
+                for (int i = 1; i < path.size(); i++) {
+                    assertFalse(path.get(i).equals(path.get(i - 1)), "Repeated point in path to (" + x + ", " + y + "): " + path);
+                }
+            }
+        }
+    }
+
     @Test
     void unreachableReturnsEmpty() {
         TerrainGrid grid = TerrainGrid.flatMap(20, 20);
