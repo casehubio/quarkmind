@@ -1372,7 +1372,9 @@ class WorkerSimulation {
             patchObjs.add(new MineralPatch(pi.centre, 0, pi.depleted ? 0 : 1000));
         }
 
-        record Candidate(int index, boolean emptyDock, boolean notRecentlyMined,
+        // With two or more at the dock the arrival always leaves, but it only goes to a patch that is claimed or busy
+        // when no acceptable one exists (physics doc: 18 of 18 such leaves had no acceptable patch).
+        record Candidate(int index, boolean acceptable, boolean emptyDock, boolean notRecentlyMined,
                           int wholeDistance, int mapScanOrder) {}
 
         int[] mapScan = computeMapScanOrder(patches);
@@ -1393,14 +1395,15 @@ class WorkerSimulation {
                 d = Math.floor(d) + 1;
             }
             boolean empty = patches[i].workersAtDock == 0;
-            candidates.add(new Candidate(i, empty, !patches[i].recentlyMined,
+            candidates.add(new Candidate(i, patches[i].isAcceptable(), empty, !patches[i].recentlyMined,
                     (int) Math.floor(d), mapScan[i]));
         }
 
         if (candidates.isEmpty()) return ArrivalDecision.STAY;
 
         candidates.sort(Comparator
-                .comparing(Candidate::emptyDock, Comparator.reverseOrder())
+                .comparing(Candidate::acceptable, Comparator.reverseOrder())
+                .thenComparing(Candidate::emptyDock, Comparator.reverseOrder())
                 .thenComparing(Candidate::notRecentlyMined, Comparator.reverseOrder())
                 .thenComparingInt(Candidate::wholeDistance)
                 .thenComparingInt(Candidate::mapScanOrder));

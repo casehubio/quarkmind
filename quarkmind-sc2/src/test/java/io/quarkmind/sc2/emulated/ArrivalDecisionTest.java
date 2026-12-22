@@ -35,6 +35,8 @@ class ArrivalDecisionTest {
         int twoLeaveAgree = 0, twoLeaveDisagree = 0;
         int twoStayAgree = 0, twoStayDisagree = 0;
         int pickAgree = 0, pickDisagree = 0;
+        int twoPickAgree = 0, twoPickDisagree = 0;
+        List<String> unacceptablePicks = new ArrayList<>();
         int total = 0;
         List<String> exc = new ArrayList<>();
 
@@ -203,7 +205,19 @@ class ArrivalDecisionTest {
                     total++;
 
                     if (occ >= 2) {
-                        if (sc2Left && emLeft) twoLeaveAgree++;
+                        if (sc2Left && emLeft) {
+                            twoLeaveAgree++;
+                            int em = emDec.targetPatchIndex();
+                            if (t2i.getOrDefault(newTgt, -1) == em) twoPickAgree++;
+                            else twoPickDisagree++;
+                            boolean anyAcceptable = false;
+                            for (int j = 0; j < pc; j++) {
+                                if (j != pi && pis[j].isAcceptable()) {anyAcceptable = true;}
+                            }
+                            if (anyAcceptable && !pis[em].isAcceptable()) {
+                                unacceptablePicks.add(String.format("%s L%d", name, gl));
+                            }
+                        }
                         else if (sc2Left) { twoLeaveDisagree++; exc.add(String.format("2+ %s L%d lr=%.0f SC2=leave EM=stay", name, gl, mlr)); }
                         else if (!emLeft) twoStayAgree++;
                         else { twoStayDisagree++; exc.add(String.format("2+ %s L%d SC2=stay EM=leave", name, gl)); }
@@ -236,6 +250,7 @@ class ArrivalDecisionTest {
         System.out.printf("1-dock lr==25: %d%n", oneAt25);
         System.out.printf("2+dock: leave-agree=%d leave-disagree=%d stay-agree=%d stay-disagree=%d%n",
                 twoLeaveAgree, twoLeaveDisagree, twoStayAgree, twoStayDisagree);
+        System.out.printf("2+dock pick: agree=%d disagree=%d%n", twoPickAgree, twoPickDisagree);
         System.out.printf("Pick: agree=%d disagree=%d%n", pickAgree, pickDisagree);
         if (!exc.isEmpty()) {
             System.out.printf("%nExceptions (%d):%n", exc.size());
@@ -255,6 +270,11 @@ class ArrivalDecisionTest {
         // 2+ dock: same-loop pair exceptions only
         assertThat(twoLeaveDisagree).as("2+dock SC2=leave EM=stay").isZero();
         assertThat(twoStayDisagree).as("2+dock SC2=stay EM=leave (same-loop pair exceptions)").isLessThanOrEqualTo(3);
+
+        // A claimed or busy patch is only chosen when no acceptable one exists
+        assertThat(unacceptablePicks).as("2+dock picks of an unacceptable patch").isEmpty();
+        // 112 of 193 today (50 before claims were respected, #895); raise it when the pick order improves
+        assertThat(twoPickAgree).as("2+dock picks that match SC2").isGreaterThanOrEqualTo(112);
 
         // Volume checks
         assertThat(twoLeaveAgree).as("2+dock agreed leaves").isGreaterThan(180);
