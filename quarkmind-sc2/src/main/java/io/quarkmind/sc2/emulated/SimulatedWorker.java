@@ -482,7 +482,7 @@ class SimulatedWorker implements PhysicsBody {
             }
         } else {
             gapFp = distFp;
-            if (speedPerLoop <= VelocityBlend.ACCEL && distFp <= ARR_THRESH_FP) {
+            if (speedPerLoop <= 0 && distFp <= ARR_THRESH_FP) {
                 if (isFinalTarget) {
                     resetVelocity();
                     currentSpeed = 0;
@@ -552,7 +552,7 @@ class SimulatedWorker implements PhysicsBody {
             int newToX  = targetXFp - posXFp;
             int newToY  = targetYFp - posYFp;
             int newDist = SC2Math.sqrt(SC2Fixed.mul(newToX, newToX) + SC2Fixed.mul(newToY, newToY));
-            if (isFinalTarget && speedPerLoop <= VelocityBlend.ACCEL && newDist <= ARR_THRESH_FP) {
+            if (isFinalTarget && speedPerLoop <= 0 && newDist <= ARR_THRESH_FP) {
                 resetVelocity();
                 currentSpeed = 0;
                 return true;

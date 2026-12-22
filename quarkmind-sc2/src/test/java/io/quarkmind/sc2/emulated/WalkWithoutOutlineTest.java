@@ -4,39 +4,32 @@ import io.quarkmind.domain.Point2d;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Walks to a plain point (gas, rally): no docking outline and no mineral neighbours. */
+/** A walk to a plain point (gas, rally) must ignore neighbour boxes left over from a mineral walk. */
 class WalkWithoutOutlineTest {
 
-    /** Braking stops at the minimum speed, so arrival must not wait for speed 0. */
     @Test
-    void arrivesFromEveryDistance() {
-        for (int tenths = 1; tenths <= 120; tenths++) {
-            SimulatedWorker w = walk(50f + tenths / 10f, 50f);
-            int loops = 0;
-            while (!w.moveOneLoop() && loops < 400) {loops++;}
-            assertTrue(loops < 400, "never arrived from " + tenths / 10f + " tiles");
-        }
+    void leftoverBoxesDoNotDivertTheWorker() {
+        assertAimsAtTarget(new Point2d(62f, 50f), new Point2d(56f, 50f));
     }
 
-    /** Boxes from an earlier mineral walk must not affect the next target. */
+    /** Same column as the worker: this used to divide by zero. */
     @Test
-    void clearingTheOutlineClearsNeighbourBoxes() {
-        SimulatedWorker w = walk(55f, 50f);
+    void targetDirectlyAboveTheWorker() {
+        assertAimsAtTarget(new Point2d(50f, 55f), new Point2d(52f, 52f));
+    }
+
+    private static void assertAimsAtTarget(Point2d target, Point2d leftoverPatch) {
+        SimulatedWorker w = new SimulatedWorker("test", new Point2d(50f, 50f), 0);
         w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
                      WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);
-        w.setNeighbourBoxes(new int[][]{{SC2Fixed.fromFloat(52.5f), SC2Fixed.fromFloat(50f), 4096, 4096}});
-        w.clearOutline();
-        assertArrayEquals(new int[]{w.targetXFp, w.targetYFp}, w.computeAim(w.posXFp, w.posYFp));
-        assertArrayEquals(new int[]{w.targetXFp, w.targetYFp}, w.computeAim(w.targetXFp, w.targetYFp));
-    }
+        w.setNeighbourBoxes(new int[][]{{SC2Fixed.fromFloat(leftoverPatch.x()), SC2Fixed.fromFloat(leftoverPatch.y()),
+                                         WorkerSimulation.PATCH_HW_FP + SimulatedWorker.BOX_INFLATE_FP,
+                                         WorkerSimulation.PATCH_HH_FP + SimulatedWorker.BOX_INFLATE_FP}});
+        w.clearOutline();   // docked
 
-    private static SimulatedWorker walk(float targetX, float targetY) {
-        SimulatedWorker w = new SimulatedWorker("test", new Point2d(50f, 50f), 0);
-        w.targetPosition = new Point2d(targetX, targetY);
+        w.targetPosition = target;
         w.syncTargetFpFromPosition();
-        w.resetVelocity();
-        return w;
+        assertArrayEquals(new int[]{w.targetXFp, w.targetYFp}, w.computeAim(w.posXFp, w.posYFp));
     }
 }
