@@ -78,9 +78,61 @@ dir_y. The actual computation involves some operation that modifies the truncati
 | debug-create-1w-p4-run1 | 42.3° | 36 | x |
 | p2 (-17°), p3 (-78°), p5 (-53°), p6 (-8°), p7 (-32°) | — | Not recorded |
 
+## Gemini Analysis (pasted by user)
+
+Two key hypotheses:
+
+**Hypothesis A: Speed is ~39.22 fp/loop, not 40.** If direction comes from
+SC2's sin/cos LUT (dir at 42.29° ≈ (3030, 2756), |dir|=4096), and speed
+is slightly less than 40, both components shrink by ~2%. RULED OUT:
+at 0° heading, displacement = 40 exactly (not 39).
+
+**Hypothesis B: Distance approximation overestimates by ~2%.** If speed
+is 40, the normalization distance is ~2% larger than Euclidean. This reduces
+both dir components. At 0°, dist = dx (exact). At 42°, dist > Euclidean.
+
+**Key observation from Gemini:** `|dir| = sqrt(2970² + 2704²) = 4017`
+(vs 4096). The ratio 4017/4096 = 0.9807 — both axes are scaled down
+by ~1.9% relative to the unit circle.
+
+**Community evidence (from Gemini search):** Players measured ~2% speed
+difference depending on movement angle in SC2, attributing it to
+fixed-point truncation toward zero.
+
+## Narrowed Conclusion
+
+The direction is NOT constant during the trip. The effective dir_y drifts
+from ~2714 (step 2) to ~2699 (step 17), a monotonic decrease of ~15 fp.
+This is consistent with per-loop recomputation from remaining displacement
+to target, BUT:
+
+- Euclidean distance gives dir_y ≈ 2814 (too high by ~100 fp, ~4%)
+- No AMBM formula with constant coefficients matches at both 0° and 42°
+- No sin/cos LUT angle produces (2970, ~2700) — Pythagorean identity
+  forces sin at 2970-related angles to ~2820, not 2700
+
+The ~2% magnitude shortfall (|dir| = 4017 vs 4096) is angle-dependent:
+0% at 0°, ~1.6% at 85.5°, ~1.9% at 42°. This signature matches an
+integer distance approximation that overestimates near diagonal.
+
 ## Next Steps
 
-- Record p2-p7 for more heading constraints
-- Check if s2client-proto has internal position format clues
-- Test model with rounding mul ((a*b+2048)>>12)
-- Test model where accel components are truncated once and velocity accumulates linearly
+1. **Test SC2Math.atan2 → LUT direction** in Java: use the exact SC2 atan2
+   implementation to compute the angle, then look up direction from the
+   sin/cos LUT. The LUT interpolation might produce different values than
+   manual cos/sin computation.
+
+2. **Test SC2Fixed-based Euclidean with ceiling**: `isqrt(sq) + 1` or
+   `(isqrt(sq * 16) + 2) >> 2` — rounding variants of integer sqrt.
+
+3. **Test per-loop recomputation in Java**: write a test in
+   SC2PhysicsVerificationTest that recomputes direction each loop from
+   remaining displacement, using SC2Math.sqrt for distance. Compare against
+   the recorded SC2 deltas.
+
+4. **Record p2-p7 headings**: add `recordDebugCreateByIndex(1, ...)` tests
+   for all 8 patch indices. Run against live SC2.
+
+5. **Check SC2 turn rate**: record whether the probe's facing angle changes
+   during the first few loops of the walk trip. The facing may differ from
+   the movement direction.
