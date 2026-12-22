@@ -321,6 +321,7 @@ class SimulatedWorker implements PhysicsBody {
         return loops;
     }
 
+
     boolean moveOneLoop() {
         if (targetPosition == null) {return false;}
         int     toX           = targetXFp - posXFp;
