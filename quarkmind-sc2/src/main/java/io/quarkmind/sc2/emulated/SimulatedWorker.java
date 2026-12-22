@@ -73,6 +73,7 @@ class SimulatedWorker implements PhysicsBody {
 
     static final int FIXED_FRAC_BITS = 12;
     static final int FIXED_ONE = 1 << FIXED_FRAC_BITS;
+    static final int ARR_THRESH_FP = SC2Fixed.fromString("0.07");
     // 20.12 fixed-point arithmetic is always on (SC2 uses fixed-point for all movement)
 
     static double toFixed(double v) {
@@ -320,7 +321,7 @@ class SimulatedWorker implements PhysicsBody {
             currentSpeed = 0;
             return true;
         }
-        int arrThreshFp = SC2Fixed.fromString("0.07");
+        int arrThreshFp = ARR_THRESH_FP;
         int speedPerLoop = VelocityBlend.lengthRounded(velXFp, velYFp);
         if (speedPerLoop <= 0 && distFp <= arrThreshFp) {
             if (isFinalTarget) {
