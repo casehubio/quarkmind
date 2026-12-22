@@ -149,6 +149,18 @@ class SimulatedWorker implements PhysicsBody {
 
 
     java.util.Deque<io.quarkmind.domain.Point2d> waypoints;
+    int                                          outlineHwFp, outlineHhFp, outlineRadiusFp, outlineChamferFp;
+
+    void setOutline(int hw, int hh, int radius, int chamfer) {
+        this.outlineHwFp      = hw;
+        this.outlineHhFp      = hh;
+        this.outlineRadiusFp  = radius;
+        this.outlineChamferFp = chamfer;
+    }
+
+    void clearOutline() {
+        outlineHwFp = outlineHhFp = outlineRadiusFp = outlineChamferFp = 0;
+    }
 
 
     SimulatedWorker(String tag, Point2d position, int baseIndex) {
@@ -311,9 +323,9 @@ class SimulatedWorker implements PhysicsBody {
 
     boolean moveOneLoop() {
         if (targetPosition == null) {return false;}
-        int toX = targetXFp - posXFp;
-        int toY = targetYFp - posYFp;
-        int distFp = SC2Math.sqrt(SC2Fixed.mul(toX, toX) + SC2Fixed.mul(toY, toY));
+        int     toX           = targetXFp - posXFp;
+        int     toY           = targetYFp - posYFp;
+        int     distFp        = SC2Math.sqrt(SC2Fixed.mul(toX, toX) + SC2Fixed.mul(toY, toY));
         boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
 
         if (distFp <= 0) {
@@ -321,21 +333,39 @@ class SimulatedWorker implements PhysicsBody {
             currentSpeed = 0;
             return true;
         }
-        int arrThreshFp = ARR_THRESH_FP;
-        int speedPerLoop = VelocityBlend.lengthRounded(velXFp, velYFp);
-        if (speedPerLoop <= 0 && distFp <= arrThreshFp) {
-            if (isFinalTarget) {
+
+        boolean hasOutline   = outlineHwFp > 0 && isFinalTarget;
+        int     speedPerLoop = VelocityBlend.lengthRounded(velXFp, velYFp);
+
+        // Compute gap: distance to outline (or to target if no outline)
+        int gapFp;
+        if (hasOutline) {
+            int outlineDist = outlineDistAlongRay(posXFp, posYFp);
+            gapFp = distFp - outlineDist;
+            if (gapFp <= 0) {
                 resetVelocity();
                 currentSpeed = 0;
-                position = targetPosition;
-                posXFp = targetXFp;
-                posYFp = targetYFp;
+                targetPosition = position;
+                targetXFp = posXFp;
+                targetYFp = posYFp;
+                clearOutline();
+                return true;
             }
-            return true;
+        } else {
+            gapFp = distFp;
+            if (speedPerLoop <= 0 && distFp <= ARR_THRESH_FP) {
+                if (isFinalTarget) {
+                    resetVelocity();
+                    currentSpeed = 0;
+                    position     = targetPosition;
+                    posXFp       = targetXFp;
+                    posYFp       = targetYFp;
+                }
+                return true;
+            }
         }
 
-        // Compute gap = distance along ray to outline (+ remaining path if waypoints)
-        int gapFp = distFp;
+        // Add waypoint distances for non-final targets
         if (!isFinalTarget) {
             Point2d prev = targetPosition;
             for (Point2d wp : waypoints) {
@@ -347,12 +377,17 @@ class SimulatedWorker implements PhysicsBody {
         }
 
         // Accel/brake decision
-        int op = gapFp <= stopDistVB(speedPerLoop) ? -1 : 1;
+        int op;
+        if (hasOutline) {
+            op = (80L * gapFp <= (long) speedPerLoop * speedPerLoop) ? -1 : 1;
+        } else {
+            op = gapFp <= stopDistVB(speedPerLoop) ? -1 : 1;
+        }
 
         // Velocity-blend step: v IS the displacement
         int[] v = VelocityBlend.step(velXFp, velYFp, toX, toY, op);
-        velXFp = v[0];
-        velYFp = v[1];
+        velXFp       = v[0];
+        velYFp       = v[1];
         currentSpeed = SC2Fixed.fromDouble(currentSpeedFromVelocity());
 
         // Waypoint arrival: if we'd overshoot the immediate target, snap to it
@@ -370,16 +405,48 @@ class SimulatedWorker implements PhysicsBody {
         posYFp += velYFp;
         syncPositionFromFp();
 
-        // Check arrival at outline (using existing 0.85-tile circle for now)
-        int newToX = targetXFp - posXFp;
-        int newToY = targetYFp - posYFp;
-        int newDist = SC2Math.sqrt(SC2Fixed.mul(newToX, newToX) + SC2Fixed.mul(newToY, newToY));
-        if (isFinalTarget && speedPerLoop <= 0 && newDist <= arrThreshFp) {
-            resetVelocity();
-            currentSpeed = 0;
-            return true;
+        // Post-move arrival
+        if (hasOutline) {
+            int newOutlineDist = outlineDistAlongRay(posXFp, posYFp);
+            int newToX         = targetXFp - posXFp;
+            int newToY         = targetYFp - posYFp;
+            int newDist        = SC2Math.sqrt(SC2Fixed.mul(newToX, newToX) + SC2Fixed.mul(newToY, newToY));
+            if (newDist <= newOutlineDist) {
+                resetVelocity();
+                currentSpeed = 0;
+                targetPosition = position;
+                targetXFp = posXFp;
+                targetYFp = posYFp;
+                clearOutline();
+                return true;
+            }
+        } else {
+            int newToX  = targetXFp - posXFp;
+            int newToY  = targetYFp - posYFp;
+            int newDist = SC2Math.sqrt(SC2Fixed.mul(newToX, newToX) + SC2Fixed.mul(newToY, newToY));
+            if (isFinalTarget && speedPerLoop <= 0 && newDist <= ARR_THRESH_FP) {
+                resetVelocity();
+                currentSpeed = 0;
+                return true;
+            }
         }
         return false;
+    }
+
+    private int outlineDistAlongRay(int fromXFp, int fromYFp) {
+        int[] edgePt;
+        if (outlineChamferFp > 0) {
+            edgePt = WorkerSimulation.depositEdgePointFp(
+                    targetXFp, targetYFp, fromXFp, fromYFp,
+                    outlineHwFp, outlineHhFp, outlineRadiusFp, outlineChamferFp);
+        } else {
+            edgePt = WorkerSimulation.rectEdgePointFp(
+                    targetXFp, targetYFp, fromXFp, fromYFp,
+                    outlineHwFp, outlineHhFp, outlineRadiusFp);
+        }
+        int edx = edgePt[0] - targetXFp;
+        int edy = edgePt[1] - targetYFp;
+        return SC2Math.sqrt(SC2Fixed.mul(edx, edx) + SC2Fixed.mul(edy, edy));
     }
 
 

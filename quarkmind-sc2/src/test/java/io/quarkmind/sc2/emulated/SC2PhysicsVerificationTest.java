@@ -32,6 +32,14 @@ class SC2PhysicsVerificationTest {
     // Bottom base geometry from debug-create-1w-run1.json
     private static final Point2d BOTTOM_BASE = new Point2d(124.5f, 48.5f);
     private static final Resource BOTTOM_P0 = new Resource("p-0", new Point2d(125.0f, 42.5f), 1500, false);
+    // Mid-distance: patch 1 (131.0, 48.5), 6.50 tiles from bottom base
+    private static final Resource BOTTOM_P1 = new Resource("p-1", new Point2d(131.0f, 48.5f), 1500, false);
+
+    // Top base geometry from debug-create-1w-far-run1.json
+    private static final Point2d  TOP_BASE = new Point2d(124.5f, 159.5f);
+    // Far: patch 7 at top base (131.0, 163.5), 7.63 tiles
+    private static final Resource TOP_P7   = new Resource("p-7", new Point2d(131.0f, 163.5f), 1500, false);
+
 
     // ── SC2 reference values extracted from debug-create-1w-run1.json ──
 
@@ -333,6 +341,105 @@ class SC2PhysicsVerificationTest {
         assertEquals(26, walkToBaseLoops[0],
                 "EM walk to base must match SC2 (26 loops)");
     }
+
+    /**
+     * Mid-distance walk gate: patch (131,48.5), 6.50 tiles. SC2: cycle 124, out 34, back 36.
+     */
+    @Test
+    void walkLoopCounts_em_mid() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P1));
+        sim.setSeed(42);
+        sim.onInitialWorkers(List.of("probe-1"), BOTTOM_BASE, "nexus");
+
+        int[]    walkToPatchLoops     = {0};
+        int[]    walkToBaseLoops      = {0};
+        double[] walkToPatchStartLoop = {-1};
+        double[] walkToBaseStartLoop  = {-1};
+        int[]    count                = {0};
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (to == WorkerPhase.WALKING_TO_PATCH) {walkToPatchStartLoop[0] = gameLoop;}
+                if (to == WorkerPhase.MINING && walkToPatchStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToPatchLoops[0] = (int) (gameLoop - walkToPatchStartLoop[0]);
+                }
+                if (to == WorkerPhase.WALKING_TO_BASE) {walkToBaseStartLoop[0] = gameLoop;}
+                if (from == WorkerPhase.WALKING_TO_BASE && walkToBaseStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToBaseLoops[0] = (int) (gameLoop - walkToBaseStartLoop[0]);
+                }
+            }
+
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {
+                count[0]++;
+            }
+        });
+
+        for (int t = 0; t < 50; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        assertTrue(count[0] >= 2, "Need at least 2 deliveries");
+        System.out.printf("EM mid walk to patch: %d loops, walk to base: %d loops%n",
+                          walkToPatchLoops[0], walkToBaseLoops[0]);
+
+        assertEquals(34, walkToPatchLoops[0], 1,
+                     "EM mid walk to patch must match SC2 (34 loops)");
+        assertEquals(36, walkToBaseLoops[0], 1,
+                     "EM mid walk to base must match SC2 (36 loops)");
+    }
+
+    /**
+     * Far-distance walk gate: patch (131,163.5), 7.63 tiles, top base. SC2: cycle 119, out 32, back 33.
+     */
+    @Test
+    void walkLoopCounts_em_far() {
+        var sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TOP_BASE, List.of(TOP_P7));
+        sim.setSeed(42);
+        sim.onInitialWorkers(List.of("probe-1"), TOP_BASE, "nexus");
+
+        int[]    walkToPatchLoops     = {0};
+        int[]    walkToBaseLoops      = {0};
+        double[] walkToPatchStartLoop = {-1};
+        double[] walkToBaseStartLoop  = {-1};
+        int[]    count                = {0};
+
+        sim.setPhaseListener(new WorkerPhaseListener() {
+            @Override
+            public void onPhaseChange(String workerTag, WorkerPhase from, WorkerPhase to, double gameLoop) {
+                if (to == WorkerPhase.WALKING_TO_PATCH) {walkToPatchStartLoop[0] = gameLoop;}
+                if (to == WorkerPhase.MINING && walkToPatchStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToPatchLoops[0] = (int) (gameLoop - walkToPatchStartLoop[0]);
+                }
+                if (to == WorkerPhase.WALKING_TO_BASE) {walkToBaseStartLoop[0] = gameLoop;}
+                if (from == WorkerPhase.WALKING_TO_BASE && walkToBaseStartLoop[0] > 0 && gameLoop > 300) {
+                    walkToBaseLoops[0] = (int) (gameLoop - walkToBaseStartLoop[0]);
+                }
+            }
+
+            @Override
+            public void onDelivery(String workerTag, double minerals, double gameLoop) {
+                count[0]++;
+            }
+        });
+
+        for (int t = 0; t < 50; t++) {
+            sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
+        }
+
+        assertTrue(count[0] >= 2, "Need at least 2 deliveries");
+        System.out.printf("EM far walk to patch: %d loops, walk to base: %d loops%n",
+                          walkToPatchLoops[0], walkToBaseLoops[0]);
+
+        assertEquals(32, walkToPatchLoops[0], 1,
+                     "EM far walk to patch must match SC2 (32 loops)");
+        assertEquals(33, walkToBaseLoops[0], 1,
+                     "EM far walk to base must match SC2 (33 loops)");
+    }
+
 
     // ══════════════════════════════════════════════════════════════════
     // §5: Deposit duration = 2 loops (measured, frozen)
