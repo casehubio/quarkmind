@@ -169,22 +169,31 @@ class SimulatedWorker implements PhysicsBody {
 
     private int[][] waypointsFp;     // {x, y}, rebuilt when boxes, target or outline change
     private long[]  waypointCostFp;  // shortest clear distance waypoint -> target footprint
+    private int[]   cornerPartner;   // other waypoint of the same corner when the route goes there without a clear line; else -1
+    private int     roundingCorner = -1;
     private int     routedTargetX, routedTargetY;
 
     void setNeighbourBoxes(int[][] boxes) {
         this.neighbourBoxesFp = boxes;
         this.waypointsFp      = null;
+        this.roundingCorner   = -1;
     }
 
     int[] computeAim(int posX, int posY) {
         int[] target = {targetXFp, targetYFp};
         if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0 || clearToTarget(posX, posY)) {
+            roundingCorner = -1;
             return target;
         }
         if (waypointsFp == null || routedTargetX != targetXFp || routedTargetY != targetYFp) {
             buildWaypoints();
         }
-        int[] best     = target;
+        if (roundingCorner >= 0) {
+            int[] wp = waypointsFp[roundingCorner];
+            if (euclideanDist(posX, posY, wp[0], wp[1]) > VelocityBlend.CAP) {return wp;}
+            roundingCorner = -1;
+        }
+        int   best     = -1;
         long  bestCost = Long.MAX_VALUE;
         for (int i = 0; i < waypointsFp.length; i++) {
             int[] wp = waypointsFp[i];
@@ -193,10 +202,17 @@ class SimulatedWorker implements PhysicsBody {
             long cost = euclideanDist(posX, posY, wp[0], wp[1]) + waypointCostFp[i];
             if (cost < bestCost) {
                 bestCost = cost;
-                best     = wp;
+                best     = i;
             }
         }
-        return best;
+        if (best < 0) {return target;}
+        // The partner behind the corner is out of sight from here: without this the worker circles the first waypoint.
+        int[] wp = waypointsFp[best];
+        if (cornerPartner[best] >= 0 && euclideanDist(posX, posY, wp[0], wp[1]) <= VelocityBlend.CAP) {
+            roundingCorner = cornerPartner[best];
+            return waypointsFp[roundingCorner];
+        }
+        return wp;
     }
 
     /** Corner waypoints, each with its shortest clear distance to the target (may pass other waypoints). */
@@ -221,6 +237,9 @@ class SimulatedWorker implements PhysicsBody {
         int n = wps.size();
         waypointsFp    = wps.toArray(new int[0][]);
         waypointCostFp = new long[n];
+        cornerPartner  = new int[n];
+        java.util.Arrays.fill(cornerPartner, -1);
+        roundingCorner = -1;
         for (int i = 0; i < n; i++) {
             int[] w = waypointsFp[i], e = footprintEntry(w[0], w[1]);
             waypointCostFp[i] = clearToTarget(w[0], w[1]) ? euclideanDist(w[0], w[1], e[0], e[1]) : Long.MAX_VALUE;
@@ -233,9 +252,11 @@ class SimulatedWorker implements PhysicsBody {
                     int[] a = waypointsFp[i], b = waypointsFp[k];
                     long  c = euclideanDist(a[0], a[1], b[0], b[1]) + waypointCostFp[k];
                     // The two waypoints of one corner are always linked: that is how SC2 workers round it.
-                    boolean linked = corners.get(i) == corners.get(k) || !lineHitsAnyBox(a[0], a[1], b[0], b[1]);
+                    boolean clear  = !lineHitsAnyBox(a[0], a[1], b[0], b[1]);
+                    boolean linked = clear || corners.get(i) == corners.get(k);
                     if (c < waypointCostFp[i] && linked) {
                         waypointCostFp[i] = c;
+                        cornerPartner[i]  = clear ? -1 : k;
                         changed           = true;
                     }
                 }
