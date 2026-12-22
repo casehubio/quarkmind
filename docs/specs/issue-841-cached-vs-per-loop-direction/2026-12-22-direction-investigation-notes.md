@@ -155,11 +155,29 @@ pos  += v
 - Target = PATCH CENTER for mining walk, not the mining target point
 - Keep R_gather = 0.85 for arrival/braking only
 
+### Refined: 15/16 blend + bias 7 (cloud session follow-up)
+
+The blend is NOT 50/50. It's 16×d + 15×unit(v):
+```
+w = unit(16*d + 15*unit(v))   // old heading decayed by 15/16
+```
+
+Final rounding of w: floor to 1/65536, add 7/16 of fp LSB, floor to 1/4096.
+
+15/16 is well-supported (1,358 corner ticks: 19.6% → 95.4%).
+7/16 is empirical — fitted, no known mechanism.
+
+**Blind validation on 8 recordings (front-row patches):**
+- B7 one-step: 182/186 = 97.8% exact steps
+- Remaining 4 misses: all ±1 on single axis (last-bit rounding)
+
 ### Open:
 
-1. **Last-bit rounding:** Every miss in the 30K-loop validation is ±1 fp.
-   SC2's normalise may round slightly differently. Need to pin down.
-2. **Brake onset:** Verify discreteStopDistFp triggers correctly when speed
+1. **Last-bit rounding:** 4/186 front-row steps miss by ±1 fp.
+   P5 step 30, P7 steps 5+18. SC2's normalise rounds slightly differently.
+2. **Back-row patches:** P3 (126,166.5) and P6 (132,47.5) need waypoint
+   fitting — the aim point is NOT the patch center for these.
+3. **Brake onset:** Verify discreteStopDistFp triggers correctly when speed
    = round(|v|).
 
 ## Next Steps

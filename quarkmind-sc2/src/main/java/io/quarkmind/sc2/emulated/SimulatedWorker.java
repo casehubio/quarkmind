@@ -73,6 +73,7 @@ class SimulatedWorker implements PhysicsBody {
 
     static final int FIXED_FRAC_BITS = 12;
     static final int FIXED_ONE = 1 << FIXED_FRAC_BITS;
+    static final int ARR_THRESH_FP = SC2Fixed.fromString("0.07");
     // 20.12 fixed-point arithmetic is always on (SC2 uses fixed-point for all movement)
 
     static double toFixed(double v) {
@@ -137,7 +138,8 @@ class SimulatedWorker implements PhysicsBody {
     double cargo;
     double phaseEndLoop;
     double scoutReturnLoop;
-    int currentSpeed;
+    int currentSpeed;  // legacy — derived from velocity vector for callers
+    int velXFp, velYFp; // per-loop velocity vector in fp (IS the displacement)
     double walkStartLoop;
     double waitingSinceLoop;
     double geyserWaitStartLoop = -1;
@@ -186,7 +188,7 @@ class SimulatedWorker implements PhysicsBody {
         if (waypoints != null && !waypoints.isEmpty()) {
             this.targetPosition = waypoints.poll();
             syncTargetFpFromPosition();
-            this.currentSpeed = 0;
+            resetVelocity(); this.currentSpeed = 0;
         }
     }
 
@@ -278,149 +280,105 @@ class SimulatedWorker implements PhysicsBody {
         return stopFp;
     }
 
+    /** Stop distance for the velocity-blend model. Speed in fp/loop (cap 720, step 40). */
+    static int stopDistVB(int speedPerLoop) {
+        int s = 0;
+        for (int v = speedPerLoop - VelocityBlend.ACCEL; v > 0; v -= VelocityBlend.ACCEL) {
+            s += v;
+        }
+        return s;
+    }
+
+    /** Current speed for callers, derived from velocity vector. In tiles/second. */
+    double currentSpeedFromVelocity() {
+        return VelocityBlend.lengthRounded(velXFp, velYFp) / 4096.0 * io.quarkmind.domain.SC2Data.GAME_LOOPS_PER_SECOND;
+    }
+
+    void resetVelocity() {
+        velXFp = 0;
+        velYFp = 0;
+    }
+
 
     void moveToward() {moveLoops(LOOPS_PER_TICK);}
 
     int moveLoops(int loops) {
-        if (targetPosition == null) {return loops;}
-        int arrThreshFp = SC2Fixed.fromString("0.07");
         for (int loop = 0; loop < loops; loop++) {
-            int     posXFp        = SC2Fixed.fromFloat(position.x());
-            int     posYFp        = SC2Fixed.fromFloat(position.y());
-            int     tgtXFp        = SC2Fixed.fromFloat(targetPosition.x());
-            int     tgtYFp        = SC2Fixed.fromFloat(targetPosition.y());
-            int     dxFp          = tgtXFp - posXFp;
-            int     dyFp          = tgtYFp - posYFp;
-            int     distFp        = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
-            boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
-
-            if (currentSpeed <= 0 && distFp <= arrThreshFp) {
-                if (isFinalTarget) {
-                    currentSpeed = 0;
-                    position     = targetPosition;
-                }
-                return loop;
-            }
-            if (isFinalTarget) {
-                if (distFp <= discreteStopDistFp(currentSpeed)) {
-                    currentSpeed = SC2Fixed.max(0, currentSpeed - DECEL_STEP_FP);
-                } else if (currentSpeed < MAX_SPEED_FP) {
-                    currentSpeed = SC2Fixed.min(MAX_SPEED_FP, currentSpeed + ACCEL_STEP_FP);
-                }
-            } else {
-                if (currentSpeed < MAX_SPEED_FP) {
-                    currentSpeed = SC2Fixed.min(MAX_SPEED_FP, currentSpeed + ACCEL_STEP_FP);
-                }
-            }
-            int stepFp = SC2Fixed.mul(currentSpeed, DT_FP);
-            if (stepFp <= 0) {
-                if (isFinalTarget && distFp <= arrThreshFp) {
-                    currentSpeed = 0;
-                    return loop;
-                }
-                continue;
-            }
-            if (stepFp >= distFp) {
-                if (!isFinalTarget) {
-                    position = targetPosition;
-                    return loop + 1;
-                }
-                // Overshoot: take full step past target, zero speed.
-                // Next iteration catches arrival via speed-zero check.
-                int fracFp  = SC2Fixed.div(stepFp, distFp);
-                int moveXFp = SC2Fixed.mul(dxFp, fracFp);
-                int moveYFp = SC2Fixed.mul(dyFp, fracFp);
-                position     = new Point2d(
-                        SC2Fixed.toFloat(posXFp + moveXFp),
-                        SC2Fixed.toFloat(posYFp + moveYFp));
-                currentSpeed = 0;
-                continue;
-            }
-            // F+Dock direction decomposition
-            int fracFp  = SC2Fixed.div(stepFp, distFp);
-            int moveXFp = SC2Fixed.mul(dxFp, fracFp);
-            int moveYFp = SC2Fixed.mul(dyFp, fracFp);
-            position = new Point2d(
-                    SC2Fixed.toFloat(posXFp + moveXFp),
-                    SC2Fixed.toFloat(posYFp + moveYFp));
+            if (moveOneLoop()) return loop;
         }
         return loops;
     }
 
     boolean moveOneLoop() {
         if (targetPosition == null) {return false;}
-        int     tgtXFp        = targetXFp;
-        int     tgtYFp        = targetYFp;
-        int     dxFp          = tgtXFp - posXFp;
-        int     dyFp          = tgtYFp - posYFp;
-        int     distFp        = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
+        int toX = targetXFp - posXFp;
+        int toY = targetYFp - posYFp;
+        int distFp = SC2Math.sqrt(SC2Fixed.mul(toX, toX) + SC2Fixed.mul(toY, toY));
         boolean isFinalTarget = waypoints == null || waypoints.isEmpty();
 
-        int totalRemFp = distFp;
+        if (distFp <= 0) {
+            resetVelocity();
+            currentSpeed = 0;
+            return true;
+        }
+        int arrThreshFp = ARR_THRESH_FP;
+        int speedPerLoop = VelocityBlend.lengthRounded(velXFp, velYFp);
+        if (speedPerLoop <= 0 && distFp <= arrThreshFp) {
+            if (isFinalTarget) {
+                resetVelocity();
+                currentSpeed = 0;
+                position = targetPosition;
+                posXFp = targetXFp;
+                posYFp = targetYFp;
+            }
+            return true;
+        }
+
+        // Compute gap = distance along ray to outline (+ remaining path if waypoints)
+        int gapFp = distFp;
         if (!isFinalTarget) {
             Point2d prev = targetPosition;
             for (Point2d wp : waypoints) {
                 int wdx = SC2Fixed.fromFloat(wp.x() - prev.x());
                 int wdy = SC2Fixed.fromFloat(wp.y() - prev.y());
-                totalRemFp += SC2Math.sqrt(SC2Fixed.mul(wdx, wdx) + SC2Fixed.mul(wdy, wdy));
+                gapFp += SC2Math.sqrt(SC2Fixed.mul(wdx, wdx) + SC2Fixed.mul(wdy, wdy));
                 prev = wp;
             }
         }
 
-        if (distFp <= 0) {
-            currentSpeed = 0;
-            return true;
-        }
-        int arrThreshFp = SC2Fixed.fromString("0.07");
-        if (currentSpeed <= 0 && distFp <= arrThreshFp) {
-            if (isFinalTarget) {
-                currentSpeed = 0;
-                position     = targetPosition;
-                posXFp       = tgtXFp;
-                posYFp       = tgtYFp;
-            }
-            return true;
-        }
-        int stopDistFp = discreteStopDistFp(currentSpeed);
-        if (totalRemFp <= stopDistFp) {
-            currentSpeed = SC2Fixed.max(0, currentSpeed - DECEL_STEP_FP);
-        } else if (currentSpeed < MAX_SPEED_FP) {
-            currentSpeed = SC2Fixed.min(MAX_SPEED_FP, currentSpeed + ACCEL_STEP_FP);
-        }
-        int stepFp = SC2Fixed.mul(currentSpeed, DT_FP);
-        if (stepFp <= 0) {
-            if (isFinalTarget && distFp <= arrThreshFp) {
-                currentSpeed = 0;
-                return true;
-            }
-            return false;
-        }
-        if (stepFp >= distFp) {
+        // Accel/brake decision
+        int op = gapFp <= stopDistVB(speedPerLoop) ? -1 : 1;
+
+        // Velocity-blend step: v IS the displacement
+        int[] v = VelocityBlend.step(velXFp, velYFp, toX, toY, op);
+        velXFp = v[0];
+        velYFp = v[1];
+        currentSpeed = SC2Fixed.fromDouble(currentSpeedFromVelocity());
+
+        // Waypoint arrival: if we'd overshoot the immediate target, snap to it
+        int stepMag = VelocityBlend.lengthRounded(velXFp, velYFp);
+        if (stepMag >= distFp) {
             if (!isFinalTarget) {
-                position = targetPosition;
-                posXFp   = tgtXFp;
-                posYFp   = tgtYFp;
+                posXFp = targetXFp;
+                posYFp = targetYFp;
+                syncPositionFromFp();
                 return true;
             }
-            // SC2 takes the full step past the target (overshoot).
-            // Arrival is detected on the next loop via the speed-zero check.
-            int fracFp  = SC2Fixed.div(stepFp, distFp);
-            int moveXFp = SC2Fixed.mul(dxFp, fracFp);
-            int moveYFp = SC2Fixed.mul(dyFp, fracFp);
-            posXFp += moveXFp;
-            posYFp += moveYFp;
-            syncPositionFromFp();
-            currentSpeed = 0;
-            return false;
         }
-        // F+Dock: frac = step/dist, moveComp = comp*frac — shared fraction
-        // preserves the sub-unit magnitude seen in SC2's walk deltas
-        int fracFp  = SC2Fixed.div(stepFp, distFp);
-        int moveXFp = SC2Fixed.mul(dxFp, fracFp);
-        int moveYFp = SC2Fixed.mul(dyFp, fracFp);
-        posXFp += moveXFp;
-        posYFp += moveYFp;
+
+        posXFp += velXFp;
+        posYFp += velYFp;
         syncPositionFromFp();
+
+        // Check arrival at outline (using existing 0.85-tile circle for now)
+        int newToX = targetXFp - posXFp;
+        int newToY = targetYFp - posYFp;
+        int newDist = SC2Math.sqrt(SC2Fixed.mul(newToX, newToX) + SC2Fixed.mul(newToY, newToY));
+        if (isFinalTarget && speedPerLoop <= 0 && newDist <= arrThreshFp) {
+            resetVelocity();
+            currentSpeed = 0;
+            return true;
+        }
         return false;
     }
 
