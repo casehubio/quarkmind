@@ -1002,9 +1002,10 @@ class WorkerSimulation {
                         w.cargo = 0;
                         notifyDelivery(w.tag, delivered, currentLoop);
                         if (SimulatedWorker.DEPOSIT_DURATION_LOOPS <= 0) {
-                            notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.WALKING_TO_PATCH, currentLoop);
+                            notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.DEPOSITING, currentLoop);
                             returnToPatchOrReassign(w, currentLoop);
                             w.resetVelocity(); w.currentSpeed = 0;
+                            notifyPhase(w.tag, WorkerPhase.DEPOSITING, WorkerPhase.WALKING_TO_PATCH, currentLoop + 1);
                             loopConsumed = false;
                             continue;
                         }

@@ -434,19 +434,51 @@ class SimulatedWorker implements PhysicsBody {
         return false;
     }
 
-    private int outlineDistAlongRay(int fromXFp, int fromYFp) {
-        int[] edgePt;
+    int outlineDistAlongRay(int fromXFp, int fromYFp) {
         if (outlineChamferFp > 0) {
-            edgePt = WorkerSimulation.depositEdgePointFp(
+            int[] edgePt = WorkerSimulation.depositEdgePointFp(
                     targetXFp, targetYFp, fromXFp, fromYFp,
                     outlineHwFp, outlineHhFp, outlineRadiusFp, outlineChamferFp);
-        } else {
-            edgePt = WorkerSimulation.rectEdgePointFp(
-                    targetXFp, targetYFp, fromXFp, fromYFp,
-                    outlineHwFp, outlineHhFp, outlineRadiusFp);
+            int edx = edgePt[0] - targetXFp;
+            int edy = edgePt[1] - targetYFp;
+            return SC2Math.sqrt(SC2Fixed.mul(edx, edx) + SC2Fixed.mul(edy, edy));
         }
-        int edx = edgePt[0] - targetXFp;
-        int edy = edgePt[1] - targetYFp;
+
+        int dx  = fromXFp - targetXFp;
+        int dy  = fromYFp - targetYFp;
+        int adx = SC2Fixed.abs(dx);
+        int ady = SC2Fixed.abs(dy);
+        if (adx < 41 && ady < 41) {return 0;}
+
+        int hwEff = outlineHwFp + outlineRadiusFp;
+        int hhEff = outlineHhFp + outlineRadiusFp;
+        int tx    = adx > 4 ? SC2Fixed.div(hwEff, adx) : Integer.MAX_VALUE;
+        int ty    = ady > 4 ? SC2Fixed.div(hhEff, ady) : Integer.MAX_VALUE;
+        int t     = Math.min(tx, ty);
+
+        int edx = SC2Fixed.mul(adx, t);
+        int edy = SC2Fixed.mul(ady, t);
+
+        if (edx > outlineHwFp && edy > outlineHhFp) {
+            long fadx = adx, fady = ady, fhw = outlineHwFp, fhh = outlineHhFp, fr = outlineRadiusFp;
+            long a64  = fadx * fadx + fady * fady;
+            long b64  = fadx * fhw + fady * fhh;
+            long c64  = fhw * fhw + fhh * fhh - fr * fr;
+            long disc = b64 * b64 - a64 * c64;
+            if (disc >= 0) {
+                long sqrtDisc = (long) Math.sqrt((double) disc);
+                while (sqrtDisc * sqrtDisc > disc) {sqrtDisc--;}
+                while ((sqrtDisc + 1) * (sqrtDisc + 1) <= disc) {sqrtDisc++;}
+                long tNumer  = b64 + sqrtDisc;
+                int  tCorner = (int) (tNumer * 4096 / a64);
+                if (tCorner > 0 && tCorner < t) {
+                    int cedx = SC2Fixed.mul(adx, tCorner);
+                    int cedy = SC2Fixed.mul(ady, tCorner);
+                    return SC2Math.sqrt(SC2Fixed.mul(cedx, cedx) + SC2Fixed.mul(cedy, cedy));
+                }
+            }
+        }
+
         return SC2Math.sqrt(SC2Fixed.mul(edx, edx) + SC2Fixed.mul(edy, edy));
     }
 
