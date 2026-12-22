@@ -115,6 +115,53 @@ The ~2% magnitude shortfall (|dir| = 4017 vs 4096) is angle-dependent:
 0% at 0°, ~1.6% at 85.5°, ~1.9% at 42°. This signature matches an
 integer distance approximation that overestimates near diagonal.
 
+## SOLVED — Velocity-blend model (cloud session)
+
+**P4: 0/36 mismatches. P0: 0/26 mismatches. Zero fitted parameters.**
+
+The displacement model is NOT dir × speed. It's a velocity-feedback loop:
+
+```
+speed = min(720, round(|v|) ± 40)     // |v| from last loop's TRUNCATED v
+d     = unit(patchCentre - pos)        // re-aimed every loop
+w     = unit(unit(v) + d)              // blend old heading with target
+v     = trunc(w * speed / 4096)        // v IS this loop's displacement
+pos  += v
+```
+
+### Why all prior models failed:
+
+1. **"Speed = N × 40" is wrong off-axis.** Truncation shortens v each loop, and
+   the next loop's speed derives from |truncated_v|. P4 step 17 speed is 705,
+   not 720.
+
+2. **"dir_x = 2970 is cached" is wrong.** Direction is re-aimed every loop via
+   heading blend. The real per-loop dir_x ≈ 3030 (Euclidean toward patch center).
+   The apparent 2970 came from dividing dx by overstated speed (N×40 instead of
+   round(|v|)+40).
+
+3. **The 26/27 "DDA pattern" is truncation feedback**, not an accumulator. Each
+   loop's displacement truncation changes the next loop's speed, which changes
+   the next loop's displacement — a feedback loop, not a carry register.
+
+4. **The impossibility proof was valid** — no constant dir_y satisfies all steps —
+   because the model doesn't USE a constant direction.
+
+### Key implementation details:
+
+- `unit(c, n)` = round(c × 4096 / sqrt(n)) — rounded, not truncated
+- `len(x, y)` = round(sqrt(x² + y²)) — rounded
+- Loops 0-1 skip the heading blend (w = d) when |v|² < 4096
+- Target = PATCH CENTER for mining walk, not the mining target point
+- Keep R_gather = 0.85 for arrival/braking only
+
+### Open:
+
+1. **Last-bit rounding:** Every miss in the 30K-loop validation is ±1 fp.
+   SC2's normalise may round slightly differently. Need to pin down.
+2. **Brake onset:** Verify discreteStopDistFp triggers correctly when speed
+   = round(|v|).
+
 ## Next Steps
 
 1. **Test SC2Math.atan2 → LUT direction** in Java: use the exact SC2 atan2
