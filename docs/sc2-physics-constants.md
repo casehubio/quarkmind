@@ -297,7 +297,7 @@ The earlier form (distance towards the target's centre against rounded speed * n
 
 **Order of work (2026-12-23).** First the walks that still differ (1j). Then record the 138 recordings marked "opponent alive" again. Then the rest of the ladder and the economy. The opponent comes last.
 
-**The corner points lie on the edges of SC2's walking mesh (found 2026-12-23, not yet in the emulator).** SC2 cuts the free ground into triangles between the corners of all footprints. A worker going round a corner steers for a point on the mesh edge that leaves this corner. Measured from all walks that start with such a turn (`cornersets.py` in the scratch folder; every point that explains each step to the fp):
+**The corner points lie on the edges of SC2's walking mesh (found 2026-12-23, not yet in the emulator).** SC2 cuts the free ground into triangles between the corners of all footprints. A worker going round a corner steers for a point on the mesh edge that leaves this corner. Measured from all walks that start with such a turn (every point that explains each step to the fp):
 
 | Corner (top base, tiles) | Point, fp from the corner | The mesh edge goes to | Walks used |
 |---|---|---|---|
@@ -312,7 +312,10 @@ The earlier form (distance towards the target's centre against rounded speed * n
 - The diagonal point (906, 906) is on such an edge too.
 - The nexus is an obstacle on the way out. The emulator does not have it in its list, and a worker that starts beside the nexus cuts through its corner. This is 6 of the 31 walks that differ.
 - The footprint shapes are in SC2's data (`FootprintData.xml`, `Shape/Offsets`, SC2GameData): patch 2 x 1, nexus the octagon (+-1, +-2.5), (+-2.5, +-1). A free geyser is a square of 2 x 2 tiles, not 3 x 3. With a building on it, it is an octagon (+-0.75, +-1.5), (+-1.5, +-0.75).
-- *Open:* why the point beside the nexus is 1280 from its side and not from its corner. The first points of both routes round the nexus in `nexus-obstacle-routing` fit no edge to a known corner.
+- **Checked with a real mesh** (`profiler/walking-mesh.py`: constrained Delaunay triangles between the footprint corners, whole numbers, nothing fitted). All edges in the table are in it. The mesh can be cut two ways at P4 between P7 and P5, and that is where SC2 differs between the bases.
+- The same script tries all mesh points on the 31 open walks, on the loops round each difference. In 25 every one of these loops is explained. Beside the nexus SC2 steers first for the edge to P1, then for the edge from the same corner to P2, then for the patch. In the other 6 some loops fit no point: `corner-s1-a`, `corner-s2-a`, `pick-p6-s2-bot1` (first walk), `like-for-like-16w-run2` home from P2, `like-for-like-24w-run6` to P1 and to P7. Many points were tried, so a match over one or two loops proves little; the long runs do.
+- An edge that leaves the corner past the footprint's side gives a point 1280 from that side; one that leaves between the two sides gives a point 1280 from the corner. So the point is 1280 from the footprint.
+- *Open:* when exactly SC2 goes on to the next point. The first points of both routes round the nexus in `nexus-obstacle-routing` fit no edge to a known corner.
 - This would also explain how a new building can change paths elsewhere: the mesh is cut again. Not shown.
 
 **Rule for walking round a neighbour patch (rung 1e).** Read from the direction of SC2's own steps in 318 recordings (13105 walks):
