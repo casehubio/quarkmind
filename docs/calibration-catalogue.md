@@ -4,7 +4,7 @@
 **Location:** `quarkmind-sc2/src/test/resources/calibration/`
 **Test:** `DualRunCalibrationTest` (plain JUnit, offline — no SC2 needed)
 
-Army recordings (`cal-army-*`) are used by `ArmyPositionDualRunTest`. `*-buildings.json` files are building-position sidecars, not recordings. Per-loop worker traces are separate, in `quarkmind-sc2/src/test/resources/profiler/` (`docs/sc2-physics-constants.md` §15b).
+Army recordings (`cal-army-*`) are used by `ArmyPositionDualRunTest`. `*-buildings.json` files are building-position sidecars, not recordings. Per-loop worker traces are separate, in `quarkmind-sc2/src/test/resources/profiler/` (index: `docs/sc2-recordings-index.md`) (`docs/sc2-physics-constants.md` §15b).
 
 ---
 
