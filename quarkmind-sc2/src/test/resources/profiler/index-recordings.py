@@ -33,6 +33,10 @@ FAMILIES = [
      'base for walking, rounding, braking, aim, stopping and deposit. `far` goes to P7, `mid` to P6. lone: from a chosen start tile.'),
     (r'(gate1-1w|walk-crossing|mineral-1w)', 'One worker, other single runs',
      'gate1-1w: P0 with order targets. walk-crossing: does a probe go round a neighbour patch. mineral-1w-facing: with facing.'),
+    (r'corner-', 'Several workers at chosen starts, each to its own patch',
+     'For the corner points (physics doc, rung 1i): every start is chosen so that its line to the patch passes the neighbour\'s corner at a '
+     'chosen distance (`-Dtrace.spawns`). Use the first walks; after that the workers meet at the patches. corner-s1-a: 10 of the 17 starts lie on '
+     'the far side of the nexus and are of no use. corner-s3-c: second launch of corner-s3-b.'),
     (r'(mineral-obstacle|nexus-obstacle)', 'One worker, moved past an obstacle',
      'MOVE orders back and forth past a mineral patch or the nexus. No mining. Rows under `positions`.'),
     (r'interrupt', 'One worker, pulled off a harvest',
@@ -94,7 +98,7 @@ def inferred(last, before, told=None):
 def analyse(path):
     name = os.path.basename(path)
     d = load(path)
-    r = dict(name=name, walks=[], rows=0)
+    r = dict(name=name, walks=[], rows=0, clean=isinstance(d, dict) and d.get('opponentRemoved', False))
     o = (d.get('observations') or d.get('positions')) if isinstance(d, dict) else None
     if not o or 'x' not in o[0] or name.startswith('em-'):
         r['note'] = 'no worker rows'
@@ -207,6 +211,9 @@ def write(rs):
             'destination. Orders: SC2\'s own target patch is recorded. "Same positions": '
             'another launch in which every worker was at the same place on every loop; its walks are counted once in the table above. Do not count it as '
             'more evidence.', '',
+            '"Opponent alive": made before 2026-12-23, when the recorders did not kill the computer player out of sight, and running past loop 400. It '
+            'starts to build at about loop 420, and from about loop 850 that can change how our workers walk (physics doc, rung 1j). To be recorded '
+            'again. Shorter recordings end before it builds anything.', '',
             GUESS, '', '`worker-legs-p0-p7.txt` holds the lone walks of `debug-create-1w-p0..p7` as steps per loop, for `RecordedLegReplayTest`.']
     for i, (pat, title, text) in enumerate(FAMILIES):
         g = sorted((r for r in rs if family(r['name']) == i), key=lambda r: natural(r['name']))
@@ -220,6 +227,7 @@ def write(rs):
             note = []
             m = re.search(r'(\d+)w(?!\d)', r['name'])
             if m and int(m[1]) != r['most'] and not r['name'].startswith('pre-'): note.append('**name says %s workers**' % m[1])
+            if r['last'] > 400 and not r['clean'] and 'em-' not in r['name']: note.append('opponent alive')
             if r.get('same'): note.append('same positions as `%s`' % stem(r['same']))
             if r.get('unsure'): note.append('%d walks to an uncertain patch left out' % r['unsure'])
             if r['gaps']: note.append('%d breaks in the loops' % r['gaps'])

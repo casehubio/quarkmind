@@ -215,6 +215,7 @@ class SustainedMiningOrderTraceProfilerTest {
         out.put("thPosition", thPos[0]);
         out.put("patchPositions", basePatches);
         out.put("totalObservations", obsList.size());
+        out.put("opponentRemoved", transport.removeOpponent);
         out.put("observations", obsList);
         if (others != null) {out.put("others", others);}
 

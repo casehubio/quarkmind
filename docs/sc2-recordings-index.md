@@ -29,15 +29,15 @@ Every loop recorded, one destination throughout. In brackets: different start po
 
 | To | 1 | 2 | 3 to 5 | 6 to 12 | 13 or more |
 |---|---|---|---|---|---|
-| P0 | 11 (8) | 98 (28) | 169 (43) | 432 (130) | 538 (360) |
-| P1 | 5 (4) | 13 (13) | 46 (33) | 313 (134) | 495 (346) |
-| P2 | 5 (5) | 23 (22) | 138 (58) | 372 (155) | 498 (368) |
-| P3 | 7 (7) | 36 (32) | 118 (76) | 395 (133) | 614 (296) |
-| P4 | 15 (6) | 8 (8) | 191 (74) | 352 (148) | 560 (304) |
-| P5 | 4 (2) | 10 (10) | 140 (42) | 345 (129) | 563 (304) |
-| P6 | 7 (7) | 12 (12) | 36 (27) | 302 (123) | 573 (307) |
-| P7 | 8 (8) | 13 (13) | 113 (49) | 327 (153) | 560 (331) |
-| home | 64 (50) | 230 (143) | 959 (409) | 2488 (1043) | 5092 (3074) |
+| P0 | 11 (8) | 98 (28) | 169 (43) | 432 (130) | 539 (344) |
+| P1 | 5 (4) | 13 (13) | 46 (33) | 313 (134) | 487 (344) |
+| P2 | 5 (5) | 23 (22) | 138 (58) | 372 (155) | 496 (370) |
+| P3 | 7 (7) | 36 (32) | 118 (76) | 399 (137) | 611 (296) |
+| P4 | 15 (6) | 8 (8) | 191 (74) | 358 (154) | 570 (292) |
+| P5 | 4 (2) | 10 (10) | 140 (42) | 347 (131) | 527 (306) |
+| P6 | 7 (7) | 12 (12) | 36 (27) | 302 (123) | 564 (288) |
+| P7 | 8 (8) | 13 (13) | 113 (49) | 327 (153) | 543 (338) |
+| home | 64 (50) | 230 (143) | 959 (409) | 2488 (1043) | 5071 (3074) |
 
 Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 166.5), P4 (130, 164.5), P5 (129, 165.5), P6 (132, 160.5), P7 (131, 163.5). Nexus (124.5, 159.5). Bottom base: y becomes 208 - y.
 
@@ -45,7 +45,9 @@ Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 1
 
 Workers: the most on the map on one loop; in brackets the number of different ones when that is more. Walks: complete ones, by destination. Orders: SC2's own target patch is recorded. "Same positions": another launch in which every worker was at the same place on every loop; its walks are counted once in the table above. Do not count it as more evidence.
 
-Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 5615, wrong 0, uncertain 113. Uncertain walks are left out.
+"Opponent alive": made before 2026-12-23, when the recorders did not kill the computer player out of sight, and running past loop 400. It starts to build at about loop 420, and from about loop 850 that can change how our workers walk (physics doc, rung 1j). To be recorded again. Shorter recordings end before it builds anything.
+
+Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 5566, wrong 0, uncertain 114. Uncertain walks are left out.
 
 `worker-legs-p0-p7.txt` holds the lone walks of `debug-create-1w-p0..p7` as steps per loop, for `RecordedLegReplayTest`.
 
@@ -55,33 +57,21 @@ One created probe, sent once to one patch, then left alone for whole mining cycl
 
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
-| `debug-create-1w-far` | top | 344-843 | 1 | no | P7 x4, home x4 |  |
-| `debug-create-1w-mid` | bottom | 344-843 | 1 | no | P6 x4, home x4 |  |
-| `debug-create-1w-p0` | top | 344-843 | 1 | no | P0 x5, home x5 |  |
-| `debug-create-1w-p1` | top | 344-843 | 1 | no | P1 x5, home x5 |  |
-| `debug-create-1w-p2` | top | 344-843 | 1 | no | P2 x5, home x5 |  |
-| `debug-create-1w-p3` | top | 344-843 | 1 | no | P3 x4, home x4 |  |
-| `debug-create-1w-p4` | bottom | 344-843 | 1 | no | P4 x4, home x4 |  |
-| `debug-create-1w-p5` | bottom | 344-843 | 1 | no | P5 x4, home x4 |  |
-| `debug-create-1w-p6` | bottom | 344-843 | 1 | no | P6 x4, home x4 | same positions as `debug-create-1w-mid` |
-| `debug-create-1w-p7` | bottom | 344-843 | 1 | no | P7 x4, home x4 |  |
-| `debug-create-1w` | bottom | 344-843 | 1 | no | P0 x5, home x5 |  |
+| `debug-create-1w-far` | top | 344-843 | 1 | no | P7 x4, home x4 | opponent alive |
+| `debug-create-1w-mid` | bottom | 344-843 | 1 | no | P6 x4, home x4 | opponent alive |
+| `debug-create-1w-p0` | top | 344-843 | 1 | no | P0 x5, home x5 | opponent alive |
+| `debug-create-1w-p1` | top | 344-843 | 1 | no | P1 x5, home x5 | opponent alive |
+| `debug-create-1w-p2` | top | 344-843 | 1 | no | P2 x5, home x5 | opponent alive |
+| `debug-create-1w-p3` | top | 344-843 | 1 | no | P3 x4, home x4 | opponent alive |
+| `debug-create-1w-p4` | bottom | 344-843 | 1 | no | P4 x4, home x4 | opponent alive |
+| `debug-create-1w-p5` | bottom | 344-843 | 1 | no | P5 x4, home x4 | opponent alive |
+| `debug-create-1w-p6` | bottom | 344-843 | 1 | no | P6 x4, home x4 | opponent alive; same positions as `debug-create-1w-mid` |
+| `debug-create-1w-p7` | bottom | 344-843 | 1 | no | P7 x4, home x4 | opponent alive |
+| `debug-create-1w` | bottom | 344-843 | 1 | no | P0 x5, home x5 | opponent alive |
 | `lone-s30-p4-a` | bottom | 46-195 | 1 | yes | P4 x1, home x1 |  |
 | `lone-s30-p4-b` | top | 46-195 | 1 | yes | P4 x1, home x1 |  |
 | `lone-s30-p4-c` | top | 46-195 | 1 | yes | P4 x1, home x1 | same positions as `lone-s30-p4-b` |
 | `lone-s30-p4-d` | bottom | 46-195 | 1 | yes | P4 x1, home x1 | same positions as `lone-s30-p4-a` |
-
-### Several workers at chosen starts, each to its own patch
-
-Made for the corner points (physics doc, rung 1i): every start is chosen so that its line to the patch passes the neighbour's corner at a chosen distance. Recorded with `-Dtrace.spawns` (`HarvestGatherOrderTraceProfilerTest`), 62 loops, 2026-12-23. Use the first walks. After that the workers meet at the patches.
-
-| Recording | Base | Loops | Workers | Orders | First walks |  |
-|---|---|---|---|---|---|---|
-| `corner-s1-a` | top | 46-107 | 17 | yes | P3 x6, P4 x5, P5 x6 | 10 starts lie on the far side of the nexus and are of no use for the corner |
-| `corner-s2-a` | top | 46-107 | 12 | yes | P4 x12 |  |
-| `corner-s3-a` | top | 46-107 | 9 | yes | P3 x4, P4 x4, P5 x1 |  |
-| `corner-s3-b` | bottom | 46-107 | 9 | yes | P3 x4, P4 x4, P5 x1 | same starts as `corner-s3-a` |
-| `corner-s3-c` | bottom | 46-107 | 9 | yes | P3 x4, P4 x4, P5 x1 | second launch of `corner-s3-b` |
 
 ### One worker, other single runs
 
@@ -90,9 +80,21 @@ gate1-1w: P0 with order targets. walk-crossing: does a probe go round a neighbou
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
 | `gate1-1w-p0` | top | 46-145 | 1 | yes | P0 x1 |  |
-| `mineral-1w-facing` | bottom | 2200-3299 | 1 | no | P4 x9, home x9 |  |
+| `mineral-1w-facing` | bottom | 2200-3299 | 1 | no | P4 x9, home x9 | opponent alive |
 | `walk-crossing-p1` | top | 46-345 | 1 | no | P3 x3, home x2 |  |
 | `walk-crossing-patch-1w-p1` | top | 46-345 | 1 | no | P6 x3, home x2 |  |
+
+### Several workers at chosen starts, each to its own patch
+
+For the corner points (physics doc, rung 1i): every start is chosen so that its line to the patch passes the neighbour's corner at a chosen distance (`-Dtrace.spawns`). Use the first walks; after that the workers meet at the patches. corner-s1-a: 10 of the 17 starts lie on the far side of the nexus and are of no use. corner-s3-c: second launch of corner-s3-b.
+
+| Recording | Base | Loops | Workers | Orders | Walks | Note |
+|---|---|---|---|---|---|---|
+| `corner-s1-a` | top | 46-107 | 17 | yes | P3 x2, P4 x1, P5 x2 |  |
+| `corner-s2-a` | top | 46-107 | 12 | yes | P4 x4 |  |
+| `corner-s3-a` | top | 46-107 | 9 | yes | P3 x2, P4 x1, P5 x1 |  |
+| `corner-s3-b` | bottom | 46-107 | 9 | yes | P3 x2, P4 x1, P5 x1 |  |
+| `corner-s3-c` | bottom | 46-107 | 9 | yes | P3 x2, P4 x1, P5 x1 | same positions as `corner-s3-b` |
 
 ### One worker, moved past an obstacle
 
@@ -100,8 +102,8 @@ MOVE orders back and forth past a mineral patch or the nexus. No mining. Rows un
 
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
-| `mineral-obstacle-routing` | bottom | 110-911 | 1 | no | - |  |
-| `nexus-obstacle-routing` | bottom | 110-911 | 1 | no | - |  |
+| `mineral-obstacle-routing` | bottom | 110-911 | 1 | no | - | opponent alive |
+| `nexus-obstacle-routing` | bottom | 110-911 | 1 | no | - | opponent alive |
 
 ### One worker, pulled off a harvest
 
@@ -121,10 +123,10 @@ SC2's own 12 workers from loop 0, nothing sent by us. A check, not a source of r
 
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
-| `start-12w-a` | top | 0-499 | 12 | yes | P0 x4, P1 x3, P2 x7, P3 x3, P4 x8, P5 x6, P6 x3, P7 x6, home x41 |  |
-| `start-12w-b` | bottom | 0-499 | 12 | yes | P0 x4, P1 x3, P2 x6, P3 x3, P4 x8, P5 x6, P6 x3, P7 x6, home x41 |  |
-| `start-12w-c` | bottom | 0-499 | 12 | yes | P0 x4, P1 x3, P2 x6, P3 x3, P4 x8, P5 x6, P6 x3, P7 x6, home x41 |  |
-| `start-12w-d` | top | 0-499 | 12 | yes | P0 x4, P1 x3, P2 x7, P3 x3, P4 x8, P5 x6, P6 x3, P7 x6, home x41 |  |
+| `start-12w-a` | top | 0-499 | 12 | yes | P0 x4, P1 x3, P2 x7, P3 x3, P4 x8, P5 x6, P6 x3, P7 x6, home x41 | opponent alive |
+| `start-12w-b` | bottom | 0-499 | 12 | yes | P0 x4, P1 x3, P2 x6, P3 x3, P4 x8, P5 x6, P6 x3, P7 x6, home x41 | opponent alive |
+| `start-12w-c` | bottom | 0-499 | 12 | yes | P0 x4, P1 x3, P2 x6, P3 x3, P4 x8, P5 x6, P6 x3, P7 x6, home x41 | opponent alive |
+| `start-12w-d` | top | 0-499 | 12 | yes | P0 x4, P1 x3, P2 x7, P3 x3, P4 x8, P5 x6, P6 x3, P7 x6, home x41 | opponent alive |
 
 ### N workers sent to one patch on one loop
 
@@ -132,22 +134,22 @@ gate1: P0, one command each. group: one command for all. side: P1 to P7. repeat:
 
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
-| `gate1-2w-p0` | top | 46-545 | 2 | yes | P0 x5, P3 x3, home x7 |  |
-| `gate1-3w-p0` | top | 46-545 | 3 | yes | P0 x5, P3 x3, P5 x3, home x10 |  |
-| `gate1-4w-p0` | top | 46-545 | 4 | yes | P0 x5, P3 x3, P4 x3, P5 x3, home x13 |  |
-| `gate1-5w-p0` | top | 46-545 | 5 | yes | P0 x5, P3 x3, P4 x3, P5 x3, P7 x3, home x16 |  |
-| `gate1-8w-p0-long` | top | 46-1345 | 8 | yes | P0 x13, P1 x11, P2 x11, P3 x10, P4 x9, P5 x10, P6 x9, P7 x10, home x84 |  |
-| `gate1-8w-p0` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 |  |
-| `gate1-9w-p0` | top | 46-1045 | 9 | yes | P0 x19, P1 x8, P2 x8, P3 x7, P4 x7, P5 x7, P6 x7, P7 x7, home x72 |  |
-| `gate1-12w-p0` | top | 46-1045 | 12 | yes | P0 x19, P1 x8, P2 x8, P3 x14, P4 x14, P5 x14, P6 x7, P7 x7, home x93 |  |
-| `gate1-16w-p0` | top | 46-1545 | 16 | yes | P0 x28, P1 x12, P2 x25, P3 x27, P4 x22, P5 x21, P6 x21, P7 x22, home x183 |  |
-| `group-5w-p0` | top | 46-545 | 5 | yes | P0 x5, P3 x3, P4 x3, P5 x3, P7 x3, home x16 | same positions as `dock-slots-5w-p0` |
-| `group-8w-p0` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 |  |
-| `repeat-8w-p0-a` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 |  |
-| `repeat-8w-p0-b` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | same positions as `repeat-8w-p0-a` |
-| `repeat-8w-p0-c` | bottom | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 |  |
-| `repeat-8w-p0-d` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | same positions as `group-8w-p0` |
-| `repeat-8w-p0-e` | bottom | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 |  |
+| `gate1-2w-p0` | top | 46-545 | 2 | yes | P0 x5, P3 x3, home x7 | opponent alive |
+| `gate1-3w-p0` | top | 46-545 | 3 | yes | P0 x5, P3 x3, P5 x3, home x10 | opponent alive |
+| `gate1-4w-p0` | top | 46-545 | 4 | yes | P0 x5, P3 x3, P4 x3, P5 x3, home x13 | opponent alive |
+| `gate1-5w-p0` | top | 46-545 | 5 | yes | P0 x5, P3 x3, P4 x3, P5 x3, P7 x3, home x16 | opponent alive |
+| `gate1-8w-p0-long` | top | 46-1345 | 8 | yes | P0 x13, P1 x11, P2 x11, P3 x10, P4 x9, P5 x10, P6 x9, P7 x10, home x84 | opponent alive |
+| `gate1-8w-p0` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | opponent alive |
+| `gate1-9w-p0` | top | 46-1045 | 9 | yes | P0 x19, P1 x8, P2 x8, P3 x7, P4 x7, P5 x7, P6 x7, P7 x7, home x72 | opponent alive |
+| `gate1-12w-p0` | top | 46-1045 | 12 | yes | P0 x19, P1 x8, P2 x8, P3 x14, P4 x14, P5 x14, P6 x7, P7 x7, home x93 | opponent alive |
+| `gate1-16w-p0` | top | 46-1545 | 16 | yes | P0 x28, P1 x12, P2 x25, P3 x27, P4 x22, P5 x21, P6 x21, P7 x22, home x183 | opponent alive |
+| `group-5w-p0` | top | 46-545 | 5 | yes | P0 x5, P3 x3, P4 x3, P5 x3, P7 x3, home x16 | opponent alive; same positions as `dock-slots-5w-p0` |
+| `group-8w-p0` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | opponent alive |
+| `repeat-8w-p0-a` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | opponent alive |
+| `repeat-8w-p0-b` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | opponent alive; same positions as `repeat-8w-p0-a` |
+| `repeat-8w-p0-c` | bottom | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | opponent alive |
+| `repeat-8w-p0-d` | top | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | opponent alive; same positions as `group-8w-p0` |
+| `repeat-8w-p0-e` | bottom | 46-545 | 8 | yes | P0 x5, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | opponent alive |
 | `side-3w-p1` | bottom | 46-345 | 3 | yes | P1 x3, P2 x2, P6 x1, home x6 |  |
 | `side-3w-p2` | bottom | 46-345 | 3 | yes | P1 x2, P2 x3, P4 x2, home x6 |  |
 | `side-3w-p3` | bottom | 46-345 | 3 | yes | P0 x2, P3 x3, P5 x1, home x6 |  |
@@ -171,13 +173,13 @@ gate1: P0, one command each. group: one command for all. side: P1 to P7. repeat:
 | `side-7w-p5` | bottom | 46-345 | 7 | yes | P0 x2, P2 x2, P3 x1, P4 x2, P5 x3, P6 x1, P7 x1, home x14 |  |
 | `side-7w-p6` | top | 46-345 | 7 | yes | P0 x1, P1 x2, P2 x2, P4 x1, P5 x1, P6 x4, P7 x1, home x14 |  |
 | `side-7w-p7` | top | 46-345 | 7 | yes | P1 x2, P2 x2, P3 x1, P4 x2, P5 x1, P6 x1, P7 x3, home x14 |  |
-| `side-8w-p1` | bottom | 46-545 | 8 | yes | P0 x3, P1 x5, P2 x4, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 |  |
-| `side-8w-p2` | top | 46-545 | 8 | yes | P0 x4, P1 x4, P2 x5, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x28 |  |
-| `side-8w-p3` | bottom | 46-545 | 8 | yes | P0 x4, P1 x3, P2 x3, P3 x4, P4 x3, P5 x3, P6 x3, P7 x3, home x27 |  |
-| `side-8w-p4` | top | 46-545 | 8 | yes | P0 x4, P1 x3, P2 x3, P3 x3, P4 x4, P5 x3, P6 x3, P7 x3, home x29 |  |
-| `side-8w-p5` | bottom | 46-545 | 8 | yes | P0 x4, P1 x3, P2 x3, P3 x3, P4 x3, P5 x4, P6 x3, P7 x3, home x28 |  |
-| `side-8w-p6` | top | 46-545 | 8 | yes | P0 x3, P1 x4, P2 x4, P3 x3, P4 x3, P5 x3, P6 x5, P7 x3, home x28 |  |
-| `side-8w-p7` | bottom | 46-545 | 8 | yes | P0 x4, P1 x4, P2 x4, P3 x3, P4 x3, P5 x3, P6 x3, P7 x4, home x28 |  |
+| `side-8w-p1` | bottom | 46-545 | 8 | yes | P0 x3, P1 x5, P2 x4, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | opponent alive |
+| `side-8w-p2` | top | 46-545 | 8 | yes | P0 x4, P1 x4, P2 x5, P3 x3, P4 x3, P5 x3, P6 x3, P7 x3, home x28 | opponent alive |
+| `side-8w-p3` | bottom | 46-545 | 8 | yes | P0 x4, P1 x3, P2 x3, P3 x4, P4 x3, P5 x3, P6 x3, P7 x3, home x27 | opponent alive |
+| `side-8w-p4` | top | 46-545 | 8 | yes | P0 x4, P1 x3, P2 x3, P3 x3, P4 x4, P5 x3, P6 x3, P7 x3, home x29 | opponent alive |
+| `side-8w-p5` | bottom | 46-545 | 8 | yes | P0 x4, P1 x3, P2 x3, P3 x3, P4 x3, P5 x4, P6 x3, P7 x3, home x28 | opponent alive |
+| `side-8w-p6` | top | 46-545 | 8 | yes | P0 x3, P1 x4, P2 x4, P3 x3, P4 x3, P5 x3, P6 x5, P7 x3, home x28 | opponent alive |
+| `side-8w-p7` | bottom | 46-545 | 8 | yes | P0 x4, P1 x4, P2 x4, P3 x3, P4 x3, P5 x3, P6 x3, P7 x4, home x28 | opponent alive |
 
 ### N created workers, older recorder
 
@@ -185,43 +187,43 @@ As above but without order targets: which patch a worker is heading for is not r
 
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
-| `clean-8w` | top | 2200-3299 | 8 | no | P0 x11, P1 x10, P2 x10, P3 x8, P4 x8, P5 x9, P6 x8, P7 x9, home x75 |  |
-| `clean-24w` | top | 2200-3299 | 24 | no | P0 x19, P1 x16, P2 x19, P3 x25, P4 x23, P5 x23, P6 x29, P7 x22, home x178 |  |
-| `contention-2w1p` | top | 2200-4399 | 2 | no | P0 x21, P3 x17, home x38 |  |
-| `contention-3w1p` | top | 2200-4399 | 3 | no | P0 x21, P3 x17, P5 x18, home x56 |  |
-| `debug-create-2w-far` | top | 344-843 | 2 | no | P2 x4, P7 x4, home x9 |  |
-| `debug-create-2w-mid` | bottom | 344-843 | 2 | no | P2 x4, P6 x4, home x9 |  |
-| `debug-create-2w` | bottom | 344-843 | 2 | no | P0 x5, P3 x4, home x8 |  |
-| `debug-create-3w-far` | top | 344-843 | 3 | no | P2 x4, P4 x4, P7 x4, home x13 |  |
-| `debug-create-3w-mid` | bottom | 344-843 | 3 | no | P1 x4, P2 x4, P6 x4, home x14 |  |
-| `debug-create-3w` | top | 344-843 | 3 | no | P0 x5, P3 x4, P5 x3, home x12 |  |
-| `debug-create-4w-far` | bottom | 344-843 | 4 | no | P2 x4, P4 x4, P5 x4, P7 x4, home x17 |  |
-| `debug-create-4w-mid` | bottom | 344-843 | 4 | no | P1 x4, P2 x4, P4 x3, P6 x4, home x18 |  |
-| `debug-create-4w-p0` | bottom | 344-843 | 4 | no | P0 x5, P3 x4, P4 x3, P5 x4, home x16 |  |
-| `debug-create-4w-p1` | top | 344-843 | 4 | no | P1 x5, P2 x4, P4 x3, P6 x4, home x17 |  |
-| `debug-create-4w-p2` | bottom | 344-843 | 4 | no | P1 x4, P2 x5, P4 x4, P7 x4, home x18 |  |
-| `debug-create-4w-p3` | bottom | 344-843 | 4 | no | P0 x5, P3 x4, P4 x3, P5 x4, home x17 |  |
-| `debug-create-4w-p4` | bottom | 344-843 | 4 | no | P2 x4, P4 x4, P5 x4, P7 x4, home x16 |  |
-| `debug-create-4w-p5` | bottom | 344-843 | 4 | no | P0 x4, P3 x4, P4 x4, P5 x4, home x17 |  |
-| `debug-create-4w-p6` | bottom | 344-843 | 4 | no | P1 x4, P2 x4, P4 x3, P6 x4, home x18 | same positions as `debug-create-4w-mid` |
-| `debug-create-4w-p7` | bottom | 344-843 | 4 | no | P2 x4, P4 x4, P5 x4, P7 x4, home x17 | same positions as `debug-create-4w-far` |
-| `debug-create-4w` | bottom | 344-843 | 4 | no | P0 x5, P3 x4, P4 x3, P5 x4, home x16 | same positions as `debug-create-4w-p0` |
-| `debug-create-5w-far` | bottom | 344-843 | 5 | no | P2 x4, P4 x4, P5 x4, P6 x3, P7 x4, home x21 |  |
-| `debug-create-5w-mid` | top | 344-843 | 5 | no | P1 x5, P2 x4, P4 x3, P6 x4, P7 x4, home x22 |  |
-| `debug-create-5w` | top | 344-843 | 5 | no | P0 x5, P3 x4, P4 x3, P5 x4, P7 x3, home x20 |  |
-| `debug-create-6w-far` | bottom | 344-843 | 6 | no | P2 x4, P3 x3, P4 x4, P5 x4, P6 x3, P7 x4, home x25 |  |
-| `debug-create-6w-mid` | bottom | 344-843 | 6 | no | P1 x5, P2 x4, P4 x3, P5 x4, P6 x4, P7 x4, home x26 |  |
-| `debug-create-6w` | bottom | 344-843 | 6 | no | P0 x5, P2 x4, P3 x4, P4 x3, P5 x4, P7 x3, home x24 |  |
-| `debug-create-7w-far` | bottom | 344-843 | 7 | no | P0 x4, P2 x4, P3 x3, P4 x4, P5 x4, P6 x3, P7 x4, home x30 |  |
-| `debug-create-7w-mid` | bottom | 344-843 | 7 | no | P1 x4, P2 x4, P3 x4, P4 x3, P5 x3, P6 x4, P7 x4, home x30 |  |
-| `debug-create-7w` | bottom | 344-843 | 7 | no | P0 x5, P2 x4, P3 x4, P4 x3, P5 x4, P6 x4, P7 x3, home x27 |  |
-| `debug-create-8w-far` | top | 344-843 | 8 | no | P0 x4, P1 x4, P2 x4, P3 x3, P4 x4, P5 x4, P6 x3, P7 x4, home x35 |  |
-| `debug-create-8w-mid` | top | 344-843 | 8 | no | P0 x4, P1 x4, P2 x4, P3 x4, P4 x3, P5 x3, P6 x4, P7 x4, home x34 |  |
-| `debug-create-8w` | top | 344-843 | 8 | no | P0 x5, P1 x4, P2 x4, P3 x4, P4 x3, P5 x4, P6 x4, P7 x4, home x31 |  |
-| `debug-create-36w` | bottom | 344-843 | 36 | no | P0 x6, P1 x11, P2 x9, P3 x15, P4 x10, P5 x9, P6 x10, P7 x10, home x81 |  |
-| `dock-slots-5w-p0` | top | 46-545 | 5 | no | P0 x5, P3 x4, P4 x4, P5 x4, P7 x4, home x16 |  |
+| `clean-8w` | top | 2200-3299 | 8 | no | P0 x11, P1 x10, P2 x10, P3 x8, P4 x8, P5 x9, P6 x8, P7 x9, home x75 | opponent alive |
+| `clean-24w` | top | 2200-3299 | 24 | no | P0 x19, P1 x16, P2 x19, P3 x25, P4 x23, P5 x23, P6 x29, P7 x22, home x178 | opponent alive |
+| `contention-2w1p` | top | 2200-4399 | 2 | no | P0 x21, P3 x17, home x38 | opponent alive |
+| `contention-3w1p` | top | 2200-4399 | 3 | no | P0 x21, P3 x17, P5 x18, home x56 | opponent alive |
+| `debug-create-2w-far` | top | 344-843 | 2 | no | P2 x4, P7 x4, home x9 | opponent alive |
+| `debug-create-2w-mid` | bottom | 344-843 | 2 | no | P2 x4, P6 x4, home x9 | opponent alive |
+| `debug-create-2w` | bottom | 344-843 | 2 | no | P0 x5, P3 x4, home x8 | opponent alive |
+| `debug-create-3w-far` | top | 344-843 | 3 | no | P2 x4, P4 x4, P7 x4, home x13 | opponent alive |
+| `debug-create-3w-mid` | bottom | 344-843 | 3 | no | P1 x4, P2 x4, P6 x4, home x14 | opponent alive |
+| `debug-create-3w` | top | 344-843 | 3 | no | P0 x5, P3 x4, P5 x3, home x12 | opponent alive |
+| `debug-create-4w-far` | bottom | 344-843 | 4 | no | P2 x4, P4 x4, P5 x4, P7 x4, home x17 | opponent alive |
+| `debug-create-4w-mid` | bottom | 344-843 | 4 | no | P1 x4, P2 x4, P4 x3, P6 x4, home x18 | opponent alive |
+| `debug-create-4w-p0` | bottom | 344-843 | 4 | no | P0 x5, P3 x4, P4 x3, P5 x4, home x16 | opponent alive |
+| `debug-create-4w-p1` | top | 344-843 | 4 | no | P1 x5, P2 x4, P4 x3, P6 x4, home x17 | opponent alive |
+| `debug-create-4w-p2` | bottom | 344-843 | 4 | no | P1 x4, P2 x5, P4 x4, P7 x4, home x18 | opponent alive |
+| `debug-create-4w-p3` | bottom | 344-843 | 4 | no | P0 x5, P3 x4, P4 x3, P5 x4, home x17 | opponent alive |
+| `debug-create-4w-p4` | bottom | 344-843 | 4 | no | P2 x4, P4 x4, P5 x4, P7 x4, home x16 | opponent alive |
+| `debug-create-4w-p5` | bottom | 344-843 | 4 | no | P0 x4, P3 x4, P4 x4, P5 x4, home x17 | opponent alive |
+| `debug-create-4w-p6` | bottom | 344-843 | 4 | no | P1 x4, P2 x4, P4 x3, P6 x4, home x18 | opponent alive; same positions as `debug-create-4w-mid` |
+| `debug-create-4w-p7` | bottom | 344-843 | 4 | no | P2 x4, P4 x4, P5 x4, P7 x4, home x17 | opponent alive; same positions as `debug-create-4w-far` |
+| `debug-create-4w` | bottom | 344-843 | 4 | no | P0 x5, P3 x4, P4 x3, P5 x4, home x16 | opponent alive; same positions as `debug-create-4w-p0` |
+| `debug-create-5w-far` | bottom | 344-843 | 5 | no | P2 x4, P4 x4, P5 x4, P6 x3, P7 x4, home x21 | opponent alive |
+| `debug-create-5w-mid` | top | 344-843 | 5 | no | P1 x5, P2 x4, P4 x3, P6 x4, P7 x4, home x22 | opponent alive |
+| `debug-create-5w` | top | 344-843 | 5 | no | P0 x5, P3 x4, P4 x3, P5 x4, P7 x3, home x20 | opponent alive |
+| `debug-create-6w-far` | bottom | 344-843 | 6 | no | P2 x4, P3 x3, P4 x4, P5 x4, P6 x3, P7 x4, home x25 | opponent alive |
+| `debug-create-6w-mid` | bottom | 344-843 | 6 | no | P1 x5, P2 x4, P4 x3, P5 x4, P6 x4, P7 x4, home x26 | opponent alive |
+| `debug-create-6w` | bottom | 344-843 | 6 | no | P0 x5, P2 x4, P3 x4, P4 x3, P5 x4, P7 x3, home x24 | opponent alive |
+| `debug-create-7w-far` | bottom | 344-843 | 7 | no | P0 x4, P2 x4, P3 x3, P4 x4, P5 x4, P6 x3, P7 x4, home x30 | opponent alive |
+| `debug-create-7w-mid` | bottom | 344-843 | 7 | no | P1 x4, P2 x4, P3 x4, P4 x3, P5 x3, P6 x4, P7 x4, home x30 | opponent alive |
+| `debug-create-7w` | bottom | 344-843 | 7 | no | P0 x5, P2 x4, P3 x4, P4 x3, P5 x4, P6 x4, P7 x3, home x27 | opponent alive |
+| `debug-create-8w-far` | top | 344-843 | 8 | no | P0 x4, P1 x4, P2 x4, P3 x3, P4 x4, P5 x4, P6 x3, P7 x4, home x35 | opponent alive |
+| `debug-create-8w-mid` | top | 344-843 | 8 | no | P0 x4, P1 x4, P2 x4, P3 x4, P4 x3, P5 x3, P6 x4, P7 x4, home x34 | opponent alive |
+| `debug-create-8w` | top | 344-843 | 8 | no | P0 x5, P1 x4, P2 x4, P3 x4, P4 x3, P5 x4, P6 x4, P7 x4, home x31 | opponent alive |
+| `debug-create-36w` | bottom | 344-843 | 36 | no | P0 x6, P1 x11, P2 x9, P3 x15, P4 x10, P5 x9, P6 x10, P7 x10, home x81 | opponent alive |
+| `dock-slots-5w-p0` | top | 46-545 | 5 | no | P0 x5, P3 x4, P4 x4, P5 x4, P7 x4, home x16 | opponent alive |
 | `redistrib-path-2w-p0` | top | 46-345 | 2 | no | P0 x3, P3 x2, home x4 |  |
-| `reroute-4w1p` | bottom | 45-6710 | 4 | no | P0 x63, P3 x54, P4 x53, P5 x55, home x223 |  |
+| `reroute-4w1p` | bottom | 45-6710 | 4 | no | P0 x63, P3 x54, P4 x53, P5 x55, home x223 | opponent alive |
 
 ### Some patches taken first, then N workers to one patch
 
@@ -229,14 +231,14 @@ The name gives the taken patches, the target and N. No order targets.
 
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
-| `pre-p0p2-to-p1-4w` | bottom | 544-1043 | 6 | no | P0 x5, P1 x5, P2 x4, P4 x3, P5 x3, P6 x4, home x26 |  |
-| `pre-p0to3-to-p4-4w` | bottom | 544-1043 | 8 | no | P0 x5, P1 x5, P2 x4, P3 x3, P4 x4, P5 x4, P6 x3, P7 x4, home x35 |  |
-| `pre-p1x2-to-p0-4w` | top | 544-1043 | 6 | no | P0 x5, P1 x5, P2 x4, P3 x4, P4 x3, P5 x3, home x25 |  |
-| `pre-p1x2-to-p1-2w` | bottom | 544-1043 | 4 | no | P1 x5, P2 x4, P4 x3, P6 x3, home x17 |  |
-| `pre-p2p3-to-p4-4w` | bottom | 544-1043 | 6 | no | P0 x4, P2 x4, P3 x3, P4 x4, P5 x4, P7 x4, home x26 |  |
-| `pre-p3x1-to-p1-2w` | bottom | 544-1043 | 3 | no | P1 x5, P2 x4, P3 x3, home x14 |  |
-| `pre-p4p5-to-p3-4w` | bottom | 544-1043 | 6 | no | P0 x5, P2 x4, P3 x4, P4 x3, P5 x3, P7 x3, home x25 |  |
-| `pre-p5to7-to-p4-4w` | top | 544-1043 | 7 | no | P0 x4, P2 x4, P3 x4, P4 x4, P5 x3, P6 x4, P7 x4, home x29 |  |
+| `pre-p0p2-to-p1-4w` | bottom | 544-1043 | 6 | no | P0 x5, P1 x5, P2 x4, P4 x3, P5 x3, P6 x4, home x26 | opponent alive |
+| `pre-p0to3-to-p4-4w` | bottom | 544-1043 | 8 | no | P0 x5, P1 x5, P2 x4, P3 x3, P4 x4, P5 x4, P6 x3, P7 x4, home x35 | opponent alive |
+| `pre-p1x2-to-p0-4w` | top | 544-1043 | 6 | no | P0 x5, P1 x5, P2 x4, P3 x4, P4 x3, P5 x3, home x25 | opponent alive |
+| `pre-p1x2-to-p1-2w` | bottom | 544-1043 | 4 | no | P1 x5, P2 x4, P4 x3, P6 x3, home x17 | opponent alive |
+| `pre-p2p3-to-p4-4w` | bottom | 544-1043 | 6 | no | P0 x4, P2 x4, P3 x3, P4 x4, P5 x4, P7 x4, home x26 | opponent alive |
+| `pre-p3x1-to-p1-2w` | bottom | 544-1043 | 3 | no | P1 x5, P2 x4, P3 x3, home x14 | opponent alive |
+| `pre-p4p5-to-p3-4w` | bottom | 544-1043 | 6 | no | P0 x5, P2 x4, P3 x4, P4 x3, P5 x3, P7 x3, home x25 | opponent alive |
+| `pre-p5to7-to-p4-4w` | top | 544-1043 | 7 | no | P0 x4, P2 x4, P3 x4, P4 x4, P5 x3, P6 x4, P7 x4, home x29 | opponent alive |
 
 ### Two workers: where does the second go
 
@@ -319,15 +321,15 @@ A test worker arrives with a chosen number of loops left on the harvest. unq: th
 
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
-| `arrive-unq-p0` | bottom | 46-1965 | 2 | yes | P0 x19, home x18 |  |
+| `arrive-unq-p0` | bottom | 46-1965 | 2 | yes | P0 x19, home x18 | opponent alive |
 | `clean-chain-q10` | bottom | 46-252 | 3 | yes | P0 x4, home x2 |  |
 | `clean-chain-q20` | bottom | 46-242 | 3 | yes | P0 x3, home x2 |  |
-| `timed-chain-cal` | bottom | 46-526 | 3 | yes | P0 x4, home x6 |  |
+| `timed-chain-cal` | bottom | 46-526 | 3 | yes | P0 x4, home x6 | opponent alive |
 | `timed-chain-r24` | top | 46-314 | 3 | yes | P0 x2, home x3 |  |
 | `timed-chain-r25` | bottom | 46-316 | 3 | yes | P0 x2, home x3 |  |
 | `timed-chain-r26` | bottom | 46-305 | 3 | yes | P0 x2, home x3 |  |
 | `timed-chain-r27` | bottom | 46-313 | 3 | yes | P0 x2, home x3 |  |
-| `timed-unq-a` | bottom | 46-3047 | 2 | yes | P0 x16, home x30 |  |
+| `timed-unq-a` | bottom | 46-3047 | 2 | yes | P0 x16, home x30 | opponent alive |
 | `timed-unq-r22` | top | 46-264 | 2 | yes | P0 x2, home x2 |  |
 | `timed-unq-r23` | top | 46-264 | 2 | yes | P0 x2, home x2 |  |
 | `timed-unq-r24` | top | 46-263 | 2 | yes | P0 x2, home x2 |  |
@@ -459,39 +461,39 @@ A new test worker per arrival, removed after it. Names give the origin patch and
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
 | `pathdist-top` | - | - | - | - | - | no worker rows |
-| `sweep-c0-bot` | bottom | 294-10682 | 2 (92) | yes | - | 89 breaks in the loops |
-| `sweep-c0-top` | top | 294-10671 | 2 (92) | yes | - | 89 breaks in the loops |
-| `sweep-c1-bot` | bottom | 319-11465 | 2 (93) | yes | - | 89 breaks in the loops |
-| `sweep-c1-top` | top | 319-11413 | 2 (93) | yes | - | 89 breaks in the loops |
-| `sweep-c2-bot` | bottom | 318-11131 | 2 (94) | yes | - | 89 breaks in the loops |
-| `sweep-c2-top` | top | 318-11122 | 2 (94) | yes | - | 89 breaks in the loops |
-| `sweep-c3-bot` | bottom | 288-9983 | 2 (92) | yes | - | 89 breaks in the loops |
-| `sweep-c3-top` | top | 288-9982 | 2 (92) | yes | - | 89 breaks in the loops |
-| `sweep-c4-bot` | bottom | 284-6288 | 2 (59) | yes | - | 57 breaks in the loops |
-| `sweep-c4-top` | top | 284-6286 | 2 (59) | yes | - | 57 breaks in the loops |
-| `sweep-map-p3-p4-top` | top | 439-21811 | 2 (90) | yes | - | 88 breaks in the loops |
-| `sweep-mix2-p3-p4-top` | top | 441-18656 | 2 (77) | yes | - | 75 breaks in the loops |
-| `sweep-mix-p3-p4-top` | top | 441-18656 | 2 (77) | yes | - | 75 breaks in the loops |
-| `sweep-pilot` | bottom | 294-1838 | 2 (16) | yes | - | 14 breaks in the loops |
-| `sweep-pylon-near-p3-p4-top` | top | 440-19142 | 2 (79) | yes | - | 77 breaks in the loops |
-| `sweep-pylon-p3-p4-top` | top | 440-19142 | 2 (79) | yes | - | 77 breaks in the loops |
-| `sweep-rank-ghost-p3-top` | top | 317-18170 | 2 (71) | yes | - | 71 breaks in the loops |
-| `sweep-rank-p0-bot` | bottom | 281-7545 | 8 (281) | yes | - | 69 breaks in the loops |
-| `sweep-rank-p0-top` | top | 281-7544 | 8 (281) | yes | - | 69 breaks in the loops |
-| `sweep-rank-p1-bot` | bottom | 286-7822 | 8 (281) | yes | - | 69 breaks in the loops |
-| `sweep-rank-p1-top` | top | 286-7822 | 8 (281) | yes | - | 69 breaks in the loops |
-| `sweep-rank-p2-bot` | bottom | 292-7831 | 8 (281) | yes | - | 69 breaks in the loops |
-| `sweep-rank-p2-top` | top | 292-7831 | 8 (281) | yes | - | 69 breaks in the loops |
-| `sweep-rank-p3-bot` | bottom | 317-8833 | 8 (281) | yes | - | 71 breaks in the loops |
-| `sweep-rank-p3-top` | top | 317-8708 | 8 (281) | yes | - | 71 breaks in the loops |
-| `sweep-rank-p4-bot` | bottom | 317-8961 | 8 (281) | yes | - | 69 breaks in the loops |
-| `sweep-rank-p4-top` | top | 317-8937 | 8 (281) | yes | - | 69 breaks in the loops |
-| `sweep-rank-p5-bot` | bottom | 313-8681 | 8 (281) | yes | - | 70 breaks in the loops |
-| `sweep-rank-p5-top` | top | 313-8547 | 8 (281) | yes | - | 70 breaks in the loops |
-| `sweep-rank-p6-bot` | bottom | 318-8919 | 8 (281) | yes | - | 76 breaks in the loops |
-| `sweep-rank-p6-top` | top | 320-8908 | 8 (281) | yes | - | 76 breaks in the loops |
-| `sweep-rank-p7-bot` | bottom | 309-8540 | 8 (281) | yes | - | 69 breaks in the loops |
-| `sweep-rank-p7-top` | top | 311-8560 | 8 (281) | yes | - | 69 breaks in the loops |
+| `sweep-c0-bot` | bottom | 294-10682 | 2 (92) | yes | - | opponent alive; 89 breaks in the loops |
+| `sweep-c0-top` | top | 294-10671 | 2 (92) | yes | - | opponent alive; 89 breaks in the loops |
+| `sweep-c1-bot` | bottom | 319-11465 | 2 (93) | yes | - | opponent alive; 89 breaks in the loops |
+| `sweep-c1-top` | top | 319-11413 | 2 (93) | yes | - | opponent alive; 89 breaks in the loops |
+| `sweep-c2-bot` | bottom | 318-11131 | 2 (94) | yes | - | opponent alive; 89 breaks in the loops |
+| `sweep-c2-top` | top | 318-11122 | 2 (94) | yes | - | opponent alive; 89 breaks in the loops |
+| `sweep-c3-bot` | bottom | 288-9983 | 2 (92) | yes | - | opponent alive; 89 breaks in the loops |
+| `sweep-c3-top` | top | 288-9982 | 2 (92) | yes | - | opponent alive; 89 breaks in the loops |
+| `sweep-c4-bot` | bottom | 284-6288 | 2 (59) | yes | - | opponent alive; 57 breaks in the loops |
+| `sweep-c4-top` | top | 284-6286 | 2 (59) | yes | - | opponent alive; 57 breaks in the loops |
+| `sweep-map-p3-p4-top` | top | 439-21811 | 2 (90) | yes | - | opponent alive; 88 breaks in the loops |
+| `sweep-mix2-p3-p4-top` | top | 441-18656 | 2 (77) | yes | - | opponent alive; 75 breaks in the loops |
+| `sweep-mix-p3-p4-top` | top | 441-18656 | 2 (77) | yes | - | opponent alive; 75 breaks in the loops |
+| `sweep-pilot` | bottom | 294-1838 | 2 (16) | yes | - | opponent alive; 14 breaks in the loops |
+| `sweep-pylon-near-p3-p4-top` | top | 440-19142 | 2 (79) | yes | - | opponent alive; 77 breaks in the loops |
+| `sweep-pylon-p3-p4-top` | top | 440-19142 | 2 (79) | yes | - | opponent alive; 77 breaks in the loops |
+| `sweep-rank-ghost-p3-top` | top | 317-18170 | 2 (71) | yes | - | opponent alive; 71 breaks in the loops |
+| `sweep-rank-p0-bot` | bottom | 281-7545 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
+| `sweep-rank-p0-top` | top | 281-7544 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
+| `sweep-rank-p1-bot` | bottom | 286-7822 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
+| `sweep-rank-p1-top` | top | 286-7822 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
+| `sweep-rank-p2-bot` | bottom | 292-7831 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
+| `sweep-rank-p2-top` | top | 292-7831 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
+| `sweep-rank-p3-bot` | bottom | 317-8833 | 8 (281) | yes | - | opponent alive; 71 breaks in the loops |
+| `sweep-rank-p3-top` | top | 317-8708 | 8 (281) | yes | - | opponent alive; 71 breaks in the loops |
+| `sweep-rank-p4-bot` | bottom | 317-8961 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
+| `sweep-rank-p4-top` | top | 317-8937 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
+| `sweep-rank-p5-bot` | bottom | 313-8681 | 8 (281) | yes | - | opponent alive; 70 breaks in the loops |
+| `sweep-rank-p5-top` | top | 313-8547 | 8 (281) | yes | - | opponent alive; 70 breaks in the loops |
+| `sweep-rank-p6-bot` | bottom | 318-8919 | 8 (281) | yes | - | opponent alive; 76 breaks in the loops |
+| `sweep-rank-p6-top` | top | 320-8908 | 8 (281) | yes | - | opponent alive; 76 breaks in the loops |
+| `sweep-rank-p7-bot` | bottom | 309-8540 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
+| `sweep-rank-p7-top` | top | 311-8560 | 8 (281) | yes | - | opponent alive; 69 breaks in the loops |
 
 ### Full mineral lines
 
@@ -500,31 +502,31 @@ Production or a full line. For checks of the finished emulator only. Like-for-li
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|
 | `first-delivery-timing` | - | - | - | - | - | no worker rows |
-| `like-for-like-16w` | bottom | 1085-2844 | 19 | yes | P0 x32, P1 x33, P2 x31, P3 x26, P4 x37, P5 x31, P6 x24, P7 x26, home x251 | **name says 16 workers** |
-| `like-for-like-16w-run2` | top | 1085-2844 | 19 | yes | P0 x24, P1 x30, P2 x29, P3 x26, P4 x37, P5 x33, P6 x32, P7 x28, home x250 | **name says 16 workers** |
-| `like-for-like-16w-run3` | bottom | 46-1145 | 16 | yes | P0 x20, P1 x8, P2 x17, P3 x20, P4 x15, P5 x16, P6 x15, P7 x16, home x131 |  |
-| `like-for-like-16w-run4` | top | 46-1145 | 16 | yes | P0 x20, P1 x8, P2 x17, P3 x18, P4 x15, P5 x14, P6 x14, P7 x16, home x131 |  |
-| `like-for-like-24w` | bottom | 3253-5012 | 30 | yes | P0 x25, P1 x19, P2 x23, P3 x36, P4 x23, P5 x26, P6 x27, P7 x34, home x295 | **name says 24 workers** |
-| `like-for-like-24w-run2` | top | 3253-5012 | 27 | yes | P0 x24, P1 x27, P2 x19, P3 x28, P4 x27, P5 x34, P6 x28, P7 x29, home x294 | **name says 24 workers** |
-| `like-for-like-24w-run3` | bottom | 46-1145 | 24 | yes | P0 x16, P1 x8, P2 x4, P3 x20, P4 x18, P5 x19, P6 x19, P7 x20, home x164 |  |
-| `like-for-like-24w-run4` | bottom | 46-1145 | 24 | yes | P0 x13, P1 x7, P2 x11, P3 x20, P4 x20, P5 x19, P6 x20, P7 x19, home x166 |  |
-| `like-for-like-24w-run5` | bottom | 46-1145 | 24 | yes | P0 x14, P1 x12, P2 x9, P3 x20, P4 x18, P5 x19, P6 x19, P7 x20, home x166 |  |
-| `like-for-like-24w-run6` | top | 46-1145 | 24 | yes | P0 x18, P1 x12, P2 x12, P3 x21, P4 x19, P5 x21, P6 x18, P7 x20, home x165 |  |
-| `like-for-like-36w` | bottom | 6505-8264 | 39 | yes | P0 x28, P1 x30, P2 x24, P3 x29, P4 x20, P5 x25, P6 x30, P7 x24, home x298 | **name says 36 workers** |
-| `like-for-like-36w-run2` | top | 6505-8264 | 39 | yes | P0 x28, P1 x31, P2 x28, P3 x25, P4 x13, P5 x26, P6 x30, P7 x25, home x302 | **name says 36 workers** |
-| `like-for-like-36w-run3` | bottom | 46-1145 | 36 | yes | P0 x20, P1 x19, P2 x16, P3 x18, P4 x5, P5 x9, P6 x15, P7 x8, home x170 |  |
-| `like-for-like-36w-run4` | top | 46-1145 | 36 | yes | P0 x16, P1 x16, P2 x12, P3 x20, P4 x10, P5 x13, P6 x12, P7 x14, home x170 |  |
-| `mineral-4w` | bottom | 2201-3300 | 4 | no | P2 x10, P4 x9, P5 x9, P7 x9, home x37 |  |
-| `mineral-7w` | bottom | 2201-3300 | 7 | no | P0 x10, P2 x10, P3 x9, P4 x9, P5 x8, P6 x8, P7 x9, home x64 |  |
-| `mineral-8w` | bottom | 2201-3300 | 8 | no | P0 x10, P1 x11, P2 x10, P3 x9, P4 x9, P5 x8, P6 x8, P7 x9, home x71 |  |
-| `mineral-12w` | top | 2201-3300 | 12 | no | P0 x10, P1 x11, P2 x20, P3 x9, P4 x17, P5 x18, P6 x8, P7 x18, home x112 |  |
-| `mineral-16w` | top | 3301-4400 | 23 | no | P0 x17, P1 x21, P2 x20, P3 x29, P4 x24, P5 x22, P6 x23, P7 x23, home x178 | **name says 16 workers** |
-| `mineral-24w` | bottom | 4401-5060 | 30 | no | P0 x14, P1 x14, P2 x14, P3 x13, P4 x10, P5 x16, P6 x13, P7 x12, home x110 | **name says 24 workers** |
-| `mineral-36w` | bottom | 6505-6710 | 36 | no | P0 x1, P1 x3, P2 x4, P3 x5, P4 x4, P5 x3, P6 x6, P7 x4, home x29 |  |
-| `order-trace-16w-dockface` | top | 1085-2624 | 21 | yes | P0 x23, P1 x27, P2 x26, P3 x25, P4 x32, P5 x22, P6 x21, P7 x19, home x215 | **name says 16 workers** |
-| `production-ramp-36w` | bottom | 22-6601 | 36 | no | P0 x120, P1 x120, P2 x121, P3 x126, P4 x137, P5 x122, P6 x125, P7 x129, home x1003 |  |
-| `rebalance-kill1of4` | bottom | 70-6710 | 4 | no | P2 x60, P4 x53, P7 x55, home x170 |  |
-| `sustained-order-16w` | bottom | 3301-4400 | 23 | yes | P0 x13, P1 x12, P2 x10, P3 x23, P4 x23, P5 x22, P6 x23, P7 x22, home x180 | **name says 16 workers** |
+| `like-for-like-16w` | bottom | 1085-2844 | 19 | yes | P0 x31, P1 x30, P2 x21, P3 x21, P4 x37, P5 x22, P6 x21, P7 x24, home x242 | **name says 16 workers** |
+| `like-for-like-16w-run2` | top | 1085-2844 | 19 | yes | P0 x27, P1 x28, P2 x24, P3 x27, P4 x38, P5 x26, P6 x24, P7 x25, home x242 | **name says 16 workers** |
+| `like-for-like-16w-run3` | bottom | 46-1145 | 16 | yes | P0 x20, P1 x8, P2 x17, P3 x20, P4 x15, P5 x16, P6 x15, P7 x16, home x131 | opponent alive |
+| `like-for-like-16w-run4` | top | 46-1145 | 16 | yes | P0 x20, P1 x8, P2 x17, P3 x18, P4 x15, P5 x14, P6 x14, P7 x16, home x131 | opponent alive |
+| `like-for-like-24w` | bottom | 3253-5012 | 30 | yes | P0 x23, P1 x24, P2 x22, P3 x30, P4 x24, P5 x20, P6 x31, P7 x25, home x295 | **name says 24 workers** |
+| `like-for-like-24w-run2` | top | 3253-5012 | 27 | yes | P0 x23, P1 x16, P2 x21, P3 x34, P4 x24, P5 x26, P6 x28, P7 x30, home x296 | **name says 24 workers** |
+| `like-for-like-24w-run3` | bottom | 46-1145 | 24 | yes | P0 x16, P1 x8, P2 x4, P3 x20, P4 x18, P5 x19, P6 x19, P7 x20, home x164 | opponent alive |
+| `like-for-like-24w-run4` | bottom | 46-1145 | 24 | yes | P0 x13, P1 x7, P2 x11, P3 x20, P4 x20, P5 x19, P6 x20, P7 x19, home x166 | opponent alive |
+| `like-for-like-24w-run5` | bottom | 46-1145 | 24 | yes | P0 x14, P1 x12, P2 x9, P3 x20, P4 x18, P5 x19, P6 x19, P7 x20, home x166 | opponent alive |
+| `like-for-like-24w-run6` | top | 46-1145 | 24 | yes | P0 x18, P1 x12, P2 x12, P3 x21, P4 x19, P5 x21, P6 x18, P7 x20, home x165 | opponent alive |
+| `like-for-like-36w` | bottom | 6505-8264 | 39 | yes | P0 x31, P1 x35, P2 x32, P3 x30, P4 x14, P5 x25, P6 x31, P7 x10, home x300 | **name says 36 workers** |
+| `like-for-like-36w-run2` | top | 6505-8264 | 39 | yes | P0 x27, P1 x29, P2 x33, P3 x31, P4 x29, P5 x21, P6 x27, P7 x32, home x300 | **name says 36 workers** |
+| `like-for-like-36w-run3` | bottom | 46-1145 | 36 | yes | P0 x20, P1 x19, P2 x16, P3 x18, P4 x5, P5 x9, P6 x15, P7 x8, home x170 | opponent alive |
+| `like-for-like-36w-run4` | top | 46-1145 | 36 | yes | P0 x16, P1 x16, P2 x12, P3 x20, P4 x10, P5 x13, P6 x12, P7 x14, home x170 | opponent alive |
+| `mineral-4w` | bottom | 2201-3300 | 4 | no | P2 x10, P4 x9, P5 x9, P7 x9, home x37 | opponent alive |
+| `mineral-7w` | bottom | 2201-3300 | 7 | no | P0 x10, P2 x10, P3 x9, P4 x9, P5 x8, P6 x8, P7 x9, home x64 | opponent alive |
+| `mineral-8w` | bottom | 2201-3300 | 8 | no | P0 x10, P1 x11, P2 x10, P3 x9, P4 x9, P5 x8, P6 x8, P7 x9, home x71 | opponent alive |
+| `mineral-12w` | top | 2201-3300 | 12 | no | P0 x10, P1 x11, P2 x20, P3 x9, P4 x17, P5 x18, P6 x8, P7 x18, home x112 | opponent alive |
+| `mineral-16w` | top | 3301-4400 | 23 | no | P0 x17, P1 x21, P2 x20, P3 x29, P4 x24, P5 x22, P6 x23, P7 x23, home x178 | **name says 16 workers**; opponent alive |
+| `mineral-24w` | bottom | 4401-5060 | 30 | no | P0 x14, P1 x14, P2 x14, P3 x13, P4 x10, P5 x16, P6 x13, P7 x12, home x110 | **name says 24 workers**; opponent alive |
+| `mineral-36w` | bottom | 6505-6710 | 36 | no | P0 x1, P1 x3, P2 x4, P3 x5, P4 x4, P5 x3, P6 x6, P7 x4, home x29 | opponent alive |
+| `order-trace-16w-dockface` | top | 1085-2624 | 21 | yes | P0 x23, P1 x24, P2 x26, P3 x17, P4 x32, P5 x19, P6 x21, P7 x22, home x213 | **name says 16 workers** |
+| `production-ramp-36w` | bottom | 22-6601 | 36 | no | P0 x120, P1 x120, P2 x121, P3 x126, P4 x137, P5 x122, P6 x125, P7 x129, home x1003 | opponent alive |
+| `rebalance-kill1of4` | bottom | 70-6710 | 4 | no | P2 x60, P4 x53, P7 x55, home x170 | opponent alive |
+| `sustained-order-16w` | bottom | 3301-4400 | 23 | yes | P0 x13, P1 x15, P2 x9, P3 x23, P4 x23, P5 x22, P6 x23, P7 x22, home x176 | **name says 16 workers** |
 
 ### Not SC2 worker recordings
 

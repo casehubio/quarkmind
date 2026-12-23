@@ -275,11 +275,11 @@ class ArrivalDecisionTest {
         // Exact, not limits: an open gap must not move unnoticed. A new recording may change them; a change of the
         // emulator may only move an arrival from "differs" to "same".
         assertEquals("""
-                arrivals at a taken dock 3791
-                one worker there, 24 loops or fewer left: same 527, differs 11
-                one worker there, 25 left: same 32, differs 28
-                one worker there, 26 or more left: same 2940, differs 24
-                two or more there: same 220, differs 9
+                arrivals at a taken dock 3807
+                one worker there, 24 loops or fewer left: same 526, differs 11
+                one worker there, 25 left: same 33, differs 29
+                one worker there, 26 or more left: same 2944, differs 31
+                two or more there: same 223, differs 10
                 no acceptable patch left: 31""", """
                 arrivals at a taken dock %d
                 one worker there, 24 loops or fewer left: same %d, differs %d
@@ -295,7 +295,7 @@ class ArrivalDecisionTest {
                 03-05: same patch 48, other patch 17
                 06-08: same patch 99, other patch 54
                 09-12: same patch 247, other patch 36
-                13 or more: same patch 123, other patch 19
+                13 or more: same patch 127, other patch 26
                 sweep: same patch 1541, other patch 897""", picks.entrySet().stream().map(e -> e.getKey() + ": same patch " + e.getValue()[0] + ", other patch " + e.getValue()[1])
                                       .collect(java.util.stream.Collectors.joining("\n")));
     }
