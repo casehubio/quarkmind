@@ -1,0 +1,132 @@
+package io.quarkmind.sc2.emulated;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkmind.domain.Point2d;
+import io.quarkmind.domain.Resource;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * Rung 1f of the physics ladder (docs/sc2-physics-constants.md §0): the 12 starting workers, from game loop 0.
+ *
+ * <p>Recordings {@code start-12w-*}: a and d are the top base, b and c the bottom base. No tolerance: every number is
+ * compared for equality with SC2.
+ */
+class GameStartTest {
+
+    private static final float[][] PATCHES = {{125, 165.5f}, {131, 159.5f}, {131, 161.5f}, {126, 166.5f},
+                                              {130, 164.5f}, {129, 165.5f}, {132, 160.5f}, {131, 163.5f}};
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"a", "b", "c", "d"})
+    void workersStandWhereSC2PutsThem(String recording) throws Exception {
+        Start start = start(recording);
+        assertEquals(positionsAt(start.sc2, 0), positionsAt(start.em, 0));
+    }
+
+    /**
+     * All 12 set off on loop 1 for the same patch. "exact/length" of the first walk per starting slot, counted from the
+     * nexus towards the minerals. Below its length is an open gap, pinned so that it cannot move unnoticed: raise it when
+     * it improves, never lower it. (3,0) is the aim, see rung 1h; the others are off by a rounding of 1 fp, rung 1d.
+     */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', textBlock = """
+            a, d | (-2,3) 50/50 (-1,3) 46/46 (0,3) 18/39 (1,3) 29/35 (2,3) 16/27 (3,-3) 56/57 (3,-2) 54/54 (3,-1) 46/46 (3,0) 0/41 (3,1) 34/34 (3,2) 28/28 (3,3) 25/25
+            b, c | (-2,3) 39/50 (-1,3) 46/46 (0,3) 5/39 (1,3) 35/35 (2,3) 27/27 (3,3) 25/25 (3,2) 28/28 (3,1) 34/34 (3,0) 1/40 (3,-1) 46/46 (3,-2) 54/54 (3,-3) 38/57
+            """)
+    void loopsOfTheFirstWalkAtSC2sExactPosition(String recordings, String expected) throws Exception {
+        for (String recording : recordings.split(", ")) {
+            Start               start  = start(recording);
+            Map<String, String> actual = new LinkedHashMap<>();
+            for (var worker : start.sc2.entrySet()) {
+                int       length = start.firstArrival.get(worker.getKey()), exact = 0;
+                List<Pos> em     = start.em.get(worker.getKey());
+                for (int loop = 1; loop <= length; loop++) {
+                    if (em.get(loop).equals(worker.getValue().get(loop))) {exact++;}
+                }
+                actual.put(slot(worker.getKey()), exact + "/" + length);
+            }
+            assertEquals(expected, actual.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).collect(Collectors.joining(" ")), recording);
+        }
+    }
+
+    private static String slot(Pos p) {
+        int nexusY = p.y > 104 * 4096 ? 653312 : 198656;
+        return "(" + (p.x - 509952) / 4096 + "," + (p.y - nexusY) / (nexusY == 653312 ? 4096 : -4096) + ")";
+    }
+
+    record Pos(int x, int y) implements Comparable<Pos> {
+        @Override
+        public int compareTo(Pos o) {return Comparator.comparingInt(Pos::x).thenComparingInt(Pos::y).compare(this, o);}
+    }
+
+    /** Traces by starting position, one entry per loop, loop 0 first. */
+    record Start(Map<Pos, List<Pos>> sc2, Map<Pos, Integer> firstArrival, Map<Pos, List<Pos>> em) {}
+
+    static Start start(String recording) throws Exception {
+        JsonNode root;
+        try (InputStream in = GameStartTest.class.getResourceAsStream("/profiler/start-12w-" + recording + "-run1.json")) {
+            root = new ObjectMapper().readTree(in);
+        }
+        Map<Long, List<JsonNode>> byTag = new TreeMap<>();
+        for (JsonNode o : root.get("observations")) {
+            byTag.computeIfAbsent(o.get("tag").asLong(), t -> new ArrayList<>()).add(o);
+        }
+        Map<Pos, List<Pos>> sc2          = new TreeMap<>();
+        Map<Pos, Integer>   firstArrival = new HashMap<>();
+        for (List<JsonNode> rows : byTag.values()) {
+            List<Pos> trace = rows.stream().map(GameStartTest::position).toList();
+            sc2.put(trace.get(0), trace);
+            // The first loop at rest ends the first walk, unless the worker is sent on without stopping: then it is the
+            // loop before its order names another patch.
+            int arrival = 1;
+            while (!trace.get(arrival + 1).equals(trace.get(arrival))
+                   && rows.get(arrival + 1).get("orderTargetTag").equals(rows.get(0).get("orderTargetTag"))) {arrival++;}
+            firstArrival.put(trace.get(0), arrival);
+        }
+
+        boolean        bottom  = root.get("thPosition").get(1).asDouble() < 104;
+        Point2d        base    = new Point2d(124.5f, bottom ? 48.5f : 159.5f);
+        List<Resource> patches = new ArrayList<>();
+        for (float[] p : PATCHES) {
+            patches.add(new Resource("p-" + patches.size(), new Point2d(p[0], bottom ? 208 - p[1] : p[1]), 1500, false));
+        }
+        List<String> tags = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {tags.add("w-" + i);}
+        WorkerSimulation sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", base, patches);
+        sim.onInitialWorkers(tags, base, "nexus");
+        Map<String, List<Pos>> traces = new HashMap<>();
+        for (int i = 0; i < 12; i++) {traces.put(tags.get(i), new ArrayList<>(List.of(position(sim.workerPositions().get(i)))));}
+        sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> traces.get(tag).add(position(pos)));
+        int loops = sc2.values().iterator().next().size();
+        for (int t = 0; traces.get("w-0").size() < loops; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}
+        Map<Pos, List<Pos>> em = new TreeMap<>();
+        for (List<Pos> trace : traces.values()) {em.put(trace.get(0), trace);}
+        return new Start(sc2, firstArrival, em);
+    }
+
+    private static List<Pos> positionsAt(Map<Pos, List<Pos>> traces, int loop) {
+        return traces.values().stream().map(t -> t.get(loop)).sorted().toList();
+    }
+
+    private static Pos position(JsonNode o) {
+        return new Pos((int) Math.round(o.get("x").asDouble() * 4096), (int) Math.round(o.get("y").asDouble() * 4096));
+    }
+
+    private static Pos position(Point2d p) {return new Pos(Math.round(p.x() * 4096), Math.round(p.y() * 4096));}
+}

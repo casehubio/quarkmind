@@ -46,7 +46,6 @@ class SimulatedWorker implements PhysicsBody {
     static double ACCELERATION           ;
     static double DECELERATION           ;
     static double PATCH_DOCKING_OVERHEAD_LOOPS;
-    static double INITIAL_WORKER_STAGGER_LOOPS;
     static double POST_PICKUP_LOOPS;
     static double APPROACH_ANIMATION_LOOPS     ;
 
@@ -96,7 +95,6 @@ class SimulatedWorker implements PhysicsBody {
         DECELERATION                  = config.worker().deceleration();
         DEPOSIT_DURATION_LOOPS        = config.worker().depositDurationLoops();
         PATCH_DOCKING_OVERHEAD_LOOPS  = config.minerals().patchDockingOverheadLoops();
-        INITIAL_WORKER_STAGGER_LOOPS  = config.worker().initialStaggerLoops();
         APPROACH_ANIMATION_LOOPS      = config.steering().approachAnimationLoops();
         POST_PICKUP_LOOPS             = config.worker().postPickupLoops();
         REROUTE_THRESHOLD_LOOPS       = config.steering().rerouteThresholdLoops();
@@ -140,6 +138,7 @@ class SimulatedWorker implements PhysicsBody {
     double scoutReturnLoop;
     int currentSpeed;  // legacy — derived from velocity vector for callers
     int velXFp, velYFp; // per-loop velocity vector in fp (IS the displacement)
+    private boolean braking;
     double walkStartLoop;
     double waitingSinceLoop;
     double geyserWaitStartLoop = -1;
@@ -163,100 +162,117 @@ class SimulatedWorker implements PhysicsBody {
         outlineHwFp = outlineHhFp = outlineRadiusFp = outlineChamferFp = 0;
     }
 
-    static final int BOX_INFLATE_FP    = SC2Fixed.fromString("0.223");
+    /**
+     * Rules for walking round neighbouring patches, measured on 13105 recorded SC2 walks (physics doc §0, rung 1e):
+     * a straight line is walkable when it passes every footprint at a distance of at least {@link #PATH_CLEARANCE_FP};
+     * otherwise the worker steers for a point {@link #WAYPOINT_SHIFT_FP} beside or above a corner and drops it within
+     * {@link #WAYPOINT_REACH_FP}.
+     */
+    static final int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25");
     static final int WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125");
-    int[][] neighbourBoxesFp;
+    /** Measured: 1804 corner points were dropped at 395 fp or less and kept at 396 or more, with 2 exceptions. */
+    static final int WAYPOINT_REACH_FP = 395;
 
-    private int[][] waypointsFp;     // {x, y}, rebuilt when boxes, target or outline change
-    private long[]  waypointCostFp;  // shortest clear distance waypoint -> target footprint
-    private int[]   cornerPartner;   // other waypoint of the same corner when the route goes there without a clear line; else -1
-    private int     roundingCorner = -1;
-    private int     routedTargetX, routedTargetY;
+    private static final int NO_ROUTE = -1, STRAIGHT = -2;
+
+    private record Waypoint(int x, int y, int cornerX, int cornerY) {
+        /** Above or below its corner, as opposed to left or right of it. */
+        boolean offsetInY() {return x == cornerX;}
+
+        boolean sameCorner(Waypoint o) {return cornerX == o.cornerX && cornerY == o.cornerY;}
+    }
+
+    private int[][]    neighbourBoxesFp;  // footprints: centre x, y, half width, half height
+    private Waypoint[] waypointsFp;       // rebuilt when boxes, target or outline change
+    private int[]      nextWaypoint;      // after waypoint i: the next one, or STRAIGHT to the target
+    private long[]     waypointCostFp;    // shortest walk from waypoint i to the target; MAX_VALUE when there is none
+    private int        heading = NO_ROUTE;
+    private int        routedTargetX, routedTargetY;
 
     void setNeighbourBoxes(int[][] boxes) {
         this.neighbourBoxesFp = boxes;
         this.waypointsFp      = null;
-        this.roundingCorner   = -1;
+        this.heading          = NO_ROUTE;
     }
 
+    /** The point to steer for. The route is chosen once per walk and then followed. */
     int[] computeAim(int posX, int posY) {
         int[] target = {targetXFp, targetYFp};
-        if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0 || clearToTarget(posX, posY)) {
-            roundingCorner = -1;
-            return target;
-        }
+        if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0) {return target;}
         if (waypointsFp == null || routedTargetX != targetXFp || routedTargetY != targetYFp) {
             buildWaypoints();
         }
-        if (roundingCorner >= 0) {
-            int[] wp = waypointsFp[roundingCorner];
-            if (euclideanDist(posX, posY, wp[0], wp[1]) > VelocityBlend.CAP) {return wp;}
-            roundingCorner = -1;
-        }
-        int   best     = -1;
-        long  bestCost = Long.MAX_VALUE;
+        if (heading == NO_ROUTE) {heading = chooseHeading(posX, posY);}
+        while (heading != STRAIGHT && done(waypointsFp[heading], posX, posY)) {heading = nextWaypoint[heading];}
+        return heading == STRAIGHT ? target : new int[]{waypointsFp[heading].x, waypointsFp[heading].y};
+    }
+
+    private int chooseHeading(int posX, int posY) {
+        if (clearToTarget(posX, posY)) {return STRAIGHT;}
+        int  best     = STRAIGHT;
+        long bestCost = Long.MAX_VALUE;
         for (int i = 0; i < waypointsFp.length; i++) {
-            int[] wp = waypointsFp[i];
-            if (waypointCostFp[i] == Long.MAX_VALUE || (wp[0] == posX && wp[1] == posY)
-                || lineHitsAnyBox(posX, posY, wp[0], wp[1])) {continue;}
-            long cost = euclideanDist(posX, posY, wp[0], wp[1]) + waypointCostFp[i];
+            Waypoint wp = waypointsFp[i];
+            if (waypointCostFp[i] == Long.MAX_VALUE || !clear(posX, posY, wp.x, wp.y)) {continue;}
+            long cost = euclideanDist(posX, posY, wp.x, wp.y) + waypointCostFp[i];
             if (cost < bestCost) {
                 bestCost = cost;
                 best     = i;
             }
         }
-        if (best < 0) {return target;}
-        // The partner behind the corner is out of sight from here: without this the worker circles the first waypoint.
-        int[] wp = waypointsFp[best];
-        if (cornerPartner[best] >= 0 && euclideanDist(posX, posY, wp[0], wp[1]) <= VelocityBlend.CAP) {
-            roundingCorner = cornerPartner[best];
-            return waypointsFp[roundingCorner];
-        }
-        return wp;
+        return best;
     }
 
-    /** Corner waypoints, each with its shortest clear distance to the target (may pass other waypoints). */
+    /**
+     * Reached, or no longer needed because the line to the target is clear. SC2 cuts short only for points above or
+     * below a corner; points beside a corner are always walked to. Why is unknown: all 1068 recorded cases of the
+     * second kind go round one corner (P0, towards the nexus).
+     */
+    private boolean done(Waypoint wp, int posX, int posY) {
+        if (euclideanDist(posX, posY, wp.x, wp.y) <= WAYPOINT_REACH_FP) {return true;}
+        return wp.offsetInY() && nextWaypoint[heading] == STRAIGHT && clearToTarget(posX, posY);
+    }
+
+    /** Corner waypoints, each with the shortest walk from it to the target (may pass other waypoints). */
     private void buildWaypoints() {
-        java.util.List<int[]> wps     = new java.util.ArrayList<>();
-        java.util.List<int[]> corners = new java.util.ArrayList<>();   // corner each waypoint belongs to
+        java.util.List<Waypoint> wps = new java.util.ArrayList<>();
         for (int[] box : neighbourBoxesFp) {
-            int hw = box[2] - BOX_INFLATE_FP, hh = box[3] - BOX_INFLATE_FP;
             for (int sx = -1; sx <= 1; sx += 2) {
                 for (int sy = -1; sy <= 1; sy += 2) {
-                    int     cx   = box[0] + sx * hw, cy = box[1] + sy * hh;
-                    int[][] pair = {{cx + sx * WAYPOINT_SHIFT_FP, cy}, {cx, cy + sy * WAYPOINT_SHIFT_FP}};
-                    for (int[] wp : pair) {
-                        if (!isInsideAnyBox(wp[0], wp[1])) {
-                            wps.add(wp);
-                            corners.add(pair[0]);
-                        }
-                    }
+                    int cx = box[0] + sx * box[2], cy = box[1] + sy * box[3];
+                    wps.add(new Waypoint(cx + sx * WAYPOINT_SHIFT_FP, cy, cx, cy));
+                    wps.add(new Waypoint(cx, cy + sy * WAYPOINT_SHIFT_FP, cx, cy));
                 }
             }
         }
+        wps.removeIf(wp -> {
+            for (int[] box : neighbourBoxesFp) {
+                if (closerThanClearance(wp.x, wp.y, box)) {return true;}
+            }
+            return false;
+        });
         int n = wps.size();
-        waypointsFp    = wps.toArray(new int[0][]);
+        waypointsFp    = wps.toArray(new Waypoint[0]);
         waypointCostFp = new long[n];
-        cornerPartner  = new int[n];
-        java.util.Arrays.fill(cornerPartner, -1);
-        roundingCorner = -1;
+        nextWaypoint   = new int[n];
+        heading        = NO_ROUTE;
         for (int i = 0; i < n; i++) {
-            int[] w = waypointsFp[i], e = footprintEntry(w[0], w[1]);
-            waypointCostFp[i] = clearToTarget(w[0], w[1]) ? euclideanDist(w[0], w[1], e[0], e[1]) : Long.MAX_VALUE;
+            Waypoint w = waypointsFp[i];
+            int[]    e = footprintEntry(w.x, w.y);
+            nextWaypoint[i]   = STRAIGHT;
+            waypointCostFp[i] = clearToTarget(w.x, w.y) ? euclideanDist(w.x, w.y, e[0], e[1]) : Long.MAX_VALUE;
         }
         for (boolean changed = true; changed; ) {
             changed = false;
             for (int i = 0; i < n; i++) {
                 for (int k = 0; k < n; k++) {
                     if (i == k || waypointCostFp[k] == Long.MAX_VALUE) {continue;}
-                    int[] a = waypointsFp[i], b = waypointsFp[k];
-                    long  c = euclideanDist(a[0], a[1], b[0], b[1]) + waypointCostFp[k];
-                    // The two waypoints of one corner are always linked: that is how SC2 workers round it.
-                    boolean clear  = !lineHitsAnyBox(a[0], a[1], b[0], b[1]);
-                    boolean linked = clear || corners.get(i) == corners.get(k);
-                    if (c < waypointCostFp[i] && linked) {
+                    Waypoint a = waypointsFp[i], b = waypointsFp[k];
+                    long     c = euclideanDist(a.x, a.y, b.x, b.y) + waypointCostFp[k];
+                    // The two points of one corner are always linked: that is how SC2 workers round it.
+                    if (c < waypointCostFp[i] && (a.sameCorner(b) || clear(a.x, a.y, b.x, b.y))) {
                         waypointCostFp[i] = c;
-                        cornerPartner[i]  = clear ? -1 : k;
+                        nextWaypoint[i]   = k;
                         changed           = true;
                     }
                 }
@@ -268,7 +284,7 @@ class SimulatedWorker implements PhysicsBody {
 
     private boolean clearToTarget(int x, int y) {
         int[] e = footprintEntry(x, y);
-        return !lineHitsAnyBox(x, y, e[0], e[1]);
+        return clear(x, y, e[0], e[1]);
     }
 
     /** Where the line from (x, y) to the target centre enters the target's own footprint. */
@@ -280,32 +296,45 @@ class SimulatedWorker implements PhysicsBody {
                : new int[]{targetXFp + (int) (dx * outlineHhFp / ay), targetYFp + (int) (dy * outlineHhFp / ay)};
     }
 
-    private boolean lineHitsAnyBox(int x0, int y0, int x1, int y1) {
+    private boolean clear(int x0, int y0, int x1, int y1) {
         for (int[] box : neighbourBoxesFp) {
-            if (!insideBox(x0, y0, box) && lineHitsBox(x0, y0, x1, y1, box)) {return true;}
+            if (passesTooClose(x0, y0, x1, y1, box)) {return false;}
+        }
+        return true;
+    }
+
+    /** Whether the segment comes nearer to the footprint than the clearance. How close it starts does not count. */
+    static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box) {
+        if (crosses(x0, y0, x1, y1, box) || closerThanClearance(x1, y1, box)) {return true;}
+        long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy;
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                long cx = box[0] + sx * box[2] - x0, cy = box[1] + sy * box[3] - y0;
+                long along = cx * dx + cy * dy;
+                if (along > 0 && along < lengthSq && closerThanClearance(Math.abs(cx * dy - cy * dx), lengthSq)) {return true;}
+            }
         }
         return false;
     }
 
-    private static boolean insideBox(int px, int py, int[] box) {
-        return SC2Fixed.abs(px - box[0]) < box[2] && SC2Fixed.abs(py - box[1]) < box[3];
+    /** cross / length < clearance, exactly. A cross product of 2^31 or more is far away on any map. */
+    private static boolean closerThanClearance(long cross, long lengthSq) {
+        return cross < 1L << 31 && cross * cross < lengthSq * PATH_CLEARANCE_FP * PATH_CLEARANCE_FP;
+    }
+
+    private static boolean closerThanClearance(int px, int py, int[] box) {
+        long ox = Math.max(0, SC2Fixed.abs(px - box[0]) - box[2]), oy = Math.max(0, SC2Fixed.abs(py - box[1]) - box[3]);
+        return ox * ox + oy * oy < (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP;
     }
 
     /** Exact integer segment/box overlap (separating axes); touching an edge is not a hit. */
-    private static boolean lineHitsBox(int x0, int y0, int x1, int y1, int[] box) {
+    private static boolean crosses(int x0, int y0, int x1, int y1, int[] box) {
         long ex = x1 - x0, ey = y1 - y0;
         long mx = (long) x0 + x1 - 2L * box[0], my = (long) y0 + y1 - 2L * box[1];
         long ax = Math.abs(ex), ay = Math.abs(ey);
         return Math.abs(mx) < 2L * box[2] + ax
                && Math.abs(my) < 2L * box[3] + ay
                && Math.abs(ex * my - ey * mx) < 2L * (box[3] * ax + box[2] * ay);
-    }
-
-    private boolean isInsideAnyBox(int px, int py) {
-        for (int[] box : neighbourBoxesFp) {
-            if (insideBox(px, py, box)) {return true;}
-        }
-        return false;
     }
 
     private static int euclideanDist(int x0, int y0, int x1, int y1) {
@@ -445,10 +474,15 @@ class SimulatedWorker implements PhysicsBody {
         return stopFp;
     }
 
-    /** Distance SC2 reserves for stopping, from the speed the worker would have after one more accelerating loop. */
-    static int stopDistFp(int speedPerLoop) {
-        int next = Math.min(VelocityBlend.CAP, speedPerLoop + VelocityBlend.ACCEL);
-        return (next - VelocityBlend.ACCEL) * (next / VelocityBlend.ACCEL) / 2;
+    /**
+     * Whether SC2 brakes on this loop (#895). It reserves the average speed times the number of loops needed to stop; a
+     * worker that is already braking counts one loop more, so it speeds up again only at a clearly larger distance.
+     * Measured, in recordings with up to 16 workers sent to one patch per launch: of the loops on which the two distances
+     * disagree 3131 fit and 3 do not.
+     */
+    static boolean brakes(int speedPerLoop, int gapFp, boolean braking) {
+        int loops = speedPerLoop / VelocityBlend.ACCEL + (braking ? 1 : 0);
+        return gapFp <= speedPerLoop * loops / 2;
     }
 
     /** Stop distance for the velocity-blend model. Speed in fp/loop (cap 720, step 40). */
@@ -466,6 +500,7 @@ class SimulatedWorker implements PhysicsBody {
     }
 
     void resetVelocity() {
+        braking = false;
         velXFp = 0;
         velYFp = 0;
     }
@@ -535,16 +570,16 @@ class SimulatedWorker implements PhysicsBody {
             }
         }
 
-        // Accel/brake decision
-        int op;
+        // Accel/brake decision. The aim differs from the target while walking round a neighbour patch.
+        int[] aim = computeAim(posXFp, posYFp);
+        int   op;
         if (hasOutline) {
-            op = gapFp <= stopDistFp(speedPerLoop) ? -1 : 1;
+            braking = brakes(speedPerLoop, steeredGapFp(aim), braking);
+            op      = braking ? -1 : 1;
         } else {
             op = gapFp <= stopDistVB(speedPerLoop) ? -1 : 1;
         }
 
-        // Velocity-blend step: aim may differ from target (back-row waypoint)
-        int[] aim = computeAim(posXFp, posYFp);
         int aimToX = aim[0] - posXFp;
         int aimToY = aim[1] - posYFp;
         int[] v = VelocityBlend.step(velXFp, velYFp, aimToX, aimToY, op);
@@ -589,6 +624,32 @@ class SimulatedWorker implements PhysicsBody {
             }
         }
         return false;
+    }
+
+    /**
+     * Distance to the outline in the direction the worker is steering, which SC2 brakes by (#895). Walking round a
+     * neighbour patch that is not the direction of the target. {@link Integer#MAX_VALUE} when the line misses the outline.
+     */
+    int steeredGapFp(int[] aim) {
+        int cx = targetXFp - posXFp, cy = targetYFp - posYFp;
+        if (aim[0] == targetXFp && aim[1] == targetYFp) {return gapToOutlineFp(-cx, -cy);}
+        long dx = aim[0] - posXFp, dy = aim[1] - posYFp;
+        long lengthSq = dx * dx + dy * dy, dot = cx * dx + cy * dy;
+        if (dot <= 0) {return Integer.MAX_VALUE;}
+        // the point of the line nearest the target centre, in 1/256 fp from here
+        long nearX = dx * dot / lengthSq * 256, nearY = dy * dot / lengthSq * 256;
+        if (!insideOutlineAt(nearX, nearY)) {return Integer.MAX_VALUE;}
+        long lo = 0, hi = 1L << 20;
+        while (hi - lo > 1) {
+            long mid = (lo + hi) >>> 1;
+            if (insideOutlineAt(nearX * mid >> 20, nearY * mid >> 20)) {hi = mid;} else {lo = mid;}
+        }
+        return (int) (VelocityBlend.lengthRounded((int) (nearX >> 8), (int) (nearY >> 8)) * hi >> 20);
+    }
+
+    /** Whether the point at this offset from the worker, in 1/256 fp, lies inside the target's outline. */
+    private boolean insideOutlineAt(long offX, long offY) {
+        return withinOutline(Math.abs(((long) (posXFp - targetXFp) << 8) + offX), Math.abs(((long) (posYFp - targetYFp) << 8) + offY));
     }
 
     /** Distance along the ray to the target centre until the worker is within outlineRadius of the footprint; 0 = docked. */

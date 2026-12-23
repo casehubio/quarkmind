@@ -15,6 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Tag("diagnostic")
 class DockFaceCalibrationTest {
 
+    /** When these tests send each worker. Nothing to do with a real game start: there all 12 leave on loop 1. */
+    private static final double FIRST_WORKER_LOOP = 40, WORKER_SPACING_LOOPS = 6.1;
+
+
     private static final Point2d TORCHES_BASE = new Point2d(124.5f, 159.5f);
     private static final List<Resource> TORCHES_PATCHES = List.of(
             new Resource("p-0", new Point2d(125.0f, 165.5f), 1500, false),
@@ -202,7 +206,7 @@ class DockFaceCalibrationTest {
         Point2d spawnPos = TORCHES_BASE;
         for (int i = 0; i < 3; i++) {
             SimulatedWorker w = new SimulatedWorker("w-" + (i + 1), spawnPos, 0);
-            w.walkStartLoop    = WorkerSimulation.INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
+            w.walkStartLoop    = FIRST_WORKER_LOOP + i * WORKER_SPACING_LOOPS;
             w.assignedPatch    = p4;
             w.walkToPatchAccum = 0;
             w.targetPosition   = WorkerSimulation.rectEdgePoint(p4.position, spawnPos,
@@ -275,7 +279,7 @@ class DockFaceCalibrationTest {
         Point2d spawnPos = TORCHES_BASE;
         for (int i = 0; i < 3; i++) {
             SimulatedWorker w = new SimulatedWorker("w-" + (i + 1), spawnPos, 0);
-            w.walkStartLoop    = WorkerSimulation.INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
+            w.walkStartLoop    = FIRST_WORKER_LOOP + i * WORKER_SPACING_LOOPS;
             w.assignedPatch    = p0;
             w.walkToPatchAccum = 0;
             w.targetPosition   = WorkerSimulation.rectEdgePoint(p0.position, spawnPos,
@@ -346,7 +350,7 @@ class DockFaceCalibrationTest {
         Point2d spawnPos = TORCHES_BASE;
         for (int i = 0; i < 3; i++) {
             SimulatedWorker w = new SimulatedWorker("w-" + (i + 1), spawnPos, 0);
-            w.walkStartLoop    = WorkerSimulation.INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
+            w.walkStartLoop    = FIRST_WORKER_LOOP + i * WORKER_SPACING_LOOPS;
             w.assignedPatch    = p0;
             w.walkToPatchAccum = 0;
             w.targetPosition   = WorkerSimulation.rectEdgePoint(p0.position, spawnPos,

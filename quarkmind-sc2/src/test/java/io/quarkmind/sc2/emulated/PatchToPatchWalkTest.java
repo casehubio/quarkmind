@@ -38,8 +38,8 @@ class PatchToPatchWalkTest {
         for (int i = 0; i < PATCHES.length; i++) {
             if (i != patch) {
                 boxes.add(new int[]{SC2Fixed.fromFloat(PATCHES[i][0]), SC2Fixed.fromFloat(PATCHES[i][1]),
-                                    WorkerSimulation.PATCH_HW_FP + SimulatedWorker.BOX_INFLATE_FP,
-                                    WorkerSimulation.PATCH_HH_FP + SimulatedWorker.BOX_INFLATE_FP});
+                                    WorkerSimulation.PATCH_HW_FP,
+                                    WorkerSimulation.PATCH_HH_FP});
             }
         }
         w.setNeighbourBoxes(boxes.toArray(new int[0][]));

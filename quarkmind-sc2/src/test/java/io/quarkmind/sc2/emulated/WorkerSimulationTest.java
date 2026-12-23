@@ -543,16 +543,14 @@ class WorkerSimulationTest {
     void richPatch_yields7MineralsPerTrip() {
         WorkerSimulation richSim = new WorkerSimulation();
         List<Resource> patches = List.of(
-                new Resource("m-1", new Point2d(44, 50), 1500, true),
-                new Resource("m-2", new Point2d(56, 50), 1500, false)
+                new Resource("m-1", new Point2d(44, 50), 1500, true)
                                         );
         richSim.onTownHallCompleted(BASE_TAG, BASE_POS, patches);
         richSim.onInitialWorkers(List.of("w-rich"), BASE_POS, BASE_TAG);
 
         WorkerSimulation normalSim = new WorkerSimulation();
         List<Resource> normalPatches = List.of(
-                new Resource("m-1", new Point2d(44, 50), 1500, false),
-                new Resource("m-2", new Point2d(56, 50), 1500, false)
+                new Resource("m-1", new Point2d(44, 50), 1500, false)
                                               );
         normalSim.onTownHallCompleted(BASE_TAG, BASE_POS, normalPatches);
         normalSim.onInitialWorkers(List.of("w-normal"), BASE_POS, BASE_TAG);

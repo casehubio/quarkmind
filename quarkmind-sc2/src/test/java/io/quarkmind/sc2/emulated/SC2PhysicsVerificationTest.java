@@ -504,14 +504,13 @@ class SC2PhysicsVerificationTest {
     };
 
     private static int[][] bottomNeighbourBoxes(float excludeX, float excludeY) {
-        java.util.List<int[]> boxes   = new java.util.ArrayList<>();
-        int                   inflate = SimulatedWorker.BOX_INFLATE_FP;
+        java.util.List<int[]> boxes = new java.util.ArrayList<>();
         for (float[] p : BOTTOM_PATCHES) {
             if (p[0] == excludeX && p[1] == excludeY) {continue;}
             boxes.add(new int[]{
                     SC2Fixed.fromFloat(p[0]), SC2Fixed.fromFloat(p[1]),
-                    WorkerSimulation.PATCH_HW_FP + inflate,
-                    WorkerSimulation.PATCH_HH_FP + inflate
+                    WorkerSimulation.PATCH_HW_FP,
+                    WorkerSimulation.PATCH_HH_FP
             });
         }
         return boxes.toArray(new int[0][]);
@@ -698,6 +697,8 @@ class SC2PhysicsVerificationTest {
         sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P0));
         sim.setSeed(42);
         sim.onInitialWorkers(List.of("w-1", "w-2", "w-3"), BOTTOM_BASE, "nexus");
+        // SC2 starts them on different tiles, so put all three on one deposit point: SC2's own for this patch
+        for (String tag : List.of("w-1", "w-2", "w-3")) {sim.placeAtDeposit(tag, 0, 510967, 186933);}
 
         // Track dock positions via walk-to-patch-complete
         java.util.Map<String, List<double[]>> dockPositions = new java.util.HashMap<>();
