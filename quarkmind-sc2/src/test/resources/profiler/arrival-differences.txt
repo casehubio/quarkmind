@@ -67,17 +67,21 @@ patch group-8w-p0-run1.json L78 from P7 SC2=P2 EM=P6
 patch group-8w-p0-run1.json L85 from P7 SC2=P3 EM=P1
 25 order-trace-16w-dockface-run1.json L1120 SC2=S EM=L
 patch order-trace-16w-dockface-run1.json L1161 from P0 SC2=P4 EM=P5
-patch order-trace-16w-dockface-run1.json L1247 from P5 SC2=P3 EM=P0
-patch order-trace-16w-dockface-run1.json L1292 from P4 SC2=P7 EM=P6
-patch order-trace-16w-dockface-run1.json L1391 from P2 SC2=P4 EM=P7
-patch order-trace-16w-dockface-run1.json L1972 from P6 SC2=P2 EM=P5
-late order-trace-16w-dockface-run1.json L1973 SC2=leaves after 2 loops EM=at once
-late order-trace-16w-dockface-run1.json L2084 SC2=leaves after 2 loops EM=at once
-patch order-trace-16w-dockface-run1.json L2137 from P5 SC2=P4 EM=P2
-hi order-trace-16w-dockface-run1.json L2140 lr=46 SC2=stay EM=leave
-hi order-trace-16w-dockface-run1.json L2343 lr=76 SC2=stay EM=leave
-patch order-trace-16w-dockface-run1.json L2499 from P6 SC2=P1 EM=P5
-patch order-trace-16w-dockface-run1.json L2529 from P1 SC2=P7 EM=P3
+patch order-trace-16w-dockface-run1.json L1762 from P2 SC2=P7 EM=P5
+patch order-trace-16w-dockface-run1.json L1789 from P7 SC2=P4 EM=P1
+patch order-trace-16w-dockface-run1.json L1849 from P4 SC2=P1 EM=P3
+late order-trace-16w-dockface-run1.json L1925 SC2=leaves after 2 loops EM=at once
+hi order-trace-16w-dockface-run1.json L1925 lr=67 SC2=stay EM=leave
+hi order-trace-16w-dockface-run1.json L2135 lr=45 SC2=stay EM=leave
+patch order-trace-16w-dockface-run1.json L2201 from P5 SC2=P4 EM=P3
+hi order-trace-16w-dockface-run1.json L2241 lr=44 SC2=stay EM=leave
+patch order-trace-16w-dockface-run1.json L2349 from P7 SC2=P6 EM=P0
+hi order-trace-16w-dockface-run1.json L2349 lr=45 SC2=stay EM=leave
+patch order-trace-16w-dockface-run1.json L2387 from P6 SC2=P2 EM=P5
+patch order-trace-16w-dockface-run1.json L2422 from P2 SC2=P7 EM=P4
+25 order-trace-16w-dockface-run1.json L2483 SC2=S EM=L
+patch order-trace-16w-dockface-run1.json L2496 from P6 SC2=P7 EM=P5
+hi order-trace-16w-dockface-run1.json L2616 lr=45 SC2=leave EM=stay
 25 p3chain-q25-a-run1.json L160 SC2=S EM=L
 25 p3chain-q25-b-run1.json L165 SC2=S EM=L
 25 p3chain-q25-c-run1.json L160 SC2=S EM=L
@@ -188,10 +192,21 @@ patch start-12w-d-run1.json L50 from P2 SC2=P6 EM=P1
 patch start-12w-d-run1.json L54 from P2 SC2=P5 EM=P1
 patch start-12w-d-run1.json L57 from P2 SC2=P1 EM=P4
 hi sustained-order-16w-run1.json L3301 lr=50 SC2=stay EM=leave
-patch sustained-order-16w-run1.json L3616 from P1 SC2=P6 EM=P2
-hi sustained-order-16w-run1.json L3709 lr=30 SC2=leave EM=stay
-patch sustained-order-16w-run1.json L4174 from P1 SC2=P4 EM=P0
-patch sustained-order-16w-run1.json L4360 from P5 SC2=P1 EM=P7
+hi sustained-order-16w-run1.json L3301 lr=55 SC2=stay EM=leave
+patch sustained-order-16w-run1.json L3313 from P4 SC2=P5 EM=P7
+patch sustained-order-16w-run1.json L3399 from P2 SC2=P5 EM=P1
+patch sustained-order-16w-run1.json L3436 from P7 SC2=P0 EM=P1
+hi sustained-order-16w-run1.json L3555 lr=62 SC2=stay EM=leave
+hi sustained-order-16w-run1.json L3613 lr=46 SC2=stay EM=leave
+patch sustained-order-16w-run1.json L3640 from P7 SC2=P2 EM=P1
+2+ sustained-order-16w-run1.json L3793 SC2=stay EM=leave
+patch sustained-order-16w-run1.json L4087 from P2 SC2=P0 EM=P5
+patch sustained-order-16w-run1.json L4281 from P5 SC2=P1 EM=P7
+patch sustained-order-16w-run1.json L4350 from P2 SC2=P3 EM=P6
+patch sustained-order-16w-run1.json L4377 from P3 SC2=P4 EM=P7
+hi sustained-order-16w-run1.json L4378 lr=45 SC2=stay EM=leave
+patch sustained-order-16w-run1.json L4385 from P4 SC2=P3 EM=P2
+hi sustained-order-16w-run1.json L4393 lr=45 SC2=stay EM=leave
 patch sweep-c0-bot-run1.json L744 from P5 SC2=P1 EM=P7
 patch sweep-c0-bot-run1.json L853 from P5 SC2=P6 EM=P7
 patch sweep-c0-bot-run1.json L1507 from P5 SC2=P1 EM=P7

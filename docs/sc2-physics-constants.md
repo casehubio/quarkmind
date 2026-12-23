@@ -150,8 +150,8 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 1g | When a worker brakes | **Closed for a lone worker.** 2141 of 2141 decisions equal SC2. Rule below | `BrakeDecisionTest`, `RecordedWalkReplayTest` |
 | 1h | A line that reaches the target exactly 0.25 tiles from a neighbour's corner | **Closed: SC2 goes round.** Shown by one worker alone, from (3,0) to P4, where the line meets P4's footprint 0.25 tiles from P7's corner (`lone-s30-p4-a..d`, two launches per base, identical per base). On the bottom base it heads for the point beside the corner, on the top base for the diagonal point (rung 1i). Both walks are exact on every loop | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points | **Closed.** All 2738 loops of the 85 recorded one-worker walks are exact. Rules below | `RecordedWalkReplayTest`, `LoneWalkTest` |
-| 1j | Walks among several workers that differ | **Open, start here.** 68 of 4744 walks. First home from P6, 30 walks, the largest group | `RecordedWalkReplayTest` |
-| 2 | Two workers on one patch | **Open, after 1j.** Stay or leave differs on 72 of 3791 recorded arrivals, 28 of them with exactly 25 loops left. The patch chosen differs too, see rung 4 | `ArrivalDecisionTest` |
+| 1j | Walks among several workers that differ | **Open, start here.** 31 of 4654 walks, 226 loops. Largest groups: to P3 (9 walks), to P6 (10, mostly one loop each), to P0 (4). 37 of the 68 that were open came from the live opponent, see below | `RecordedWalkReplayTest` |
+| 2 | Two workers on one patch | **Open, after 1j.** Stay or leave differs on 81 of 3807 recorded arrivals, 29 of them with exactly 25 loops left. The patch chosen differs too, see rung 4 | `ArrivalDecisionTest` |
 | 3 | 8, 12, 16 workers | Waits for 1 and 2. One arrival goes against "a forced leave takes the patch with the fewest workers": `corner-s1-a` loop 98 | — |
 | 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 121 of 685 leaves. Replace the disabled `walkDistanceDropsAtHighSaturation` by a comparison with the exact 24- and 36-worker recordings (they exist) | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
 | 5 | Gas | Not started. The disabled `oneWorkerGasRate` compared with a rounded Liquipedia rate. It needs an exact SC2 recording of one gas worker; there is none yet. Recording it is approved (2026-12-23), to be done after the mining rungs | — |
@@ -199,14 +199,23 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 1h | A worker among 12 walks as it does alone, and a second launch is the same | SC2 only | `LoneWalkTest#amongTwelveItWalksAsItDoesAlone`, `LoneWalkTest#aSecondLaunchIsTheSame` | `lone-s30-p4-*`, `start-12w-*` |
 | 1i | The route is chosen by the whole line to the centre of the patch | Held | `LoneWalkTest#theLineIsMeasuredToTheCentreOfThePatch`, `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
 | 1i | The diagonal point, 906 fp beside and past a corner on the edge of the target | Held: ±1 fp is noticed | `LoneWalkTest#goesRoundACornerAtExactlyAQuarterTile`, `LoneWalkTest#loopsAtSC2sExactPosition`, `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | `lone-s30-p4-*`, `corner-s*` |
-| 2 | Stay or leave at a taken dock | Open: every arrival that differs is listed, 72 of 3791. 28 of them have exactly 25 loops left, where SC2 goes either way and the rule is not known | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
+| 2 | Stay or leave at a taken dock | Open: every arrival that differs is listed, 81 of 3807. 29 of them have exactly 25 loops left, where SC2 goes either way and the rule is not known | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
 | 2 | Which patch it goes to | Open: known for SC2 (§0 above), but the emulator often picks another. Every one that differs is listed | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
 
 Not settled, because no recording decides it: a line that *passes* a neighbour at exactly 0.25.
 
 `RecordedWalkReplayTest` reads every recording in the directory, so a new one is compared with the emulator by itself. Every loop and every arrival that still differs is listed on its own in `profiler/walk-differences.txt` and `profiler/arrival-differences.txt`. To check that a rule is really held, run `break-rules.py` (`docs/guides/test-catalog.md`).
 
-**Where the routes stand (2026-12-23), and what not to try again.** One worker alone is exact to and from all 8 patches. So is every other recorded one-worker walk. Of all 4829 recorded walks 4761 are exact on every loop (151753 of 152333 loops). The other 68 are walks among several workers, rung 1j.
+**A live opponent changes our recordings (settled, 2026-12-23).** Every game is played against SC2's computer player. The recorders meant to kill it, but SC2 only gives us the units in sight, so its base lived on. Six games of 12 workers on the top base, with the opponent alive and hidden: from loop 898 or 899 on, four of them show other first three steps home from P6 (towards a point near (517100, 658535) instead of P1's corner point). One of the four changed back by loop 1023. Three games of 3300 loops with the opponent killed, one against each race: none.
+
+- Now `QuarkusSC2Transport.removeOpponent`, set by the Maven profile `sc2`, reveals the map and kills everything but one town hall. Without any building it would lose and the game would end.
+- *Without an opponent SC2 repeats itself exactly:* two launches on one base are equal on all 3300 loops for all 12 workers, or differ from loop 47 on by one swap of two workers.
+- Of 1377 starting places recorded more than once, 12 gave two different walks. All 12 are home from P6 on the top base, before and after such a change.
+- The eight long recordings with a playbook were made again: 43 of their walks differed from the emulator, now 6 do. The emulator was not changed.
+- *Not known:* how the opponent does it. A building changing the walking mesh is likely, but not shown. With the opponent alive and the map revealed, six games on the top base against all three races showed nothing up to loop 1023, although it built in all of them. So it is also open whether revealing or killing is what cures it.
+- *Dead ends:* our own workers' places at departure, the worker's own history, a pylon of ours, an idle worker.
+
+**Where the routes stand (2026-12-23), and what not to try again.** One worker alone is exact to and from all 8 patches. So is every other recorded one-worker walk. Of all 4739 recorded walks 4708 are exact on every loop (149158 of 149384 loops). The other 31 are walks among several workers, rung 1j.
 
 **How SC2 takes one step (settled, `VelocityBlend`).** Whole numbers only, no fitted constant:
 
@@ -326,6 +335,8 @@ Also from the 2026-12-13 audit: ~~**#859**~~ (fixed — physics engine mining), 
 ---
 
 ### Recording SC2 Baselines
+
+**Always record with `-Psc2`.** The profile also removes the opponent (see "A live opponent changes our recordings" above). Recordings marked "opponent alive" in `sc2-recordings-index.md` were made without that and are to be made again before a rule is drawn from their later loops.
 
 **Record SC2 profiler data (per-loop worker positions for calibration):**
 ```bash

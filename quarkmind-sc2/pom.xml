@@ -387,6 +387,8 @@
                             <groups>sc2</groups>
                             <argLine>@{argLine}</argLine>
                             <systemPropertyVariables>
+                                <!-- the computer player is killed except for one town hall, so that it cannot influence a recording (#895) -->
+                                <starcraft.sc2.remove-opponent>true</starcraft.sc2.remove-opponent>
                                 <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                                 <maven.home>${maven.home}</maven.home>
                             </systemPropertyVariables>
