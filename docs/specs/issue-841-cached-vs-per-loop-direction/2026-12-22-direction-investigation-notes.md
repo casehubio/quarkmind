@@ -69,6 +69,12 @@ dir_y. The actual computation involves some operation that modifies the truncati
 - SC2Mapster wiki — Q19.12 fixed-point type details
 - Liquipedia — movement speed/acceleration values
 
+Added 2026-12-23 from the page extracts of the earlier research (#895). They were read through a page summariser, so check the source before relying on a detail:
+
+- **Brood War heading** (`bwgame.h`, `xy_direction`, `atan`, `tan_table`): the ratio y/x is cut to 8 fractional bits, then looked up with `std::lower_bound` in a 64-entry tangent table, which gives one of 256 directions. The heading is rounded up to the next table entry, not to the nearest. An idea only: SC2's steps are far finer than 256 directions.
+- **SC2 speed on a level walk** (sc2math.wordpress.com/2010/09/10/scv-acceleration, an SCV over 4 tiles, 1/16 s ticks): top step 0.1758 tiles = 720 fp, change per tick about 40 fp. Both agree with the emulator. Positions are given to 4 decimals only, about 0.4 fp, on one axis, so they say nothing about the 1 fp rounding.
+- Neither OpenBW's movement integration nor its fixed-point multiply was in the extracts, and the tl.net thread gave no content. Nothing found explains the 7/16.
+
 ## Recordings Available
 
 | File | Heading | Steps | Major axis |
