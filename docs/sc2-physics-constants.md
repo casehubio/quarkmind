@@ -203,8 +203,6 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 
 Not settled, because no recording decides it: a line that *passes* a neighbour at exactly 0.25.
 
-Waiting, not physics: `MiningAnimationMeasurementTest#measureMiningAnimationDuration` has no `sc2` tag, so the default suite opens a live SC2 game with every worker mining. It prints a measurement and asserts nothing.
-
 `RecordedWalkReplayTest` reads every recording in the directory, so a new one is compared with the emulator by itself. Every loop and every arrival that still differs is listed on its own in `profiler/walk-differences.txt` and `profiler/arrival-differences.txt`. To check that a rule is really held, run `break-rules.py` (`docs/guides/test-catalog.md`).
 
 **Where the routes stand (2026-12-23), and what not to try again.** 3083 of 4814 recorded walks are exact on every loop. 1628 differ only by the 1 fp rounding of rung 1d, 103 by more. Rounding is therefore the largest gap in the routes, for one worker and for many.
@@ -215,7 +213,20 @@ Waiting, not physics: `MiningAnimationMeasurementTest#measureMiningAnimationDura
 - Steps that steer straight for the target miss too, 1.16% of them, so the corner points are not the whole answer.
 - No hidden state shows. Over all recordings, 132908 different straight inputs (velocity, offset to the target, braking or not) never gave two different steps, and 2036 of them occur more than once.
 - One step to start from: `debug-create-1w-p5` out, velocity (192, -256), offset (3434, -4576), braking. The old speed is exactly 320, so the new one should be 280, and SC2 steps exactly (168, -224). With exact arithmetic `w` is (2458.05, -3276.47), and -224 needs 3276.8. Either `w` is rounded up or the speed is a little over 280; from 280.03 to 281.6 fits both axes. It is `w`: see the next point.
-- The speed is a whole number, |v| rounded to nearest. On the one-worker steps where SC2's step allows only one of the two neighbours, |v| with a fraction of .1 to .4 is rounded down 414 times and up 9 times, with .5 to .9 up 726 times and down 7 times. So the 1 fp errors come from the direction, not from the speed.
+- **Best lead: one normalise function with a stored inverse length, and no fitted constant.** Not in the emulator yet, seen with a script only. It is used for the aim, for the old heading and for the blend `16*d + 15*u`, and it gives the speed as well:
+
+  ```
+  n = x*x + y*y                                 full precision
+  e = bits(floor(sqrt(n))) - 15
+  q = floor(2^(31+e) / sqrt(n))                 1/length as a 17-bit whole number, rounded down
+  s = max(0, bits(max(|x|,|y|)) - 15)           2 for the blend, 0 for the others
+  component = ((c >> s) * q + half) >> (19+e-s) each component drops its own low bits, towards minus
+  speed     = (n * q + half) >> (31+e)          |v| = v^2 * 1/length
+  ```
+
+  The 7/16 was the average of the two bits the blend drops. Read from the one-worker steps only, then checked on the others. Different steps that miss, now and with this rule: straight one-worker 19 and 7 of 1715, corner one-worker 16 and 14 of 233, straight in the other recordings 1606 and 557 of 130879, corner 1244 and 988 of 15771. One-worker walks exact from start to end, with SC2's aim point and braking given: 41 and 50 of 64; P2, P5 and P7 gain, P1 and P6 stay exact. The bit counts are sharp: 16 or 18 bits for `q`, or 14 or 16 for the components, are worse.
+- What is still wrong with it: it breaks 167 of these different steps that are right now (4 of them one-worker: `debug-create-1w-p7` out 9, `-p3` home 12 and two at P3's corner). Several misses are repaired by a `q` that is 1 higher or lower, for example the blend (10558, 126542), where 2^33/length is 67647.03 and SC2 must have used 67646 or less. So SC2 probably reaches `q` by an approximation, not by an exact square root and division.
+- The speed is a whole number, |v| rounded to nearest, except that (408, 250) with |v| = 478.502 gives 478. The rule above explains that one. On the one-worker steps where SC2's step allows only one of the two neighbours, |v| with a fraction of .1 to .4 is rounded down 414 times and up 9 times, with .5 to .9 up 726 times and down 7 times. So the 1 fp errors come from the direction, not from the speed.
 - `w` switches at a signed point. With the aim and the old heading rounded to whole fp first, a positive component goes up from a fraction of about 0.56 and a negative one, taken without its sign, from about 0.44. The 7/16 describes this correctly. `d` leans the same way: in the misses 3488.526, 342.524 and 2458.516 have to go down and -1207.473 has to become -1208. What is left over is an error of a few hundredths of an fp whose source is not known.
 - `UnitData.xml` (SC2GameData, liberty.sc2mod) gives the Probe `Acceleration` 2.5, `LateralAcceleration` 46 and `TurningRate` 999.8437, and no `Deceleration`. The emulator has no lateral acceleration, and nobody has checked whether the 16:15 heading blend is its effect.
 
@@ -227,6 +238,8 @@ Waiting, not physics: `MiningAnimationMeasurementTest#measureMiningAnimationDura
 - Scaling the vector to a fixed number of bits (12 to 24) before a whole-number square root and division, in all three places: 14784 variants, none exact. The best misses 9 straight steps but 20 at corners (now 16), too little to tell from luck among so many.
 - One normalise function for the aim, the old heading and the blend, all with the 7/16, is close but not it. Straight misses go from 19 to 14 and exact straight walks from 34 to 39 of 50, but 5 steps that were right become wrong (P7 out 13, P7 home 13 and 17, P5 out 18, P3 out 17) and corner misses go from 16 to 18. Not adopted. P1 stays exact.
 - `d` is not spoilt by a coarse length. Lengths with 0 to 8 extra bits and stored reciprocals of 24 to 39 bits, each cut, rounded or rounded up, leave as many wrong limits as exact rounding does (9 at best against 10, of 1725). Dropping 1 to 6 bits of the offset first is worse. Counted with a script on the first two steps of all recordings, many-worker ones included.
+- The aim vector does not drop low bits as the blend does: keeping 10 to 14 bits of it is worse than keeping all 15.
+- A whole-number length with a plain division, on vectors scaled to 15 bits: 16 straight and 18 corner misses. The length has to come from the full, unshifted vector.
 - The older models (cached direction, sub-pixel carry, Brood War length, sine table) are in `docs/specs/issue-841-cached-vs-per-loop-direction/2026-12-22-direction-investigation-notes.md`.
 
 **Rule for braking (rung 1g).** Per loop, with v the speed rounded to 1 fp, all divisions integer:
