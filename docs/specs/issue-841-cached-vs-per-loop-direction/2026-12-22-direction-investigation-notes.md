@@ -1,5 +1,7 @@
 # Direction Investigation Notes — #885
 
+> **Superseded on 2026-12-23 (#895).** These notes are the history. The exact step, with its rounding, is in `docs/sc2-physics-constants.md` §0, "How SC2 takes one step". The bias of 7/16, `unit()` rounded to nearest and `round(|v|)` below are not what SC2 does.
+
 **Date:** 2026-12-22
 **Branch:** issue-841-cached-vs-per-loop-direction
 

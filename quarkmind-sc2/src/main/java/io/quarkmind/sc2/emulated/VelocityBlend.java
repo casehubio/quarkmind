@@ -21,7 +21,7 @@ public final class VelocityBlend {
     static final int ONE   = 4096;
     static final int CAP   = 720;
     static final int ACCEL = 40;
-    /** 0.375 tiles, the worker's radius. Recorded: turns at once with 1524 fp left after the step, still blends with 1540. */
+    /** 0.375 tiles, the worker's radius. Recorded: turns at once with 1536 fp left after the step, still blends with 1537. */
     static final int TURN_AT_ONCE = 1536;
 
     static long isqrt(long n) {
@@ -100,7 +100,7 @@ public final class VelocityBlend {
     private static int[] oldHeading(int vx, int vy, int[] d, int leftAfterStep) {
         if (vx == 0 && vy == 0) {return d;}
         if ((long) vx * vx + (long) vy * vy < ONE) {return new int[]{0, 0};}
-        return leftAfterStep < TURN_AT_ONCE ? d : normalise(vx, vy);
+        return leftAfterStep <= TURN_AT_ONCE ? d : normalise(vx, vy);
     }
 
     private VelocityBlend() {}

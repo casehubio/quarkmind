@@ -170,11 +170,48 @@ class VelocityBlendTest {
         assertEquals("70,36", v[0] + "," + v[1]);
     }
 
-    /** Recorded SC2 step. From rest the old heading is the new one, not zero. */
+    /** Recorded SC2 steps. From rest the old heading is the new one, not zero. */
     @Test
     void fromRest_headsForTheTargetAlready() {
-        int[] v = VelocityBlend.step(0, 0, -21042, -348, 1);
-        assertEquals("-40,0", v[0] + "," + v[1]);
+        int[] v = VelocityBlend.step(0, 0, -21042, -348, 1), mirrored = VelocityBlend.step(0, 0, -21042, 348, 1);
+        assertEquals("-40,0 -40,0", v[0] + "," + v[1] + " " + mirrored[0] + "," + mirrored[1]);
+    }
+
+    /** Every component whose rounding SC2's steps decide: 2822 blends and 1715 aims. A wrong row is named. */
+    @Test
+    void normalise_everyDecidedCase() throws Exception {
+        List<String> wrong = new ArrayList<>();
+        int          rows  = 0;
+        for (String row : lines("normalise-decided-cases.csv")) {
+            String[] f = row.split(",");
+            rows++;
+            if (VelocityBlend.normalise(Integer.parseInt(f[1]), Integer.parseInt(f[2]))[0] != Integer.parseInt(f[3])) {wrong.add(row);}
+        }
+        assertEquals(List.of(), wrong);
+        assertEquals(2822 + 1715, rows);
+    }
+
+    /** Every different recorded step that steers straight for its target: velocity, offset, speeding up or braking, SC2's step. */
+    @Test
+    void step_everyRecordedStraightStep() throws Exception {
+        List<String> wrong = new ArrayList<>();
+        int          rows  = 0;
+        for (String row : lines("all-straight-steps.csv.gz")) {
+            int[] f = Arrays.stream(row.split(",")).mapToInt(Integer::parseInt).toArray();
+            int[] v = VelocityBlend.step(f[0], f[1], f[2], f[3], f[4]);
+            rows++;
+            if (v[0] != f[5] || v[1] != f[6]) {wrong.add(row);}
+        }
+        assertEquals(List.of(), wrong);
+        assertEquals(132476, rows);
+    }
+
+    /** The rows of a csv in the profiler directory, without its header. */
+    private static List<String> lines(String file) throws Exception {
+        try (java.io.InputStream raw = java.nio.file.Files.newInputStream(PROFILER_DIR.resolve(file));
+             java.io.InputStream in = file.endsWith(".gz") ? new java.util.zip.GZIPInputStream(raw) : raw) {
+            return new String(in.readAllBytes()).lines().skip(1).toList();
+        }
     }
 
     /** Recorded SC2 steps home from P3, 1 fp apart: 1536 fp left after the step turns at once, 1537 still blends. */
