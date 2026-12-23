@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *       next loop's speed via round(|truncated_v|).</li>
  *   <li><b>Direction:</b> NOT cached. Re-aimed every loop with 15/16 heading decay.</li>
  *   <li><b>Blend:</b> 15/16 beats 50/50 (95.4% vs 93.6% of corner ticks).</li>
- *   <li><b>Rounding:</b> unitBlend with bias 7/16 — empirical, no known mechanism.</li>
+ *   <li><b>Rounding:</b> one normalise for aim, old heading and blend; it multiplies by the inverse length bit by bit.</li>
  * </ul>
  *
  * <h3>Recordings and coverage</h3>
@@ -32,16 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li>P4 42.3° (top base): 36/36 exact free-run — training recording</li>
  *   <li>P0 85.4° (bottom base): 26/26 exact free-run — training recording</li>
  *   <li>P2 17.0° (top base): 28/28 exact one-step — BLIND</li>
- *   <li>P1 0.3° (top base): 27/28 one-step (1 miss ±1) — BLIND</li>
- *   <li>P7 -31.6° (bottom base): 32/34 one-step (2 misses ±1) — BLIND</li>
- *   <li>P3/P6: back-row patches, different aim point — NOT tested here</li>
- * </ul>
- *
- * <h3>What is NOT proven</h3>
- * <ul>
- *   <li>Last-bit rounding: 4/186 front-row steps miss by ±1</li>
- *   <li>Outbound arrival: P4 brakes to speed 65 then takes one 105 step</li>
- *   <li>Back-row aim: P3 (126,166.5) and P6 (132,47.5) need waypoint fitting</li>
+ *   <li>P1 0.3° (top base): 28/28 one-step — BLIND</li>
+ *   <li>P7 -31.6° (bottom base): 34/34 one-step — BLIND</li>
+ *   <li>P3/P6: back-row patches, walked round a corner — see {@link LiveWorkerCycleTest}</li>
  * </ul>
  */
 class VelocityBlendTest {
@@ -184,11 +177,11 @@ class VelocityBlendTest {
         assertEquals("-40,0", v[0] + "," + v[1]);
     }
 
-    /** Recorded SC2 steps home from P3. The step that ends within 0.375 of the corner point turns to it at once. */
+    /** Recorded SC2 steps home from P3, 1 fp apart: 1536 fp left after the step turns at once, 1537 still blends. */
     @Test
-    void nearTheCornerPoint_theOldHeadingIsDropped() {
-        int[] before = VelocityBlend.step(-3, -238, -33, -1818, 1), within = VelocityBlend.step(-3, -239, -32, -1775, 1);
-        assertEquals("-4,-277 -5,-278", before[0] + "," + before[1] + " " + within[0] + "," + within[1]);
+    void nearTheCornerPoint_turnsAtOnceFromExactly1536() {
+        int[] blends = VelocityBlend.step(-3, -238, -34, -1815, 1), turns = VelocityBlend.step(-3, -238, -34, -1814, 1);
+        assertEquals("-4,-277 -5,-277", blends[0] + "," + blends[1] + " " + turns[0] + "," + turns[1]);
     }
 
     /** Recorded SC2 step home from P3 (gate1-16w-p0). Close to the corner point the old heading is the new one, as from rest. */
