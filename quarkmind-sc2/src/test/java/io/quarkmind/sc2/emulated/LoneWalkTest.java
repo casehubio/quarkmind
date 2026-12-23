@@ -24,13 +24,15 @@ class LoneWalkTest {
                                               {130, 164.5f}, {129, 165.5f}, {132, 160.5f}, {131, 163.5f}};
     private static final int       P4      = 4;
 
-    /** The corner of P7 is at (130, 164); SC2 steers for the point 0.3125 beside it. */
+    /**
+     * The corner of P7 is at (130, 164). On the bottom base SC2 steers for the point 0.3125 beside it, on the top base for
+     * the point 906 fp beside and 906 fp past it, on the mesh edge that crosses P4 there (rung 1i).
+     */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"a", "b"})
-    void goesRoundACornerAtExactlyAQuarterTile(String recording) throws Exception {
+    @CsvSource({"a, 531200, 180224", "b, 531574, 672650"})
+    void goesRoundACornerAtExactlyAQuarterTile(String recording, int x, int y) throws Exception {
         Walk walk = walk(recording);
-        int  y    = walk.bottom ? (208 - 164) * 4096 : 164 * 4096;
-        assertEquals(List.of(531200, y), List.of(walk.firstAim[0], walk.firstAim[1]));
+        assertEquals(List.of(x, y), List.of(walk.firstAim[0], walk.firstAim[1]));
     }
 
     /**
@@ -53,7 +55,7 @@ class LoneWalkTest {
     void aPointBesideACornerIsLetGoWhenTheLineToTheCentreIsClear() {
         SimulatedWorker w = new RecordedWalks.Walk("pick-p4-s1-top1", 0, 0, false, false, P4, 1, new int[0][]).worker();
         w.computeAim(525715, 660958);
-        assertEquals("531200,671744", w.computeAim(529814, 669146)[0] + "," + w.computeAim(529814, 669146)[1]);
+        assertEquals("531574,672650", w.computeAim(529814, 669146)[0] + "," + w.computeAim(529814, 669146)[1]);
         assertEquals("532480,673792", w.computeAim(529985, 669488)[0] + "," + w.computeAim(529985, 669488)[1]);
     }
 
@@ -74,7 +76,7 @@ class LoneWalkTest {
 
     /** Open gap: loops of the walk at SC2's exact position. Raise it when it improves, never lower it. */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"a, 40 of 40", "b, 0 of 41"})
+    @CsvSource({"a, 40 of 40", "b, 41 of 41"})
     void loopsAtSC2sExactPosition(String recording, String expected) throws Exception {
         Walk walk  = walk(recording);
         int  exact = 0;

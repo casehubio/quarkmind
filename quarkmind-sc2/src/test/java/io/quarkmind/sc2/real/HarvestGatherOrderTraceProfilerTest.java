@@ -33,6 +33,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *   -Dtrace.name=NAME   output file stem (default gate1-{N}w-p{I})
  *   -Dtrace.spawnDx=X -Dtrace.spawnDy=Y   offset added to the default spawn point, in the top
  *                       base's frame (dy is negated at the bottom base); default 0,0
+ *   -Dtrace.spawns=dx:dy:patch,dx:dy:patch,...   one probe per entry, at this offset from the Nexus centre in the
+ *                       top base's frame, sent to its own patch; replaces workers, patch, spawnDx and spawnDy
  */
 @Tag("sc2")
 class HarvestGatherOrderTraceProfilerTest {
@@ -53,6 +55,10 @@ class HarvestGatherOrderTraceProfilerTest {
         double spawnDy     = Double.parseDouble(System.getProperty("trace.spawnDy", "0"));
         String name        = System.getProperty("trace.name",
                                                 "gate1-" + workerCount + "w-p" + patchIndex);
+        List<double[]> spawns = new ArrayList<>();
+        for (String s : System.getProperty("trace.spawns", "").split(",")) {
+            if (!s.isBlank()) {spawns.add(java.util.Arrays.stream(s.split(":")).mapToDouble(Double::parseDouble).toArray());}
+        }
 
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
         transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
@@ -120,6 +126,23 @@ class HarvestGatherOrderTraceProfilerTest {
 
                 // Same spawn point as WorkerPhysicsProfilerTest.recordDebugCreateByIndex:
                 // 3.0u from the Nexus centre toward the mineral-line centroid.
+                if (setupDone[0] && createLoop[0] < 0 && loop >= 44 && !spawns.isEmpty()) {
+                    for (double[] s : spawns) {
+                        float[] at = spawnPoint(thPos[0], s);
+                        transport.sendDebug(SC2APIProtocol.Sc2Api.RequestDebug.newBuilder()
+                                .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
+                                                  .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
+                                                                         .setUnitType(84)
+                                                                         .setOwner(1)
+                                                                         .setQuantity(1)
+                                                                         .setPos(SC2APIProtocol.Common.Point2D.newBuilder()
+                                                                                         .setX(at[0]).setY(at[1]).build())
+                                                                         .build())
+                                                  .build())
+                                .build());
+                    }
+                    createLoop[0] = loop;
+                }
                 if (setupDone[0] && createLoop[0] < 0 && loop >= 44) {
                     float centX = 0, centY = 0;
                     int   near  = 0;
@@ -183,7 +206,7 @@ class HarvestGatherOrderTraceProfilerTest {
                             commands.add(ResolvedCommand.targetUnit(
                                     com.github.ocraft.s2client.protocol.unit.Tag.of(probeTag),
                                     com.github.ocraft.s2client.protocol.data.Abilities.HARVEST_GATHER,
-                                    target.tag()));
+                                    spawns.isEmpty() ? target.tag() : candidates.get(ownPatch(allUnits, probeTag, thPos[0], spawns)).tag()));
                         }
                         transport.sendActions(commands);
                         commandLoop[0] = loop;
@@ -258,5 +281,22 @@ class HarvestGatherOrderTraceProfilerTest {
         java.nio.file.Files.createDirectories(outPath.getParent());
         mapper.writeValue(outPath.toFile(), out);
         System.out.printf("[OrderTrace-%s] Wrote %d observations to %s%n", name, obsList.size(), outPath);
+    }
+
+/** A {@code trace.spawns} entry on the map; the bottom base is the top base mirrored in y. */
+    private static float[] spawnPoint(float[] nexus, double[] spawn) {
+        return new float[]{(float) (nexus[0] + spawn[0]), (float) (nexus[1] + (nexus[1] < 104 ? -spawn[1] : spawn[1]))};
+    }
+
+    /** The patch index of the {@code trace.spawns} entry this probe was created for: the nearest one. */
+    private static int ownPatch(Iterable<com.github.ocraft.s2client.protocol.unit.Unit> units, long probeTag, float[] nexus, List<double[]> spawns) {
+        for (var u : units) {
+            if (u.getTag().getValue() != probeTag) {continue;}
+            return (int) spawns.stream().min(java.util.Comparator.comparingDouble(s -> {
+                float[] at = spawnPoint(nexus, s);
+                return Math.hypot(u.getPosition().getX() - at[0], u.getPosition().getY() - at[1]);
+            })).orElseThrow()[2];
+        }
+        throw new IllegalStateException("no probe " + probeTag);
     }
 }

@@ -65,11 +65,11 @@ class RecordedWalkReplayTest {
         }
         assertEquals(String.join("\n", known), String.join("\n", differences));
         assertEquals("""
-                1: 85 walks, 2738 loops, exact 2702, off by 1 fp 15, direction 21, braking 0, stop 0
-                2: 152 walks, 4674 loops, exact 4595, off by 1 fp 25, direction 54, braking 0, stop 0
+                1: 85 walks, 2738 loops, exact 2738, off by 1 fp 0, direction 0, braking 0, stop 0
+                2: 152 walks, 4674 loops, exact 4642, off by 1 fp 6, direction 26, braking 0, stop 0
                 3-5: 222 walks, 7041 loops, exact 7040, off by 1 fp 0, direction 1, braking 0, stop 0
-                6-12: 1356 walks, 43141 loops, exact 42914, off by 1 fp 87, direction 140, braking 0, stop 0
-                13+: 2999 walks, 94202 loops, exact 93777, off by 1 fp 29, direction 393, braking 3, stop 0""", String.join("\n", actual));
+                6-12: 1368 walks, 43546 loops, exact 43446, off by 1 fp 0, direction 100, braking 0, stop 0
+                13+: 3002 walks, 94334 loops, exact 93887, off by 1 fp 34, direction 410, braking 3, stop 0""", String.join("\n", actual));
     }
 
     private static Verdict replay(RecordedWalks.Walk walk) {
