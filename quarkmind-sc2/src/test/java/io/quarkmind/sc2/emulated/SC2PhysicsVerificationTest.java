@@ -576,10 +576,6 @@ class SC2PhysicsVerificationTest {
     }
 
 
-    // ══════════════════════════════════════════════════════════════════
-    // §5: Deposit duration = 2 loops (measured, frozen)
-    // ══════════════════════════════════════════════════════════════════
-
 
 // ══════════════════════════════════════════════════════════════════
 // §5: No dock-face splitting — workers approaching from the same
@@ -1208,9 +1204,7 @@ class SC2PhysicsVerificationTest {
     }
 
 
-    // SC2 deposit is instantaneous (0 loops) but EM uses DEPOSIT_DURATION=2 as a
-// compensation constant for the walk physics gap (EM walks 24+25=49 vs SC2 25+26=51).
-// The deposit and walk physics are coupled — fixing one requires fixing the other.
+    // The cargo is gone on landing: 0 loops, in SC2 and in the emulator (#895).
     @Test
     void depositDuration_sc2AndEm() throws Exception {
         JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
