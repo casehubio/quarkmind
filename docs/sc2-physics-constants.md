@@ -252,6 +252,7 @@ Not settled, because no recording decides it: a line that *passes* a neighbour a
 - The aim vector does not drop low bits as the blend does: keeping 10 to 14 bits of it is worse than keeping all 15.
 - A whole-number length with a plain division, on vectors scaled to 15 bits: 16 straight and 18 corner misses. The length has to come from the full, unshifted vector.
 - Reaching the 17-bit `q` through a rounded-down square root in another order (root of a cut `1/n`, `1/length` from a cut length, a cut `n`, or `length/n`), 960 variants: none is better than 7 straight and 14 corner misses.
+- A whole-number length with a plain division (`c*4096/len`, cut or to nearest, length down or to nearest), also with the blend divided by 31, 16, 4 or 2 before the second normalise: 4352 variants. The best gets 37 of the 1715 straight one-worker steps wrong and 3608 of 132476 in all recordings; cutting everywhere gets 294 and 19034.
 - `q` itself being off: adding any offset from -1 to +1 before rounding it down makes more steps wrong, for the aim and the blend alike; for the old heading nothing between -1 and +1 helps. So the inverse length is not an approximation.
 - Cutting the aim to 14 bits when it is longer than 16384 fp: looked right on 503 aims, but 33 of 38 deciding odd components keep their low bit.
 - Multiplying in high and low halves with a part dropped, 211878 variants: the best misses 2 of the 2822 blends but 34 of the 1715 aims, against 37 for plain rounding. Luck.
