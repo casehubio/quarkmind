@@ -193,6 +193,12 @@ class SimulatedWorker implements PhysicsBody {
     private long[]     waypointCostFp;    // shortest walk from waypoint i to the target; MAX_VALUE when there is none
     private int[]      diagonalAfter;     // for waypoint i, beside a corner: the diagonal point of that corner, or NO_ROUTE
     private int        heading = NO_ROUTE;
+    /**
+     * SC2 looks along its line again on every second loop after setting off: 1, 3, 5, ... (#895, rung 1j). On 13, 17 and 23 it
+     * turned away from a line that had come too close to a corner; on 12, 16 and 24 (twice) it walked on along one.
+     */
+    private int        loopsOnRoute;
+    private boolean    legWasClear;       // when the worker began to steer for this point; a leg round one corner is not
     private int        routedTargetX, routedTargetY;
 
     /** The own town hall, for a worker that walks past it: its shape and the points at which workers go round it. */
@@ -218,9 +224,20 @@ class SimulatedWorker implements PhysicsBody {
         if (waypointsFp == null || routedTargetX != targetXFp || routedTargetY != targetYFp) {
             buildWaypoints();
         }
-        if (heading == NO_ROUTE) {heading = chooseHeading(posX, posY);}
+        int before = heading;
+        if (heading == NO_ROUTE) {
+            loopsOnRoute = 0;
+            heading      = chooseHeading(posX, posY);
+        } else if (++loopsOnRoute % 2 == 1 && legWasClear && !legIsClear(posX, posY)) {
+            heading = chooseHeading(posX, posY);
+        }
         while (heading != STRAIGHT && done(waypointsFp[heading], posX, posY)) {heading = nextWaypoint[heading];}
+        if (heading != before) {legWasClear = legIsClear(posX, posY);}
         return heading == STRAIGHT ? target : new int[]{waypointsFp[heading].x, waypointsFp[heading].y};
+    }
+
+    private boolean legIsClear(int posX, int posY) {
+        return heading == STRAIGHT ? clear(posX, posY, targetXFp, targetYFp) : clear(posX, posY, waypointsFp[heading].x, waypointsFp[heading].y);
     }
 
     private int chooseHeading(int posX, int posY) {
