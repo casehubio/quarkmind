@@ -29,6 +29,7 @@ class MiningAnimationMeasurementTest {
     private static final double POSITION_THRESHOLD = 0.1;
     private static final int MEASUREMENT_LOOPS = 3000;
 
+    @org.junit.jupiter.api.Tag("sc2")
     @Test
     void measureMiningAnimationDuration() throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available(),
