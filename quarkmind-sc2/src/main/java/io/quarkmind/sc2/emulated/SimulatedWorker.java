@@ -60,13 +60,15 @@ class SimulatedWorker implements PhysicsBody {
 
     static final double LOOP_DURATION     = 1.0 / io.quarkmind.domain.SC2Data.GAME_LOOPS_PER_SECOND;
     static final int    LOOPS_PER_TICK    = io.quarkmind.domain.SC2Data.LOOPS_PER_TICK;
-    /** Acceleration per game loop in fp. From config worker.acceleration / GAME_LOOPS_PER_SECOND. Proven: #883-5. */
+    // The next four are left over from an older model. The walk does not use them: its speed and
+    // acceleration are VelocityBlend.CAP and VelocityBlend.ACCEL (720 and 40 fp per loop, #895).
+    /** Acceleration per game loop in fp, from config worker.acceleration. No effect on the walk. */
     static int ACCEL_STEP_FP;
-    /** Deceleration per game loop = ACCEL_STEP (symmetric). Proven: #883-7. */
+    /** Same as ACCEL_STEP_FP. Used only by {@link #discreteStopDistFp}. No effect on the walk. */
     static int DECEL_STEP_FP;
-    /** SC2 probe max speed in fp. From config worker.speed. Proven: #883-6. */
+    /** Probe speed in fp per second, from config worker.speed. No effect on the walk. */
     static int MAX_SPEED_FP;
-    /** Time step per game loop in fp. 1/GAME_LOOPS_PER_SECOND = 182 fp. Proven: #883-4. */
+    /** 1/GAME_LOOPS_PER_SECOND in fp (182). Used only by {@link #discreteStopDistFp}. No effect on the walk. */
     static final int DT_FP = SC2Fixed.div(SC2Fixed.ONE, SC2Fixed.fromString(String.valueOf(io.quarkmind.domain.SC2Data.GAME_LOOPS_PER_SECOND)));
 
 
