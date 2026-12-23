@@ -88,6 +88,12 @@ No source that could be read says how SC2 rounds a length, a square root or a no
 - **SC2Mapster chat log, 2013-03-02** (https://infobot.rikers.org/%23sc2mapster/20130302.html.gz): only that script reals are fixed point in steps of 1/4096.
 - **Not read:** the sc2mapster.com thread 239332 "what happened to the avatar", which a search extract says holds a user-written `sc2_sqrt(x)` that matches the game. Its old address leads to the CurseForge front page, in a browser too. The Internet Archive was offline or timed out, so whether it has a copy is not known. The same goes for the forum's square root approximation thread (150151).
 
+### Waiting for rung 1d-2 (P3's corner), not for 1d-1
+
+https://gamedev.stackexchange.com/questions/191954 (question and answers read through the Stack Exchange API) sums up the GDC talk "AI Navigation: It's Not a Solved Problem - Yet" (https://gdcvault.com/play/1014514, not watched): SC2 plans with A* and a funnel on a constrained Delaunay triangulation, then steers, then resolves collisions between circles. A unit stores only the next two steps of its path. It has no formula, number or rounding, and does not discuss how a corner is rounded.
+
+To check in the recordings when 1d-2 starts: is the corner point a mesh corner moved outward by the worker's radius (0.375 = 1536 fp), and when does the aim switch from the corner to the next point? The outward offset is general funnel practice, not something this page says about SC2.
+
 ## Recordings Available
 
 | File | Heading | Steps | Major axis |
