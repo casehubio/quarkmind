@@ -181,8 +181,8 @@ class DualRunCalibrationTest {
         game.reset();
 
         // EM minus SC2, tick by tick. Not a tolerance: an open gap, pinned exactly so that it cannot move unnoticed.
-        List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, 0, -5, 0, 0, -5, 0, -10, 0, 0, 5, 0, -5, -5,
-                                     0, 0, 0, -5, -5, 0, 0, 0, -5, -5, -10, 0, -5, -5, -5, -15, -5, 0, -5, -5);
+        List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 0, -10, 0, 0, 5, 0, -5, -5,
+                                     0, 0, 0, -5, -5, 0, 0, 0, -5, -5, -5, 0, -5, -5, -5, -10, -5, 0, -5, -5);
         List<Integer> delta = new ArrayList<>();
         for (int t = 1; t <= 40; t++) {
             game.tick();

@@ -144,14 +144,17 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 1a | Stopping line: first loop inside the outline | **Closed.** SC2 workers miss it by as little as 4 fp and take another step; none stops outside | `LiveWorkerCycleTest` |
 | 1b | Deposit: land in one loop, first step out in the next | **Closed.** The EM did both in one loop since `d381aed8`, which hid a walk that was then one loop too long | `LiveWorkerCycleTest` |
 | 1c | Whole cycles on P1 (straight, level) | **Closed.** 471 of 471 loops at SC2's exact position | `LiveWorkerCycleTest` |
-| 1d | Rounding of a single step | **Open, and next.** 1850 of 1884 recorded steps exact; the other 34 are off by 1 fp. It matters more than it looks: on P5 it makes the speed 720 where SC2 has 719, and that alone moves the braking by a loop | `RecordedLegReplayTest` |
+| 1d | Rounding of a single step | **Open, and next.** 1850 of 1884 recorded steps exact; the other 34 are off by 1 fp. Over all recorded walks (4814 walks, 151796 loops) 148182 loops are exact, 2868 are off by 1 fp, 683 have a wrong direction, 63 wrong braking and none a wrong stop. It matters more than it looks: on P5 it makes the speed 720 where SC2 has 719, and that alone moves the braking by a loop | `RecordedLegReplayTest`, `RecordedWalkReplayTest` |
 | 1e | Turning round a neighbour patch | **Closed for a lone worker.** Every recorded turn (P3, P6, out and back) falls on SC2's loop, P6 is at SC2's exact position on 429 of 429 loops and P3 has SC2's cycles. P4 and P5 go straight: their drift is rounding, not turning. Rule below | `RecordedLegReplayTest`, `LiveWorkerCycleTest` |
-| 1f | The 12-worker start | **Closed except for 1d and 1h.** Positions, target and first loop equal SC2 for all 12 on both bases; 7 of 12 first walks are exact from start to end on the top base and 8 of 12 on the bottom. Minerals equal SC2 on 22 of the first 40 ticks and are 5 to 15 off on the others (tick 20: -5, was -45). Layout below | `GameStartTest`, `DualRunCalibrationTest` |
-| 1g | When a worker brakes | **Closed for a lone worker.** 2141 of 2141 decisions equal SC2. Rule below | `BrakeDecisionTest` |
-| 1h | Aim of the worker starting at (3,0) | **Open, set aside.** Its line to P4 passes P7's corner at exactly 0.25 tiles. In the 12-worker start SC2 goes round where the EM goes straight, and aims 0.02 tiles further left on the top base than on the bottom. No other recording holds this case: no lone worker, and nobody else from that tile. It is one start tile and blocks nothing | `GameStartTest`, slot (3,0) |
-| 2 | Two workers on one patch | Not started on the current walk. Recordings exist, see step 2 below | — |
+| 1f | The 12-worker start | **Closed except for 1d and 1h.** Positions, target and first loop equal SC2 for all 12 on both bases; 7 of 12 first walks are exact from start to end on the top base and 8 of 12 on the bottom. Minerals equal SC2 on 23 of the first 40 ticks and are 5 or 10 off on the others (tick 20: -5, was -45). Layout below | `GameStartTest`, `DualRunCalibrationTest` |
+| 1g | When a worker brakes | **Closed for a lone worker.** 2141 of 2141 decisions equal SC2. Rule below | `BrakeDecisionTest`, `RecordedWalkReplayTest` |
+| 1h | A line that reaches the target exactly 0.25 tiles from a neighbour's corner | **Closed: SC2 goes round.** Shown by one worker alone, from (3,0) to P4, where the line meets P4's footprint 0.25 tiles from P7's corner (`lone-s30-p4-a..d`, two launches per base, identical per base). On the bottom base the turn is on SC2's loop and the rest is rounding (1d). On the top base SC2 heads slightly further left (steps 313,648 where the bottom base has 315,647) and so turns three loops later. Not explained, moved to rung 1i | `LoneWalkTest` |
+| 1d-1 | 1d, first part: one worker, straight to the target | **Open, start here.** The smallest set that shows the rounding: 19 one-worker walks, out to P0, P4, P5 and P7 and home from P2, P4 and P7, each with only 1 fp wrong. Leave out `lone-s30-p4-*` at first: on the way out they go round a corner | `RecordedWalkReplayTest` |
+| 1d-2 | 1d, second part: the steps near a corner point | **Open.** One worker to P3 and home, 11 walks. Most misses per step are here. Only after 1d-1, which may already solve it | `RecordedWalkReplayTest` |
+| 1i | Walks wrong by more than rounding | **Open.** 103 of 4814 walks. Start with the two one-worker walks: `lone-s30-p4-b` out (heads slightly left on the top base) and `lone-s30-p4-a` home (one braking loop). Then home from P6, 30 walks, the largest group | `RecordedWalkReplayTest`, `LoneWalkTest` |
+| 2 | Two workers on one patch | **Open, after 1d and 1i.** Stay or leave differs on 67 of 3751 recorded arrivals, 28 of them with exactly 25 loops left. The patch chosen differs too, see rung 4 | `ArrivalDecisionTest` |
 | 3 | 8, 12, 16 workers | Waits for 1 and 2 | — |
-| 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: the pick rules are verified (§15b) | `DockFaceCalibrationTest` gate 7 |
+| 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 121 of 685 leaves | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
 
 **Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
 
@@ -164,10 +167,57 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 5 | The real start: SC2 orders all 12 itself on loop 0 | Not ours to choose | Nothing. It is the check at the end | `start-12w-a..d` |
 
 - A rule comes from step 1 to 4. A longer or fuller run may only confirm it. If the full run disagrees, go back to the smallest step that shows the difference; do not fit the full run.
+- The measure is the route: every loop at SC2's exact position. Income and delivery counts say nothing about it; economy waits until the routes are exact.
+- No limit or "close to" in a test unless it has a valid reason, written on that line. Where the emulator is not equal to SC2 the test asks for equality and is `@Disabled` with SC2's value, the emulator's value and the reason. Never put the emulator's own output in as the expected value to get a green test. Not done yet for the 233 limits in `limits-left.txt`.
+- Whatever is found goes into a test in the same commit: SC2's recording, the same situation in the emulator, equal output. Then a row in the table below. A finding that only a script has seen is not settled.
+- The ladder decides what is worked on. New findings get a rung of their own and wait their turn; tests, tooling and documents are part of a rung, not work in their place. A session starts by naming its rung and ends by giving the number of exact routes before and after.
+- When an idea for a rung fails, write it under "dead ends" and go back to the smallest recording. After two failed ideas stop and say so.
 - One change at a time: one rung, one test that fails first, everything that already worked still green, commit, then the next.
 - Look in `docs/sc2-recordings-index.md` first: the walk may already be on record. After recording, regenerate it.
 - One trial per launch, enemies killed, both bases. SC2 remembers earlier trials within a launch.
 - Before using a recording count its worker tags, and count how many *different* situations it holds. The 391 one-worker loops of the `sweep-*` files that looked like evidence for the braking rule are one situation, recorded 391 times.
+
+**Settled rules and the tests that hold them.** Nothing counts as settled without a row here. `SettledRulesTest` fails the build when a row names a test or a recording that does not exist, when the test is not part of the default suite, or when a closed rung above has no row. *Held* means: SC2's recording and the emulator's own code give the same answer, and changing the rule on purpose turns the test red. *Open* means they are not equal yet, and every loop or decision that differs is listed. No test here allows a tolerance: `SettledRulesTest` also fails when one of them uses a limit or a closeness, and when a limit is added to any other emulator or playbook test (`limits-left.txt` holds the old ones).
+
+| Rung | Rule | State | Test | Recordings |
+|---|---|---|---|---|
+| 1a | A walk ends on the first loop inside the outline: footprint plus 0.375 | Held: ±1 fp is noticed | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
+| 1b | Lands on the deposit point in one loop, steps out in the next | Held | `LiveWorkerCycleTest#depositPointIsReachedBeforeTheFirstStepOut` | `debug-create-1w-p1` |
+| 1b | The nexus outline has its corners cut by 1.5 | Held: ±1 fp is noticed | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
+| 1c | Whole cycles of a lone worker | Open: cycle length equals SC2 on P0, P1, P2, P3, P4 and P6, not on P5 and P7; loops at SC2's exact position pinned per recording | `LiveWorkerCycleTest#cycleLengthsEqualSC2`, `LiveWorkerCycleTest#openCycleGaps`, `LiveWorkerCycleTest#loopsAtSC2sExactPosition` | `debug-create-1w*` |
+| 1c | Cargo 46 loops after landing, next step 54 loops after landing | Held | `LiveWorkerCycleTest#getsTheCargoOnSC2sLoop`, `LiveWorkerCycleTest#standsAtThePatchAsLongAsSC2` | `debug-create-1w*` |
+| 1d | Top speed 720, acceleration 40, heading blend 16:15, rounding bias 7 | Open: some steps are off by 1 fp. Other values of the four are worse | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk`, `RecordedLegReplayTest#singleStepDisplacements` | every walk with a known destination |
+| 1e | A line nearer than 0.25 to a neighbour patch is not walked; the worker steers for a point 0.3125 beside or above a corner | Held: ±1 fp is noticed | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
+| 1e | The point is dropped within 395 fp | Held as a range only: 394 to 398 all fit | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
+| 1e | A point above or below a corner is dropped once the line to the goal is clear, a point beside one is not | Held | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
+| 1f | The 12 start positions | Held | `GameStartTest#workersStandWhereSC2PutsThem` | `start-12w-*` |
+| 1f | All 12 are sent to P4 on loop 0 and leave on loop 1 | Held | `GameStartTest#allAreSentToP4AndLeaveOnLoop1` | `start-12w-*` |
+| 1f | Two launches from one base are the same until loop 47 | SC2 only | `GameStartTest#twoLaunchesAreTheSameUntilLoop47` | `start-12w-*` |
+| 1f | The first walk of each of the 12 | Open: exact loops pinned per start tile | `GameStartTest#loopsOfTheFirstWalkAtSC2sExactPosition` | `start-12w-*` |
+| 1g | Starts and stops braking, and by which distance | Held: ±1 fp is noticed | `BrakeDecisionTest#brakesOnTheSameLoopsAsSC2`, `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
+| 1h | A line that reaches the target exactly 0.25 from a neighbour's corner is not walked | Held | `LoneWalkTest#goesRoundACornerAtExactlyAQuarterTile`, `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | `lone-s30-p4-*` |
+| 1h | On the top base SC2 heads slightly further left | Open, not explained | `LoneWalkTest#loopsAtSC2sExactPosition` | `lone-s30-p4-*` |
+| 1h | A worker among 12 walks as it does alone, and a second launch is the same | SC2 only | `LoneWalkTest#amongTwelveItWalksAsItDoesAlone`, `LoneWalkTest#aSecondLaunchIsTheSame` | `lone-s30-p4-*`, `start-12w-*` |
+| 2 | Stay or leave at a taken dock | Open: every arrival that differs is listed, 67 of 3751. 28 of them have exactly 25 loops left, where SC2 goes either way and the rule is not known | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
+| 2 | Which patch it goes to | Open: known for SC2 (§0 above), but the emulator often picks another. Every one that differs is listed | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
+
+Not settled, because no recording decides it: a line that *passes* a neighbour at exactly 0.25.
+
+`RecordedWalkReplayTest` reads every recording in the directory, so a new one is compared with the emulator by itself. Every loop and every arrival that still differs is listed on its own in `profiler/walk-differences.txt` and `profiler/arrival-differences.txt`. To check that a rule is really held, run `break-rules.py` (`docs/guides/test-catalog.md`).
+
+**Where the routes stand (2026-12-23), and what not to try again.** 3083 of 4814 recorded walks are exact on every loop. 1628 differ only by the 1 fp rounding of rung 1d, 103 by more. Rounding is therefore the largest gap in the routes, for one worker and for many.
+
+*Leads for 1d, seen with a script only, not settled:*
+
+- The misses are not spread evenly. Within 2000 fp of the point the worker steers for, 33% of the different steps are off; further away 1 to 2.5%. Only corner points are ever that close. The corner points of P3 hold 1183 of the 2798 different steps that miss; the usual one of P6 (532480, 656640 on the top base) has 1 in 2254.
+- Steps that steer straight for the target miss too, 1.16% of them, so the corner points are not the whole answer.
+- `UnitData.xml` (SC2GameData, liberty.sc2mod) gives the Probe `Acceleration` 2.5, `LateralAcceleration` 46 and `TurningRate` 999.8437, and no `Deceleration`. The emulator has no lateral acceleration, and nobody has checked whether the 16:15 heading blend is its effect.
+
+*Dead ends:*
+
+- P3's corner point is not misplaced. A scan of ±60 fp round it leaves most misses: 118 to 81 and 151 to 122 on the way out, 303 to 289 and 266 to 250 on the way home, and for the far point no other place is better. The best places lie along the walking direction and differ from leg to leg, so they are not a position.
+- Another rounding bias than 7, blend 16:14, top speed 719 or acceleration 41: all worse (`break-rules.py`).
+- The older models (cached direction, sub-pixel carry, Brood War length, sine table) are in `docs/specs/issue-841-cached-vs-per-loop-direction/2026-12-22-direction-investigation-notes.md`.
 
 **Rule for braking (rung 1g).** Per loop, with v the speed rounded to 1 fp, all divisions integer:
 
@@ -175,7 +225,7 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 - A worker that is braking goes on while the distance left is at most `v * (v/40 + 1) / 2`, and speeds up again beyond that.
 - The distance left is measured to the target's outline in the direction the worker is *steering*. On the way round a neighbour patch that is not the direction of the target.
 
-Evidence: every decision of the eight one-worker recordings, and in the recordings of steps 2 to 4, on the loops where the two distances disagree (679 different combinations of speed and distance), 3131 loops fit and 3 do not. Left out are 44 loops below 70 fp per loop, where braking and holding the lowest speed look the same. The 3 are one kind: v = 313, not braking, 1118 or 1119 fp left, SC2 brakes. Unexplained.
+Evidence: every decision of the eight one-worker recordings, and in the recordings of steps 2 to 4, on the loops where the two distances disagree (679 different combinations of speed and distance), 3131 loops fit and 3 do not. Left out are 44 loops below 70 fp per loop, where braking and holding the lowest speed look the same. The 3 are one kind: v = 313, not braking, 1118 or 1119 fp left, SC2 brakes. Unexplained. That count was made with a script. `RecordedWalkReplayTest` now holds the rule on the walks whose destination is on record.
 
 **Rule for the start of the game (rung 1f).** The same in all four recordings, two per base:
 
@@ -186,9 +236,9 @@ Evidence: every decision of the eight one-worker recordings, and in the recordin
 
 **Rule for walking round a neighbour patch (rung 1e).** Read from the direction of SC2's own steps in 318 recordings (13105 walks):
 
-- A straight line is walkable when it passes every footprint at 0.25 tiles (1024 fp) or more, measured square to the line. At one corner of P1, 813 workers let go at 1023.8–1024.5 fp and were still holding at up to 1024.4. The spread of half a unit is not explained.
+- A straight line is walkable when it passes every footprint at more than 0.25 tiles (1024 fp), measured square to the line. A line that ends at the target's footprint exactly 1024 from another is blocked (rung 1h). No recording has a line that passes at exactly 1024. At one corner of P1, 813 workers let go at 1023.8–1024.5 fp and were still holding at up to 1024.4. The spread of half a unit is not explained.
 - Otherwise the worker steers for a point 0.3125 tiles beside, or above/below, a footprint corner. A scan of ±40 fp round these points finds no better place.
-- It drops the point within 395 fp of it. 1804 points, 2 exceptions. The value is measured; its origin is unknown.
+- It drops the point within 395 fp of it. The value is measured; its origin is unknown. In the walks with a known destination every value from 394 to 398 fits; 395 came from a count that also used older recordings without orders.
 - A point above or below a corner is also dropped as soon as the line to the goal is walkable. A point beside a corner is not: 1047 of 1068 workers coming home round P0 kept it although the line was clear. Why is unknown, and nearly all the evidence for it is that one corner.
 
 Walks with a wrong aim somewhere: 1191 before, 227 after. 12 of the 227 are lone workers whose goal the checking script guessed wrong; the rest are workers in groups and belong to levels 2 to 4.

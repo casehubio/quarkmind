@@ -62,6 +62,55 @@ class LiveWorkerCycleTest {
         assertEquals(exact + " of " + total, run.exactLoops + " of " + run.comparedLoops);
     }
 
+    /** From landing at the patch to the next step takes 54 loops on every visit. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"debug-create-1w, 0", "debug-create-1w-p0, 0", "debug-create-1w-p1, 1", "debug-create-1w-p2, 2",
+                "debug-create-1w-p3, 3", "debug-create-1w-p4, 4", "debug-create-1w-p5, 5", "debug-create-1w-p6, 6",
+                "debug-create-1w-p7, 7", "debug-create-1w-far, 7"})
+    void standsAtThePatchAsLongAsSC2(String recording, int patch) throws Exception {
+        Run           run = run(recording, patch);
+        List<Integer> sc2 = rests(run.sc2);
+        assertEquals(java.util.Collections.nCopies(sc2.size(), 54), sc2);
+        assertEquals(sc2, rests(run.em).subList(0, sc2.size()));
+    }
+
+    /** The cargo appears 46 loops after the landing. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"debug-create-1w, 0", "debug-create-1w-p0, 0", "debug-create-1w-p1, 1", "debug-create-1w-p2, 2",
+                "debug-create-1w-p3, 3", "debug-create-1w-p4, 4", "debug-create-1w-p5, 5", "debug-create-1w-p6, 6",
+                "debug-create-1w-p7, 7", "debug-create-1w-far, 7"})
+    void getsTheCargoOnSC2sLoop(String recording, int patch) throws Exception {
+        Run           run = run(recording, patch);
+        List<Integer> sc2 = cargoAfterLanding(run.sc2, run.sc2Cargo);
+        assertEquals(java.util.Collections.nCopies(sc2.size(), 46), sc2);
+        assertEquals(sc2, cargoAfterLanding(run.em, run.emCargo).subList(0, sc2.size()));
+    }
+
+    private static List<Integer> cargoAfterLanding(List<Pos> trace, List<Integer> cargoLoops) {
+        List<Integer> out = new ArrayList<>();
+        for (int loop : cargoLoops) {
+            int landed = loop;
+            while (landed > 0 && trace.get(landed).equals(trace.get(landed - 1))) {landed--;}
+            out.add(loop - landed);
+        }
+        return out;
+    }
+
+    /** Lengths of the completed stays, from the landing loop to the loop of the next step. */
+    private static List<Integer> rests(List<Pos> trace) {
+        List<Integer> out = new ArrayList<>();
+        int           still = 0;
+        for (int i = 1; i < trace.size(); i++) {
+            if (trace.get(i).equals(trace.get(i - 1))) {
+                still++;
+            } else {
+                if (still > 0) {out.add(still + 1);}
+                still = 0;
+            }
+        }
+        return out;
+    }
+
     /** SC2 lands on the deposit point in one loop and takes the first step out in the next. */
     @Test
     void depositPointIsReachedBeforeTheFirstStepOut() throws Exception {
@@ -74,7 +123,7 @@ class LiveWorkerCycleTest {
     private record Pos(int x, int y) {}
 
     private record Run(List<Pos> sc2, List<Pos> em, List<Integer> sc2DepositLoops, List<Integer> sc2Cycles,
-                       List<Integer> emCycles, int exactLoops, int comparedLoops) {}
+                       List<Integer> emCycles, List<Integer> sc2Cargo, List<Integer> emCargo, int exactLoops, int comparedLoops) {}
 
     /** Loop 0 of both traces is SC2's first deposit point. */
     private static Run run(String recording, int patch) throws Exception {
@@ -84,6 +133,7 @@ class LiveWorkerCycleTest {
         }
         List<Pos>     sc2      = new ArrayList<>();
         List<Integer> deposits = new ArrayList<>();
+        List<Integer> sc2Cargo = new ArrayList<>();
         boolean       carried  = false;
         Pos           previous = null;
         for (JsonNode o : observations) {
@@ -95,6 +145,7 @@ class LiveWorkerCycleTest {
                 deposits.add(sc2.size() - 1);
             }
             if (!deposits.isEmpty()) {sc2.add(now);}
+            if (!deposits.isEmpty() && carrying && !carried) {sc2Cargo.add(sc2.size() - 1);}
             carried  = carrying;
             previous = now;
         }
@@ -112,8 +163,14 @@ class LiveWorkerCycleTest {
 
         List<Pos>     em         = new ArrayList<>(List.of(sc2.get(0)));
         List<Integer> deliveries = new ArrayList<>(List.of(0));
-        sim.setPerLoopCallback((loop, tag, pos, speed, task, target) ->
-                em.add(new Pos(Math.round(pos.x() * 4096), Math.round(pos.y() * 4096))));
+        List<Integer> emCargo    = new ArrayList<>();
+        boolean[]     loaded     = {false};
+        sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> {
+            em.add(new Pos(Math.round(pos.x() * 4096), Math.round(pos.y() * 4096)));
+            boolean cargo = sim.worker(tag).cargo > 0;
+            if (cargo && !loaded[0]) {emCargo.add(em.size() - 1);}
+            loaded[0] = cargo;
+        });
         sim.setPhaseListener(new WorkerPhaseListener() {
             @Override
             public void onPhaseChange(String tag, WorkerPhase from, WorkerPhase to, double gameLoop) {}
@@ -126,7 +183,7 @@ class LiveWorkerCycleTest {
         int exact = 0;
         for (int i = 1; i < sc2.size(); i++) {if (sc2.get(i).equals(em.get(i))) {exact++;}}
         return new Run(sc2, em, deposits, lengths(deposits, deposits.size()), lengths(deliveries, deposits.size()),
-                       exact, sc2.size() - 1);
+                       sc2Cargo, emCargo, exact, sc2.size() - 1);
     }
 
     private static List<Integer> lengths(List<Integer> loops, int count) {
