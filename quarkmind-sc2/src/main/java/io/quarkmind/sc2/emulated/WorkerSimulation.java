@@ -221,25 +221,14 @@ class WorkerSimulation {
         return new int[]{pcx, pcy};
     }
 
-    private record TownHallKey(Point2d base, List<Point2d> patches) {}
-
-    /** The mesh changes only when a patch is mined out. */
-    private final Map<TownHallKey, SimulatedWorker.TownHall> townHalls = new java.util.HashMap<>();
-
-    private SimulatedWorker.TownHall townHall(int baseIndex) {
+    /** The town hall as an obstacle on the way out. */
+    private int[][] townHall(int baseIndex) {
         if (baseIndex < 0 || baseIndex >= bases.size()) {return null;}
-        BaseEntry base = bases.get(baseIndex);
-        return townHalls.computeIfAbsent(new TownHallKey(base.position(), base.patches().stream().map(p -> p.position).toList()),
-                k -> townHall(SC2Fixed.fromFloat(k.base.x()), SC2Fixed.fromFloat(k.base.y()), k.patches.stream()
-                        .map(p -> new int[]{SC2Fixed.fromFloat(p.x()), SC2Fixed.fromFloat(p.y())}).toList()));
+        Point2d p = bases.get(baseIndex).position();
+        return townHall(SC2Fixed.fromFloat(p.x()), SC2Fixed.fromFloat(p.y()));
     }
 
-    /** The town hall as an obstacle on the way out, with the mesh points round it. */
-    static SimulatedWorker.TownHall townHall(int x, int y, List<int[]> patches) {
-        int[][] shape = WalkingMesh.octagon(x, y, NEXUS_HW_FP, NEXUS_HH_FP, NEXUS_CHAMFER_FP);
-        return new SimulatedWorker.TownHall(shape, WalkingMesh.pointsRound(shape, patches.stream()
-                .map(p -> WalkingMesh.box(p[0], p[1], PATCH_HW_FP, PATCH_HH_FP)).toList()));
-    }
+    static int[][] townHall(int x, int y) {return WalkingMesh.octagon(x, y, NEXUS_HW_FP, NEXUS_HH_FP, NEXUS_CHAMFER_FP);}
 
 
     private int[] depositTargetFp(SimulatedWorker w) {

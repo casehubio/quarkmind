@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * SC2's walking mesh round one base: the constrained Delaunay triangulation of the footprint corners, in whole numbers.
@@ -80,13 +82,66 @@ final class WalkingMesh {
                            {x + hw - cut, y + hh}, {x - hw + cut, y + hh}, {x - hw, y + hh - cut}, {x - hw, y - hh + cut}};
     }
 
-    /** The points at which workers go round this footprint, each as {x, y, corner x, corner y}. */
-    static List<int[]> pointsRound(int[][] footprint, List<int[][]> others) {
-        List<int[]>   points = new ArrayList<>(), sides = new ArrayList<>();
-        List<int[][]> all    = new ArrayList<>(others);
-        all.add(0, footprint);
-        for (int[][] shape : all) {
+    /** The mesh of a base changes only when a patch is mined out, so few are needed. Emptied when it grows large. */
+    private static final Map<List<Integer>, List<int[]>> KNOWN = new ConcurrentHashMap<>();
+
+    /**
+     * The points at which a worker on its way to {@code target} goes round the obstacles, each as {x, y, corner x, corner y}. The
+     * target is no obstacle: a corner standing on its edge has points along that edge too.
+     */
+    static List<int[]> pointsOnTheWay(int[][] target, List<int[][]> obstacles) {
+        List<Integer> key = new ArrayList<>();
+        for (int[] c : target) {for (int v : c) {key.add(v);}}
+        for (int[][] o : obstacles) {for (int[] c : o) {for (int v : c) {key.add(v);}}}
+        if (KNOWN.size() > 1000) {KNOWN.clear();}
+        return KNOWN.computeIfAbsent(key, k -> findPoints(target, obstacles));
+    }
+
+    private static List<int[]> findPoints(int[][] target, List<int[][]> obstacles) {
+        List<int[][]> all = new ArrayList<>(obstacles);
+        all.add(target);
+        List<int[]> points = new ArrayList<>(), index = new ArrayList<>(), found = new ArrayList<>();
+        WalkingMesh mesh   = mesh(all, points, index);
+        int[]       own    = index.get(all.size() - 1);
+        Set<Edge>   open   = new HashSet<>();
+        for (Edge s : mesh.sides) {
+            for (int i = 0; i < own.length; i++) {
+                int a = own[i], b = own[(i + 1) % own.length];
+                if ((s.from == a || s.from == b || mesh.between(a, b, s.from)) && (s.to == a || s.to == b || mesh.between(a, b, s.to))) {open.add(s);}
+            }
+        }
+        for (int f = 0; f < obstacles.size(); f++) {
+            for (int i = 0; i < index.get(f).length; i++) {
+                for (int to : mesh.edgesFrom(index.get(f)[i], open)) {
+                    if (!alongOwnSide(obstacles.get(f), i, points.get(to))) {found.add(point(obstacles.get(f), i, points.get(to)));}
+                }
+            }
+        }
+        return found;
+    }
+
+    /** Where obstacle and target share a side, the edge never gets away from the obstacle: nobody goes round it there. */
+    private static boolean alongOwnSide(int[][] footprint, int corner, int[] to) {
+        int[] c = footprint[corner];
+        for (int step : new int[]{1, footprint.length - 1}) {
+            int[] n  = footprint[(corner + step) % footprint.length];
+            long  sx = n[0] - c[0], sy = n[1] - c[1], dx = to[0] - c[0], dy = to[1] - c[1];
+            if (dx * sy == dy * sx && dx * sx + dy * sy > 0) {return true;}
+        }
+        return false;
+    }
+
+    private static int[] point(int[][] footprint, int corner, int[] to) {
+        int[] p = pointOnEdge(footprint, corner, to);
+        return new int[]{p[0], p[1], footprint[corner][0], footprint[corner][1]};
+    }
+
+    /** Fills {@code points} with the different corners and {@code indices} with each shape's corners as places in it. */
+    private static WalkingMesh mesh(List<int[][]> shapes, List<int[]> points, List<int[]> indices) {
+        List<int[]> sides = new ArrayList<>();
+        for (int[][] shape : shapes) {
             int[] index = new int[shape.length];
+            indices.add(index);
             for (int i = 0; i < shape.length; i++) {
                 int k = 0;
                 while (k < points.size() && !Arrays.equals(points.get(k), shape[i])) {k++;}
@@ -95,15 +150,7 @@ final class WalkingMesh {
             }
             for (int i = 0; i < shape.length; i++) {sides.add(new int[]{index[i], index[(i + 1) % shape.length]});}
         }
-        WalkingMesh mesh  = new WalkingMesh(points, sides);
-        List<int[]> found = new ArrayList<>();
-        for (int i = 0; i < footprint.length; i++) {
-            for (int to : mesh.edgesFrom(i)) {
-                int[] p = pointOnEdge(footprint, i, points.get(to));
-                found.add(new int[]{p[0], p[1], footprint[i][0], footprint[i][1]});
-            }
-        }
-        return found;
+        return new WalkingMesh(points, sides);
     }
 
     /**
@@ -131,7 +178,9 @@ final class WalkingMesh {
         long   t    = Math.max(1, (long) (SHIFT_FP * 4096.0 * root / reach));
         while (t > 1 && farEnough(t - 1, reach, lengthSq)) {t--;}
         while (!farEnough(t, reach, lengthSq)) {t++;}
-        return new int[]{c[0] + (int) (dx * t / 4096), c[1] + (int) (dy * t / 4096)};
+        // A half is rounded away from the corner: 39 recorded runs round P1 and P2, up to 40 steps long, fit (1263,211) and not
+        // (1263,210). Open: 6 runs of 11 or 12 steps, workers sent on in mid-walk, fit 210.
+        return new int[]{c[0] + (int) ((dx * t + Long.signum(dx) * 2048L) / 4096), c[1] + (int) ((dy * t + Long.signum(dy) * 2048L) / 4096)};
     }
 
     private static boolean farEnough(long t, long reach, long lengthSq) {
@@ -140,7 +189,7 @@ final class WalkingMesh {
     }
 
     /** The corners joined to this one by a mesh edge across open ground, leaving out the edges that could be cut the other way. */
-    private List<Integer> edgesFrom(int a) {
+    private List<Integer> edgesFrom(int a, Set<Edge> openSides) {
         int           n     = corners.length;
         boolean[]     sure  = new boolean[n];
         List<Integer> seen  = new ArrayList<>();
@@ -152,7 +201,10 @@ final class WalkingMesh {
             }
         }
         List<Integer> to = new ArrayList<>();
-        for (int b = 0; b < frame; b++) {if (sure[b] && !sides.contains(new Edge(a, b))) {to.add(b);}}
+        for (int b = 0; b < frame; b++) {
+            Edge e = new Edge(a, b);
+            if (sides.contains(e) ? openSides.contains(e) : sure[b]) {to.add(b);}
+        }
         return to;
     }
 

@@ -201,16 +201,11 @@ class SimulatedWorker implements PhysicsBody {
     private boolean    legWasClear;       // when the worker began to steer for this point; a leg round one corner is not
     private int        routedTargetX, routedTargetY;
 
-    /** The own town hall, for a worker that walks past it: its shape and the points at which workers go round it. */
-    record TownHall(int[][] shape, java.util.List<int[]> points) {
-        private boolean has(Waypoint w) {return points.stream().anyMatch(p -> p[0] == w.x && p[1] == w.y);}
-    }
-
-    private TownHall townHall;
+    private int[][] townHall;   // corners of the own town hall, on the way out; null on the way home
 
     void setNeighbourBoxes(int[][] boxes) {setObstacles(boxes, null);}
 
-    void setObstacles(int[][] boxes, TownHall townHall) {
+    void setObstacles(int[][] boxes, int[][] townHall) {
         this.townHall         = townHall;
         this.neighbourBoxesFp = boxes;
         this.waypointsFp      = null;
@@ -254,21 +249,21 @@ class SimulatedWorker implements PhysicsBody {
                 best     = i;
             }
         }
-        if (best >= 0 && townHall != null) {best = firstRoundTheTownHall(posX, posY, best);}
+        if (best >= 0 && townHall != null) {best = firstRoundTheCorner(posX, posY, best);}
         return best >= 0 && diagonalAfter[best] != NO_ROUTE && passesOutside(posX, posY, waypointsFp[diagonalAfter[best]], waypointsFp[best])
                ? diagonalAfter[best] : best;
     }
 
     /**
-     * A corner of the town hall has a point on every mesh edge that leaves it. When the straight line to one of them crosses
-     * another edge nearer to the corner than that edge's own point, SC2 goes to that point first ({@code rot-p0-q25}).
+     * A corner has a point on every mesh edge that leaves it. When the straight line to one of them crosses another edge nearer
+     * to the corner than that edge's own point, SC2 goes to that point first ({@code rot-p0-q25}, {@code side-8w-p3}).
      */
-    private int firstRoundTheTownHall(int posX, int posY, int best) {
+    private int firstRoundTheCorner(int posX, int posY, int best) {
         for (int i = 0; i < waypointsFp.length; i++) {
             Waypoint a = waypointsFp[i], b = waypointsFp[best];
-            if (i == best || !a.sameCorner(b) || !townHall.has(a) || !clear(posX, posY, a.x, a.y)) {continue;}
+            if (i == best || !a.sameCorner(b) || !clear(posX, posY, a.x, a.y)) {continue;}
             long from = turn(a.cornerX, a.cornerY, a.x, a.y, posX, posY), to = turn(a.cornerX, a.cornerY, a.x, a.y, b.x, b.y);
-            if (Long.signum(from) * Long.signum(to) < 0 && !passesOutside(posX, posY, b, a)) {return firstRoundTheTownHall(posX, posY, i);}
+            if (Long.signum(from) * Long.signum(to) < 0 && !passesOutside(posX, posY, b, a)) {return firstRoundTheCorner(posX, posY, i);}
         }
         return best;
     }
@@ -311,7 +306,14 @@ class SimulatedWorker implements PhysicsBody {
     /** Corner waypoints, each with the shortest walk from it to the target (may pass other waypoints). */
     private void buildWaypoints() {
         java.util.List<Waypoint> wps = new java.util.ArrayList<>();
-        for (int[] box : neighbourBoxesFp) {
+        if (townHall != null) {
+            java.util.List<int[][]> obstacles = new java.util.ArrayList<>();
+            for (int[] b : neighbourBoxesFp) {obstacles.add(WalkingMesh.box(b[0], b[1], b[2], b[3]));}
+            obstacles.add(townHall);
+            for (int[] p : WalkingMesh.pointsOnTheWay(WalkingMesh.box(targetXFp, targetYFp, outlineHwFp, outlineHhFp), obstacles)) {
+                wps.add(new Waypoint(p[0], p[1], p[2], p[3]));
+            }
+        } else for (int[] box : neighbourBoxesFp) {   // on the way home still points exactly beside and above the corners
             for (int sx = -1; sx <= 1; sx += 2) {
                 for (int sy = -1; sy <= 1; sy += 2) {
                     int cx = box[0] + sx * box[2], cy = box[1] + sy * box[3];
@@ -320,14 +322,11 @@ class SimulatedWorker implements PhysicsBody {
                 }
             }
         }
-        if (townHall != null) {
-            for (int[] p : townHall.points) {wps.add(new Waypoint(p[0], p[1], p[2], p[3]));}
-        }
         wps.removeIf(wp -> {
             for (int[] box : neighbourBoxesFp) {
                 if (closerThanClearance(wp.x, wp.y, box)) {return true;}
             }
-            return townHall != null && endsTooClose(wp.x, wp.y, townHall.shape);
+            return townHall != null && endsTooClose(wp.x, wp.y, townHall);
         });
         int n = wps.size();
         waypointsFp    = wps.toArray(new Waypoint[0]);
@@ -395,7 +394,7 @@ class SimulatedWorker implements PhysicsBody {
         for (int[] box : neighbourBoxesFp) {
             if (passesTooClose(x0, y0, x1, y1, box)) {return false;}
         }
-        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall.shape);
+        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall);
     }
 
     /** The same rule as for a box, for any convex shape given by its corners in order. */

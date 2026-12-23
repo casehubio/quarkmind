@@ -62,17 +62,10 @@ final class RecordedWalks {
                                         WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP});
                 }
             }
-            w.setObstacles(boxes.toArray(new int[0][]), home ? null : bottom ? BOTTOM_NEXUS : TOP_NEXUS);
+            w.setObstacles(boxes.toArray(new int[0][]), home ? null : WorkerSimulation.townHall(NEXUS[0], bottom ? MIRROR - NEXUS[1] : NEXUS[1]));
             w.resetVelocity();
             return w;
         }
-    }
-
-    private static final SimulatedWorker.TownHall TOP_NEXUS = nexus(false), BOTTOM_NEXUS = nexus(true);
-
-    private static SimulatedWorker.TownHall nexus(boolean bottom) {
-        return WorkerSimulation.townHall(NEXUS[0], bottom ? MIRROR - NEXUS[1] : NEXUS[1], Arrays.stream(PATCHES)
-                .map(p -> new int[]{p[0], bottom ? MIRROR - p[1] : p[1]}).toList());
     }
 
     private record Row(int loop, int x, int y, boolean carrying, long order) {}
