@@ -195,7 +195,17 @@ class SimulatedWorker implements PhysicsBody {
     private int        heading = NO_ROUTE;
     private int        routedTargetX, routedTargetY;
 
-    void setNeighbourBoxes(int[][] boxes) {
+    /** The own town hall, for a worker that walks past it: its shape and the points at which workers go round it. */
+    record TownHall(int[][] shape, java.util.List<int[]> points) {
+        private boolean has(Waypoint w) {return points.stream().anyMatch(p -> p[0] == w.x && p[1] == w.y);}
+    }
+
+    private TownHall townHall;
+
+    void setNeighbourBoxes(int[][] boxes) {setObstacles(boxes, null);}
+
+    void setObstacles(int[][] boxes, TownHall townHall) {
+        this.townHall         = townHall;
         this.neighbourBoxesFp = boxes;
         this.waypointsFp      = null;
         this.heading          = NO_ROUTE;
@@ -204,7 +214,7 @@ class SimulatedWorker implements PhysicsBody {
     /** The point to steer for. The route is chosen once per walk and then followed. */
     int[] computeAim(int posX, int posY) {
         int[] target = {targetXFp, targetYFp};
-        if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0) {return target;}
+        if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0 && townHall == null) {return target;}
         if (waypointsFp == null || routedTargetX != targetXFp || routedTargetY != targetYFp) {
             buildWaypoints();
         }
@@ -221,14 +231,29 @@ class SimulatedWorker implements PhysicsBody {
         for (int i = 0; i < waypointsFp.length; i++) {
             Waypoint wp = waypointsFp[i];
             if (waypointCostFp[i] == Long.MAX_VALUE || !clear(posX, posY, wp.x, wp.y)) {continue;}
-            long cost = euclideanDist(posX, posY, wp.x, wp.y) + waypointCostFp[i];
+            long cost = legLength(posX, posY, wp.x, wp.y) + waypointCostFp[i];
             if (cost < bestCost) {
                 bestCost = cost;
                 best     = i;
             }
         }
+        if (best >= 0 && townHall != null) {best = firstRoundTheTownHall(posX, posY, best);}
         return best >= 0 && diagonalAfter[best] != NO_ROUTE && passesOutside(posX, posY, waypointsFp[diagonalAfter[best]], waypointsFp[best])
                ? diagonalAfter[best] : best;
+    }
+
+    /**
+     * A corner of the town hall has a point on every mesh edge that leaves it. When the straight line to one of them crosses
+     * another edge nearer to the corner than that edge's own point, SC2 goes to that point first ({@code rot-p0-q25}).
+     */
+    private int firstRoundTheTownHall(int posX, int posY, int best) {
+        for (int i = 0; i < waypointsFp.length; i++) {
+            Waypoint a = waypointsFp[i], b = waypointsFp[best];
+            if (i == best || !a.sameCorner(b) || !townHall.has(a) || !clear(posX, posY, a.x, a.y)) {continue;}
+            long from = turn(a.cornerX, a.cornerY, a.x, a.y, posX, posY), to = turn(a.cornerX, a.cornerY, a.x, a.y, b.x, b.y);
+            if (Long.signum(from) * Long.signum(to) < 0 && !passesOutside(posX, posY, b, a)) {return firstRoundTheTownHall(posX, posY, i);}
+        }
+        return best;
     }
 
     /** Whether the straight line to the diagonal point leaves the point beside the corner on the corner's side: it is not needed then. */
@@ -278,11 +303,14 @@ class SimulatedWorker implements PhysicsBody {
                 }
             }
         }
+        if (townHall != null) {
+            for (int[] p : townHall.points) {wps.add(new Waypoint(p[0], p[1], p[2], p[3]));}
+        }
         wps.removeIf(wp -> {
             for (int[] box : neighbourBoxesFp) {
                 if (closerThanClearance(wp.x, wp.y, box)) {return true;}
             }
-            return false;
+            return townHall != null && endsTooClose(wp.x, wp.y, townHall.shape);
         });
         int n = wps.size();
         waypointsFp    = wps.toArray(new Waypoint[0]);
@@ -293,15 +321,16 @@ class SimulatedWorker implements PhysicsBody {
             Waypoint w = waypointsFp[i];
             int[]    e = footprintEntry(w.x, w.y);
             nextWaypoint[i]   = STRAIGHT;
-            waypointCostFp[i] = clearToTarget(w.x, w.y) ? euclideanDist(w.x, w.y, e[0], e[1]) : Long.MAX_VALUE;
+            waypointCostFp[i] = clearToTarget(w.x, w.y) ? legLength(w.x, w.y, e[0], e[1]) : Long.MAX_VALUE;
         }
         for (boolean changed = true; changed; ) {
             changed = false;
             for (int i = 0; i < n; i++) {
                 for (int k = 0; k < n; k++) {
-                    if (i == k || waypointCostFp[k] == Long.MAX_VALUE) {continue;}
+                    // The last leg counts only up to the target's edge, so a detour can come out shorter than an open straight way.
+                    if (i == k || waypointCostFp[k] == Long.MAX_VALUE || nextWaypoint[i] == STRAIGHT && waypointCostFp[i] != Long.MAX_VALUE) {continue;}
                     Waypoint a = waypointsFp[i], b = waypointsFp[k];
-                    long     c = euclideanDist(a.x, a.y, b.x, b.y) + waypointCostFp[k];
+                    long     c = legLength(a.x, a.y, b.x, b.y) + waypointCostFp[k];
                     // The two points of one corner are always linked: that is how SC2 workers round it.
                     if (c < waypointCostFp[i] && (a.sameCorner(b) || clear(a.x, a.y, b.x, b.y))) {
                         waypointCostFp[i] = c;
@@ -349,7 +378,44 @@ class SimulatedWorker implements PhysicsBody {
         for (int[] box : neighbourBoxesFp) {
             if (passesTooClose(x0, y0, x1, y1, box)) {return false;}
         }
-        return true;
+        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall.shape);
+    }
+
+    /** The same rule as for a box, for any convex shape given by its corners in order. */
+    private static boolean passesTooClose(int x0, int y0, int x1, int y1, int[][] shape) {
+        if (endsTooClose(x1, y1, shape)) {return true;}
+        for (int i = 0; i < shape.length; i++) {
+            int[] a = shape[i], b = shape[(i + 1) % shape.length];
+            if (cornerTooClose(a[0], a[1], x0, y0, x1, y1)) {return true;}
+            if (Long.signum(turn(x0, y0, x1, y1, a[0], a[1])) * Long.signum(turn(x0, y0, x1, y1, b[0], b[1])) < 0
+                && Long.signum(turn(a[0], a[1], b[0], b[1], x0, y0)) * Long.signum(turn(a[0], a[1], b[0], b[1], x1, y1)) < 0) {return true;}
+        }
+        return false;
+    }
+
+    /** Inside the shape or within the clearance of it. */
+    private static boolean endsTooClose(int px, int py, int[][] shape) {
+        boolean left = false, right = false;
+        for (int i = 0; i < shape.length; i++) {
+            int[] a = shape[i], b = shape[(i + 1) % shape.length];
+            long  dx = px - a[0], dy = py - a[1];
+            if (cornerTooClose(px, py, a[0], a[1], b[0], b[1])) {return true;}
+            if (dx * dx + dy * dy <= (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP) {return true;}
+            long side = turn(a[0], a[1], b[0], b[1], px, py);
+            left |= side > 0;
+            right |= side < 0;
+        }
+        return !(left && right);
+    }
+
+    /** Whether the line from (x0, y0) to (x1, y1) passes the point within the clearance, its ends not counted. */
+    private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1) {
+        long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy, along = (px - x0) * dx + (py - y0) * dy;
+        return along > 0 && along < lengthSq && closerThanClearance(Math.abs(turn(x0, y0, x1, y1, px, py)), lengthSq);
+    }
+
+    private static long turn(int x0, int y0, int x1, int y1, int px, int py) {
+        return (long) (x1 - x0) * (py - y0) - (long) (y1 - y0) * (px - x0);
     }
 
             static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box) {
@@ -385,9 +451,16 @@ class SimulatedWorker implements PhysicsBody {
                && Math.abs(ex * my - ey * mx) < 2L * (box[3] * ax + box[2] * ay);
     }
 
-    private static int euclideanDist(int x0, int y0, int x1, int y1) {
-        int dx = x1 - x0, dy = y1 - y0;
-        return SC2Math.sqrt(SC2Fixed.mul(dx, dx) + SC2Fixed.mul(dy, dy));
+    /**
+     * Length of a leg, in 1024ths of an fp, rounded down. In whole fp a detour through a point next to the line can come out
+     * shorter than the line itself.
+     */
+    private static long legLength(int x0, int y0, int x1, int y1) {
+        long dx = x1 - x0, dy = y1 - y0, square = dx * dx + dy * dy << 20;
+        long root = (long) Math.sqrt((double) square);   // only a first guess; the two loops make it exact
+        while (root * root > square) {root--;}
+        while ((root + 1) * (root + 1) <= square) {root++;}
+        return root;
     }
 
     SimulatedWorker(String tag, Point2d position, int baseIndex) {
