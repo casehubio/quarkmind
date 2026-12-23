@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class RecordedLegReplayTest {
 
     /** Legs whose loop count does not match SC2 yet. Remove entries as causes are found; never add one. */
-    private static final List<String> KNOWN_LOOP_MISMATCHES = List.of("P5 out #0: -2", "P7 back #2: -1");
+    private static final List<String> KNOWN_LOOP_MISMATCHES = List.of("P7 back #2: -1");
 
     private record Leg(String name, int startX, int startY, float targetX, float targetY, int[][] boxes, int[][] sc2) {}
 
