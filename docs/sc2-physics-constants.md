@@ -139,17 +139,58 @@ Production flow trains workers sequentially (~272 loops apart), so they fill clo
 
 Rules: a test that fails first, no tolerance, then commit. A rung is closed only when it equals SC2; anything less stays open with its exact number pinned in a test. Do not work on a level while a rung below it is open.
 
-| Rung | What | State (2026-12-22, #895) | Test |
+| Rung | What | State (2026-12-23, #895) | Test |
 |---|---|---|---|
 | 1a | Stopping line: first loop inside the outline | **Closed.** SC2 workers miss it by as little as 4 fp and take another step; none stops outside | `LiveWorkerCycleTest` |
 | 1b | Deposit: land in one loop, first step out in the next | **Closed.** The EM did both in one loop since `d381aed8`, which hid a walk that was then one loop too long | `LiveWorkerCycleTest` |
 | 1c | Whole cycles on P1 (straight, level) | **Closed.** 471 of 471 loops at SC2's exact position | `LiveWorkerCycleTest` |
-| 1d | Rounding of a single step | **Open.** 1842 of 1884 recorded steps exact. Behind the 1–3 fp drift on P0, P2 and P7 | `RecordedLegReplayTest` |
-| 1e | Turning round a neighbour patch | **Open.** P3 differs from loop 25, P5 from loop 21. P4 has the right cycle (119) for three cycles, then drifts to 124–126 | `LiveWorkerCycleTest` |
-| 1f | First trip from the spawn point | **Open.** First deliveries of a 12-worker start are late: -45 minerals at tick 20 | `DualRunCalibrationTest` |
-| 2 | Two workers on one patch | Not started on the current walk | — |
+| 1d | Rounding of a single step | **Open, and next.** 1850 of 1884 recorded steps exact; the other 34 are off by 1 fp. It matters more than it looks: on P5 it makes the speed 720 where SC2 has 719, and that alone moves the braking by a loop | `RecordedLegReplayTest` |
+| 1e | Turning round a neighbour patch | **Closed for a lone worker.** Every recorded turn (P3, P6, out and back) falls on SC2's loop, P6 is at SC2's exact position on 429 of 429 loops and P3 has SC2's cycles. P4 and P5 go straight: their drift is rounding, not turning. Rule below | `RecordedLegReplayTest`, `LiveWorkerCycleTest` |
+| 1f | The 12-worker start | **Closed except for 1d and 1h.** Positions, target and first loop equal SC2 for all 12 on both bases; 7 of 12 first walks are exact from start to end on the top base and 8 of 12 on the bottom. Minerals equal SC2 on 22 of the first 40 ticks and are 5 to 15 off on the others (tick 20: -5, was -45). Layout below | `GameStartTest`, `DualRunCalibrationTest` |
+| 1g | When a worker brakes | **Closed for a lone worker.** 2141 of 2141 decisions equal SC2. Rule below | `BrakeDecisionTest` |
+| 1h | Aim of the worker starting at (3,0) | **Open, set aside.** Its line to P4 passes P7's corner at exactly 0.25 tiles. In the 12-worker start SC2 goes round where the EM goes straight, and aims 0.02 tiles further left on the top base than on the bottom. No other recording holds this case: no lone worker, and nobody else from that tile. It is one start tile and blocks nothing | `GameStartTest`, slot (3,0) |
+| 2 | Two workers on one patch | Not started on the current walk. Recordings exist, see step 2 below | — |
 | 3 | 8, 12, 16 workers | Waits for 1 and 2 | — |
 | 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: the pick rules are verified (§15b) | `DockFaceCalibrationTest` gate 7 |
+
+**Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
+
+| Step | Who is sent | When | Settles | Recordings |
+|---|---|---|---|---|
+| 1 | One worker, alone on the map, to one patch. Then restart SC2 and send it to the next patch, P0 to P7 | One order; it runs free for 3 or more cycles | Walking, rounding, braking, aim, stopping line, deposit: all of level 1 | `debug-create-1w-p0..p7`, `gate1-1w-p0` |
+| 2 | Two workers to one patch | The second is timed to arrive with a chosen number of loops left on the first one's harvest | Wait or leave, and for which patch | `pick-p0..p7`, `x25-*`, `arrive-*` |
+| 3 | Three, then five workers to one patch, restart for each patch | All on one loop from one spot: they arrive a few loops apart | Who gets the dock, who is sent on, and to where | `side-3w-p1..p7`, `side-5w-p0..p7`, `gate1-5w-p0`, `group-5w-p0` |
+| 4 | Seven and eight workers to one patch, restart for each patch | As step 3 | The same with every patch in use | `side-7w-p0..p7`, `side-8w-p1..p7`, `repeat-8w-p0-a..e` |
+| 5 | The real start: SC2 orders all 12 itself on loop 0 | Not ours to choose | Nothing. It is the check at the end | `start-12w-a..d` |
+
+- A rule comes from step 1 to 4. A longer or fuller run may only confirm it. If the full run disagrees, go back to the smallest step that shows the difference; do not fit the full run.
+- One change at a time: one rung, one test that fails first, everything that already worked still green, commit, then the next.
+- One trial per launch, enemies killed, both bases. SC2 remembers earlier trials within a launch.
+- Before using a recording count its worker tags, and count how many *different* situations it holds. The 391 one-worker loops of the `sweep-*` files that looked like evidence for the braking rule are one situation, recorded 391 times.
+
+**Rule for braking (rung 1g).** Per loop, with v the speed rounded to 1 fp, all divisions integer:
+
+- A worker that is not braking starts to when the distance left is at most `v * (v/40) / 2`: 6480 fp at full speed.
+- A worker that is braking goes on while the distance left is at most `v * (v/40 + 1) / 2`, and speeds up again beyond that.
+- The distance left is measured to the target's outline in the direction the worker is *steering*. On the way round a neighbour patch that is not the direction of the target.
+
+Evidence: every decision of the eight one-worker recordings, and in the recordings of steps 2 to 4, on the loops where the two distances disagree (679 different combinations of speed and distance), 3131 loops fit and 3 do not. Left out are 44 loops below 70 fp per loop, where braking and holding the lowest speed look the same. The 3 are one kind: v = 313, not braking, 1118 or 1119 fp left, SC2 brakes. Unexplained.
+
+**Rule for the start of the game (rung 1f).** The same in all four recordings, two per base:
+
+- The 12 workers stand on whole tiles from the nexus centre, listed in the order SC2 creates them, x and y counted towards the minerals: (3,3) (3,2) (2,3) (3,1) (1,3) (3,0) (0,3) (3,-1) (-1,3) (3,-2) (-2,3) (3,-3).
+- On loop 0 all of them already have the same order: harvest P4, the patch nearest to the first worker. P4 is also nearest to the middle of the mineral line; one map cannot tell which of the two decides.
+- All take their first step on loop 1. There is no delay and no stagger. They spread out by picking another patch when they find the dock taken.
+- The first loop on which two launches from the same base differ is 47, when two workers arrive together and either one may stay.
+
+**Rule for walking round a neighbour patch (rung 1e).** Read from the direction of SC2's own steps in 318 recordings (13105 walks):
+
+- A straight line is walkable when it passes every footprint at 0.25 tiles (1024 fp) or more, measured square to the line. At one corner of P1, 813 workers let go at 1023.8–1024.5 fp and were still holding at up to 1024.4. The spread of half a unit is not explained.
+- Otherwise the worker steers for a point 0.3125 tiles beside, or above/below, a footprint corner. A scan of ±40 fp round these points finds no better place.
+- It drops the point within 395 fp of it. 1804 points, 2 exceptions. The value is measured; its origin is unknown.
+- A point above or below a corner is also dropped as soon as the line to the goal is walkable. A point beside a corner is not: 1047 of 1068 workers coming home round P0 kept it although the line was clear. Why is unknown, and nearly all the evidence for it is that one corner.
+
+Walks with a wrong aim somewhere: 1191 before, 227 after. 12 of the 227 are lone workers whose goal the checking script guessed wrong; the rest are workers in groups and belong to levels 2 to 4.
 
 A lone worker can have more than one stable cycle: on P0, bottom base, it settles at 105 loops from SC2's recorded deposit point and at 107 from the EM's spawn point. Compare cycles only from a recorded SC2 position.
 
@@ -517,11 +558,10 @@ Transit P95 reflects expected route divergence between navmesh funnel and SC2's 
 | Max miners per patch | 1 (active) | 1 | SC2 mechanics | **Published** | — |
 | Patches per base | 8 | 8 | SC2 map standard | **Published** | — |
 | Close patches per base | 4 | 4 | SC2 map standard | **Published** | — |
-| Mining start delay | 1 tick | — | Dual-run calibration #401 | **Historical** — superseded by initial walk delay (§14) | — |
+| Mining start delay | 1 tick | — | Dual-run calibration #401 | **Historical** — removed; workers leave on loop 1 (§0, rung 1f) | — |
 | Patch docking overhead | 22 loops (1 tick) | 22 loops | SC2 per-worker cadence: contested − uncontested = 22 loops | **Calibrated** — #631 | `starcraft.physics.minerals.patch-docking-overhead-loops` |
 | Post-pickup departure | 8 loops | 8 loops (σ=0) | Per-loop SC2 profiler: first measured as 7 loops after cargo flip (#763), corrected to 8 in `d8316424` (§21). Worker stays at the patch before departing. Deterministic — zero variance across 76 observations (#763) | **Measured** — #763 per-loop profiler | `starcraft.physics.worker.post-pickup-loops` |
 | Deposit duration | 0 loops | 0 loops | SC2 deposit is instantaneous — worker moves 0.019u on the loop after dropping cargo (5 deposits verified). The previous 2-loop value was a compensation constant that happened to give 105 cycles with the wrong MAX_SPEED (3.15 zealot speed). With the correct MAX_SPEED (3.9375) and DEPOSIT=0, the cycle is 103 — the gap is from arrival snap, not deposit timing (#883) | **Proven** — SC2 `depositDuration_sc2AndEm` test | `starcraft.physics.worker.deposit-duration-loops` |
-| Initial worker stagger | 6.1 loops | — | Dual-run sweep to match SC2 12w delivery spread | **Calibrated** — #609/#578 | `starcraft.physics.worker.initial-stagger-loops` |
 | Collision radius (code) | 0.75 | units | PySC2 unit size ~0.75 (diameter). SC2 API `getRadius()` returns 0.375 (geometric radius). Code stores 0.75 for historical reasons | **Calibrated** — #634 | `starcraft.physics.worker.collision-radius` |
 | Worker dock radius | 0.375 | units | SC2's dock outline is the 2×1 patch footprint grown by 0.375 (first loop inside it, #851). `ARRIVAL_OUTLINE_RADIUS=0.375` replaced `WORKER_DOCK_RADIUS=0.353` in production (#851). The old 0.353 was measured on one approach line — it's the emergent stopping distance on that heading, not the fundamental radius. Each worker's dock is now per-approach: `miningTarget(patch, w.position)` uses `rectEdgePoint` with 0.375 from the worker's direction. `WORKER_DOCK_RADIUS` is dead in production (stale test references filed as #872) | **Measured** — 24/24 SC2 arrivals within 0.003u of approach line (#851) | `ARRIVAL_OUTLINE_RADIUS` (compile-time) |
 | Worker deposit radius | 0.375 | units | Probe collision radius — same as ARRIVAL_OUTLINE_RADIUS. The 8-heading fit can't distinguish 0.374 from 0.375 (RMSE 0.0171 vs 0.0170). Using the proven SC2 API collision radius eliminates a free parameter (#883). Deposit model is chamfered-octagon (#852): `depositEdgePoint` with NEXUS_HW/HH=2.5, WORKER_DEPOSIT_RADIUS=0.375, NEXUS_CHAMFER=1.5. RMSE=0.017u across 8 headings. SC2 deposit distance varies ±6% with heading (2.845–3.034u). **NEXUS_CHAMFER=1.5 verified (#871):** uniquely determined, no alternative within 0.1u | **Proven** (deposit radius = probe collision radius, #883), **Verified** (chamfer, #871) | `starcraft.physics.geometry.worker-deposit-radius`, `starcraft.physics.geometry.nexus-chamfer` |
@@ -1112,22 +1152,7 @@ Diagnostic (#590) measured the cadence contribution (pre-EMA, simple window) by 
 
 ### Initial worker stagger
 
-| Constant | Value | Source | Confidence | Config property |
-|----------|-------|--------|------------|-----------------|
-| Initial stagger | 6.1 loops | Dual-run calibration sweep | **Calibrated** — #578 | `starcraft.physics.worker.initial-stagger-loops` |
-| Initial walk delay | 40.0 loops | SC2 cadence baseline — spawn-to-walk gap | **Calibrated** — #619 | — |
-
-In real SC2, the 12 starting workers desynchronize naturally through spawn stagger and mineral-line pathing. Without stagger, the EM delivers all first cargo in a single burst at tick 6 (7 workers × 5 minerals = +35 delta vs SC2's +10). With stagger=6.1, each worker's first walk starts `worker_index × 6.1` loops after tick 0, spreading deliveries across ticks 5–8 to match SC2's distribution.
-
-Calibration results (12w Protoss, TorchesAIE_v4 patch positions):
-
-| Tick | Without stagger | With stagger=6.1 | SC2 | Target |
-|------|----------------|------------------|-----|--------|
-| 6 (delta) | +29 | -10 | — | ±10 |
-| 20 (delta) | +4 | -20 | — | ±30 |
-| 304 (balance) | — | 3460 | 3460 | **0.0% — exact match** |
-
-Stagger=6.1 with walk delay=40 produced 3460 minerals at tick 304 (**0.0%** vs SC2's 3460) pre-shuffle with the previous collision/approach constants. Re-calibrated from 6.0 (#609) via fine sweep. Post-#661 (approach=24.5, deposit=12, collision=1.0, transition cost): 12w EM=3365 vs SC2=3460 (−2.7%). Post-#690 (wait-time absorption): 12w EM=3450 vs SC2=3460 (−0.3%). Walk delay (#619) shifted first deliveries from tick 3-4 to tick 5-6.
+**Removed (2026-12-23, #895).** SC2 has none: all 12 workers leave on loop 1 (§0, rung 1f). The two values, a stagger of 6.1 loops (#578, #609) and a delay of 40 loops (#619), had been tuned until the first deliveries and the balance at tick 304 looked right. They made up for the single spawn point the EM had instead of SC2's 12 tiles.
 
 ### Worker management constants
 
@@ -1214,7 +1239,7 @@ A worker is retargeted when it arrives at an occupied dock, on the next loop or 
 The earlier 27% at "3.0 w/p" was from sustained-order-16w which has 23 workers (2.875 w/p), not true 3.0 w/p. The verified 24w rate is 14.1%.
 
 SC2 auto-mining experiments (all confirmed):
-- **Workers walk straight lines** — zero direction changes at all saturations (0, 0, 6, 2 out of hundreds of trips)
+- **Workers walk straight lines** (except round a neighbour patch, on P3 and P6: §0, rung 1e) — zero direction changes at all saturations (0, 0, 6, 2 out of hundreds of trips)
 - **Workers are patch-loyal** — killing 1 of 4 workers: 3 survivors stay on exact same patches, empty patch stays empty
 - **SC2 auto-distributes on initial assignment** — 4 workers right-clicked to 1 patch → distributed to 4 different patches. Not immediate: each walks to the commanded patch and is retargeted at its dock (§15b VERIFIED, Finding 1)
 - ~~Patch switches have 62+ loops of stops — worker arrives, waits at occupied patch, then walks to alternative~~ — superseded by order-tag data: a retarget happens within 1–3 loops of arrival; a worker that waits is not retargeted (§15b VERIFIED, Finding 2)
@@ -1960,8 +1985,6 @@ starcraft.physics.worker.deceleration=4.9                  # SC2Mapster × 1.96 
 starcraft.physics.minerals.patch-docking-overhead-loops=22.0
 starcraft.physics.minerals.patch-distance=7.0
 starcraft.physics.worker.post-pickup-loops=8.0                # post-cargo-flip departure animation; per-loop traces (§21)
-starcraft.physics.worker.initial-stagger-loops=6.1
-starcraft.physics.worker.initial-walk-delay-loops=40.0  # no effect: the code uses a constant of the same value
 starcraft.physics.steering.reroute-threshold-loops=30.0   # no effect since #840 (#856)
 # starcraft.physics.steering.collision-speed-factor — REMOVED in #826
 # starcraft.physics.gas.interaction-radius — REMOVED (replaced by entry-speed-fraction, #784)

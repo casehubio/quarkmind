@@ -24,8 +24,8 @@ class WalkWithoutOutlineTest {
         w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
                      WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);
         w.setNeighbourBoxes(new int[][]{{SC2Fixed.fromFloat(leftoverPatch.x()), SC2Fixed.fromFloat(leftoverPatch.y()),
-                                         WorkerSimulation.PATCH_HW_FP + SimulatedWorker.BOX_INFLATE_FP,
-                                         WorkerSimulation.PATCH_HH_FP + SimulatedWorker.BOX_INFLATE_FP}});
+                                         WorkerSimulation.PATCH_HW_FP,
+                                         WorkerSimulation.PATCH_HH_FP}});
         w.clearOutline();   // docked
 
         w.targetPosition = target;

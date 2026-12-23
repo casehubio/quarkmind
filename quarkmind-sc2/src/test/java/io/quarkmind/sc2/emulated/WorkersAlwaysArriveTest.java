@@ -20,7 +20,7 @@ class WorkersAlwaysArriveTest {
 
     private static final int   FP   = 4096;
     private static final int   HW   = FP, HH = FP / 2;
-    private static final int[] OPEN = {HW + SimulatedWorker.BOX_INFLATE_FP, HH + SimulatedWorker.BOX_INFLATE_FP};
+    private static final int[] OPEN = {HW, HH};
 
     /** TorchesAIE top base, nexus at (124.5, 159.5). */
     private static final float[][] PATCHES = {{125, 165.5f}, {131, 159.5f}, {131, 161.5f}, {126, 166.5f},

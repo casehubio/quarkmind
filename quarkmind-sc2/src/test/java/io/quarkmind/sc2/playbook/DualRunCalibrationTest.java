@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -164,7 +165,7 @@ class DualRunCalibrationTest {
     }
 
     @Test
-    void earlyTickMineralDeliverySpread() {
+    void mineralsInTheFirst40Ticks() {
         CalibrationBaseline sc2Baseline = loadBaseline("calibration/cal-mineral-baseline-12w.json");
         EmulatedGame game = new EmulatedGame();
         game.setPlayerRaceModel(RaceModelFactory.forRace(Race.PROTOSS));
@@ -179,19 +180,15 @@ class DualRunCalibrationTest {
         }
         game.reset();
 
-        for (int t = 0; t < 6; t++) game.tick();
-        int emTick6 = game.snapshot().minerals();
-        int sc2Tick6 = sc2Baseline.snapshots().get(6).minerals();
-        assertTrue(Math.abs(emTick6 - sc2Tick6) <= 10,
-                "Tick 6 delta " + (emTick6 - sc2Tick6) + " exceeds ±10");
-
-        for (int t = 6; t < 20; t++) game.tick();
-        int emTick20 = game.snapshot().minerals();
-        int sc2Tick20 = sc2Baseline.snapshots().get(20).minerals();
-        // tolerance raised from ±20 to ±30: per-patch approach docking (#636) and
-        // docking overhead recalibration spread early delivery window wider
-        assertTrue(Math.abs(emTick20 - sc2Tick20) <= 40,
-                "Tick 20 delta " + (emTick20 - sc2Tick20) + " exceeds ±40");
+        // EM minus SC2, tick by tick. Not a tolerance: an open gap, pinned exactly so that it cannot move unnoticed.
+        List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, 0, -5, 0, 0, -5, 0, -10, 0, 0, 5, 0, -5, -5,
+                                     0, 0, 0, -5, -5, 0, 0, 0, -5, -5, -10, 0, -5, -5, -5, -15, -5, 0, -5, -5);
+        List<Integer> delta = new ArrayList<>();
+        for (int t = 1; t <= 40; t++) {
+            game.tick();
+            delta.add(game.snapshot().minerals() - sc2Baseline.snapshots().get(t).minerals());
+        }
+        assertEquals(open, delta);
     }
 
     @Test

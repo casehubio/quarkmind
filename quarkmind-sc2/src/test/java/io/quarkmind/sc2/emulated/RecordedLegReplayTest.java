@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class RecordedLegReplayTest {
 
     /** Legs whose loop count does not match SC2 yet. Remove entries as causes are found; never add one. */
-    private static final List<String> KNOWN_LOOP_MISMATCHES = List.of("P3 out #2: -1", "P5 out #0: -2", "P7 back #2: -1");
+    private static final List<String> KNOWN_LOOP_MISMATCHES = List.of("P7 back #2: -1");
 
     private record Leg(String name, int startX, int startY, float targetX, float targetY, int[][] boxes, int[][] sc2) {}
 
@@ -42,7 +42,7 @@ class RecordedLegReplayTest {
             if (w.posXFp == x && w.posYFp == y) {exactDocks++;}
         }
         assertEquals(KNOWN_LOOP_MISMATCHES, mismatches);
-        assertEquals(38, exactDocks, "docks matching SC2 to the last bit, of 60. Raise it when it improves");
+        assertEquals(41, exactDocks, "docks matching SC2 to the last bit, of 60. Raise it when it improves");
     }
 
     /** One loop at a time from SC2's own state, so errors cannot accumulate or cancel. */
@@ -65,7 +65,34 @@ class RecordedLegReplayTest {
             }
         }
         assertEquals(1884, total);
-        assertEquals(1842, exact, "exact displacements, of 1884. Raise it when it improves");
+        assertEquals(1850, exact, "exact displacements, of 1884. Raise it when it improves");
+    }
+
+    /**
+     * The loop on which SC2 stops steering for a corner point and steers for the goal, read from the direction of its
+     * own steps. Every other leg goes straight. A wrong aim shows as a step tens of fp off; rounding is at most 1 fp.
+     */
+    @Test
+    void turnsForTheGoalOnTheSameLoopAsSC2() throws Exception {
+        java.util.Map<String, Integer> sc2Turns = java.util.Map.of("P3 out", 25, "P3 back", 11, "P6 out", 13, "P6 back", 4);
+        List<String> expected = new ArrayList<>(), actual = new ArrayList<>();
+        for (Leg leg : legs()) {
+            SimulatedWorker w    = worker(leg);
+            int             x    = leg.startX, y = leg.startY;
+            List<Integer>   turn = new ArrayList<>();
+            int[]           last = null;
+            for (int i = 0; i < leg.sc2.length; i++) {
+                int[] aim = w.computeAim(x, y);
+                if (last != null && !java.util.Arrays.equals(last, aim)) {turn.add(i);}
+                last = aim;
+                x += leg.sc2[i][0];
+                y += leg.sc2[i][1];
+            }
+            Integer sc2Turn = sc2Turns.get(leg.name.substring(0, leg.name.indexOf(" #")));
+            expected.add(leg.name + " " + (sc2Turn == null ? List.of() : List.of(sc2Turn)));
+            actual.add(leg.name + " " + turn);
+        }
+        assertEquals(expected, actual);
     }
 
     private static SimulatedWorker worker(Leg leg) {
@@ -96,8 +123,8 @@ class RecordedLegReplayTest {
                 int[][] boxes = new int[s.nextInt()][];
                 for (int i = 0; i < boxes.length; i++) {
                     boxes[i] = new int[]{SC2Fixed.fromString(s.next()), SC2Fixed.fromString(s.next()),
-                                         WorkerSimulation.PATCH_HW_FP + SimulatedWorker.BOX_INFLATE_FP,
-                                         WorkerSimulation.PATCH_HH_FP + SimulatedWorker.BOX_INFLATE_FP};
+                                         WorkerSimulation.PATCH_HW_FP,
+                                         WorkerSimulation.PATCH_HH_FP};
                 }
                 int[][] sc2 = new int[s.nextInt()][];
                 for (int i = 0; i < sc2.length; i++) {sc2[i] = new int[]{s.nextInt(), s.nextInt()};}

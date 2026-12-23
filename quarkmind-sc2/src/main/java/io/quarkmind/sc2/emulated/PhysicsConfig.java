@@ -136,14 +136,8 @@ public interface PhysicsConfig {
         @WithDefault("0.17")
         double arrivalThreshold();
 
-        @WithDefault("6.1")
-        double initialStaggerLoops();
-
         @WithDefault("8.0")
         double postPickupLoops();
-
-        @WithDefault("40.0")
-        double initialWalkDelayLoops();
 
         @WithDefault("0")
         double depositDurationLoops();
