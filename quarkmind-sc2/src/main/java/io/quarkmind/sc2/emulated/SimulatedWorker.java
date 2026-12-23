@@ -165,15 +165,18 @@ class SimulatedWorker implements PhysicsBody {
     /**
      * Rules for walking round neighbouring patches, measured on 13105 recorded SC2 walks (physics doc §0, rung 1e):
      * a straight line is walkable when it passes every footprint at a distance of more than {@link #PATH_CLEARANCE_FP};
-     * otherwise the worker steers for a point {@link #WAYPOINT_SHIFT_FP} beside or above a corner and drops it within
-     * {@link #WAYPOINT_REACH_FP}.
+     * otherwise the worker steers for a point {@link #WAYPOINT_SHIFT_FP} beside or above a corner and drops it when it is nearer
+     * than the worker's last step was long.
      */
     static final int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25");
     static final int WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125");
     /** WAYPOINT_SHIFT at 45 degrees is 905.1. Only 906, both ways, fits the eight walks it was measured on; why is unknown. */
     static final int DIAGONAL_SHIFT_FP = 906;
-    /** Measured, not derived: every value from 394 to 398 fits all recorded walks with a known destination. */
-    static final int WAYPOINT_REACH_FP = 395;
+    /**
+     * Open: a worker that starts from rest this near to a corner point does not go there first. One recorded start shows it
+     * (corner-s2-a, 378 fp away); where the limit lies is not known. No rule for a moving worker.
+     */
+    private static final long SKIPPED_FROM_REST_FP = 395;
 
     private static final int NO_ROUTE = -1, STRAIGHT = -2;
 
@@ -252,17 +255,11 @@ class SimulatedWorker implements PhysicsBody {
         return new Waypoint(cornerX + awayX * DIAGONAL_SHIFT_FP, cornerY + awayY * DIAGONAL_SHIFT_FP, cornerX, cornerY);
     }
 
-    /**
-     * Reached, or no longer needed because the line to the target is clear. As recorded (#895, rung 1i):
-     * <ul>
-     * <li>a point above or below a corner: the line up to the target's edge is clear;</li>
-     * <li>a point beside a corner, on the way to a patch: the whole line to the patch's centre is clear;</li>
-     * <li>a point beside a corner, on the way home: never. All recorded cases go round one corner of P0.</li>
-     * </ul>
-     * Why they differ is unknown.
-     */
-    private boolean done(Waypoint wp, int posX, int posY) {
-        if (euclideanDist(posX, posY, wp.x, wp.y) <= WAYPOINT_REACH_FP) {return true;}
+        private boolean done(Waypoint wp, int posX, int posY) {
+        long dx = wp.x - posX, dy = wp.y - posY;
+        // Nearer than the last step was long. 846 recorded switches, none against it: kept at 0.035 fp more, let go at 0.96 less.
+        long stepSq = (long) velXFp * velXFp + (long) velYFp * velYFp;
+        if (dx * dx + dy * dy < (stepSq == 0 ? SKIPPED_FROM_REST_FP * SKIPPED_FROM_REST_FP : stepSq)) {return true;}
         if (nextWaypoint[heading] != STRAIGHT) {return false;}
         if (wp.offsetInY()) {return clearToTarget(posX, posY);}
         boolean home = outlineChamferFp > 0;   // only the nexus has cut corners
@@ -355,8 +352,7 @@ class SimulatedWorker implements PhysicsBody {
         return true;
     }
 
-    /** Whether the segment comes nearer to the footprint than the clearance. How close it starts does not count. */
-    static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box) {
+            static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box) {
         if (crosses(x0, y0, x1, y1, box) || closerThanClearance(x1, y1, box)) {return true;}
         long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy;
         for (int sx = -1; sx <= 1; sx += 2) {

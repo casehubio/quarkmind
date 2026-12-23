@@ -65,3 +65,4 @@ proj
 .worktrees
 .claude/
 .doc-cache.json
+__pycache__/

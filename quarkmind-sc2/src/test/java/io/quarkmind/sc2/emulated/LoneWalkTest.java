@@ -59,7 +59,23 @@ class LoneWalkTest {
         assertEquals("532480,673792", w.computeAim(529985, 669488)[0] + "," + w.computeAim(529985, 669488)[1]);
     }
 
+
     /**
+     * A worker lets go of a corner point when the point is nearer than its last step was long (rung 1i). The two closest calls
+     * of 846 on record, home from P3 round P0, last step 396.045 fp: at 396.081 fp (debug-create-4w-p5 loop 411) SC2 still
+     * steers for the corner, 1 fp further on at 395.081 (like-for-like-24w loop 4408) for the nexus.
+     */
+    @ParameterizedTest
+    @CsvSource({"173542, 175732, 517376, 176128", "173543, 175733, 509952, 198656"})
+    void letsGoOfACornerPointNearerThanItsLastStep(int startY, int y, int aimX, int aimY) {
+        SimulatedWorker w = new RecordedWalks.Walk("closest-calls", 0, 0, true, true, 3, 1, new int[0][]).worker();
+        w.computeAim(517412, startY);
+        w.velXFp = -6;
+        w.velYFp = 396;
+        int[] aim = w.computeAim(517384, y);
+        assertEquals(List.of(aimX, aimY), List.of(aim[0], aim[1]));
+    }
+/**
      * SC2 brakes when position + velocity * n / 2 lies inside the target's outline, n being the loops needed to stop (rung
      * 1i). Loop 22 of {@code lone-s30-p4-a} on the way home, at 719.44 fp per loop: SC2's own step is (-522,433).
      */

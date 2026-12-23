@@ -54,6 +54,8 @@ class RecordedLegReplayTest {
             int             x = leg.startX, y = leg.startY, vx = 0, vy = 0;
             for (int[] d : leg.sc2) {
                 int   op  = VelocityBlend.lengthRounded(d[0], d[1]) > VelocityBlend.lengthRounded(vx, vy) - 20 ? 1 : -1;
+                w.velXFp = vx;
+                w.velYFp = vy;
                 int[] aim = w.computeAim(x, y);
                 int[] v   = VelocityBlend.step(vx, vy, aim[0] - x, aim[1] - y, op);
                 if (v[0] == d[0] && v[1] == d[1]) {exact++;}
@@ -85,6 +87,8 @@ class RecordedLegReplayTest {
                 int[] aim = w.computeAim(x, y);
                 if (last != null && !java.util.Arrays.equals(last, aim)) {turn.add(i);}
                 last = aim;
+                w.velXFp = leg.sc2[i][0];
+                w.velYFp = leg.sc2[i][1];
                 x += leg.sc2[i][0];
                 y += leg.sc2[i][1];
             }
