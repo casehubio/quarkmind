@@ -240,6 +240,7 @@ Not settled, because no recording decides it: a line that *passes* a neighbour a
 - `d` is not spoilt by a coarse length. Lengths with 0 to 8 extra bits and stored reciprocals of 24 to 39 bits, each cut, rounded or rounded up, leave as many wrong limits as exact rounding does (9 at best against 10, of 1725). Dropping 1 to 6 bits of the offset first is worse. Counted with a script on the first two steps of all recordings, many-worker ones included.
 - The aim vector does not drop low bits as the blend does: keeping 10 to 14 bits of it is worse than keeping all 15.
 - A whole-number length with a plain division, on vectors scaled to 15 bits: 16 straight and 18 corner misses. The length has to come from the full, unshifted vector.
+- Rounding the blend's two dropped bits to nearest, with .5 down as the SC2 editor guide gives for script reals: 16 straight and 17 corner misses at best, against 7 and 14 for dropping them. For the final rounding of a component or the speed, .5 up or .5 down makes no difference: no exact .5 occurs in the one-worker steps.
 - The older models (cached direction, sub-pixel carry, Brood War length, sine table) are in `docs/specs/issue-841-cached-vs-per-loop-direction/2026-12-22-direction-investigation-notes.md`.
 
 **Rule for braking (rung 1g).** Per loop, with v the speed rounded to 1 fp, all divisions integer:

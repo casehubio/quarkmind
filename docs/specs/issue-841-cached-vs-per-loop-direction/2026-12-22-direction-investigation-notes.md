@@ -88,6 +88,8 @@ No source that could be read says how SC2 rounds a length, a square root or a no
 - **SC2Mapster chat log, 2013-03-02** (https://infobot.rikers.org/%23sc2mapster/20130302.html.gz): only that script reals are fixed point in steps of 1/4096.
 - **Not read:** the sc2mapster.com thread 239332 "what happened to the avatar", which a search extract says holds a user-written `sc2_sqrt(x)` that matches the game. Its old address leads to the CurseForge front page, in a browser too. The Internet Archive was offline or timed out, so whether it has a copy is not known. The same goes for the forum's square root approximation thread (150151).
 
+- **SC2 editor guide, Math Functions** (https://s2editor-guides.readthedocs.io/New_Tutorials/03_Trigger_Editor/045_Math_Functions/): for script reals, Round and Convert Real to Integer go to the nearest whole number and ".5 are rounded downwards"; Trunc drops the fraction. Square Root is listed without a method or a precision. This is about script functions, not unit movement. Tested on the one-worker steps: no exact .5 occurs, so it decides nothing for the final rounding, and it is worse for the blend's dropped bits.
+
 ### Waiting for rung 1d-2 (P3's corner), not for 1d-1
 
 https://gamedev.stackexchange.com/questions/191954 (question and answers read through the Stack Exchange API) sums up the GDC talk "AI Navigation: It's Not a Solved Problem - Yet" (https://gdcvault.com/play/1014514, not watched): SC2 plans with A* and a funnel on a constrained Delaunay triangulation, then steers, then resolves collisions between circles. A unit stores only the next two steps of its path. It has no formula, number or rounding, and does not discuss how a corner is rounded.
