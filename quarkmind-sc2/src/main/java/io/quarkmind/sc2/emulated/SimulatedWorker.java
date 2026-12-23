@@ -170,6 +170,8 @@ class SimulatedWorker implements PhysicsBody {
      */
     static final int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25");
     static final int WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125");
+    /** WAYPOINT_SHIFT at 45 degrees is 905.1. Only 906, both ways, fits the eight walks it was measured on; why is unknown. */
+    static final int DIAGONAL_SHIFT_FP = 906;
     /** Measured, not derived: every value from 394 to 398 fits all recorded walks with a known destination. */
     static final int WAYPOINT_REACH_FP = 395;
 
@@ -186,6 +188,7 @@ class SimulatedWorker implements PhysicsBody {
     private Waypoint[] waypointsFp;       // rebuilt when boxes, target or outline change
     private int[]      nextWaypoint;      // after waypoint i: the next one, or STRAIGHT to the target
     private long[]     waypointCostFp;    // shortest walk from waypoint i to the target; MAX_VALUE when there is none
+    private int[]      diagonalAfter;     // for waypoint i, beside a corner: the diagonal point of that corner, or NO_ROUTE
     private int        heading = NO_ROUTE;
     private int        routedTargetX, routedTargetY;
 
@@ -221,7 +224,32 @@ class SimulatedWorker implements PhysicsBody {
                 best     = i;
             }
         }
-        return best;
+        return best >= 0 && diagonalAfter[best] != NO_ROUTE && passesOutside(posX, posY, waypointsFp[diagonalAfter[best]], waypointsFp[best])
+               ? diagonalAfter[best] : best;
+    }
+
+    /** Whether the straight line to the diagonal point leaves the point beside the corner on the corner's side: it is not needed then. */
+    private static boolean passesOutside(int posX, int posY, Waypoint diagonal, Waypoint beside) {
+        long dx = diagonal.x - posX, dy = diagonal.y - posY;
+        long point  = dx * (beside.y - posY) - dy * (beside.x - posX);
+        long corner = dx * (beside.cornerY - posY) - dy * (beside.cornerX - posX);
+        return point == 0 || point > 0 == corner > 0;
+    }
+
+    /**
+     * The point on the mesh edge that crosses the target patch from the corner of a neighbour standing on its edge to the
+     * patch's far corner (#895, rung 1i). Null when there is no such edge. SC2 cuts the free half of the patch, a square,
+     * along this diagonal. Only when a neighbour's corner stands on the opposite edge too can the square be cut either way,
+     * and then the cut runs from upper left to lower right on the map: so for P4 on the top base, not on the bottom one.
+     */
+    private Waypoint diagonalPoint(int cornerX, int cornerY, int awayX, int awayY) {
+        int farX = targetXFp + awayX * outlineHwFp, farY = targetYFp + awayY * outlineHhFp;
+        if (cornerY != targetYFp - awayY * outlineHhFp || (farX - cornerX) * awayX != 2 * outlineHhFp) {return null;}
+        for (int[] box : neighbourBoxesFp) {
+            boolean opposite = SC2Fixed.abs(cornerX - box[0]) == box[2] && SC2Fixed.abs(farY - box[1]) == box[3];
+            if (opposite && awayX == awayY) {return null;}
+        }
+        return new Waypoint(cornerX + awayX * DIAGONAL_SHIFT_FP, cornerY + awayY * DIAGONAL_SHIFT_FP, cornerX, cornerY);
     }
 
     /**
@@ -286,6 +314,21 @@ class SimulatedWorker implements PhysicsBody {
                 }
             }
         }
+        // The diagonal points come last. Only chooseHeading leads to them, from the point beside the same corner.
+        java.util.List<Waypoint> all = new java.util.ArrayList<>(wps);
+        diagonalAfter = new int[n];
+        for (int i = 0; i < n; i++) {
+            Waypoint w = waypointsFp[i];
+            Waypoint d = w.offsetInY() || nextWaypoint[i] != STRAIGHT ? null
+                         : diagonalPoint(w.cornerX, w.cornerY, Integer.signum(w.x - w.cornerX), Integer.signum(targetYFp - w.cornerY));
+            diagonalAfter[i] = d == null ? NO_ROUTE : all.size();
+            if (d != null) {all.add(d);}
+        }
+        waypointsFp  = all.toArray(new Waypoint[0]);
+        nextWaypoint = java.util.Arrays.copyOf(nextWaypoint, all.size());
+        java.util.Arrays.fill(nextWaypoint, n, all.size(), STRAIGHT);
+        waypointCostFp = java.util.Arrays.copyOf(waypointCostFp, all.size());
+        java.util.Arrays.fill(waypointCostFp, n, all.size(), Long.MAX_VALUE);
         routedTargetX = targetXFp;
         routedTargetY = targetYFp;
     }

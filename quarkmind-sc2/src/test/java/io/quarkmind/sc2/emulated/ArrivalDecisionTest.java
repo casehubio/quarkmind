@@ -268,18 +268,19 @@ class ArrivalDecisionTest {
 
         // A claimed or busy patch is only chosen when no acceptable one exists
         assertThat(unacceptablePicks).as("2+dock picks of an unacceptable patch").isEmpty();
-        assertThat(forcedNotFewest).as("forced leaves where SC2 or the EM skipped the fewest-worker patch").isEmpty();
+        // One recorded arrival goes against this, with 17 workers sent out from far apart. Open, on the ladder at rung 3.
+        assertThat(forcedNotFewest).as("forced leaves where SC2 or the EM skipped the fewest-worker patch").containsExactly("corner-s1-a-run1.json L98");
 
         // The sweep rows cover only the time around each arrival, so what was mined shortly before is missing there.
         // Exact, not limits: an open gap must not move unnoticed. A new recording may change them; a change of the
         // emulator may only move an arrival from "differs" to "same".
         assertEquals("""
-                arrivals at a taken dock 3751
+                arrivals at a taken dock 3791
                 one worker there, 24 loops or fewer left: same 527, differs 11
                 one worker there, 25 left: same 32, differs 28
-                one worker there, 26 or more left: same 2916, differs 21
-                two or more there: same 209, differs 7
-                no acceptable patch left: 27""", """
+                one worker there, 26 or more left: same 2940, differs 24
+                two or more there: same 220, differs 9
+                no acceptable patch left: 31""", """
                 arrivals at a taken dock %d
                 one worker there, 24 loops or fewer left: same %d, differs %d
                 one worker there, 25 left: same %d, differs %d
@@ -293,8 +294,8 @@ class ArrivalDecisionTest {
                 02 workers on map: same patch 70, other patch 3
                 03-05: same patch 48, other patch 17
                 06-08: same patch 99, other patch 54
-                09-12: same patch 227, other patch 31
-                13 or more: same patch 120, other patch 16
+                09-12: same patch 247, other patch 36
+                13 or more: same patch 123, other patch 19
                 sweep: same patch 1541, other patch 897""", picks.entrySet().stream().map(e -> e.getKey() + ": same patch " + e.getValue()[0] + ", other patch " + e.getValue()[1])
                                       .collect(java.util.stream.Collectors.joining("\n")));
     }

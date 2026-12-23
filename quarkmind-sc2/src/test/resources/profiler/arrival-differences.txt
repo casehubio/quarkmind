@@ -19,6 +19,19 @@ patch cal-p3-c-run1.json L119 from P0 SC2=P4 EM=P5
 patch cal-p3-c-run1.json L124 from P0 SC2=P7 EM=P6
 lo clean-chain-q10-run1.json L172 lr=10 SC2=L EM=S
 lo clean-chain-q20-run1.json L162 lr=20 SC2=L EM=S
+patch corner-s1-a-run1.json L85 from P0 SC2=P1 EM=P7
+patch corner-s1-a-run1.json L88 from P6 SC2=P4 EM=P3
+patch corner-s1-a-run1.json L98 from P0 SC2=P2 EM=P7
+2+ corner-s1-a-run1.json L107 SC2=stay EM=leave
+2+ corner-s1-a-run1.json L107 SC2=stay EM=leave
+patch corner-s2-a-run1.json L81 from P2 SC2=P7 EM=P1
+patch corner-s2-a-run1.json L82 from P2 SC2=P3 EM=P0
+patch corner-s2-a-run1.json L89 from P2 SC2=P0 EM=P4
+patch corner-s2-a-run1.json L93 from P2 SC2=P5 EM=P6
+patch corner-s3-a-run1.json L90 from P2 SC2=P3 EM=P4
+hi corner-s3-a-run1.json L94 lr=45 SC2=stay EM=leave
+hi corner-s3-b-run1.json L94 lr=45 SC2=stay EM=leave
+hi corner-s3-c-run1.json L94 lr=45 SC2=stay EM=leave
 hi fill-chain-q25b-run1.json L230 lr=45 SC2=stay EM=leave
 lo fill6-chain-q12-run1.json L163 lr=12 SC2=L EM=S
 lo fill6-chain-q20-run1.json L162 lr=20 SC2=L EM=S

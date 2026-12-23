@@ -71,6 +71,18 @@ One created probe, sent once to one patch, then left alone for whole mining cycl
 | `lone-s30-p4-c` | top | 46-195 | 1 | yes | P4 x1, home x1 | same positions as `lone-s30-p4-b` |
 | `lone-s30-p4-d` | bottom | 46-195 | 1 | yes | P4 x1, home x1 | same positions as `lone-s30-p4-a` |
 
+### Several workers at chosen starts, each to its own patch
+
+Made for the corner points (physics doc, rung 1i): every start is chosen so that its line to the patch passes the neighbour's corner at a chosen distance. Recorded with `-Dtrace.spawns` (`HarvestGatherOrderTraceProfilerTest`), 62 loops, 2026-12-23. Use the first walks. After that the workers meet at the patches.
+
+| Recording | Base | Loops | Workers | Orders | First walks |  |
+|---|---|---|---|---|---|---|
+| `corner-s1-a` | top | 46-107 | 17 | yes | P3 x6, P4 x5, P5 x6 | 10 starts lie on the far side of the nexus and are of no use for the corner |
+| `corner-s2-a` | top | 46-107 | 12 | yes | P4 x12 |  |
+| `corner-s3-a` | top | 46-107 | 9 | yes | P3 x4, P4 x4, P5 x1 |  |
+| `corner-s3-b` | bottom | 46-107 | 9 | yes | P3 x4, P4 x4, P5 x1 | same starts as `corner-s3-a` |
+| `corner-s3-c` | bottom | 46-107 | 9 | yes | P3 x4, P4 x4, P5 x1 | second launch of `corner-s3-b` |
+
 ### One worker, other single runs
 
 gate1-1w: P0 with order targets. walk-crossing: does a probe go round a neighbour patch. mineral-1w-facing: with facing.
