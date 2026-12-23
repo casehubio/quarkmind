@@ -65,11 +65,11 @@ class RecordedWalkReplayTest {
         }
         assertEquals(String.join("\n", known), String.join("\n", differences));
         assertEquals("""
-                1: 85 walks, 2738 loops, exact 2701, off by 1 fp 15, direction 20, braking 2, stop 0
-                2: 152 walks, 4674 loops, exact 4594, off by 1 fp 25, direction 52, braking 3, stop 0
+                1: 85 walks, 2738 loops, exact 2702, off by 1 fp 15, direction 21, braking 0, stop 0
+                2: 152 walks, 4674 loops, exact 4595, off by 1 fp 25, direction 54, braking 0, stop 0
                 3-5: 222 walks, 7041 loops, exact 7040, off by 1 fp 0, direction 1, braking 0, stop 0
-                6-12: 1356 walks, 43141 loops, exact 42902, off by 1 fp 87, direction 140, braking 12, stop 0
-                13+: 2999 walks, 94202 loops, exact 93760, off by 1 fp 29, direction 371, braking 42, stop 0""", String.join("\n", actual));
+                6-12: 1356 walks, 43141 loops, exact 42914, off by 1 fp 87, direction 140, braking 0, stop 0
+                13+: 2999 walks, 94202 loops, exact 93777, off by 1 fp 29, direction 393, braking 3, stop 0""", String.join("\n", actual));
     }
 
     private static Verdict replay(RecordedWalks.Walk walk) {
@@ -96,7 +96,8 @@ class RecordedWalkReplayTest {
             else if (off == 1) {v.rounding++;}
             else if (Math.abs(VelocityBlend.lengthRounded(emX, emY) - next) > VelocityBlend.ACCEL / 2) {v.brake++;}
             else {v.turn++;}
-            braking = next < speed - VelocityBlend.ACCEL / 2;
+            // Not braking gives min(speed + 40, 720); braking 40 less, but never below 40. So 60 to 40 is braking too.
+            braking = speed > 0 && next < Math.min(speed + VelocityBlend.ACCEL, 720) - VelocityBlend.ACCEL / 2;
             vx      = dx;
             vy      = dy;
             if (arrived && i + 1 < last) {

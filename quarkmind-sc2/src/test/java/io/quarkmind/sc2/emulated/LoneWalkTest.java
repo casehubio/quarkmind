@@ -57,6 +57,21 @@ class LoneWalkTest {
         assertEquals("532480,673792", w.computeAim(529985, 669488)[0] + "," + w.computeAim(529985, 669488)[1]);
     }
 
+    /**
+     * SC2 brakes when position + velocity * n / 2 lies inside the target's outline, n being the loops needed to stop (rung
+     * 1i). Loop 22 of {@code lone-s30-p4-a} on the way home, at 719.44 fp per loop: SC2's own step is (-522,433).
+     */
+    @org.junit.jupiter.api.Test
+    void brakesWhenTheStoppingPointIsInsideTheOutline() {
+        SimulatedWorker w = new RecordedWalks.Walk("lone-s30-p4-a", 0, 139, true, true, P4, 1, new int[0][]).worker();
+        w.posXFp = 523690;
+        w.posYFp = 187277;
+        w.velXFp = -554;
+        w.velYFp = 459;
+        w.moveOneLoop();
+        assertEquals("-522,433", w.velXFp + "," + w.velYFp);
+    }
+
     /** Open gap: loops of the walk at SC2's exact position. Raise it when it improves, never lower it. */
     @ParameterizedTest(name = "{0}")
     @CsvSource({"a, 40 of 40", "b, 0 of 41"})

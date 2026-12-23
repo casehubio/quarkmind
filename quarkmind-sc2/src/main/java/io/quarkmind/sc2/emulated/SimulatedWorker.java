@@ -484,14 +484,14 @@ class SimulatedWorker implements PhysicsBody {
     }
 
     /**
-     * Whether SC2 brakes on this loop (#895). It reserves the average speed times the number of loops needed to stop; a
-     * worker that is already braking counts one loop more, so it speeds up again only at a clearly larger distance.
-     * Measured, in recordings with up to 16 workers sent to one patch per launch: of the loops on which the two distances
-     * disagree 3131 fit and 3 do not.
+     * Whether SC2 brakes on this loop (#895, rung 1i): when position + velocity * n / 2 lies inside the target's outline.
+     * n is the number of loops needed to stop; a worker that is already braking counts one more. The direction to the target
+     * or to a corner point plays no part. Equal to SC2 on all 120538 different recorded decisions towards a target.
      */
-    static boolean brakes(int speedPerLoop, int gapFp, boolean braking) {
-        int loops = speedPerLoop / VelocityBlend.ACCEL + (braking ? 1 : 0);
-        return gapFp <= speedPerLoop * loops / 2;
+    boolean brakes() {
+        long loops = VelocityBlend.lengthRounded(velXFp, velYFp) / VelocityBlend.ACCEL + (braking ? 1 : 0);
+        return withinOutline(Math.abs(((long) (posXFp - targetXFp) << 8) + velXFp * loops * 128),   // 1/256 fp
+                             Math.abs(((long) (posYFp - targetYFp) << 8) + velYFp * loops * 128));
     }
 
     /** Stop distance for the velocity-blend model. Speed in fp/loop (cap 720, step 40). */
@@ -583,7 +583,7 @@ class SimulatedWorker implements PhysicsBody {
         int[] aim = computeAim(posXFp, posYFp);
         int   op;
         if (hasOutline) {
-            braking = brakes(speedPerLoop, steeredGapFp(aim), braking);
+            braking = brakes();
             op      = braking ? -1 : 1;
         } else {
             op = gapFp <= stopDistVB(speedPerLoop) ? -1 : 1;
@@ -633,32 +633,6 @@ class SimulatedWorker implements PhysicsBody {
             }
         }
         return false;
-    }
-
-    /**
-     * Distance to the outline in the direction the worker is steering, which SC2 brakes by (#895). Walking round a
-     * neighbour patch that is not the direction of the target. {@link Integer#MAX_VALUE} when the line misses the outline.
-     */
-    int steeredGapFp(int[] aim) {
-        int cx = targetXFp - posXFp, cy = targetYFp - posYFp;
-        if (aim[0] == targetXFp && aim[1] == targetYFp) {return gapToOutlineFp(-cx, -cy);}
-        long dx = aim[0] - posXFp, dy = aim[1] - posYFp;
-        long lengthSq = dx * dx + dy * dy, dot = cx * dx + cy * dy;
-        if (dot <= 0) {return Integer.MAX_VALUE;}
-        // the point of the line nearest the target centre, in 1/256 fp from here
-        long nearX = dx * dot / lengthSq * 256, nearY = dy * dot / lengthSq * 256;
-        if (!insideOutlineAt(nearX, nearY)) {return Integer.MAX_VALUE;}
-        long lo = 0, hi = 1L << 20;
-        while (hi - lo > 1) {
-            long mid = (lo + hi) >>> 1;
-            if (insideOutlineAt(nearX * mid >> 20, nearY * mid >> 20)) {hi = mid;} else {lo = mid;}
-        }
-        return (int) (VelocityBlend.lengthRounded((int) (nearX >> 8), (int) (nearY >> 8)) * hi >> 20);
-    }
-
-    /** Whether the point at this offset from the worker, in 1/256 fp, lies inside the target's outline. */
-    private boolean insideOutlineAt(long offX, long offY) {
-        return withinOutline(Math.abs(((long) (posXFp - targetXFp) << 8) + offX), Math.abs(((long) (posYFp - targetYFp) << 8) + offY));
     }
 
     /** Distance along the ray to the target centre until the worker is within outlineRadius of the footprint; 0 = docked. */
