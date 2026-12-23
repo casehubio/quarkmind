@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""
+Is every settled movement rule held by a test? Changes the emulator's rules one at a time, runs the tests that compare it
+with SC2's recordings, and puts the source back. A change that leaves the tests green means the rule is not held.
+
+  python3 break-rules.py             all rules, one Maven run each
+  python3 break-rules.py braking     only the rules with this word in their name
+  python3 break-rules.py --cmd "..." another command to run the tests; it must exit with 0 only when they pass
+
+Run it after adding a rule, and add the rule here. Commit or stash first: it refuses to touch files with open changes.
+"""
+import os, subprocess, sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../..'))
+MAIN = 'quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/'
+WORKER, BLEND, SIM = MAIN + 'SimulatedWorker.java', MAIN + 'VelocityBlend.java', MAIN + 'WorkerSimulation.java'
+CONFIG = 'quarkmind-sc2/src/main/resources/application.properties'
+TESTS = 'RecordedWalkReplayTest,LiveWorkerCycleTest,GameStartTest,LoneWalkTest,BrakeDecisionTest,ArrivalDecisionTest'
+CMD = 'mvn -q -o test -pl quarkmind-sc2 -Dtest=' + TESTS
+
+RULES = [
+    ('dock outline +1 fp', CONFIG, 'geometry.arrival-outline-radius=0.375', 'geometry.arrival-outline-radius=0.375245'),
+    ('dock outline -1 fp', CONFIG, 'geometry.arrival-outline-radius=0.375', 'geometry.arrival-outline-radius=0.374756'),
+    ('deposit outline +1 fp', CONFIG, 'geometry.worker-deposit-radius=0.375', 'geometry.worker-deposit-radius=0.375245'),
+    ('deposit outline -1 fp', CONFIG, 'geometry.worker-deposit-radius=0.375', 'geometry.worker-deposit-radius=0.374756'),
+    ('nexus corner cut +1 fp', CONFIG, 'geometry.nexus-chamfer=1.5', 'geometry.nexus-chamfer=1.500245'),
+    ('nexus corner cut -1 fp', CONFIG, 'geometry.nexus-chamfer=1.5', 'geometry.nexus-chamfer=1.499756'),
+    ('harvest one loop longer', CONFIG, 'mining-duration-loops=22.0', 'mining-duration-loops=23.0'),
+    ('pause after harvest one loop longer', CONFIG, 'post-pickup-loops=8.0', 'post-pickup-loops=9.0'),
+    ('top speed 719', BLEND, 'CAP   = 720', 'CAP   = 719'),
+    ('acceleration 41', BLEND, 'ACCEL = 40', 'ACCEL = 41'),
+    ('heading blend 16:14', BLEND, '15L * unitComp(vx', '14L * unitComp(vx'),
+    ('rounding bias 6', BLEND, 'BLEND_BIAS = 7', 'BLEND_BIAS = 6'),
+    ('rounding bias 8', BLEND, 'BLEND_BIAS = 7', 'BLEND_BIAS = 8'),
+    ('corner clearance +1 fp', WORKER, 'int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25")', 'int PATH_CLEARANCE_FP = 1025'),
+    ('corner clearance -1 fp', WORKER, 'int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25")', 'int PATH_CLEARANCE_FP = 1023'),
+    ('corner at exactly the clearance is clear', WORKER, 'ox * ox + oy * oy <= (long)', 'ox * ox + oy * oy < (long)'),
+    ('corner point +1 fp', WORKER, 'WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125")', 'WAYPOINT_SHIFT_FP = 1281'),
+    ('corner point -1 fp', WORKER, 'WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125")', 'WAYPOINT_SHIFT_FP = 1279'),
+    ('corner reach 393', WORKER, 'WAYPOINT_REACH_FP = 395', 'WAYPOINT_REACH_FP = 393'),
+    ('corner reach 400', WORKER, 'WAYPOINT_REACH_FP = 395', 'WAYPOINT_REACH_FP = 400'),
+    ('corner points beside a corner cut short too', WORKER, 'return wp.offsetInY() && next', 'return next'),
+    ('corner points never cut short', WORKER, 'return wp.offsetInY() && next', 'return false && next'),
+    ('braking: no extra loop while braking', WORKER, '(braking ? 1 : 0)', '0'),
+    ('braking: extra loop always', WORKER, '(braking ? 1 : 0)', '1'),
+    ('braking distance +1 fp', WORKER, 'gapFp <= speedPerLoop * loops / 2', 'gapFp <= speedPerLoop * loops / 2 + 1'),
+    ('braking distance -1 fp', WORKER, 'gapFp <= speedPerLoop * loops / 2', 'gapFp < speedPerLoop * loops / 2'),
+    ('braking by the target, not the steering line', WORKER, 'brakes(speedPerLoop, steeredGapFp(aim), braking)', 'brakes(speedPerLoop, gapFp, braking)'),
+    ('patch choice ignores whether the dock is empty', SIM, '                .thenComparing(Candidate::emptyDock, Comparator.reverseOrder())\n', ''),
+    ('patch choice ignores the distance', SIM, '                .thenComparingInt(Candidate::wholeDistance)\n', ''),
+]
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args.pop(args.index('--cmd') + 1) if '--cmd' in args else CMD
+    words = [a for a in args if a != '--cmd']
+    rules = [r for r in RULES if not words or any(w in r[0] for w in words)]
+    if subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', WORKER, BLEND, SIM, CONFIG], cwd=ROOT).returncode:
+        sys.exit('The emulator has open changes. Commit or stash them first.')
+    green = lambda: subprocess.run(cmd, shell=True, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if not green(): sys.exit('The tests fail without any change. Run: ' + cmd)
+    loose = 0
+    for name, file, old, new in rules:
+        path = os.path.join(ROOT, file)
+        with open(path, encoding='utf-8', newline='') as f: source = f.read()
+        if source.count(old) != 1: sys.exit('%s: "%s" is in %s %d times, expected once' % (name, old.strip(), file, source.count(old)))
+        try:
+            with open(path, 'w', encoding='utf-8', newline='') as f: f.write(source.replace(old, new))
+            held = not green()
+        finally:
+            with open(path, 'w', encoding='utf-8', newline='') as f: f.write(source)
+        loose += not held
+        print('%-50s %s' % (name, 'held' if held else 'NOT HELD'), flush=True)
+    sys.exit('%d rules are not held by a test' % loose if loose else 0)
+
+
+if __name__ == '__main__': main()

@@ -138,7 +138,7 @@ class SimulatedWorker implements PhysicsBody {
     double scoutReturnLoop;
     int currentSpeed;  // legacy — derived from velocity vector for callers
     int velXFp, velYFp; // per-loop velocity vector in fp (IS the displacement)
-    private boolean braking;
+    boolean braking;
     double walkStartLoop;
     double waitingSinceLoop;
     double geyserWaitStartLoop = -1;
@@ -170,7 +170,7 @@ class SimulatedWorker implements PhysicsBody {
      */
     static final int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25");
     static final int WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125");
-    /** Measured: 1804 corner points were dropped at 395 fp or less and kept at 396 or more, with 2 exceptions. */
+    /** Measured, not derived: every value from 394 to 398 fits all recorded walks with a known destination. */
     static final int WAYPOINT_REACH_FP = 395;
 
     private static final int NO_ROUTE = -1, STRAIGHT = -2;
@@ -317,7 +317,7 @@ class SimulatedWorker implements PhysicsBody {
         return false;
     }
 
-    /** cross / length <= clearance, exactly. A cross product of 2^31 or more is far away on any map. */
+    /** cross / length <= clearance, exactly. No recording has a line that passes at exactly the clearance. A cross product of 2^31 or more is far away on any map. */
     private static boolean closerThanClearance(long cross, long lengthSq) {
         return cross < 1L << 31 && cross * cross <= lengthSq * PATH_CLEARANCE_FP * PATH_CLEARANCE_FP;
     }

@@ -132,8 +132,8 @@ def analyse(path):
         t = [z['gameLoop'] for z in q]
         i = 0
         while i < len(q) - 1:
-            # from rest, or with cargo just taken or dropped; on the first row a step of one loop's acceleration shows rest
-            fresh = (math.dist(p[0], p[1]) < 45 / 4096 if i == 0 else t[i] - t[i - 1] == 1 and (p[i] == p[i - 1] or c[i] != c[i - 1]))
+            # from rest or from the deposit point (the cargo flag clears one loop after landing); on the first row a step of one loop's acceleration shows rest
+            fresh = (math.dist(p[0], p[1]) < 45 / 4096 if i == 0 else t[i] - t[i - 1] == 1 and (p[i] == p[i - 1] or c[i + 1] != c[i]))
             if not (fresh and p[i + 1] != p[i] and t[i + 1] - t[i] == 1):
                 i += 1
                 continue

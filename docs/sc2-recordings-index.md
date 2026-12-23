@@ -32,10 +32,10 @@ Every loop recorded, one destination throughout. In brackets: different start po
 | P0 | 11 (8) | 98 (28) | 169 (43) | 432 (130) | 538 (360) |
 | P1 | 5 (4) | 13 (13) | 46 (33) | 313 (134) | 495 (346) |
 | P2 | 5 (5) | 23 (22) | 138 (58) | 372 (155) | 498 (368) |
-| P3 | 7 (7) | 36 (32) | 118 (76) | 395 (133) | 614 (298) |
-| P4 | 15 (6) | 8 (8) | 191 (74) | 352 (148) | 560 (305) |
+| P3 | 7 (7) | 36 (32) | 118 (76) | 395 (133) | 614 (296) |
+| P4 | 15 (6) | 8 (8) | 191 (74) | 352 (148) | 560 (304) |
 | P5 | 4 (2) | 10 (10) | 140 (42) | 345 (129) | 563 (304) |
-| P6 | 7 (7) | 12 (12) | 36 (27) | 303 (124) | 573 (308) |
+| P6 | 7 (7) | 12 (12) | 36 (27) | 302 (123) | 573 (307) |
 | P7 | 8 (8) | 13 (13) | 113 (49) | 327 (153) | 560 (331) |
 | home | 64 (50) | 230 (143) | 959 (409) | 2488 (1043) | 5092 (3074) |
 
@@ -45,7 +45,7 @@ Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 1
 
 Workers: the most on the map on one loop; in brackets the number of different ones when that is more. Walks: complete ones, by destination. Orders: SC2's own target patch is recorded. "Same positions": another launch in which every worker was at the same place on every loop; its walks are counted once in the table above. Do not count it as more evidence.
 
-Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 5616, wrong 0, uncertain 43. Uncertain walks are left out.
+Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 5615, wrong 0, uncertain 113. Uncertain walks are left out.
 
 `worker-legs-p0-p7.txt` holds the lone walks of `debug-create-1w-p0..p7` as steps per loop, for `RecordedLegReplayTest`.
 
@@ -373,7 +373,7 @@ Single launches at the limit. fix and p3chain: same start tile for every role on
 |---|---|---|---|---|---|---|
 | `aband-chain-q12` | top | 46-398 | 10 | yes | P0 x4, P1 x4, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x1, home x18 |  |
 | `aband-chain-q20` | bottom | 46-392 | 10 | yes | P0 x3, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x1, home x18 |  |
-| `aband-chain-q20b` | bottom | 46-386 | 10 | yes | P0 x2, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x3, P7 x1, home x18 |  |
+| `aband-chain-q20b` | bottom | 46-386 | 10 | yes | P0 x2, P1 x3, P2 x3, P3 x3, P4 x3, P5 x3, P6 x2, P7 x1, home x18 |  |
 | `cal-p3-a` | bottom | 46-196 | 11 | yes | P3 x3, home x2 |  |
 | `cal-p3-b` | bottom | 46-199 | 11 | yes | P3 x3, home x1 |  |
 | `cal-p3-c` | top | 46-199 | 11 | yes | P3 x3, home x2 |  |

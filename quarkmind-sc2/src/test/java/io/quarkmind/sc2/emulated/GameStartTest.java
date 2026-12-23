@@ -19,6 +19,7 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * Rung 1f of the physics ladder (docs/sc2-physics-constants.md §0): the 12 starting workers, from game loop 0.
@@ -64,6 +65,29 @@ class GameStartTest {
         }
     }
 
+    /** SC2's orders on loop 0, and the patch the emulator's workers are given. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"a", "b", "c", "d"})
+    void allAreSentToP4AndLeaveOnLoop1(String recording) throws Exception {
+        Start start = start(recording);
+        assertEquals(java.util.Collections.nCopies(12, 4), start.sc2Orders);
+        assertEquals(start.sc2Orders, start.emOrders);
+        for (var worker : start.sc2.entrySet()) {
+            assertNotEquals(worker.getKey(), worker.getValue().get(1));
+            assertNotEquals(worker.getKey(), start.em.get(worker.getKey()).get(1));
+        }
+    }
+
+    /** SC2 against SC2: two launches from one base differ first on loop 47, when two workers land together. */
+    @ParameterizedTest(name = "{0} {1}")
+    @CsvSource({"a, d", "b, c"})
+    void twoLaunchesAreTheSameUntilLoop47(String one, String other) throws Exception {
+        Map<Pos, List<Pos>> a = start(one).sc2, b = start(other).sc2;
+        int                 loop = 0;
+        while (positionsAt(a, loop).equals(positionsAt(b, loop))) {loop++;}
+        assertEquals(47, loop);
+    }
+
     private static String slot(Pos p) {
         int nexusY = p.y > 104 * 4096 ? 653312 : 198656;
         return "(" + (p.x - 509952) / 4096 + "," + (p.y - nexusY) / (nexusY == 653312 ? 4096 : -4096) + ")";
@@ -75,7 +99,7 @@ class GameStartTest {
     }
 
     /** Traces by starting position, one entry per loop, loop 0 first. */
-    record Start(Map<Pos, List<Pos>> sc2, Map<Pos, Integer> firstArrival, Map<Pos, List<Pos>> em) {}
+    record Start(List<Integer> sc2Orders, List<Integer> emOrders, Map<Pos, List<Pos>> sc2, Map<Pos, Integer> firstArrival, Map<Pos, List<Pos>> em) {}
 
     static Start start(String recording) throws Exception {
         JsonNode root;
@@ -110,6 +134,9 @@ class GameStartTest {
         WorkerSimulation sim = new WorkerSimulation();
         sim.onTownHallCompleted("nexus", base, patches);
         sim.onInitialWorkers(tags, base, "nexus");
+        List<Integer> emOrders = tags.stream().map(t -> patchAt(sim.worker(t).assignedPatch.position.x(), sim.worker(t).assignedPatch.position.y())).toList();
+        List<Integer> sc2Orders = byTag.values().stream().map(rows -> root.get("patchPositions").get(rows.get(0).get("orderTargetTag").asText()))
+                                       .map(p -> patchAt((float) p.get(0).asDouble(), (float) p.get(1).asDouble())).toList();
         Map<String, List<Pos>> traces = new HashMap<>();
         for (int i = 0; i < 12; i++) {traces.put(tags.get(i), new ArrayList<>(List.of(position(sim.workerPositions().get(i)))));}
         sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> traces.get(tag).add(position(pos)));
@@ -117,7 +144,14 @@ class GameStartTest {
         for (int t = 0; traces.get("w-0").size() < loops; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}
         Map<Pos, List<Pos>> em = new TreeMap<>();
         for (List<Pos> trace : traces.values()) {em.put(trace.get(0), trace);}
-        return new Start(sc2, firstArrival, em);
+        return new Start(sc2Orders, emOrders, sc2, firstArrival, em);
+    }
+
+    private static int patchAt(float x, float y) {
+        for (int i = 0; i < PATCHES.length; i++) {
+            if (PATCHES[i][0] == x && PATCHES[i][1] == (y < 104 ? 208 - y : y)) {return i;}
+        }
+        return -1;
     }
 
     private static List<Pos> positionsAt(Map<Pos, List<Pos>> traces, int loop) {
