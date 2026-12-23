@@ -1,0 +1,120 @@
+package io.quarkmind.sc2.emulated;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * SC2 against the emulator on every loop of every recorded walk with a known destination ({@link RecordedWalks}).
+ *
+ * <p>On each loop the emulator's worker is put on SC2's position, speed and braking state, and its own
+ * {@link SimulatedWorker#moveOneLoop()} takes one step. That step is compared with SC2's next position, so an error
+ * cannot carry over to the next loop or cancel another. A new recording is picked up by itself.
+ *
+ * <p>No tolerance. Every loop that differs is counted under what went wrong, and every walk with more than a rounding
+ * wrong is listed in {@code walk-differences.txt}. When a gap closes, lower the number or delete the line. Never raise
+ * one or add a line, except for a new recording.
+ */
+class RecordedWalkReplayTest {
+
+    private static final int[]    WORKERS = {1, 2, 5, 12, Integer.MAX_VALUE};
+    private static final String[] LABEL   = {"1", "2", "3-5", "6-12", "13+"};
+
+    /** What the emulator got wrong on the loops of one walk. */
+    private static final class Verdict {
+        int loops, exact, rounding, turn, brake, stop;
+
+        void add(Verdict o) {
+            loops += o.loops;
+            exact += o.exact;
+            rounding += o.rounding;
+            turn += o.turn;
+            brake += o.brake;
+            stop += o.stop;
+        }
+    }
+
+    @Test
+    void everyLoopOfEveryRecordedWalk() throws Exception {
+        Verdict[]    total       = new Verdict[WORKERS.length];
+        int[]        walks       = new int[WORKERS.length];
+        List<String> differences = new ArrayList<>();
+        for (RecordedWalks.Walk walk : RecordedWalks.all()) {
+            int band = 0;
+            while (walk.workers() > WORKERS[band]) {band++;}
+            Verdict v = replay(walk);
+            if (total[band] == null) {total[band] = new Verdict();}
+            total[band].add(v);
+            walks[band]++;
+            if (v.turn + v.brake + v.stop > 0) {
+                differences.add(walk.workers() + " on map, " + walk.name() + ": direction " + v.turn + ", braking " + v.brake + ", stop " + v.stop);
+            }
+        }
+        List<String> actual = new ArrayList<>();
+        for (int b = 0; b < total.length; b++) {
+            Verdict v = total[b];
+            actual.add("%s: %d walks, %d loops, exact %d, off by 1 fp %d, direction %d, braking %d, stop %d".formatted(
+                    LABEL[b], walks[b], v.loops, v.exact, v.rounding, v.turn, v.brake, v.stop));
+        }
+        List<String> known;
+        try (InputStream in = getClass().getResourceAsStream("/profiler/walk-differences.txt")) {
+            known = new String(in.readAllBytes()).lines().filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
+        }
+        assertEquals(String.join("\n", known), String.join("\n", differences));
+        assertEquals("""
+                1: 85 walks, 2738 loops, exact 2649, off by 1 fp 66, direction 21, braking 2, stop 0
+                2: 152 walks, 4674 loops, exact 4500, off by 1 fp 101, direction 70, braking 3, stop 0
+                3-5: 222 walks, 7041 loops, exact 6891, off by 1 fp 149, direction 1, braking 0, stop 0
+                6-12: 1356 walks, 43141 loops, exact 42078, off by 1 fp 830, direction 217, braking 16, stop 0
+                13+: 2999 walks, 94202 loops, exact 92064, off by 1 fp 1722, direction 374, braking 42, stop 0""", String.join("\n", actual));
+    }
+
+    private static Verdict replay(RecordedWalks.Walk walk) {
+        Verdict         v       = new Verdict();
+        SimulatedWorker w       = walk.worker();
+        int[][]         at      = walk.at();
+        int             last    = at.length - 1, vx = 0, vy = 0;
+        boolean         braking = false;
+        for (int i = 0; i < last; i++) {
+            put(w, at[i], vx, vy, braking);
+            if (i > 0 && docked(w)) {v.stop++;}   // SC2 walked on
+            if (w.targetPosition == null || docked(w)) {continue;}
+            boolean arrived = w.moveOneLoop();
+            int     dx      = at[i + 1][0] - at[i][0], dy = at[i + 1][1] - at[i][1];
+            int     emX     = w.posXFp - at[i][0], emY = w.posYFp - at[i][1];
+            int     speed   = VelocityBlend.lengthRounded(vx, vy), next = VelocityBlend.lengthRounded(dx, dy);
+            int     off     = Math.max(Math.abs(emX - dx), Math.abs(emY - dy));
+            v.loops++;
+            if (off == 0) {v.exact++;}
+            else if (off == 1) {v.rounding++;}
+            else if (Math.abs(VelocityBlend.lengthRounded(emX, emY) - next) > VelocityBlend.ACCEL / 2) {v.brake++;}
+            else {v.turn++;}
+            braking = next < speed - VelocityBlend.ACCEL / 2;
+            vx      = dx;
+            vy      = dy;
+            if (arrived && i + 1 < last) {
+                // It took a step SC2 did not and docked. Go on from SC2's position with the same route.
+                w = walk.worker();
+                for (int k = 0; k <= i; k++) {w.computeAim(at[k][0], at[k][1]);}
+            }
+        }
+        SimulatedWorker end = walk.worker();
+        put(end, at[last], vx, vy, braking);
+        if (!docked(end)) {v.stop++;}   // SC2 stopped here
+        return v;
+    }
+
+    private static void put(SimulatedWorker w, int[] at, int vx, int vy, boolean braking) {
+        w.posXFp  = at[0];
+        w.posYFp  = at[1];
+        w.velXFp  = vx;
+        w.velYFp  = vy;
+        w.braking = braking;
+    }
+
+    private static boolean docked(SimulatedWorker w) {return w.gapToOutlineFp(w.posXFp - w.targetXFp, w.posYFp - w.targetYFp) == 0;}
+}

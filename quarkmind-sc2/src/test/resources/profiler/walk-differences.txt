@@ -1,0 +1,106 @@
+# Every recorded SC2 walk on which the emulator does more wrong than a rounding of 1 fp, from RecordedWalkReplayTest.
+# The numbers are loops. When a gap closes, lower the number or delete the line. Never raise one or add a line, except
+# for a new recording.
+1 on map, lone-s30-p4-a worker 4354473986 loop 139 home from P4: direction 0, braking 1, stop 0
+1 on map, lone-s30-p4-b worker 4354211842 loop 46 to P4: direction 21, braking 1, stop 0
+2 on map, pick-p3-s1-bot1 worker 4355784706 loop 46 to P3: direction 27, braking 0, stop 0
+2 on map, pick-p4-s1-top1 worker 4356833282 loop 46 to P4: direction 20, braking 0, stop 0
+2 on map, pick-p6-s2-bot1 worker 4355784706 loop 46 to P6: direction 21, braking 3, stop 0
+2 on map, pick-p6-s2-bot1 worker 4357095426 loop 46 to P6: direction 1, braking 0, stop 0
+2 on map, pick-p6-s2-top1 worker 4354998274 loop 46 to P6: direction 1, braking 0, stop 0
+5 on map, side-5w-p5 worker 4356308994 loop 194 to P3: direction 1, braking 0, stop 0
+7 on map, side-7w-p2 worker 4355784706 loop 216 to P3: direction 0, braking 1, stop 0
+7 on map, side-7w-p4 worker 4356046850 loop 274 home from P5: direction 0, braking 1, stop 0
+7 on map, side-7w-p6 worker 4356571138 loop 293 home from P4: direction 0, braking 1, stop 0
+7 on map, side-7w-p6 worker 4357095426 loop 46 to P6: direction 1, braking 0, stop 0
+8 on map, gate1-8w-p0-long worker 4356046850 loop 942 to P4: direction 0, braking 1, stop 0
+8 on map, side-8w-p2 worker 4356046850 loop 317 to P5: direction 0, braking 1, stop 0
+8 on map, side-8w-p3 worker 4354473986 loop 46 to P3: direction 10, braking 0, stop 0
+8 on map, side-8w-p7 worker 4355260418 loop 205 to P3: direction 1, braking 0, stop 0
+9 on map, fill-unq-q24 worker 4356308994 loop 46 to P5: direction 27, braking 2, stop 0
+9 on map, fill-unq-q25 worker 4356046850 loop 46 to P6: direction 1, braking 0, stop 0
+9 on map, fill-unq-q26 worker 4355260418 loop 46 to P3: direction 2, braking 0, stop 0
+9 on map, fill-unq-q26 worker 4355260418 loop 141 home from P3: direction 11, braking 0, stop 0
+9 on map, fill6-chain-q12 worker 4355784706 loop 46 to P4: direction 24, braking 0, stop 0
+9 on map, fill6-chain-q20 worker 4354736130 loop 46 to P1: direction 0, braking 1, stop 0
+9 on map, fill6-chain-q20 worker 4356046850 loop 168 to P5: direction 0, braking 1, stop 0
+9 on map, fixunq-p3-q25-b worker 4355260418 loop 46 to P6: direction 1, braking 0, stop 0
+9 on map, gate1-9w-p0 worker 4354998274 loop 805 home from P6: direction 1, braking 0, stop 0
+9 on map, gate1-9w-p0 worker 4356308994 loop 46 to P0: direction 0, braking 1, stop 0
+10 on map, aband-chain-q20b worker 4355784706 loop 260 home from P3: direction 1, braking 0, stop 0
+10 on map, aband-chain-q20b worker 4356833282 loop 157 to P6: direction 1, braking 0, stop 0
+10 on map, fill-chain-c worker 4356046850 loop 46 to P5: direction 27, braking 1, stop 0
+10 on map, fill-chain-d worker 4355260418 loop 46 to P3: direction 1, braking 0, stop 0
+10 on map, fill-chain-d worker 4355260418 loop 141 home from P3: direction 11, braking 0, stop 0
+10 on map, fill-chain-q26 worker 4354473986 loop 70 to P0: direction 0, braking 1, stop 0
+10 on map, fill-unq-w1-d worker 4356046850 loop 46 to P4: direction 22, braking 0, stop 0
+10 on map, fill-unq-w1-e worker 4355784706 loop 46 to P4: direction 25, braking 2, stop 0
+10 on map, p3chain-q25-c worker 4356833282 loop 162 to P7: direction 0, braking 1, stop 0
+10 on map, p3chain-q25-e worker 4354736130 loop 96 to P3: direction 10, braking 0, stop 0
+11 on map, cal-p3-b worker 4356833282 loop 77 to P3: direction 10, braking 0, stop 0
+11 on map, fix-p0-q25-a worker 4354736130 loop 46 to P3: direction 10, braking 0, stop 0
+11 on map, fix-p3-q25-a worker 4354211842 loop 46 to P1: direction 0, braking 1, stop 0
+11 on map, p3rot-q25-b worker 4354998274 loop 46 to P0: direction 10, braking 0, stop 0
+11 on map, rot-p0-q25 worker 4354998274 loop 117 to P0: direction 10, braking 0, stop 0
+16 on map, gate1-16w-p0 worker 4355522562 loop 578 home from P4: direction 0, braking 1, stop 0
+16 on map, gate1-16w-p0 worker 4355522562 loop 1081 home from P4: direction 0, braking 1, stop 0
+16 on map, like-for-like-16w-run3 worker 4354998274 loop 602 to P5: direction 0, braking 1, stop 0
+16 on map, like-for-like-16w-run3 worker 4360765441 loop 530 home from P4: direction 0, braking 1, stop 0
+17 on map, like-for-like-16w-run2 worker 4356046849 loop 1470 home from P5: direction 0, braking 1, stop 0
+17 on map, like-for-like-16w-run2 worker 4362338305 loop 1427 to P6: direction 1, braking 0, stop 0
+17 on map, order-trace-16w-dockface worker 4356308993 loop 1377 to P6: direction 1, braking 0, stop 0
+18 on map, like-for-like-16w worker 4364173313 loop 1610 home from P4: direction 0, braking 1, stop 0
+19 on map, order-trace-16w-dockface worker 4354473985 loop 1974 to P7: direction 13, braking 1, stop 0
+19 on map, order-trace-16w-dockface worker 4356308993 loop 1963 home from P6: direction 3, braking 0, stop 0
+19 on map, order-trace-16w-dockface worker 4356308993 loop 2086 home from P6: direction 3, braking 0, stop 0
+19 on map, order-trace-16w-dockface worker 4356571137 loop 2085 to P3: direction 8, braking 1, stop 0
+20 on map, order-trace-16w-dockface worker 4356308993 loop 2210 home from P6: direction 3, braking 0, stop 0
+20 on map, order-trace-16w-dockface worker 4356308993 loop 2333 home from P6: direction 3, braking 0, stop 0
+20 on map, order-trace-16w-dockface worker 4356571137 loop 2193 home from P3: direction 9, braking 0, stop 0
+21 on map, order-trace-16w-dockface worker 4356308993 loop 2472 home from P6: direction 3, braking 0, stop 0
+23 on map, sustained-order-16w worker 4366532609 loop 3772 home from P4: direction 0, braking 1, stop 0
+24 on map, like-for-like-24w worker 4354736129 loop 3460 to P6: direction 26, braking 1, stop 0
+24 on map, like-for-like-24w worker 4367319041 loop 3340 to P7: direction 20, braking 2, stop 0
+24 on map, like-for-like-24w-run2 worker 4355784705 loop 3434 home from P6: direction 3, braking 0, stop 0
+24 on map, like-for-like-24w-run2 worker 4356308993 loop 3480 home from P6: direction 3, braking 0, stop 0
+24 on map, like-for-like-24w-run3 worker 4355522562 loop 651 home from P5: direction 0, braking 1, stop 0
+24 on map, like-for-like-24w-run3 worker 4361551873 loop 820 to P3: direction 1, braking 0, stop 0
+24 on map, like-for-like-24w-run4 worker 4363386881 loop 612 to P7: direction 0, braking 1, stop 0
+24 on map, like-for-like-24w-run5 worker 4355784706 loop 1111 home from P5: direction 0, braking 1, stop 0
+24 on map, like-for-like-24w-run6 worker 4362862593 loop 342 to P7: direction 9, braking 1, stop 0
+24 on map, like-for-like-24w-run6 worker 4363124737 loop 784 to P1: direction 6, braking 3, stop 0
+25 on map, like-for-like-24w-run2 worker 4356308993 loop 3618 home from P6: direction 3, braking 0, stop 0
+25 on map, like-for-like-24w-run2 worker 4356308993 loop 3756 home from P6: direction 3, braking 0, stop 0
+25 on map, like-for-like-24w-run2 worker 4362338305 loop 3664 home from P6: direction 3, braking 0, stop 0
+26 on map, like-for-like-24w worker 4354736129 loop 3860 to P5: direction 17, braking 1, stop 0
+26 on map, like-for-like-24w worker 4363124737 loop 4000 to P5: direction 18, braking 0, stop 0
+26 on map, like-for-like-24w-run2 worker 4355522561 loop 3986 home from P6: direction 3, braking 0, stop 0
+26 on map, like-for-like-24w-run2 worker 4356308993 loop 3894 home from P6: direction 3, braking 0, stop 0
+26 on map, like-for-like-24w-run2 worker 4362338305 loop 3802 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4355522561 loop 4124 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4355522561 loop 4262 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4355522561 loop 4408 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4355784705 loop 4000 to P1: direction 54, braking 14, stop 0
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4032 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4170 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4308 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4446 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4584 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4364697601 loop 4571 to P6: direction 0, braking 1, stop 0
+27 on map, like-for-like-24w-run2 worker 4364697601 loop 4814 home from P6: direction 3, braking 0, stop 0
+27 on map, like-for-like-24w-run2 worker 4364697601 loop 4952 home from P6: direction 3, braking 0, stop 0
+28 on map, like-for-like-24w worker 4366794753 loop 4335 to P4: direction 17, braking 0, stop 0
+28 on map, like-for-like-24w worker 4369678337 loop 4565 to P7: direction 36, braking 2, stop 0
+30 on map, like-for-like-24w worker 4355260417 loop 4951 home from P5: direction 0, braking 1, stop 0
+36 on map, like-for-like-36w-run2 worker 4363649025 loop 6661 home from P6: direction 3, braking 0, stop 0
+36 on map, like-for-like-36w-run3 worker 4362862593 loop 46 to P0: direction 16, braking 0, stop 0
+36 on map, like-for-like-36w-run3 worker 4364697601 loop 373 home from P5: direction 0, braking 1, stop 0
+36 on map, like-for-like-36w-run4 worker 4362862593 loop 46 to P0: direction 16, braking 0, stop 0
+38 on map, like-for-like-36w worker 4363386881 loop 7092 to P7: direction 18, braking 2, stop 0
+38 on map, like-for-like-36w-run2 worker 4367056897 loop 7029 home from P6: direction 3, braking 0, stop 0
+39 on map, like-for-like-36w worker 4361027586 loop 7565 home from P5: direction 0, braking 1, stop 0
+39 on map, like-for-like-36w-run2 worker 4359192579 loop 7443 home from P6: direction 3, braking 0, stop 0
+39 on map, like-for-like-36w-run2 worker 4364697602 loop 7581 home from P6: direction 3, braking 0, stop 0
+39 on map, like-for-like-36w-run2 worker 4364697602 loop 7617 to P6: direction 1, braking 0, stop 0
+39 on map, like-for-like-36w-run2 worker 4371775490 loop 7305 home from P6: direction 3, braking 0, stop 0
+39 on map, like-for-like-36w-run2 worker 4371775490 loop 7535 home from P6: direction 3, braking 0, stop 0

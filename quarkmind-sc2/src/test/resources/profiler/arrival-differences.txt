@@ -1,0 +1,42 @@
+# Every recorded arrival at a taken dock on which the emulator decides otherwise than SC2 about staying or leaving, from
+# ArrivalDecisionTest. "lo": one worker there with 24 loops or fewer left, "hi": 26 or more, "2+": two or more there.
+# When a gap closes, delete the line. Never add one, except for a new recording.
+lo aband-chain-q12-run1.json L318 lr=12 SC2=L EM=S
+lo aband-chain-q20-run1.json L312 lr=20 SC2=L EM=S
+lo aband-chain-q20b-run1.json L306 lr=20 SC2=L EM=S
+2+ cal-p3-b-run1.json L124 SC2=stay EM=leave
+lo clean-chain-q10-run1.json L172 lr=10 SC2=L EM=S
+lo clean-chain-q20-run1.json L162 lr=20 SC2=L EM=S
+hi fill-chain-q25b-run1.json L230 lr=45 SC2=stay EM=leave
+lo fill6-chain-q12-run1.json L163 lr=12 SC2=L EM=S
+lo fill6-chain-q20-run1.json L162 lr=20 SC2=L EM=S
+2+ gate1-12w-p0-run1.json L85 SC2=stay EM=leave
+hi gate1-16w-p0-run1.json L1542 lr=45 SC2=stay EM=leave
+hi order-trace-16w-dockface-run1.json L2140 lr=46 SC2=stay EM=leave
+hi order-trace-16w-dockface-run1.json L2343 lr=76 SC2=stay EM=leave
+hi pick-p0-s2-top1-run1.json L74 lr=66 SC2=stay EM=leave
+hi pick-p2-s0-bot1-run1.json L74 lr=69 SC2=stay EM=leave
+hi pick-p2-s0-bot2-run1.json L74 lr=69 SC2=stay EM=leave
+hi pick-p2-s0-top1-run1.json L74 lr=69 SC2=stay EM=leave
+hi pick-p2-s1-bot1-run1.json L66 lr=73 SC2=stay EM=leave
+hi pick-p2-s1-bot2-run1.json L66 lr=73 SC2=stay EM=leave
+hi pick-p2-s1-bot3-run1.json L66 lr=73 SC2=stay EM=leave
+hi pick-p2-s1-bot4-run1.json L66 lr=65 SC2=stay EM=leave
+hi pick-p3-s0-top1-run1.json L85 lr=48 SC2=stay EM=leave
+hi pick-p3-s2-bot1-run1.json L74 lr=48 SC2=stay EM=leave
+hi pick-p6-s2-top1-run1.json L84 lr=48 SC2=stay EM=leave
+hi pick-p6-s2-top2-run1.json L84 lr=48 SC2=stay EM=leave
+hi rot-p0-q25-run1.json L206 lr=45 SC2=stay EM=leave
+2+ side-3w-p2-run1.json L74 SC2=stay EM=leave
+hi side-7w-p6-run1.json L78 lr=48 SC2=stay EM=leave
+2+ start-12w-a-run1.json L46 SC2=stay EM=leave
+2+ start-12w-b-run1.json L46 SC2=stay EM=leave
+2+ start-12w-c-run1.json L46 SC2=stay EM=leave
+2+ start-12w-d-run1.json L46 SC2=stay EM=leave
+hi sustained-order-16w-run1.json L3301 lr=50 SC2=stay EM=leave
+hi sustained-order-16w-run1.json L3709 lr=30 SC2=leave EM=stay
+lo timed-chain-cal-run1.json L367 lr=12 SC2=L EM=S
+lo timed-chain-r24-run1.json L161 lr=13 SC2=L EM=S
+lo timed-chain-r25-run1.json L162 lr=20 SC2=L EM=S
+lo timed-chain-r27-run1.json L160 lr=14 SC2=L EM=S
+hi wait-p0-w80-124-run1.json L283 lr=45 SC2=stay EM=leave

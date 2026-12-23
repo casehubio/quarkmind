@@ -12,6 +12,7 @@ import java.util.*;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ArrivalDecisionTest {
 
@@ -41,6 +42,7 @@ class ArrivalDecisionTest {
         List<String> forcedNotFewest = new ArrayList<>();
         int total = 0;
         List<String> exc = new ArrayList<>();
+        Map<String, int[]> picks = new TreeMap<>();
 
         List<Path> files;
         try (Stream<Path> s = Files.list(PROFILER_DIR)) {
@@ -210,6 +212,7 @@ class ArrivalDecisionTest {
                         if (sc2Left && emLeft) {
                             twoLeaveAgree++;
                             int em = emDec.targetPatchIndex();
+                            pick(picks, name.startsWith("sweep") ? "sweep" : onMap(curr.size()), t2i.getOrDefault(newTgt, -1) == em);
                             if (t2i.getOrDefault(newTgt, -1) == em) twoPickAgree++;
                             else twoPickDisagree++;
                             boolean anyAcceptable = false;
@@ -241,6 +244,7 @@ class ArrivalDecisionTest {
                         if (sc2Left && emLeft) {
                             oneLeaveAgree++;
                             if (newTgt != null && emDec.targetPatchIndex() >= 0) {
+                                pick(picks, name.startsWith("sweep") ? "sweep" : onMap(curr.size()), t2i.getOrDefault(newTgt, -1) == emDec.targetPatchIndex());
                                 if (t2i.getOrDefault(newTgt, -1) == emDec.targetPatchIndex()) pickAgree++;
                                 else pickDisagree++;
                             }
@@ -254,45 +258,52 @@ class ArrivalDecisionTest {
             }
         }
 
-        System.out.println("=== Arrival Decision Test ===");
-        System.out.printf("Total: %d%n", total);
-        System.out.printf("1-dock lr<=24: agree=%d disagree=%d%n", oneStayAgree, oneStayDisagree);
-        System.out.printf("1-dock lr>=26: leave-agree=%d leave-disagree=%d%n", oneLeaveAgree, oneLeaveDisagree);
-        System.out.printf("1-dock lr>=26: stay-agree=%d stay-disagree=%d%n", oneStayHiAgree, oneStayHiDisagree);
-        System.out.printf("1-dock lr==25: %d%n", oneAt25);
-        System.out.printf("2+dock: leave-agree=%d leave-disagree=%d stay-agree=%d stay-disagree=%d%n",
-                twoLeaveAgree, twoLeaveDisagree, twoStayAgree, twoStayDisagree);
-        System.out.printf("2+dock pick: agree=%d disagree=%d%n", twoPickAgree, twoPickDisagree);
-        System.out.printf("Pick: agree=%d disagree=%d%n", pickAgree, pickDisagree);
-        if (!exc.isEmpty()) {
-            System.out.printf("%nExceptions (%d):%n", exc.size());
-            exc.stream().limit(40).forEach(e -> System.out.println("  " + e));
-            if (exc.size() > 40) System.out.println("  ... and " + (exc.size() - 40) + " more");
+        List<String> known;
+        try (var in = getClass().getResourceAsStream("/profiler/arrival-differences.txt")) {
+            known = new String(in.readAllBytes()).lines().filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
         }
-
-        // Core invariant: 1-dock lr>=26 SC2=leave → EM=leave
-        assertThat(oneLeaveDisagree).as("1-dock lr>=26 SC2=leave EM=stay (acceptable-patch edge cases)").isLessThanOrEqualTo(2);
-
-        // SC2 stays when no acceptable patch; EM's claim detection has edge cases
-        assertThat(oneStayHiDisagree).as("1-dock lr>=26 SC2=stay EM=leave (claim detection edge)").isLessThanOrEqualTo(22);
-
-        // lr<=24: SC2 "3-against-none" leaves the EM doesn't model (deferred)
-        assertThat(oneStayDisagree).as("1-dock lr<=24 disagree (3-against-none)").isLessThanOrEqualTo(11);
-
-        // 2+ dock: same-loop pair exceptions only
-        assertThat(twoLeaveDisagree).as("2+dock SC2=leave EM=stay").isZero();
-        assertThat(twoStayDisagree).as("2+dock SC2=stay EM=leave (same-loop pair exceptions)").isLessThanOrEqualTo(3);
+        // Every arrival on which SC2 and the emulator differ about staying or leaving, by recording and loop.
+        assertEquals(String.join("\n", known), String.join("\n", exc));
 
         // A claimed or busy patch is only chosen when no acceptable one exists
         assertThat(unacceptablePicks).as("2+dock picks of an unacceptable patch").isEmpty();
-        assertThat(forcedLeaves).as("2+dock leaves with no acceptable patch").isGreaterThanOrEqualTo(15);
         assertThat(forcedNotFewest).as("forced leaves where SC2 or the EM skipped the fewest-worker patch").isEmpty();
-        // 117 of 193 today (50 before claims were respected, #895); raise it when the pick order improves
-        assertThat(twoPickAgree).as("2+dock picks that match SC2").isGreaterThanOrEqualTo(117);
 
-        // Volume checks
-        assertThat(twoLeaveAgree).as("2+dock agreed leaves").isGreaterThan(180);
-        assertThat(oneLeaveAgree).as("1-dock agreed leaves").isGreaterThan(2700);
+        // The sweep rows cover only the time around each arrival, so what was mined shortly before is missing there.
+        // Exact, not limits: an open gap must not move unnoticed. A new recording may change them; a change of the
+        // emulator may only move an arrival from "differs" to "same".
+        assertEquals("""
+                arrivals at a taken dock 3751
+                one worker there, 24 loops or fewer left: same 527, differs 11
+                one worker there, 25 left, undecidable: 60
+                one worker there, 26 or more left: same 2916, differs 21
+                two or more there: same 209, differs 7
+                no acceptable patch left: 27""", """
+                arrivals at a taken dock %d
+                one worker there, 24 loops or fewer left: same %d, differs %d
+                one worker there, 25 left, undecidable: %d
+                one worker there, 26 or more left: same %d, differs %d
+                two or more there: same %d, differs %d
+                no acceptable patch left: %d
+                """.formatted(total, oneStayAgree, oneStayDisagree, oneAt25, oneLeaveAgree + oneStayHiAgree,
+                              oneLeaveDisagree + oneStayHiDisagree, twoLeaveAgree + twoStayAgree,
+                              twoLeaveDisagree + twoStayDisagree, forcedLeaves).strip());
+        assertEquals("""
+                02 workers on map: same patch 70, other patch 3
+                03-05: same patch 48, other patch 17
+                06-08: same patch 99, other patch 54
+                09-12: same patch 200, other patch 31
+                13 or more: same patch 117, other patch 16
+                sweep: same patch 1541, other patch 897""", picks.entrySet().stream().map(e -> e.getKey() + ": same patch " + e.getValue()[0] + ", other patch " + e.getValue()[1])
+                                      .collect(java.util.stream.Collectors.joining("\n")));
+    }
+
+    private static String onMap(int workers) {
+        return workers <= 2 ? "02 workers on map" : workers <= 5 ? "03-05" : workers <= 8 ? "06-08" : workers <= 12 ? "09-12" : "13 or more";
+    }
+
+    private static void pick(Map<String, int[]> picks, String key, boolean same) {
+        picks.computeIfAbsent(key, k -> new int[2])[same ? 0 : 1]++;
     }
 
     private static double findCarryLoop(long tag, Map<Integer, List<JsonNode>> byLoop,
