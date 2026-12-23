@@ -84,7 +84,9 @@ No source that could be read says how SC2 rounds a length, a square root or a no
 - **SC2GameData** `UnitData.xml`, Probe: Speed 2.8125, Acceleration 2.5, LateralAcceleration 46. https://mapster.talv.space/data/class_c_unit.html describes the last one as side-to-side speed gained up to the maximum speed (seen as a search extract only).
 - **Galaxy `SquareRoot`** (https://mapster.talv.space/galaxy/reference/square-root): `native fixed SquareRoot(fixed x)`. Nothing on precision or rounding.
 - **sc2math**, SCV acceleration and game tick: measured distances only, no formula.
-- **Not read:** the TL.net thread 258268 (refuses automated reading). The sc2mapster.com thread 239332 "what happened to the avatar", which a search extract says holds a user-written `sc2_sqrt(x)` that matches the game: its old address now leads to CurseForge, and no archived copy was found. The archive search for the forum's square root approximation thread (150151) could not run, because the Internet Archive was offline.
+- **TL.net thread 258268** (both pages, read in a browser): trips timed in the map editor, no formula and no rounding. One poster guesses at a variable with too few decimals; the author ends with an "arrival" steering guess and says speeds of 16, far above any real unit, upset the tests.
+- **SC2Mapster chat log, 2013-03-02** (https://infobot.rikers.org/%23sc2mapster/20130302.html.gz): only that script reals are fixed point in steps of 1/4096.
+- **Not read:** the sc2mapster.com thread 239332 "what happened to the avatar", which a search extract says holds a user-written `sc2_sqrt(x)` that matches the game. Its old address leads to the CurseForge front page, in a browser too. The Internet Archive was offline or timed out, so whether it has a copy is not known. The same goes for the forum's square root approximation thread (150151).
 
 ## Recordings Available
 
