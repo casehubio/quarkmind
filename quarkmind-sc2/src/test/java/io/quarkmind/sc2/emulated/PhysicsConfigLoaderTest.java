@@ -42,9 +42,7 @@ class PhysicsConfigLoaderTest {
         assertEquals(3.9375, config.worker().speed());
         assertEquals(0.75, config.worker().collisionRadius());
         assertEquals(0.07, config.worker().arrivalThreshold());
-        assertEquals(6.1, config.worker().initialStaggerLoops());
         assertEquals(8.0, config.worker().postPickupLoops());
-        assertEquals(40.0, config.worker().initialWalkDelayLoops());
         assertEquals(0.0, config.worker().depositDurationLoops());
         assertEquals(4, config.worker().minMineralWorkersBeforeGas());
         assertEquals(4, config.worker().maxTransferPerExpansion());

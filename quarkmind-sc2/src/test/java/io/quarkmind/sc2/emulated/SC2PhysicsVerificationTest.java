@@ -697,6 +697,8 @@ class SC2PhysicsVerificationTest {
         sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P0));
         sim.setSeed(42);
         sim.onInitialWorkers(List.of("w-1", "w-2", "w-3"), BOTTOM_BASE, "nexus");
+        // SC2 starts them on different tiles, so put all three on one deposit point: SC2's own for this patch
+        for (String tag : List.of("w-1", "w-2", "w-3")) {sim.placeAtDeposit(tag, 0, 510967, 186933);}
 
         // Track dock positions via walk-to-patch-complete
         java.util.Map<String, List<double[]>> dockPositions = new java.util.HashMap<>();

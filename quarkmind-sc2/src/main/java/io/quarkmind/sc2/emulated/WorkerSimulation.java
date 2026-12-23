@@ -556,17 +556,42 @@ class WorkerSimulation {
     }
 
 
-    static final double INITIAL_WALK_DELAY_LOOPS = 40.0;
+    /**
+     * Where SC2 puts the 12 starting workers, in the order it creates them: whole tiles from the town hall's centre along
+     * the axis and the side facing the minerals. The first stands at the corner nearest the minerals, the rest follow
+     * down the two sides in turn. Read from loop 0 of the {@code start-12w-*} recordings (#895), the same in all four.
+     */
+    private static final int[][] START_SLOTS = {{3, 3}, {3, 2}, {2, 3}, {3, 1}, {1, 3}, {3, 0}, {0, 3}, {3, -1}, {-1, 3},
+                                                {3, -2}, {-2, 3}, {3, -3}};
 
+    /**
+     * Game start: every worker sets off on loop 1, all for the same patch, and picks another only on arrival. The patch is
+     * the nearest one to the first worker. That fits both bases of the one map recorded; so does the patch nearest the
+     * middle of the mineral line.
+     */
     void onInitialWorkers(List<String> tags, Point2d basePosition, String baseTag) {
-        int     baseIdx  = findBaseIndex(baseTag);
-        Point2d spawnPos = rallySpawnPos(basePosition);
+        int             baseIdx  = findBaseIndex(baseTag);
+        Point2d         minerals = mineralCentroidForBase(basePosition);
+        SimulatedWorker first    = null;
         for (int i = 0; i < tags.size(); i++) {
-            SimulatedWorker w = new SimulatedWorker(tags.get(i), spawnPos, baseIdx);
-            w.walkStartLoop = INITIAL_WALK_DELAY_LOOPS + i * SimulatedWorker.INITIAL_WORKER_STAGGER_LOOPS;
+            SimulatedWorker w = new SimulatedWorker(tags.get(i), startPosition(basePosition, minerals, i), baseIdx);
             workers.put(tags.get(i), w);
             assignToNearestPatchByDistance(w);
+            if (first == null) {
+                first = w;
+            } else if (first.assignedPatch != null) {
+                w.assignedPatch = first.assignedPatch;
+                setTargetWithPathFp(w, miningTargetFp(w.assignedPatch, w));
+            }
         }
+    }
+
+    private static Point2d startPosition(Point2d base, Point2d minerals, int index) {
+        if (minerals == null) {return base;}
+        int[] slot = START_SLOTS[index % START_SLOTS.length];
+        int   sx   = minerals.x() < base.x() ? -1 : 1;
+        int   sy   = minerals.y() < base.y() ? -1 : 1;
+        return new Point2d(base.x() + sx * slot[0], base.y() + sy * slot[1]);
     }
 
     private Point2d rallySpawnPos(Point2d basePos) {

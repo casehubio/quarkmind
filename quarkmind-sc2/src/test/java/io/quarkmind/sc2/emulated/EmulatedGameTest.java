@@ -92,18 +92,15 @@ class EmulatedGameTest {
     }
 
     @Test
-    void initialWorkers_spawnNearNexusEdge_notDoubleOffset() {
+    void initialWorkers_standOnTheThreeTileRingRoundTheNexus() {
+        // SC2's own layout, slot by slot, is in GameStartTest
         game.reset();
         Point2d nexusPos = game.snapshot().myBuildings().stream()
                                .filter(b -> b.type() == BuildingType.NEXUS)
                                .findFirst().orElseThrow().position();
         for (SimulatedWorker w : game.workerSimulation().allWorkers()) {
-            double dist = Math.sqrt(
-                    Math.pow(w.position.x() - nexusPos.x(), 2) +
-                    Math.pow(w.position.y() - nexusPos.y(), 2));
-            assertThat(dist)
-                    .as("Worker %s should spawn near Nexus edge (~2.9u), not at double offset (~5.6u)", w.tag)
-                    .isLessThan(4.0);
+            float dx = Math.abs(w.position.x() - nexusPos.x()), dy = Math.abs(w.position.y() - nexusPos.y());
+            assertThat(Math.max(dx, dy)).as("ring distance of %s", w.tag).isEqualTo(3f);
         }
     }
 

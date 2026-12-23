@@ -46,7 +46,6 @@ class SimulatedWorker implements PhysicsBody {
     static double ACCELERATION           ;
     static double DECELERATION           ;
     static double PATCH_DOCKING_OVERHEAD_LOOPS;
-    static double INITIAL_WORKER_STAGGER_LOOPS;
     static double POST_PICKUP_LOOPS;
     static double APPROACH_ANIMATION_LOOPS     ;
 
@@ -96,7 +95,6 @@ class SimulatedWorker implements PhysicsBody {
         DECELERATION                  = config.worker().deceleration();
         DEPOSIT_DURATION_LOOPS        = config.worker().depositDurationLoops();
         PATCH_DOCKING_OVERHEAD_LOOPS  = config.minerals().patchDockingOverheadLoops();
-        INITIAL_WORKER_STAGGER_LOOPS  = config.worker().initialStaggerLoops();
         APPROACH_ANIMATION_LOOPS      = config.steering().approachAnimationLoops();
         POST_PICKUP_LOOPS             = config.worker().postPickupLoops();
         REROUTE_THRESHOLD_LOOPS       = config.steering().rerouteThresholdLoops();
