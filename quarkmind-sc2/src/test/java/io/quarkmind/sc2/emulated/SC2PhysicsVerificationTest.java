@@ -504,14 +504,13 @@ class SC2PhysicsVerificationTest {
     };
 
     private static int[][] bottomNeighbourBoxes(float excludeX, float excludeY) {
-        java.util.List<int[]> boxes   = new java.util.ArrayList<>();
-        int                   inflate = SimulatedWorker.BOX_INFLATE_FP;
+        java.util.List<int[]> boxes = new java.util.ArrayList<>();
         for (float[] p : BOTTOM_PATCHES) {
             if (p[0] == excludeX && p[1] == excludeY) {continue;}
             boxes.add(new int[]{
                     SC2Fixed.fromFloat(p[0]), SC2Fixed.fromFloat(p[1]),
-                    WorkerSimulation.PATCH_HW_FP + inflate,
-                    WorkerSimulation.PATCH_HH_FP + inflate
+                    WorkerSimulation.PATCH_HW_FP,
+                    WorkerSimulation.PATCH_HH_FP
             });
         }
         return boxes.toArray(new int[0][]);

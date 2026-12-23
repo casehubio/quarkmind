@@ -139,17 +139,26 @@ Production flow trains workers sequentially (~272 loops apart), so they fill clo
 
 Rules: a test that fails first, no tolerance, then commit. A rung is closed only when it equals SC2; anything less stays open with its exact number pinned in a test. Do not work on a level while a rung below it is open.
 
-| Rung | What | State (2026-12-22, #895) | Test |
+| Rung | What | State (2026-12-23, #895) | Test |
 |---|---|---|---|
 | 1a | Stopping line: first loop inside the outline | **Closed.** SC2 workers miss it by as little as 4 fp and take another step; none stops outside | `LiveWorkerCycleTest` |
 | 1b | Deposit: land in one loop, first step out in the next | **Closed.** The EM did both in one loop since `d381aed8`, which hid a walk that was then one loop too long | `LiveWorkerCycleTest` |
 | 1c | Whole cycles on P1 (straight, level) | **Closed.** 471 of 471 loops at SC2's exact position | `LiveWorkerCycleTest` |
-| 1d | Rounding of a single step | **Open.** 1842 of 1884 recorded steps exact. Behind the 1–3 fp drift on P0, P2 and P7 | `RecordedLegReplayTest` |
-| 1e | Turning round a neighbour patch | **Open.** P3 differs from loop 25, P5 from loop 21. P4 has the right cycle (119) for three cycles, then drifts to 124–126 | `LiveWorkerCycleTest` |
+| 1d | Rounding of a single step | **Open.** 1850 of 1884 recorded steps exact; the other 34 are off by 1 fp. Behind every position still missed by a lone worker, P3, P4 and P5 included | `RecordedLegReplayTest` |
+| 1e | Turning round a neighbour patch | **Closed for a lone worker.** Every recorded turn (P3, P6, out and back) falls on SC2's loop, P6 is at SC2's exact position on 429 of 429 loops and P3 has SC2's cycles. P4 and P5 go straight: their drift is rounding, not turning. Rule below | `RecordedLegReplayTest`, `LiveWorkerCycleTest` |
 | 1f | First trip from the spawn point | **Open.** First deliveries of a 12-worker start are late: -45 minerals at tick 20 | `DualRunCalibrationTest` |
 | 2 | Two workers on one patch | Not started on the current walk | — |
 | 3 | 8, 12, 16 workers | Waits for 1 and 2 | — |
 | 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: the pick rules are verified (§15b) | `DockFaceCalibrationTest` gate 7 |
+
+**Rule for walking round a neighbour patch (rung 1e).** Read from the direction of SC2's own steps in 318 recordings (13105 walks):
+
+- A straight line is walkable when it passes every footprint at 0.25 tiles (1024 fp) or more, measured square to the line. At one corner of P1, 813 workers let go at 1023.8–1024.5 fp and were still holding at up to 1024.4. The spread of half a unit is not explained.
+- Otherwise the worker steers for a point 0.3125 tiles beside, or above/below, a footprint corner. A scan of ±40 fp round these points finds no better place.
+- It drops the point within 395 fp of it. 1804 points, 2 exceptions. The value is measured; its origin is unknown.
+- A point above or below a corner is also dropped as soon as the line to the goal is walkable. A point beside a corner is not: 1047 of 1068 workers coming home round P0 kept it although the line was clear. Why is unknown, and nearly all the evidence for it is that one corner.
+
+Walks with a wrong aim somewhere: 1191 before, 227 after. 12 of the 227 are lone workers whose goal the checking script guessed wrong; the rest are workers in groups and belong to levels 2 to 4.
 
 A lone worker can have more than one stable cycle: on P0, bottom base, it settles at 105 loops from SC2's recorded deposit point and at 107 from the EM's spawn point. Compare cycles only from a recorded SC2 position.
 

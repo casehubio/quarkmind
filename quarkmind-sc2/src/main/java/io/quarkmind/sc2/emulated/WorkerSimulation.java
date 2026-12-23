@@ -245,8 +245,8 @@ class WorkerSimulation {
             boxes.add(new int[]{
                     SC2Fixed.fromFloat(p.position.x()),
                     SC2Fixed.fromFloat(p.position.y()),
-                    PATCH_HW_FP + SimulatedWorker.BOX_INFLATE_FP,
-                    PATCH_HH_FP + SimulatedWorker.BOX_INFLATE_FP
+                    PATCH_HW_FP,
+                    PATCH_HH_FP
             });
         }
         return boxes.toArray(new int[0][]);
