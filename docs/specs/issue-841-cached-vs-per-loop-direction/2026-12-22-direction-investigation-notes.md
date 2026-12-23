@@ -75,6 +75,17 @@ Added 2026-12-23 from the page extracts of the earlier research (#895). They wer
 - **SC2 speed on a level walk** (sc2math.wordpress.com/2010/09/10/scv-acceleration, an SCV over 4 tiles, 1/16 s ticks): top step 0.1758 tiles = 720 fp, change per tick about 40 fp. Both agree with the emulator. Positions are given to 4 decimals only, about 0.4 fp, on one axis, so they say nothing about the 1 fp rounding.
 - Neither OpenBW's movement integration nor its fixed-point multiply was in the extracts, and the tl.net thread gave no content. Nothing found explains the 7/16.
 
+### Live web search, 2026-12-23 (rung 1d-1: how is 1/length rounded?)
+
+No source that could be read says how SC2 rounds a length, a square root or a normalised vector.
+
+- **OpenBW** (`bwgame.h`, `util.h`, https://github.com/OpenBW/openbw): Brood War keeps the speed and a 256-step direction and takes the velocity from a table (`direction_xy`, `set_current_speed`). It has no normalise step and no inverse length, and `xy_length` is a shift-and-add estimate. So its movement step does not carry over. One detail agrees with our lead: its fixed-point multiply shifts right and "rounds towards negative infinity", as the dropped blend bits do. Its divide rounds towards 0.
+- **liyihai-official/cis5603** (https://github.com/liyihai-official/cis5603, `docs/en/fixed-point.rst`): SC2 measured through its API. 13,920 coordinates and per-loop moves were all multiples of 1/4096. It treats acceleration as negligible, and its rounding (half away from zero, exact square root) is the author's choice, not measured from SC2.
+- **SC2GameData** `UnitData.xml`, Probe: Speed 2.8125, Acceleration 2.5, LateralAcceleration 46. https://mapster.talv.space/data/class_c_unit.html describes the last one as side-to-side speed gained up to the maximum speed (seen as a search extract only).
+- **Galaxy `SquareRoot`** (https://mapster.talv.space/galaxy/reference/square-root): `native fixed SquareRoot(fixed x)`. Nothing on precision or rounding.
+- **sc2math**, SCV acceleration and game tick: measured distances only, no formula.
+- **Not read:** the TL.net thread 258268 (refuses automated reading). The sc2mapster.com thread 239332 "what happened to the avatar", which a search extract says holds a user-written `sc2_sqrt(x)` that matches the game: its old address now leads to CurseForge, and no archived copy was found. The archive search for the forum's square root approximation thread (150151) could not run, because the Internet Archive was offline.
+
 ## Recordings Available
 
 | File | Heading | Steps | Major axis |
