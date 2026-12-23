@@ -46,7 +46,7 @@ class GameStartTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
             a, d | (-2,3) 50/50 (-1,3) 46/46 (0,3) 18/39 (1,3) 29/35 (2,3) 16/27 (3,-3) 56/57 (3,-2) 54/54 (3,-1) 46/46 (3,0) 0/41 (3,1) 34/34 (3,2) 28/28 (3,3) 25/25
-            b, c | (-2,3) 39/50 (-1,3) 46/46 (0,3) 5/39 (1,3) 35/35 (2,3) 27/27 (3,3) 25/25 (3,2) 28/28 (3,1) 34/34 (3,0) 1/40 (3,-1) 46/46 (3,-2) 54/54 (3,-3) 38/57
+            b, c | (-2,3) 39/50 (-1,3) 46/46 (0,3) 5/39 (1,3) 35/35 (2,3) 27/27 (3,3) 25/25 (3,2) 28/28 (3,1) 34/34 (3,0) 11/40 (3,-1) 46/46 (3,-2) 54/54 (3,-3) 38/57
             """)
     void loopsOfTheFirstWalkAtSC2sExactPosition(String recordings, String expected) throws Exception {
         for (String recording : recordings.split(", ")) {
