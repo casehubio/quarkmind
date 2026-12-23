@@ -161,7 +161,7 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 7 | Walking to any point on open ground (MOVE order) | Waits for 1. On record: the legs of the two recordings below | — |
 | 8 | Round obstacles: patches, geysers, the nexus, other buildings, several in a row | Waits for 7. On record: `mineral-obstacle-routing`, `nexus-obstacle-routing` (bottom base, 802 loops each) | — |
 | 9 | Round cliffs, down ramps, through narrow places | Waits for 8. Needs the walking mesh of the map | — |
-| 10 | How a live opponent changes our workers' paths | Open question, last. What is known: "A live opponent changes our recordings" below | — |
+| 10 | How a live opponent changes our workers' paths | Open question, last: only when all of the above is right without an opponent and the economy matches. What is known: "A live opponent changes our recordings" below | — |
 
 **Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
 
@@ -294,6 +294,26 @@ The earlier form (distance towards the target's centre against rounded speed * n
 - On loop 0 all of them already have the same order: harvest P4, the patch nearest to the first worker. P4 is also nearest to the middle of the mineral line; one map cannot tell which of the two decides.
 - All take their first step on loop 1. There is no delay and no stagger. They spread out by picking another patch when they find the dock taken.
 - The first loop on which two launches from the same base differ is 47, when two workers arrive together and either one may stay.
+
+**Order of work (2026-12-23).** First the walks that still differ (1j). Then record the 138 recordings marked "opponent alive" again. Then the rest of the ladder and the economy. The opponent comes last.
+
+**The corner points lie on the edges of SC2's walking mesh (found 2026-12-23, not yet in the emulator).** SC2 cuts the free ground into triangles between the corners of all footprints. A worker going round a corner steers for a point on the mesh edge that leaves this corner. Measured from all walks that start with such a turn (`cornersets.py` in the scratch folder; every point that explains each step to the fp):
+
+| Corner (top base, tiles) | Point, fp from the corner | The mesh edge goes to | Walks used |
+|---|---|---|---|
+| P0 lower right (126, 165) | (1280, 0), the only one possible | P5 lower left (128, 165) | 119 to P3 |
+| P0 upper right (126, 166) | (1280, 0), the only one | P5 upper left (128, 166) | 16 to P3 |
+| P2 lower left (130, 161) | (0, -1280), the only one | P1 upper left (130, 160) | 15 to P6 |
+| P4 upper left (129, 165) | (-1280, 0), the only one | P5 lower left (128, 165) | 14 to P5 |
+| P7 upper left (130, 164) | (-1280, 0), the only one | P4 lower left (129, 164) | 8 to P4, bottom base |
+| Nexus right side, upper end (127, 160.5) | (1280, -213), one of 35 possible on each base | P1 upper left (130, 160) | 6 to P0 and P3 |
+| Nexus top side, right end (125.5, 162) | (210, 1263) fits, not the only one | P0 lower right? (126, 165) | 1, `nexus-obstacle-routing` |
+
+- The diagonal point (906, 906) is on such an edge too.
+- The nexus is an obstacle on the way out. The emulator does not have it in its list, and a worker that starts beside the nexus cuts through its corner. This is 6 of the 31 walks that differ.
+- The footprint shapes are in SC2's data (`FootprintData.xml`, `Shape/Offsets`, SC2GameData): patch 2 x 1, nexus the octagon (+-1, +-2.5), (+-2.5, +-1). A free geyser is a square of 2 x 2 tiles, not 3 x 3. With a building on it, it is an octagon (+-0.75, +-1.5), (+-1.5, +-0.75).
+- *Open:* why the point beside the nexus is 1280 from its side and not from its corner. The first points of both routes round the nexus in `nexus-obstacle-routing` fit no edge to a known corner.
+- This would also explain how a new building can change paths elsewhere: the mesh is cut again. Not shown.
 
 **Rule for walking round a neighbour patch (rung 1e).** Read from the direction of SC2's own steps in 318 recordings (13105 walks):
 
