@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class RecordedLegReplayTest {
 
     /** Legs whose loop count does not match SC2 yet. Remove entries as causes are found; never add one. */
-    private static final List<String> KNOWN_LOOP_MISMATCHES = List.of("P7 back #2: -1");
+    private static final List<String> KNOWN_LOOP_MISMATCHES = List.of();
 
     private record Leg(String name, int startX, int startY, float targetX, float targetY, int[][] boxes, int[][] sc2) {}
 
@@ -42,7 +42,7 @@ class RecordedLegReplayTest {
             if (w.posXFp == x && w.posYFp == y) {exactDocks++;}
         }
         assertEquals(KNOWN_LOOP_MISMATCHES, mismatches);
-        assertEquals(41, exactDocks, "docks matching SC2 to the last bit, of 60. Raise it when it improves");
+        assertEquals(60, exactDocks, "docks matching SC2 to the last bit, of 60");
     }
 
     /** One loop at a time from SC2's own state, so errors cannot accumulate or cancel. */
@@ -65,7 +65,7 @@ class RecordedLegReplayTest {
             }
         }
         assertEquals(1884, total);
-        assertEquals(1850, exact, "exact displacements, of 1884. Raise it when it improves");
+        assertEquals(1884, exact, "exact displacements, of 1884");
     }
 
     /**

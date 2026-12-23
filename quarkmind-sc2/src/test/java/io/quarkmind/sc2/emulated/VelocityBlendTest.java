@@ -103,9 +103,8 @@ class VelocityBlendTest {
     }
 
     @Test
-    void unitComp_axisAligned() {
-        long n = 9400L * 9400 + 42L * 42;
-        assertEquals(4096, VelocityBlend.unitComp(9400, n));
+    void normalise_axisAligned() {
+        assertEquals(4096, VelocityBlend.normalise(9400, 42)[0]);
     }
 
     @Test
@@ -171,13 +170,41 @@ class VelocityBlendTest {
         assertEquals("28 of 28", r.oneStepMatch + " of " + r.steps);
     }
 
-    /** P7 -31.6° — BLIND, 32/34 one-step: an open gap (rung 1d), pinned. */
+    /** Recorded SC2 step. Below 64 fp per loop the old heading counts as zero, but the result is still normalised again. */
+    @Test
+    void slowStep_isNormalisedTwice() {
+        int[] v = VelocityBlend.step(35, 18, 17411, 9107, 1);
+        assertEquals("70,36", v[0] + "," + v[1]);
+    }
+
+    /** Recorded SC2 step. From rest the old heading is the new one, not zero. */
+    @Test
+    void fromRest_headsForTheTargetAlready() {
+        int[] v = VelocityBlend.step(0, 0, -21042, -348, 1);
+        assertEquals("-40,0", v[0] + "," + v[1]);
+    }
+
+    /** Recorded SC2 steps home from P3. The step that ends within 0.375 of the corner point turns to it at once. */
+    @Test
+    void nearTheCornerPoint_theOldHeadingIsDropped() {
+        int[] before = VelocityBlend.step(-3, -238, -33, -1818, 1), within = VelocityBlend.step(-3, -239, -32, -1775, 1);
+        assertEquals("-4,-277 -5,-278", before[0] + "," + before[1] + " " + within[0] + "," + within[1]);
+    }
+
+    /** Recorded SC2 step home from P3 (gate1-16w-p0). Close to the corner point the old heading is the new one, as from rest. */
+    @Test
+    void nearTheCornerPoint_theOldHeadingIsTheNewOne() {
+        int[] v = VelocityBlend.step(-4, -280, -23, -1518, 1);
+        assertEquals("-4,-320", v[0] + "," + v[1]);
+    }
+
+    /** P7 -31.6° — BLIND, 34/34 one-step. */
     @Test
     void p7_blind_neg32deg() throws Exception {
         RecordingResult r = loadAndRun("debug-create-1w-p7-run1.json");
         System.out.printf("P7 (-31.6°): one-step %d/%d, free-run %d/%d%n",
                 r.oneStepMatch, r.steps, r.freeRunMatch, r.steps);
-        assertEquals("32 of 34", r.oneStepMatch + " of " + r.steps);
+        assertEquals("34 of 34", r.oneStepMatch + " of " + r.steps);
     }
 
     /** P4 bottom base — independent recording, 33/33 one-step. */

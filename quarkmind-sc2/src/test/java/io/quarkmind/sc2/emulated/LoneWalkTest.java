@@ -35,7 +35,7 @@ class LoneWalkTest {
 
     /** Open gap: loops of the walk at SC2's exact position. Raise it when it improves, never lower it. */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"a, 11 of 40", "b, 0 of 41"})
+    @CsvSource({"a, 40 of 40", "b, 0 of 41"})
     void loopsAtSC2sExactPosition(String recording, String expected) throws Exception {
         Walk walk  = walk(recording);
         int  exact = 0;
