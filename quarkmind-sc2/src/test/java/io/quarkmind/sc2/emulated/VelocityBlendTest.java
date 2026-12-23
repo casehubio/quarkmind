@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *       next loop's speed via round(|truncated_v|).</li>
  *   <li><b>Direction:</b> NOT cached. Re-aimed every loop with 15/16 heading decay.</li>
  *   <li><b>Blend:</b> 15/16 beats 50/50 (95.4% vs 93.6% of corner ticks).</li>
- *   <li><b>Rounding:</b> unitBlend with bias 7/16 — empirical, no known mechanism.</li>
+ *   <li><b>Rounding:</b> one normalise for aim, old heading and blend; it multiplies by the inverse length bit by bit.</li>
  * </ul>
  *
  * <h3>Recordings and coverage</h3>
@@ -32,16 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *   <li>P4 42.3° (top base): 36/36 exact free-run — training recording</li>
  *   <li>P0 85.4° (bottom base): 26/26 exact free-run — training recording</li>
  *   <li>P2 17.0° (top base): 28/28 exact one-step — BLIND</li>
- *   <li>P1 0.3° (top base): 27/28 one-step (1 miss ±1) — BLIND</li>
- *   <li>P7 -31.6° (bottom base): 32/34 one-step (2 misses ±1) — BLIND</li>
- *   <li>P3/P6: back-row patches, different aim point — NOT tested here</li>
- * </ul>
- *
- * <h3>What is NOT proven</h3>
- * <ul>
- *   <li>Last-bit rounding: 4/186 front-row steps miss by ±1</li>
- *   <li>Outbound arrival: P4 brakes to speed 65 then takes one 105 step</li>
- *   <li>Back-row aim: P3 (126,166.5) and P6 (132,47.5) need waypoint fitting</li>
+ *   <li>P1 0.3° (top base): 28/28 one-step — BLIND</li>
+ *   <li>P7 -31.6° (bottom base): 34/34 one-step — BLIND</li>
+ *   <li>P3/P6: back-row patches, walked round a corner — see {@link LiveWorkerCycleTest}</li>
  * </ul>
  */
 class VelocityBlendTest {
@@ -103,9 +96,8 @@ class VelocityBlendTest {
     }
 
     @Test
-    void unitComp_axisAligned() {
-        long n = 9400L * 9400 + 42L * 42;
-        assertEquals(4096, VelocityBlend.unitComp(9400, n));
+    void normalise_axisAligned() {
+        assertEquals(4096, VelocityBlend.normalise(9400, 42)[0]);
     }
 
     @Test
@@ -171,13 +163,78 @@ class VelocityBlendTest {
         assertEquals("28 of 28", r.oneStepMatch + " of " + r.steps);
     }
 
-    /** P7 -31.6° — BLIND, 32/34 one-step: an open gap (rung 1d), pinned. */
+    /** Recorded SC2 step. Below 64 fp per loop the old heading counts as zero, but the result is still normalised again. */
+    @Test
+    void slowStep_isNormalisedTwice() {
+        int[] v = VelocityBlend.step(35, 18, 17411, 9107, 1);
+        assertEquals("70,36", v[0] + "," + v[1]);
+    }
+
+    /** Recorded SC2 steps. From rest the old heading is the new one, not zero. */
+    @Test
+    void fromRest_headsForTheTargetAlready() {
+        int[] v = VelocityBlend.step(0, 0, -21042, -348, 1), mirrored = VelocityBlend.step(0, 0, -21042, 348, 1);
+        assertEquals("-40,0 -40,0", v[0] + "," + v[1] + " " + mirrored[0] + "," + mirrored[1]);
+    }
+
+    /** Every component whose rounding SC2's steps decide: 2822 blends and 1715 aims. A wrong row is named. */
+    @Test
+    void normalise_everyDecidedCase() throws Exception {
+        List<String> wrong = new ArrayList<>();
+        int          rows  = 0;
+        for (String row : lines("normalise-decided-cases.csv")) {
+            String[] f = row.split(",");
+            rows++;
+            if (VelocityBlend.normalise(Integer.parseInt(f[1]), Integer.parseInt(f[2]))[0] != Integer.parseInt(f[3])) {wrong.add(row);}
+        }
+        assertEquals(List.of(), wrong);
+        assertEquals(2822 + 1715, rows);
+    }
+
+    /** Every different recorded step that steers straight for its target: velocity, offset, speeding up or braking, SC2's step. */
+    @Test
+    void step_everyRecordedStraightStep() throws Exception {
+        List<String> wrong = new ArrayList<>();
+        int          rows  = 0;
+        for (String row : lines("all-straight-steps.csv.gz")) {
+            int[] f = Arrays.stream(row.split(",")).mapToInt(Integer::parseInt).toArray();
+            int[] v = VelocityBlend.step(f[0], f[1], f[2], f[3], f[4]);
+            rows++;
+            if (v[0] != f[5] || v[1] != f[6]) {wrong.add(row);}
+        }
+        assertEquals(List.of(), wrong);
+        assertEquals(132476, rows);
+    }
+
+    /** The rows of a csv in the profiler directory, without its header. */
+    private static List<String> lines(String file) throws Exception {
+        try (java.io.InputStream raw = java.nio.file.Files.newInputStream(PROFILER_DIR.resolve(file));
+             java.io.InputStream in = file.endsWith(".gz") ? new java.util.zip.GZIPInputStream(raw) : raw) {
+            return new String(in.readAllBytes()).lines().skip(1).toList();
+        }
+    }
+
+    /** Recorded SC2 steps home from P3, 1 fp apart: 1536 fp left after the step turns at once, 1537 still blends. */
+    @Test
+    void nearTheCornerPoint_turnsAtOnceFromExactly1536() {
+        int[] blends = VelocityBlend.step(-3, -238, -34, -1815, 1), turns = VelocityBlend.step(-3, -238, -34, -1814, 1);
+        assertEquals("-4,-277 -5,-277", blends[0] + "," + blends[1] + " " + turns[0] + "," + turns[1]);
+    }
+
+    /** Recorded SC2 step home from P3 (gate1-16w-p0). Close to the corner point the old heading is the new one, as from rest. */
+    @Test
+    void nearTheCornerPoint_theOldHeadingIsTheNewOne() {
+        int[] v = VelocityBlend.step(-4, -280, -23, -1518, 1);
+        assertEquals("-4,-320", v[0] + "," + v[1]);
+    }
+
+    /** P7 -31.6° — BLIND, 34/34 one-step. */
     @Test
     void p7_blind_neg32deg() throws Exception {
         RecordingResult r = loadAndRun("debug-create-1w-p7-run1.json");
         System.out.printf("P7 (-31.6°): one-step %d/%d, free-run %d/%d%n",
                 r.oneStepMatch, r.steps, r.freeRunMatch, r.steps);
-        assertEquals("32 of 34", r.oneStepMatch + " of " + r.steps);
+        assertEquals("34 of 34", r.oneStepMatch + " of " + r.steps);
     }
 
     /** P4 bottom base — independent recording, 33/33 one-step. */

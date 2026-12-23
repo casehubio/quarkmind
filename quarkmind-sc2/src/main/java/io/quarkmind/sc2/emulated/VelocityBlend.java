@@ -5,25 +5,24 @@ package io.quarkmind.sc2.emulated;
  *
  * <p>Each loop the engine computes a new velocity vector that IS the displacement:
  * <ol>
- *   <li>speed = clamp(round(|v|) ± ACCEL, ACCEL, CAP)</li>
- *   <li>d = unit(target - pos) — re-aimed every loop</li>
- *   <li>w = unitBlend(16·d + 15·unit(v)) — heading blend (skip when |v|² &lt; ONE)</li>
+ *   <li>speed = clamp(length(v) ± ACCEL, ACCEL, CAP)</li>
+ *   <li>d = normalise(target - pos) — re-aimed every loop</li>
+ *   <li>u = normalise(v); d from rest and close to a corner point; zero when |v|² < ONE</li>
+ *   <li>w = normalise(16·d + 15·u)</li>
  *   <li>v = trunc(w · speed / 4096) — v IS the displacement</li>
  *   <li>pos += v</li>
  * </ol>
  *
- * <p>The 15/16 heading decay is well-supported (95.4% of 1,358 corner ticks).
- * The bias 7 in unitBlend is empirical — no known mechanism.
- *
- * <p>Discovered via SC2 profiler recordings at 8 mineral patch headings.
- * Validated: 97.8% exact on front-row patches (182/185 steps).
+ * <p>One {@link #normalise} serves all three places and {@link #length} uses the same inverse length. Checked on every
+ * recorded step that steers straight for its target: all 132476 different ones are equal (#895).
  */
 public final class VelocityBlend {
 
     static final int ONE   = 4096;
     static final int CAP   = 720;
     static final int ACCEL = 40;
-    static final int BLEND_BIAS = 7;
+    /** 0.375 tiles, the worker's radius. Recorded: turns at once with 1536 fp left after the step, still blends with 1537. */
+    static final int TURN_AT_ONCE = 1536;
 
     static long isqrt(long n) {
         if (n <= 0) return 0;
@@ -38,31 +37,45 @@ public final class VelocityBlend {
         return (int) ((isqrt(4L * x * x + 4L * y * y) + 1) / 2);
     }
 
-    /** round(c × 4096 / sqrt(n)) — standard unit-vector component. */
-    static int unitComp(long c, long n) {
-        if (n <= 0) return 0;
-        long r = (isqrt(4 * c * c * ONE * ONE / n) + 1) / 2;
-        return (int) (c < 0 ? -r : r);
+    /** How far a vector of squared length n is shifted right (left if negative) to make its length 15 bits. */
+    private static int scale(long n) {
+        return 64 - Long.numberOfLeadingZeros(isqrt(n)) - 15;
     }
 
-    /**
-     * Blend-quality unit-vector component.
-     * floor to 1/65536, add bias/16 of an fp LSB, floor to 1/4096 (signed).
-     */
-    static int unitBlend(long c, long n) {
-        return unitBlend(c, n, BLEND_BIAS);
+    /** floor(2^(31+s) / sqrt(n)), 17 bits. */
+    private static long inverseLength(long n, int s) {
+        if (s <= 0) {return isqrt((1L << (62 + 2 * s)) / n);}
+        long whole = (1L << 62) / n, rest = (1L << 62) % n;
+        return isqrt((whole << (2 * s)) + (rest << (2 * s)) / n);
     }
 
-    static int unitBlend(long c, long n, int bias) {
-        if (n <= 0) return 0;
-        long t  = (c * c) << 16;
-        long hi = t / n;
-        long r  = t % n;
-        long sq = (hi << 16) + (r << 16) / n;
-        long m  = isqrt(sq);
-        boolean exact = m * m == sq && (r << 16) % n == 0;
-        long g = c < 0 ? (exact ? -m : -m - 1) : m;
-        return (int) ((g + bias) >> 4);
+    /** Length of the old velocity as SC2 gets it, from the same inverse length: just above a half it can round down. */
+    static int length(int x, int y) {
+        long n = (long) x * x + (long) y * y;
+        if (n == 0) {return 0;}
+        int s = scale(n);
+        return (int) ((n * inverseLength(n, s) + (1L << (30 + s))) >> (31 + s));
+    }
+
+    /** (x, y) scaled to length 4096. */
+    static int[] normalise(long x, long y) {
+        long n = x * x + y * y;
+        if (n == 0) {return new int[]{0, 0};}
+        int  s = scale(n);
+        long q = inverseLength(n, s);
+        return new int[]{timesInverse(s >= 0 ? x >> s : x << -s, q), timesInverse(s >= 0 ? y >> s : y << -s, q)};
+    }
+
+    /** t·q one bit of q at a time, from the top. After every two bits t loses its lowest bit, towards minus. Then to nearest. */
+    private static int timesInverse(long t, long q) {
+        long p = 0;
+        for (int bit = 17; bit >= 0; bit--) {
+            if ((q >> bit & 1) != 0) {
+                int lost = bit > 16 ? 0 : (16 - bit) / 2;
+                p += (t >> lost) << (lost + bit);
+            }
+        }
+        return (int) ((p + (1L << 18)) >> 19);
     }
 
     /**
@@ -70,33 +83,24 @@ public final class VelocityBlend {
      *
      * @param vx  previous loop's displacement x (0 on first loop)
      * @param vy  previous loop's displacement y (0 on first loop)
-     * @param toX remaining x to target (target_x - pos_x)
-     * @param toY remaining y to target (target_y - pos_y)
+     * @param toX remaining x to the point steered for (aim_x - pos_x)
+     * @param toY remaining y to the point steered for (aim_y - pos_y)
      * @param op  +1 accelerate, -1 brake
      * @return new velocity = this loop's displacement {vx, vy}
      */
     public static int[] step(int vx, int vy, int toX, int toY, int op) {
-        int speed = Math.max(ACCEL, Math.min(CAP, lengthRounded(vx, vy) + op * ACCEL));
+        int   speed = Math.max(ACCEL, Math.min(CAP, length(vx, vy) + op * ACCEL));
+        int[] d     = normalise(toX, toY);
+        int[] u     = oldHeading(vx, vy, d, length(toX, toY) - speed);
+        int[] w     = normalise(16L * d[0] + 15L * u[0], 16L * d[1] + 15L * u[1]);
+        return new int[]{w[0] * speed / ONE, w[1] * speed / ONE};   // integer division cuts towards zero
+    }
 
-        long n  = (long) toX * toX + (long) toY * toY;
-        long v2 = (long) vx * vx + (long) vy * vy;
-
-        int wx = unitComp(toX, n);
-        int wy = unitComp(toY, n);
-
-        if (v2 >= ONE) {
-            long bx = 16L * wx + 15L * unitComp(vx, v2);
-            long by = 16L * wy + 15L * unitComp(vy, v2);
-            long b2 = bx * bx + by * by;
-            if (b2 > 0) {
-                wx = unitBlend(bx, b2);
-                wy = unitBlend(by, b2);
-            }
-        }
-
-        int nvx = wx >= 0 ? (int) ((long) wx * speed / ONE) : (int) -((long) (-wx) * speed / ONE);
-        int nvy = wy >= 0 ? (int) ((long) wy * speed / ONE) : (int) -((long) (-wy) * speed / ONE);
-        return new int[]{nvx, nvy};
+    /** The new heading d from rest, and when this step ends within {@link #TURN_AT_ONCE} of the point steered for; nothing when slow. */
+    private static int[] oldHeading(int vx, int vy, int[] d, int leftAfterStep) {
+        if (vx == 0 && vy == 0) {return d;}
+        if ((long) vx * vx + (long) vy * vy < ONE) {return new int[]{0, 0};}
+        return leftAfterStep <= TURN_AT_ONCE ? d : normalise(vx, vy);
     }
 
     private VelocityBlend() {}

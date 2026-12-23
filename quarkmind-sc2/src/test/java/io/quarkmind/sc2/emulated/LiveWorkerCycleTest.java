@@ -30,33 +30,19 @@ class LiveWorkerCycleTest {
     /** Patches whose cycles all have SC2's length. */
     @ParameterizedTest(name = "{0}")
     @CsvSource({"debug-create-1w, 0", "debug-create-1w-p0, 0", "debug-create-1w-p1, 1", "debug-create-1w-p2, 2",
-                "debug-create-1w-p3, 3", "debug-create-1w-p4, 4", "debug-create-1w-p6, 6"})
+                "debug-create-1w-p3, 3", "debug-create-1w-p4, 4", "debug-create-1w-p5, 5", "debug-create-1w-p6, 6",
+                "debug-create-1w-p7, 7", "debug-create-1w-far, 7"})
     void cycleLengthsEqualSC2(String recording, int patch) throws Exception {
         Run run = run(recording, patch);
         assertEquals(run.sc2Cycles, run.emCycles);
     }
 
-    /**
-     * Open gaps, pinned so that they cannot move unnoticed. Move a line up to the test above when it matches.
-     *
-     * <p>P5: two of its three cycles had SC2's length while the EM braked by a wrong rule. With SC2's rule a rounding of
-     * 1 fp (rung 1d) makes the speed 720 instead of 719, and the worker brakes a loop too early.
-     */
-    @ParameterizedTest(name = "{0}")
-    @CsvSource({"debug-create-1w-p5, 5, 123 121 121, 123 123 126",
-                "debug-create-1w-p7, 7, 120 120 120, 120 119 119", "debug-create-1w-far, 7, 119 119 119, 119 119 121"})
-    void openCycleGaps(String recording, int patch, String sc2, String em) throws Exception {
-        Run run = run(recording, patch);
-        assertEquals(sc2, join(run.sc2Cycles));
-        assertEquals(em, join(run.emCycles));
-    }
-
     /** Loops at SC2's exact position. Closed only when the count equals the total. */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"debug-create-1w, 0, 234, 470", "debug-create-1w-p0, 0, 403, 472", "debug-create-1w-p1, 1, 471, 471",
-                "debug-create-1w-p2, 2, 106, 471", "debug-create-1w-p3, 3, 79, 428", "debug-create-1w-p4, 4, 112, 440",
-                "debug-create-1w-p5, 5, 30, 425", "debug-create-1w-p6, 6, 429, 429", "debug-create-1w-p7, 7, 18, 437",
-                "debug-create-1w-far, 7, 24, 440"})
+    @CsvSource({"debug-create-1w, 0, 470, 470", "debug-create-1w-p0, 0, 472, 472", "debug-create-1w-p1, 1, 471, 471",
+                "debug-create-1w-p2, 2, 471, 471", "debug-create-1w-p3, 3, 428, 428", "debug-create-1w-p4, 4, 440, 440",
+                "debug-create-1w-p5, 5, 425, 425", "debug-create-1w-p6, 6, 429, 429", "debug-create-1w-p7, 7, 437, 437",
+                "debug-create-1w-far, 7, 440, 440"})
     void loopsAtSC2sExactPosition(String recording, int patch, int exact, int total) throws Exception {
         Run run = run(recording, patch);
         assertEquals(exact + " of " + total, run.exactLoops + " of " + run.comparedLoops);
