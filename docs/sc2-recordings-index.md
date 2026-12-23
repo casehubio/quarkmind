@@ -33,11 +33,11 @@ Every loop recorded, one destination throughout. In brackets: different start po
 | P1 | 5 (4) | 13 (13) | 46 (33) | 313 (134) | 495 (346) |
 | P2 | 5 (5) | 23 (22) | 138 (58) | 372 (155) | 498 (368) |
 | P3 | 7 (7) | 36 (32) | 118 (76) | 395 (133) | 614 (298) |
-| P4 | 13 (5) | 8 (8) | 191 (74) | 352 (148) | 560 (305) |
+| P4 | 15 (6) | 8 (8) | 191 (74) | 352 (148) | 560 (305) |
 | P5 | 4 (2) | 10 (10) | 140 (42) | 345 (129) | 563 (304) |
 | P6 | 7 (7) | 12 (12) | 36 (27) | 303 (124) | 573 (308) |
 | P7 | 8 (8) | 13 (13) | 113 (49) | 327 (153) | 560 (331) |
-| home | 62 (48) | 230 (143) | 959 (409) | 2488 (1043) | 5092 (3074) |
+| home | 64 (50) | 230 (143) | 959 (409) | 2488 (1043) | 5092 (3074) |
 
 Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 166.5), P4 (130, 164.5), P5 (129, 165.5), P6 (132, 160.5), P7 (131, 163.5). Nexus (124.5, 159.5). Bottom base: y becomes 208 - y.
 
@@ -45,7 +45,7 @@ Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 1
 
 Workers: the most on the map on one loop; in brackets the number of different ones when that is more. Walks: complete ones, by destination. Orders: SC2's own target patch is recorded. "Same positions": another launch in which every worker was at the same place on every loop; its walks are counted once in the table above. Do not count it as more evidence.
 
-Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 5612, wrong 0, uncertain 43. Uncertain walks are left out.
+Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 5616, wrong 0, uncertain 43. Uncertain walks are left out.
 
 `worker-legs-p0-p7.txt` holds the lone walks of `debug-create-1w-p0..p7` as steps per loop, for `RecordedLegReplayTest`.
 
@@ -66,6 +66,10 @@ One created probe, sent once to one patch, then left alone for whole mining cycl
 | `debug-create-1w-p6` | bottom | 344-843 | 1 | no | P6 x4, home x4 | same positions as `debug-create-1w-mid` |
 | `debug-create-1w-p7` | bottom | 344-843 | 1 | no | P7 x4, home x4 |  |
 | `debug-create-1w` | bottom | 344-843 | 1 | no | P0 x5, home x5 |  |
+| `lone-s30-p4-a` | bottom | 46-195 | 1 | yes | P4 x1, home x1 |  |
+| `lone-s30-p4-b` | top | 46-195 | 1 | yes | P4 x1, home x1 |  |
+| `lone-s30-p4-c` | top | 46-195 | 1 | yes | P4 x1, home x1 | same positions as `lone-s30-p4-b` |
+| `lone-s30-p4-d` | bottom | 46-195 | 1 | yes | P4 x1, home x1 | same positions as `lone-s30-p4-a` |
 
 ### One worker, other single runs
 
