@@ -181,9 +181,10 @@ class DualRunCalibrationTest {
         game.reset();
 
         // EM minus SC2, tick by tick. Not a tolerance: an open gap, pinned exactly so that it cannot move unnoticed.
-        // 23 of 40 ticks are equal (22 before SC2's exact braking rule, #895 rung 1i). What is left is rung 1i and up.
+        // 22 of 40 ticks are equal. Tick 24 was equal until a corner point was let go of by the worker's own speed instead of
+        // at a fixed 395 fp (#895 rung 1i): 846 recorded switches prove that rule, so tick 24 was equal by accident.
         List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 0, -10, 0, 0, 0, 0, -10, -5,
-                                     0, -5, 0, 0, -5, 0, 0, -5, -5, -5, -10, 0, -5, -5, -5, -10, -5, 0, -5, -10);
+                                     0, -5, 0, -5, -5, 0, 0, -5, -5, -5, -10, 0, -5, -5, -5, -10, -5, 0, -5, -10);
         List<Integer> delta = new ArrayList<>();
         for (int t = 1; t <= 40; t++) {
             game.tick();
