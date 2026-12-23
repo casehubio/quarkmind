@@ -208,7 +208,8 @@ class SimulatedWorker implements PhysicsBody {
     }
 
     private int chooseHeading(int posX, int posY) {
-        if (clearToTarget(posX, posY)) {return STRAIGHT;}
+        // Choosing the route, SC2 measures the whole line to the target's centre: 555 of 556 recorded starts (#895, rung 1i).
+        if (clear(posX, posY, targetXFp, targetYFp)) {return STRAIGHT;}
         int  best     = STRAIGHT;
         long bestCost = Long.MAX_VALUE;
         for (int i = 0; i < waypointsFp.length; i++) {
@@ -224,13 +225,20 @@ class SimulatedWorker implements PhysicsBody {
     }
 
     /**
-     * Reached, or no longer needed because the line to the target is clear. SC2 cuts short only for points above or
-     * below a corner; points beside a corner are always walked to. Why is unknown: all 1068 recorded cases of the
-     * second kind go round one corner (P0, towards the nexus).
+     * Reached, or no longer needed because the line to the target is clear. As recorded (#895, rung 1i):
+     * <ul>
+     * <li>a point above or below a corner: the line up to the target's edge is clear;</li>
+     * <li>a point beside a corner, on the way to a patch: the whole line to the patch's centre is clear;</li>
+     * <li>a point beside a corner, on the way home: never. All recorded cases go round one corner of P0.</li>
+     * </ul>
+     * Why they differ is unknown.
      */
     private boolean done(Waypoint wp, int posX, int posY) {
         if (euclideanDist(posX, posY, wp.x, wp.y) <= WAYPOINT_REACH_FP) {return true;}
-        return wp.offsetInY() && nextWaypoint[heading] == STRAIGHT && clearToTarget(posX, posY);
+        if (nextWaypoint[heading] != STRAIGHT) {return false;}
+        if (wp.offsetInY()) {return clearToTarget(posX, posY);}
+        boolean home = outlineChamferFp > 0;   // only the nexus has cut corners
+        return !home && clear(posX, posY, targetXFp, targetYFp);
     }
 
     /** Corner waypoints, each with the shortest walk from it to the target (may pass other waypoints). */
@@ -282,6 +290,7 @@ class SimulatedWorker implements PhysicsBody {
         routedTargetY = targetYFp;
     }
 
+    /** Measured up to the edge of the target's own footprint. Used for letting go of a corner point and between corner points. */
     private boolean clearToTarget(int x, int y) {
         int[] e = footprintEntry(x, y);
         return clear(x, y, e[0], e[1]);

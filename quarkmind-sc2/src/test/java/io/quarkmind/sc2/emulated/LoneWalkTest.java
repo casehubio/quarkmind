@@ -33,6 +33,30 @@ class LoneWalkTest {
         assertEquals(List.of(531200, y), List.of(walk.firstAim[0], walk.firstAim[1]));
     }
 
+    /**
+     * SC2 measures the clearance along the whole line to the patch's centre, not only to its edge (rung 1i). From here the
+     * line to P4 ends 1080 fp from P7 at the edge but passes it at 955 on the way to the centre. SC2 goes round: all 27 steps
+     * of {@code fill-unq-w1-d} head for this corner point.
+     */
+    @org.junit.jupiter.api.Test
+    void theLineIsMeasuredToTheCentreOfThePatch() {
+        SimulatedWorker w = new RecordedWalks.Walk("fill-unq-w1-d", 0, 0, true, false, P4, 1, new int[0][]).worker();
+        assertEquals("531200,180224", w.computeAim(525715, 191009)[0] + "," + w.computeAim(525715, 191009)[1]);
+    }
+
+    /**
+     * A point beside a corner is let go of as soon as the whole line to the patch's centre is clear (rung 1i). Two loops of
+     * {@code pick-p4-s1-top1}: the line passes P7 at 1019 fp and SC2 still steers for the corner, one loop later it passes at
+     * 1027 and SC2 steers for P4.
+     */
+    @org.junit.jupiter.api.Test
+    void aPointBesideACornerIsLetGoWhenTheLineToTheCentreIsClear() {
+        SimulatedWorker w = new RecordedWalks.Walk("pick-p4-s1-top1", 0, 0, false, false, P4, 1, new int[0][]).worker();
+        w.computeAim(525715, 660958);
+        assertEquals("531200,671744", w.computeAim(529814, 669146)[0] + "," + w.computeAim(529814, 669146)[1]);
+        assertEquals("532480,673792", w.computeAim(529985, 669488)[0] + "," + w.computeAim(529985, 669488)[1]);
+    }
+
     /** Open gap: loops of the walk at SC2's exact position. Raise it when it improves, never lower it. */
     @ParameterizedTest(name = "{0}")
     @CsvSource({"a, 40 of 40", "b, 0 of 41"})
