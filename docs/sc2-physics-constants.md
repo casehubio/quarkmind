@@ -164,6 +164,8 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 5 | The real start: SC2 orders all 12 itself on loop 0 | Not ours to choose | Nothing. It is the check at the end | `start-12w-a..d` |
 
 - A rule comes from step 1 to 4. A longer or fuller run may only confirm it. If the full run disagrees, go back to the smallest step that shows the difference; do not fit the full run.
+- The measure is the route: every loop at SC2's exact position. Income and delivery counts say nothing about it; economy waits until the routes are exact.
+- No limit or "close to" in a test unless it has a valid reason, written on that line. Where the emulator is not equal to SC2 the test asks for equality and is `@Disabled` with SC2's value, the emulator's value and the reason. Never put the emulator's own output in as the expected value to get a green test. Not done yet for the 233 limits in `limits-left.txt`.
 - Whatever is found goes into a test in the same commit: SC2's recording, the same situation in the emulator, equal output. Then a row in the table below. A finding that only a script has seen is not settled.
 - One change at a time: one rung, one test that fails first, everything that already worked still green, commit, then the next.
 - Look in `docs/sc2-recordings-index.md` first: the walk may already be on record. After recording, regenerate it.
@@ -197,6 +199,20 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 Not settled, because no recording decides it: a line that *passes* a neighbour at exactly 0.25.
 
 `RecordedWalkReplayTest` reads every recording in the directory, so a new one is compared with the emulator by itself. Every loop and every arrival that still differs is listed on its own in `profiler/walk-differences.txt` and `profiler/arrival-differences.txt`. To check that a rule is really held, run `break-rules.py` (`docs/guides/test-catalog.md`).
+
+**Where the routes stand (2026-12-23), and what not to try again.** 3083 of 4814 recorded walks are exact on every loop. 1628 differ only by the 1 fp rounding of rung 1d, 103 by more. Rounding is therefore the largest gap in the routes, for one worker and for many.
+
+*Leads for 1d, seen with a script only, not settled:*
+
+- The misses are not spread evenly. Within 2000 fp of the point the worker steers for, 33% of the different steps are off; further away 1 to 2.5%. Only corner points are ever that close. The corner points of P3 hold 1183 of the 2798 different steps that miss; the usual one of P6 (532480, 656640 on the top base) has 1 in 2254.
+- Steps that steer straight for the target miss too, 1.16% of them, so the corner points are not the whole answer.
+- `UnitData.xml` (SC2GameData, liberty.sc2mod) gives the Probe `Acceleration` 2.5, `LateralAcceleration` 46 and `TurningRate` 999.8437, and no `Deceleration`. The emulator has no lateral acceleration, and nobody has checked whether the 16:15 heading blend is its effect.
+
+*Dead ends:*
+
+- P3's corner point is not misplaced. A scan of ±60 fp round it leaves most misses: 118 to 81 and 151 to 122 on the way out, 303 to 289 and 266 to 250 on the way home, and for the far point no other place is better. The best places lie along the walking direction and differ from leg to leg, so they are not a position.
+- Another rounding bias than 7, blend 16:14, top speed 719 or acceleration 41: all worse (`break-rules.py`).
+- The older models (cached direction, sub-pixel carry, Brood War length, sine table) are in `docs/specs/issue-841-cached-vs-per-loop-direction/2026-12-22-direction-investigation-notes.md`.
 
 **Rule for braking (rung 1g).** Per loop, with v the speed rounded to 1 fp, all divisions integer:
 
