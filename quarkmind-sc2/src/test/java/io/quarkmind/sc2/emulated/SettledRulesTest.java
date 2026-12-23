@@ -29,6 +29,11 @@ class SettledRulesTest {
 
     private static final Path    DOC      = Path.of("../docs/sc2-physics-constants.md");
     private static final Path    PROFILER = Path.of("src/test/resources/profiler");
+    private static final Path    SOURCES  = Path.of("src/test/java/io/quarkmind/sc2");
+    /** A closeness or limit in an assertion: AssertJ's, JUnit's delta, or a comparison inside assertTrue. */
+    private static final Pattern LIMIT    = Pattern.compile("\\.(isCloseTo|isNotCloseTo|isBetween|isStrictlyBetween|isLessThan|isGreaterThan)\\w*\\("
+                                                            + "|assertEquals\\([^;]*,\\s*[0-9]*\\.[0-9]+[fd]?\\s*\\);"
+                                                            + "|assertTrue\\([^;\"]*(?<!-)[<>]");
     private static final Pattern QUOTED   = Pattern.compile("`([^`]+)`");
 
     @Test
@@ -63,6 +68,47 @@ class SettledRulesTest {
         assertTrue(closed.size() > 4, "the ladder was not found");
         closed.removeAll(rungs);
         assertEquals(Set.of(), closed);
+    }
+
+    /** The tests that hold the settled rules compare for equality only. */
+    @Test
+    void settledRulesAllowNoTolerance() throws Exception {
+        List<String> loose = new ArrayList<>();
+        Set<String>  names = new TreeSet<>();
+        for (String[] rule : rows("| Rung | Rule | State | Test | Recordings |")) {
+            for (String test : quoted(rule[3])) {names.add(test.split("#")[0]);}
+        }
+        assertTrue(names.size() > 5, "the table was not found");
+        for (String name : names) {
+            int limits = limits(SOURCES.resolve("emulated/" + name + ".java"));
+            if (limits > 0) {loose.add(name + ": " + limits);}
+        }
+        assertEquals(List.of(), loose);
+    }
+
+    /**
+     * Limits left in the other emulator and playbook tests, pinned in {@code limits-left.txt}. Some are harmless ("at least
+     * one delivery"), others hide how far the emulator is from SC2. Never add one: compare with SC2 for equality, or pin
+     * the exact difference. Lower the number when one goes.
+     */
+    @Test
+    void noNewLimits() throws Exception {
+        List<String> actual = new ArrayList<>();
+        for (String folder : List.of("emulated", "playbook")) {
+            try (Stream<Path> files = Files.list(SOURCES.resolve(folder))) {
+                for (Path file : files.filter(f -> f.toString().endsWith(".java") && !f.endsWith("SettledRulesTest.java")).sorted().toList()) {
+                    int limits = limits(file);
+                    if (limits > 0) {actual.add(folder + "/" + file.getFileName() + " " + limits);}
+                }
+            }
+        }
+        assertEquals(Files.readString(PROFILER.resolve("../limits-left.txt")).strip(), String.join("\n", actual));
+    }
+
+    private static int limits(Path source) throws Exception {
+        int count = 0;
+        for (Matcher m = LIMIT.matcher(Files.readString(source)); m.find(); ) {count++;}
+        return count;
     }
 
     /** What is wrong with "Class#method" as a test of the default suite, or null. */

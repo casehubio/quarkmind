@@ -15,9 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@link SimulatedWorker#moveOneLoop()} takes one step. That step is compared with SC2's next position, so an error
  * cannot carry over to the next loop or cancel another. A new recording is picked up by itself.
  *
- * <p>No tolerance. Every loop that differs is counted under what went wrong, and every walk with more than a rounding
- * wrong is listed in {@code walk-differences.txt}. When a gap closes, lower the number or delete the line. Never raise
- * one or add a line, except for a new recording.
+ * <p>No tolerance: a loop on which the emulator differs, by 1 fp or more, fails the test unless that very loop is listed
+ * in {@code walk-differences.txt} with that very difference. The list holds the open gaps. A change of the emulator may only
+ * remove entries; only a new recording may add some.
  */
 class RecordedWalkReplayTest {
 
@@ -27,6 +27,7 @@ class RecordedWalkReplayTest {
     /** What the emulator got wrong on the loops of one walk. */
     private static final class Verdict {
         int loops, exact, rounding, turn, brake, stop;
+        final StringBuilder differences = new StringBuilder();
 
         void add(Verdict o) {
             loops += o.loops;
@@ -50,9 +51,7 @@ class RecordedWalkReplayTest {
             if (total[band] == null) {total[band] = new Verdict();}
             total[band].add(v);
             walks[band]++;
-            if (v.turn + v.brake + v.stop > 0) {
-                differences.add(walk.workers() + " on map, " + walk.name() + ": direction " + v.turn + ", braking " + v.brake + ", stop " + v.stop);
-            }
+            if (!v.differences.isEmpty()) {differences.add(walk.workers() + " on map, " + walk.name() + ":" + v.differences);}
         }
         List<String> actual = new ArrayList<>();
         for (int b = 0; b < total.length; b++) {
@@ -81,7 +80,10 @@ class RecordedWalkReplayTest {
         boolean         braking = false;
         for (int i = 0; i < last; i++) {
             put(w, at[i], vx, vy, braking);
-            if (i > 0 && docked(w)) {v.stop++;}   // SC2 walked on
+            if (i > 0 && docked(w)) {
+                v.stop++;   // SC2 walked on
+                v.differences.append(" ").append(i).append(":stops");
+            }
             if (w.targetPosition == null || docked(w)) {continue;}
             boolean arrived = w.moveOneLoop();
             int     dx      = at[i + 1][0] - at[i][0], dy = at[i + 1][1] - at[i][1];
@@ -89,6 +91,7 @@ class RecordedWalkReplayTest {
             int     speed   = VelocityBlend.lengthRounded(vx, vy), next = VelocityBlend.lengthRounded(dx, dy);
             int     off     = Math.max(Math.abs(emX - dx), Math.abs(emY - dy));
             v.loops++;
+            if (off > 0) {v.differences.append(" ").append(i + 1).append(":").append(emX - dx).append(",").append(emY - dy);}
             if (off == 0) {v.exact++;}
             else if (off == 1) {v.rounding++;}
             else if (Math.abs(VelocityBlend.lengthRounded(emX, emY) - next) > VelocityBlend.ACCEL / 2) {v.brake++;}
@@ -104,7 +107,10 @@ class RecordedWalkReplayTest {
         }
         SimulatedWorker end = walk.worker();
         put(end, at[last], vx, vy, braking);
-        if (!docked(end)) {v.stop++;}   // SC2 stopped here
+        if (!docked(end)) {
+            v.stop++;   // SC2 stopped here
+            v.differences.append(" ").append(last).append(":goes on");
+        }
         return v;
     }
 

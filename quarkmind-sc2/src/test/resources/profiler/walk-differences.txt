@@ -1,106 +1,1734 @@
-# Every recorded SC2 walk on which the emulator does more wrong than a rounding of 1 fp, from RecordedWalkReplayTest.
-# The numbers are loops. When a gap closes, lower the number or delete the line. Never raise one or add a line, except
-# for a new recording.
-1 on map, lone-s30-p4-a worker 4354473986 loop 139 home from P4: direction 0, braking 1, stop 0
-1 on map, lone-s30-p4-b worker 4354211842 loop 46 to P4: direction 21, braking 1, stop 0
-2 on map, pick-p3-s1-bot1 worker 4355784706 loop 46 to P3: direction 27, braking 0, stop 0
-2 on map, pick-p4-s1-top1 worker 4356833282 loop 46 to P4: direction 20, braking 0, stop 0
-2 on map, pick-p6-s2-bot1 worker 4355784706 loop 46 to P6: direction 21, braking 3, stop 0
-2 on map, pick-p6-s2-bot1 worker 4357095426 loop 46 to P6: direction 1, braking 0, stop 0
-2 on map, pick-p6-s2-top1 worker 4354998274 loop 46 to P6: direction 1, braking 0, stop 0
-5 on map, side-5w-p5 worker 4356308994 loop 194 to P3: direction 1, braking 0, stop 0
-7 on map, side-7w-p2 worker 4355784706 loop 216 to P3: direction 0, braking 1, stop 0
-7 on map, side-7w-p4 worker 4356046850 loop 274 home from P5: direction 0, braking 1, stop 0
-7 on map, side-7w-p6 worker 4356571138 loop 293 home from P4: direction 0, braking 1, stop 0
-7 on map, side-7w-p6 worker 4357095426 loop 46 to P6: direction 1, braking 0, stop 0
-8 on map, gate1-8w-p0-long worker 4356046850 loop 942 to P4: direction 0, braking 1, stop 0
-8 on map, side-8w-p2 worker 4356046850 loop 317 to P5: direction 0, braking 1, stop 0
-8 on map, side-8w-p3 worker 4354473986 loop 46 to P3: direction 10, braking 0, stop 0
-8 on map, side-8w-p7 worker 4355260418 loop 205 to P3: direction 1, braking 0, stop 0
-9 on map, fill-unq-q24 worker 4356308994 loop 46 to P5: direction 27, braking 2, stop 0
-9 on map, fill-unq-q25 worker 4356046850 loop 46 to P6: direction 1, braking 0, stop 0
-9 on map, fill-unq-q26 worker 4355260418 loop 46 to P3: direction 2, braking 0, stop 0
-9 on map, fill-unq-q26 worker 4355260418 loop 141 home from P3: direction 11, braking 0, stop 0
-9 on map, fill6-chain-q12 worker 4355784706 loop 46 to P4: direction 24, braking 0, stop 0
-9 on map, fill6-chain-q20 worker 4354736130 loop 46 to P1: direction 0, braking 1, stop 0
-9 on map, fill6-chain-q20 worker 4356046850 loop 168 to P5: direction 0, braking 1, stop 0
-9 on map, fixunq-p3-q25-b worker 4355260418 loop 46 to P6: direction 1, braking 0, stop 0
-9 on map, gate1-9w-p0 worker 4354998274 loop 805 home from P6: direction 1, braking 0, stop 0
-9 on map, gate1-9w-p0 worker 4356308994 loop 46 to P0: direction 0, braking 1, stop 0
-10 on map, aband-chain-q20b worker 4355784706 loop 260 home from P3: direction 1, braking 0, stop 0
-10 on map, aband-chain-q20b worker 4356833282 loop 157 to P6: direction 1, braking 0, stop 0
-10 on map, fill-chain-c worker 4356046850 loop 46 to P5: direction 27, braking 1, stop 0
-10 on map, fill-chain-d worker 4355260418 loop 46 to P3: direction 1, braking 0, stop 0
-10 on map, fill-chain-d worker 4355260418 loop 141 home from P3: direction 11, braking 0, stop 0
-10 on map, fill-chain-q26 worker 4354473986 loop 70 to P0: direction 0, braking 1, stop 0
-10 on map, fill-unq-w1-d worker 4356046850 loop 46 to P4: direction 22, braking 0, stop 0
-10 on map, fill-unq-w1-e worker 4355784706 loop 46 to P4: direction 25, braking 2, stop 0
-10 on map, p3chain-q25-c worker 4356833282 loop 162 to P7: direction 0, braking 1, stop 0
-10 on map, p3chain-q25-e worker 4354736130 loop 96 to P3: direction 10, braking 0, stop 0
-11 on map, cal-p3-b worker 4356833282 loop 77 to P3: direction 10, braking 0, stop 0
-11 on map, fix-p0-q25-a worker 4354736130 loop 46 to P3: direction 10, braking 0, stop 0
-11 on map, fix-p3-q25-a worker 4354211842 loop 46 to P1: direction 0, braking 1, stop 0
-11 on map, p3rot-q25-b worker 4354998274 loop 46 to P0: direction 10, braking 0, stop 0
-11 on map, rot-p0-q25 worker 4354998274 loop 117 to P0: direction 10, braking 0, stop 0
-16 on map, gate1-16w-p0 worker 4355522562 loop 578 home from P4: direction 0, braking 1, stop 0
-16 on map, gate1-16w-p0 worker 4355522562 loop 1081 home from P4: direction 0, braking 1, stop 0
-16 on map, like-for-like-16w-run3 worker 4354998274 loop 602 to P5: direction 0, braking 1, stop 0
-16 on map, like-for-like-16w-run3 worker 4360765441 loop 530 home from P4: direction 0, braking 1, stop 0
-17 on map, like-for-like-16w-run2 worker 4356046849 loop 1470 home from P5: direction 0, braking 1, stop 0
-17 on map, like-for-like-16w-run2 worker 4362338305 loop 1427 to P6: direction 1, braking 0, stop 0
-17 on map, order-trace-16w-dockface worker 4356308993 loop 1377 to P6: direction 1, braking 0, stop 0
-18 on map, like-for-like-16w worker 4364173313 loop 1610 home from P4: direction 0, braking 1, stop 0
-19 on map, order-trace-16w-dockface worker 4354473985 loop 1974 to P7: direction 13, braking 1, stop 0
-19 on map, order-trace-16w-dockface worker 4356308993 loop 1963 home from P6: direction 3, braking 0, stop 0
-19 on map, order-trace-16w-dockface worker 4356308993 loop 2086 home from P6: direction 3, braking 0, stop 0
-19 on map, order-trace-16w-dockface worker 4356571137 loop 2085 to P3: direction 8, braking 1, stop 0
-20 on map, order-trace-16w-dockface worker 4356308993 loop 2210 home from P6: direction 3, braking 0, stop 0
-20 on map, order-trace-16w-dockface worker 4356308993 loop 2333 home from P6: direction 3, braking 0, stop 0
-20 on map, order-trace-16w-dockface worker 4356571137 loop 2193 home from P3: direction 9, braking 0, stop 0
-21 on map, order-trace-16w-dockface worker 4356308993 loop 2472 home from P6: direction 3, braking 0, stop 0
-23 on map, sustained-order-16w worker 4366532609 loop 3772 home from P4: direction 0, braking 1, stop 0
-24 on map, like-for-like-24w worker 4354736129 loop 3460 to P6: direction 26, braking 1, stop 0
-24 on map, like-for-like-24w worker 4367319041 loop 3340 to P7: direction 20, braking 2, stop 0
-24 on map, like-for-like-24w-run2 worker 4355784705 loop 3434 home from P6: direction 3, braking 0, stop 0
-24 on map, like-for-like-24w-run2 worker 4356308993 loop 3480 home from P6: direction 3, braking 0, stop 0
-24 on map, like-for-like-24w-run3 worker 4355522562 loop 651 home from P5: direction 0, braking 1, stop 0
-24 on map, like-for-like-24w-run3 worker 4361551873 loop 820 to P3: direction 1, braking 0, stop 0
-24 on map, like-for-like-24w-run4 worker 4363386881 loop 612 to P7: direction 0, braking 1, stop 0
-24 on map, like-for-like-24w-run5 worker 4355784706 loop 1111 home from P5: direction 0, braking 1, stop 0
-24 on map, like-for-like-24w-run6 worker 4362862593 loop 342 to P7: direction 9, braking 1, stop 0
-24 on map, like-for-like-24w-run6 worker 4363124737 loop 784 to P1: direction 6, braking 3, stop 0
-25 on map, like-for-like-24w-run2 worker 4356308993 loop 3618 home from P6: direction 3, braking 0, stop 0
-25 on map, like-for-like-24w-run2 worker 4356308993 loop 3756 home from P6: direction 3, braking 0, stop 0
-25 on map, like-for-like-24w-run2 worker 4362338305 loop 3664 home from P6: direction 3, braking 0, stop 0
-26 on map, like-for-like-24w worker 4354736129 loop 3860 to P5: direction 17, braking 1, stop 0
-26 on map, like-for-like-24w worker 4363124737 loop 4000 to P5: direction 18, braking 0, stop 0
-26 on map, like-for-like-24w-run2 worker 4355522561 loop 3986 home from P6: direction 3, braking 0, stop 0
-26 on map, like-for-like-24w-run2 worker 4356308993 loop 3894 home from P6: direction 3, braking 0, stop 0
-26 on map, like-for-like-24w-run2 worker 4362338305 loop 3802 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4355522561 loop 4124 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4355522561 loop 4262 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4355522561 loop 4408 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4355784705 loop 4000 to P1: direction 54, braking 14, stop 0
-27 on map, like-for-like-24w-run2 worker 4356308993 loop 4032 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4356308993 loop 4170 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4356308993 loop 4308 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4356308993 loop 4446 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4356308993 loop 4584 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4364697601 loop 4571 to P6: direction 0, braking 1, stop 0
-27 on map, like-for-like-24w-run2 worker 4364697601 loop 4814 home from P6: direction 3, braking 0, stop 0
-27 on map, like-for-like-24w-run2 worker 4364697601 loop 4952 home from P6: direction 3, braking 0, stop 0
-28 on map, like-for-like-24w worker 4366794753 loop 4335 to P4: direction 17, braking 0, stop 0
-28 on map, like-for-like-24w worker 4369678337 loop 4565 to P7: direction 36, braking 2, stop 0
-30 on map, like-for-like-24w worker 4355260417 loop 4951 home from P5: direction 0, braking 1, stop 0
-36 on map, like-for-like-36w-run2 worker 4363649025 loop 6661 home from P6: direction 3, braking 0, stop 0
-36 on map, like-for-like-36w-run3 worker 4362862593 loop 46 to P0: direction 16, braking 0, stop 0
-36 on map, like-for-like-36w-run3 worker 4364697601 loop 373 home from P5: direction 0, braking 1, stop 0
-36 on map, like-for-like-36w-run4 worker 4362862593 loop 46 to P0: direction 16, braking 0, stop 0
-38 on map, like-for-like-36w worker 4363386881 loop 7092 to P7: direction 18, braking 2, stop 0
-38 on map, like-for-like-36w-run2 worker 4367056897 loop 7029 home from P6: direction 3, braking 0, stop 0
-39 on map, like-for-like-36w worker 4361027586 loop 7565 home from P5: direction 0, braking 1, stop 0
-39 on map, like-for-like-36w-run2 worker 4359192579 loop 7443 home from P6: direction 3, braking 0, stop 0
-39 on map, like-for-like-36w-run2 worker 4364697602 loop 7581 home from P6: direction 3, braking 0, stop 0
-39 on map, like-for-like-36w-run2 worker 4364697602 loop 7617 to P6: direction 1, braking 0, stop 0
-39 on map, like-for-like-36w-run2 worker 4371775490 loop 7305 home from P6: direction 3, braking 0, stop 0
-39 on map, like-for-like-36w-run2 worker 4371775490 loop 7535 home from P6: direction 3, braking 0, stop 0
+# Every loop of every recorded SC2 walk on which the emulator's step is not SC2's, from RecordedWalkReplayTest.
+# "17:1,0" is loop 17 of the walk: the emulator's step ends 1 fp further in x than SC2's. A loop not listed here is equal.
+# When a gap closes, delete its entries. A change of the emulator must never add one; only a new recording may.
+1 on map, debug-create-1w worker 4356833282 loop 583 to P0: 17:1,0
+1 on map, debug-create-1w worker 4356833282 loop 688 to P0: 17:1,0
+1 on map, debug-create-1w-far worker 4355784706 loop 403 to P7: 25:-1,0 26:1,0
+1 on map, debug-create-1w-far worker 4355784706 loop 522 to P7: 14:0,-1
+1 on map, debug-create-1w-far worker 4355784706 loop 760 to P7: 13:0,-1
+1 on map, debug-create-1w-p0 worker 4354211842 loop 476 to P0: 20:1,0
+1 on map, debug-create-1w-p2 worker 4354473986 loop 453 home from P2: 26:-1,0
+1 on map, debug-create-1w-p2 worker 4354473986 loop 780 home from P2: 17:-1,0
+1 on map, debug-create-1w-p3 worker 4357095426 loop 415 to P3: 25:-1,0 34:1,0
+1 on map, debug-create-1w-p3 worker 4357095426 loop 502 home from P3: 2:0,-1 7:1,-1 11:1,0
+1 on map, debug-create-1w-p3 worker 4357095426 loop 536 to P3: 34:1,0
+1 on map, debug-create-1w-p3 worker 4357095426 loop 623 home from P3: 7:1,-1 11:1,0
+1 on map, debug-create-1w-p3 worker 4357095426 loop 657 to P3: 34:1,0
+1 on map, debug-create-1w-p3 worker 4357095426 loop 744 home from P3: 1:0,1 5:0,-1 7:0,-1 10:1,0
+1 on map, debug-create-1w-p3 worker 4357095426 loop 778 to P3: 23:-1,0 30:0,-1 34:1,0
+1 on map, debug-create-1w-p4 worker 4354998274 loop 489 home from P4: 27:0,-1
+1 on map, debug-create-1w-p4 worker 4354998274 loop 608 home from P4: 23:1,0 27:0,-1 31:0,-1
+1 on map, debug-create-1w-p5 worker 4357095426 loop 418 to P5: 31:0,1
+1 on map, debug-create-1w-p7 worker 4354211842 loop 406 to P7: 19:0,1 25:-1,0
+1 on map, debug-create-1w-p7 worker 4354211842 loop 526 to P7: 14:-1,0
+1 on map, debug-create-1w-p7 worker 4354211842 loop 612 home from P7: 12:0,1
+1 on map, debug-create-1w-p7 worker 4354211842 loop 646 to P7: 14:0,1
+1 on map, debug-create-1w-p7 worker 4354211842 loop 766 to P7: 13:0,1
+1 on map, lone-s30-p4-a worker 4354473986 loop 46 to P4: 11:1,0
+1 on map, lone-s30-p4-a worker 4354473986 loop 139 home from P4: 22:-32,26
+1 on map, lone-s30-p4-b worker 4354211842 loop 46 to P4: 1:0,-1 2:0,-1 7:1,0 8:1,0 9:1,0 10:1,0 11:1,-1 12:1,-1 13:1,-1 14:1,0 15:1,0 16:1,0 17:1,0 18:2,0 19:1,-1 20:1,-1 21:2,-1 22:2,-1 23:2,-1 24:2,-1 25:2,-1 26:2,-1 27:2,-1 28:3,-1 29:2,-1 30:3,-2 31:2,-2 32:2,-2 33:3,-1 34:3,-2 35:2,-2 36:38,70 37:3,-1 38:3,-2 39:3,-2 40:4,-2 41:-4,2
+1 on map, lone-s30-p4-b worker 4354211842 loop 140 home from P4: 18:0,-1
+1 on map, mineral-1w-facing worker 4354211841 loop 2334 home from P4: 26:0,-1 33:-1,0
+1 on map, walk-crossing-p1 worker 4355784706 loop 138 home from P3: 7:1,0 9:1,0
+1 on map, walk-crossing-p1 worker 4355784706 loop 172 to P3: 23:-1,0 34:1,0
+1 on map, walk-crossing-p1 worker 4355784706 loop 259 home from P3: 1:0,1 7:1,-1 11:1,0
+1 on map, walk-crossing-p1 worker 4355784706 loop 293 to P3: 22:1,0 24:-1,0
+1 on map, walk-crossing-patch-1w-p1 worker 4356833282 loop 166 to P6: 7:0,1
+1 on map, walk-crossing-patch-1w-p1 worker 4356833282 loop 290 to P6: 17:0,1
+2 on map, arrive-unq-p0 worker 4356046850 loop 347 home from P0: 12:0,1
+2 on map, arrive-unq-p0 worker 4356571138 loop 81 to P0: 7:-1,0
+2 on map, gate1-2w-p0 worker 4356308994 loop 192 to P3: 25:-1,0 30:0,-1 34:1,0
+2 on map, gate1-2w-p0 worker 4356308994 loop 279 home from P3: 3:0,-1 5:0,-1 11:1,0 20:1,0
+2 on map, gate1-2w-p0 worker 4356308994 loop 314 to P3: 23:-1,0 25:-1,0 34:1,0
+2 on map, gate1-2w-p0 worker 4356308994 loop 401 home from P3: 3:0,-1 5:0,-1 8:1,0 9:1,0 11:1,0
+2 on map, gate1-2w-p0 worker 4356308994 loop 436 to P3: 22:1,0
+2 on map, gate1-2w-p0 worker 4356571138 loop 345 home from P0: 12:0,-1
+2 on map, pick-p0-s0-bot1 worker 4354211842 loop 129 home from P0: 14:1,0
+2 on map, pick-p0-s0-bot1 worker 4354211842 loop 155 to P0: 26:0,-1
+2 on map, pick-p0-s1-bot1 worker 4355260418 loop 135 home from P0: 14:-1,1
+2 on map, pick-p0-s1-top1 worker 4357095426 loop 46 to P0: 27:-1,0
+2 on map, pick-p0-s1-top1 worker 4357095426 loop 166 to P0: 15:0,1
+2 on map, pick-p0-s2-bot1 worker 4354736130 loop 46 to P0: 7:1,0
+2 on map, pick-p0-s2-top1 worker 4356571138 loop 46 to P0: 22:0,1
+2 on map, pick-p1-s0-bot1 worker 4354736130 loop 46 to P1: 29:-1,0 30:-1,0
+2 on map, pick-p1-s1-bot1 worker 4355522562 loop 46 to P1: 6:0,1
+2 on map, pick-p1-s2-bot1 worker 4356571138 loop 166 to P1: 13:1,0
+2 on map, pick-p1-s2-top1 worker 4355522562 loop 46 to P1: 5:-1,0
+2 on map, pick-p2-s0-bot1 worker 4354736130 loop 46 to P2: 7:0,-1
+2 on map, pick-p2-s0-bot2 worker 4355784706 loop 154 to P2: 17:0,1
+2 on map, pick-p2-s0-top1 worker 4355260418 loop 127 home from P2: 24:-1,0
+2 on map, pick-p2-s2-bot1 worker 4354473986 loop 46 to P2: 9:0,1
+2 on map, pick-p3-s0-bot1 worker 4355522562 loop 135 home from P3: 8:1,0
+2 on map, pick-p3-s0-bot1 worker 4357095426 loop 140 home from P3: 7:1,0 9:1,0
+2 on map, pick-p3-s1-bot1 worker 4355784706 loop 46 to P3: 2:-1,1 3:0,1 4:-1,0 5:-1,1 6:-1,1 7:-2,1 8:-2,1 9:-2,2 10:-2,1 11:-3,2 12:-4,2 13:-4,2 14:-4,2 15:-4,2 16:-5,3 17:-6,3 18:-6,3 19:-7,4 20:-7,4 21:-8,4 22:-8,4 23:-9,5 24:-8,4 25:-9,4 26:-8,5 27:-9,3 28:-9,5 29:-8,5 30:-9,5 31:-8,4 32:-8,4 33:-8,3
+2 on map, pick-p3-s2-bot1 worker 4354473986 loop 127 home from P3: 9:1,0
+2 on map, pick-p3-s2-bot1 worker 4354473986 loop 160 to P3: 24:-1,0 25:-1,0 34:1,0
+2 on map, pick-p3-s2-bot1 worker 4357095426 loop 129 home from P3: 8:1,0
+2 on map, pick-p3-s2-bot1 worker 4357095426 loop 164 to P0: 22:0,-1
+2 on map, pick-p3-s2-top1 worker 4355784706 loop 127 home from P3: 8:1,0 11:1,0
+2 on map, pick-p3-s2-top1 worker 4357095426 loop 138 home from P3: 8:1,0 9:1,0
+2 on map, pick-p4-s0-bot1 worker 4357095426 loop 127 home from P4: 26:1,0 28:-1,0
+2 on map, pick-p4-s0-top1 worker 4354473986 loop 128 home from P4: 20:0,-1
+2 on map, pick-p4-s1-bot1 worker 4356833282 loop 46 to P4: 21:1,0
+2 on map, pick-p4-s1-top1 worker 4356833282 loop 46 to P4: 1:1,0 2:1,-1 3:1,-1 4:1,-1 5:2,-1 6:2,-1 7:3,-1 8:4,-1 9:3,-2 10:5,-2 11:5,-3 12:5,-2 13:6,-3 14:7,-3 15:7,-4 16:9,-5 17:10,-5 18:10,-5 19:10,-5 20:11,-6 21:10,-5 22:10,-5 23:10,-5 24:10,-5
+2 on map, pick-p4-s1-top1 worker 4356833282 loop 126 home from P4: 10:-1,0 18:0,-1
+2 on map, pick-p4-s2-top1 worker 4354998274 loop 125 home from P4: 14:-1,0 27:-1,-1
+2 on map, pick-p4-s2-top1 worker 4354998274 loop 157 to P4: 12:-1,0
+2 on map, pick-p5-s0-bot1 worker 4356833282 loop 46 to P5: 10:0,1
+2 on map, pick-p5-s0-top1 worker 4357095426 loop 133 home from P5: 9:1,0
+2 on map, pick-p5-s1-bot1 worker 4355260418 loop 46 to P5: 35:-1,0
+2 on map, pick-p5-s1-bot1 worker 4356308994 loop 127 home from P5: 14:-1,1 30:-1,0
+2 on map, pick-p5-s1-top1 worker 4354473986 loop 139 home from P5: 14:-1,0 19:-1,0
+2 on map, pick-p5-s1-top1 worker 4355784706 loop 46 to P5: 35:-1,0
+2 on map, pick-p5-s2-bot1 worker 4354211842 loop 158 to P5: 9:1,0
+2 on map, pick-p5-s2-top1 worker 4354473986 loop 159 to P5: 25:1,0
+2 on map, pick-p6-s0-top1 worker 4354211842 loop 46 to P6: 22:0,1
+2 on map, pick-p6-s1-top1 worker 4355522562 loop 46 to P6: 17:1,1
+2 on map, pick-p6-s2-bot1 worker 4355784706 loop 46 to P6: 1:0,-1 2:1,-1 6:0,-1 7:1,-1 8:1,-1 9:1,-1 10:1,-2 11:1,-2 12:2,-2 13:2,-2 14:2,-2 15:2,-3 16:3,-4 17:3,-4 18:3,-4 19:4,-5 20:4,-5 21:5,-5 22:5,-6 23:6,-6 24:7,-7 25:8,-8 26:9,-10 27:11,-12 28:14,-16 29:21,-23 30:1,-65 31:23,35 32:94,10 33:-87,131
+2 on map, pick-p6-s2-bot1 worker 4355784706 loop 140 home from P6: 31:0,1
+2 on map, pick-p6-s2-bot1 worker 4357095426 loop 46 to P6: 3:0,1 29:0,1 31:-64,122
+2 on map, pick-p6-s2-top1 worker 4354211842 loop 46 to P6: 27:0,1
+2 on map, pick-p6-s2-top1 worker 4354998274 loop 46 to P6: 3:0,-1 29:-1,0 31:-64,-122
+2 on map, pick-p7-s1-bot1 worker 4356308994 loop 121 home from P7: 10:-1,0
+2 on map, pick-p7-s1-top1 worker 4354736130 loop 46 to P7: 14:1,1
+2 on map, pick-p7-s1-top1 worker 4354736130 loop 124 home from P7: 17:1,0
+2 on map, pick-p7-s1-top1 worker 4354736130 loop 157 to P7: 23:0,-1
+2 on map, pick-p7-s2-bot1 worker 4355260418 loop 46 to P7: 25:1,0
+2 on map, pick-p7-s2-bot1 worker 4355260418 loop 127 home from P7: 10:-1,0 20:-1,0
+2 on map, pick-p7-s2-top1 worker 4354998274 loop 127 home from P7: 10:-1,0 27:0,-1
+2 on map, timed-unq-r22 worker 4354998274 loop 143 home from P0: 9:0,-1 24:0,-1
+3 on map, gate1-3w-p0 worker 4354211842 loop 46 to P0: 7:-1,0
+3 on map, gate1-3w-p0 worker 4354211842 loop 155 to P0: 22:0,-1
+3 on map, gate1-3w-p0 worker 4354211842 loop 236 home from P0: 17:0,-1
+3 on map, gate1-3w-p0 worker 4354211842 loop 262 to P0: 12:-1,0
+3 on map, gate1-3w-p0 worker 4354211842 loop 342 home from P0: 12:0,-1
+3 on map, gate1-3w-p0 worker 4354211842 loop 474 to P0: 8:1,0 20:1,0
+3 on map, gate1-3w-p0 worker 4354998274 loop 450 to P5: 15:0,1
+3 on map, gate1-3w-p0 worker 4356046850 loop 189 to P3: 24:-1,0 34:1,0
+3 on map, gate1-3w-p0 worker 4356046850 loop 276 home from P3: 1:0,1 7:1,-1 10:1,0
+3 on map, gate1-3w-p0 worker 4356046850 loop 310 to P3: 24:-1,0 26:0,1 34:1,0
+3 on map, gate1-3w-p0 worker 4356046850 loop 397 home from P3: 1:0,1 7:1,-1 10:1,0
+3 on map, gate1-3w-p0 worker 4356046850 loop 431 to P3: 23:-1,0 34:1,0
+3 on map, side-3w-p1 worker 4355260418 loop 46 to P1: 13:0,1
+3 on map, side-3w-p1 worker 4355260418 loop 156 to P1: 9:1,0
+3 on map, side-3w-p1 worker 4357095426 loop 170 to P2: 15:0,1
+3 on map, side-3w-p1 worker 4357095426 loop 254 home from P2: 13:0,1
+3 on map, side-3w-p2 worker 4354998274 loop 187 to P4: 26:0,-1
+3 on map, side-3w-p2 worker 4354998274 loop 307 to P4: 29:0,-1
+3 on map, side-3w-p3 worker 4354473986 loop 254 home from P0: 7:0,1
+3 on map, side-3w-p3 worker 4354473986 loop 280 to P0: 6:1,0
+3 on map, side-3w-p3 worker 4356046850 loop 169 to P3: 23:-1,0 25:-1,0 30:0,-1 34:1,0
+3 on map, side-3w-p3 worker 4356046850 loop 256 home from P3: 9:1,0 11:1,0
+3 on map, side-3w-p3 worker 4356046850 loop 291 to P3: 23:-1,0 34:1,0
+3 on map, side-3w-p3 worker 4356571138 loop 194 to P5: 18:0,-1
+3 on map, side-3w-p3 worker 4356571138 loop 282 home from P5: 7:0,1 24:-1,0
+3 on map, side-3w-p4 worker 4356833282 loop 272 home from P5: 28:-1,0
+3 on map, side-3w-p4 worker 4356833282 loop 306 to P5: 10:1,0
+3 on map, side-3w-p4 worker 4357095426 loop 266 home from P7: 22:-1,1
+3 on map, side-3w-p5 worker 4355522562 loop 256 home from P4: 7:0,1
+3 on map, side-3w-p5 worker 4357095426 loop 46 to P5: 10:0,-1
+3 on map, side-3w-p5 worker 4357095426 loop 256 home from P5: 13:0,-1 22:-1,0
+3 on map, side-3w-p6 worker 4356571138 loop 164 to P6: 25:0,-1
+3 on map, side-3w-p6 worker 4356571138 loop 289 to P6: 20:1,0
+4 on map, gate1-4w-p0 worker 4356571138 loop 453 to P4: 25:-1,0
+5 on map, gate1-5w-p0 worker 4354211842 loop 205 to P4: 14:0,-1 22:1,0
+5 on map, gate1-5w-p0 worker 4354211842 loop 292 home from P4: 25:0,-1 31:0,-1
+5 on map, gate1-5w-p0 worker 4354211842 loop 325 to P4: 20:1,0
+5 on map, gate1-5w-p0 worker 4354211842 loop 449 to P4: 25:-1,0
+5 on map, gate1-5w-p0 worker 4355260418 loop 299 home from P7: 22:0,-1
+5 on map, gate1-5w-p0 worker 4355260418 loop 454 to P7: 17:-1,0 24:-1,0
+5 on map, gate1-5w-p0 worker 4355784706 loop 188 to P3: 23:-1,0 34:1,0
+5 on map, gate1-5w-p0 worker 4355784706 loop 275 home from P3: 1:0,1 5:0,-1 6:0,1 7:1,-1 8:1,0 11:1,0
+5 on map, gate1-5w-p0 worker 4355784706 loop 309 to P3: 24:-1,0
+5 on map, gate1-5w-p0 worker 4355784706 loop 396 home from P3: 3:0,-1 5:0,-1
+5 on map, gate1-5w-p0 worker 4355784706 loop 431 to P3: 34:1,0
+5 on map, gate1-5w-p0 worker 4356046850 loop 319 to P5: 28:0,-1
+5 on map, gate1-5w-p0 worker 4356046850 loop 440 to P5: 16:0,-1
+5 on map, group-5w-p0 worker 4354473986 loop 214 to P7: 15:0,-1 23:0,-1 25:0,-1
+5 on map, group-5w-p0 worker 4354473986 loop 300 home from P7: 22:-1,0
+5 on map, group-5w-p0 worker 4354473986 loop 422 home from P7: 26:0,-1
+5 on map, group-5w-p0 worker 4354473986 loop 455 to P7: 6:-1,0 24:-1,0
+5 on map, side-5w-p0 worker 4354998274 loop 188 to P3: 23:-1,0 34:1,0
+5 on map, side-5w-p0 worker 4354998274 loop 275 home from P3: 8:1,0 10:1,0
+5 on map, side-5w-p0 worker 4354998274 loop 310 to P3: 24:-1,0
+5 on map, side-5w-p0 worker 4355784706 loop 210 to P7: 20:0,-1
+5 on map, side-5w-p0 worker 4355784706 loop 298 home from P7: 12:0,1
+5 on map, side-5w-p0 worker 4357095426 loop 262 to P0: 27:0,-1
+5 on map, side-5w-p1 worker 4355260418 loop 257 home from P2: 18:-1,0
+5 on map, side-5w-p1 worker 4355260418 loop 285 to P2: 22:1,0
+5 on map, side-5w-p1 worker 4356571138 loop 46 to P1: 8:0,1
+5 on map, side-5w-p1 worker 4356571138 loop 153 to P1: 18:1,0
+5 on map, side-5w-p1 worker 4356571138 loop 232 home from P1: 1:1,0 8:-1,0 10:-1,0 11:-1,0 12:1,0 13:-1,0 15:1,0 16:-1,0 17:1,0 21:-1,0 24:-1,0
+5 on map, side-5w-p1 worker 4356571138 loop 257 to P1: 17:-1,0 20:-1,0 22:-1,0
+5 on map, side-5w-p1 worker 4356833282 loop 271 home from P6: 20:0,1
+5 on map, side-5w-p2 worker 4357095426 loop 184 to P7: 22:0,1
+5 on map, side-5w-p2 worker 4357095426 loop 270 home from P7: 24:0,-1
+5 on map, side-5w-p2 worker 4357095426 loop 304 to P7: 19:0,1 23:1,0
+5 on map, side-5w-p3 worker 4354473986 loop 201 to P4: 24:-1,0
+5 on map, side-5w-p3 worker 4354473986 loop 286 home from P4: 8:1,0 18:-1,0
+5 on map, side-5w-p3 worker 4355260418 loop 194 to P5: 13:0,1 22:-1,0
+5 on map, side-5w-p3 worker 4355260418 loop 282 home from P5: 28:0,1
+5 on map, side-5w-p3 worker 4355784706 loop 46 to P3: 30:0,-1 37:-1,0
+5 on map, side-5w-p3 worker 4355784706 loop 138 home from P3: 8:-1,0 11:-1,0 23:0,1
+5 on map, side-5w-p4 worker 4354736130 loop 273 home from P2: 25:0,-1
+5 on map, side-5w-p4 worker 4357095426 loop 202 to P3: 14:0,-1 23:-1,0 25:-1,0 34:1,0
+5 on map, side-5w-p4 worker 4357095426 loop 289 home from P3: 7:0,-1 9:1,0 10:1,0 18:1,0
+5 on map, side-5w-p5 worker 4354998274 loop 256 home from P5: 12:0,1
+5 on map, side-5w-p5 worker 4354998274 loop 290 to P5: 16:1,0
+5 on map, side-5w-p5 worker 4355522562 loop 256 home from P4: 7:0,-1
+5 on map, side-5w-p5 worker 4356308994 loop 194 to P3: 23:-1,0 25:64,13
+5 on map, side-5w-p5 worker 4356308994 loop 279 home from P3: 10:1,0 23:0,1
+5 on map, side-5w-p5 worker 4357095426 loop 203 to P2: 7:0,1
+5 on map, side-5w-p5 worker 4357095426 loop 283 home from P2: 18:-1,0
+5 on map, side-5w-p6 worker 4355522562 loop 252 home from P2: 21:-1,0
+5 on map, side-5w-p6 worker 4355784706 loop 176 to P1: 18:0,1
+5 on map, side-5w-p6 worker 4355784706 loop 255 home from P1: 20:0,-1
+5 on map, side-5w-p6 worker 4356046850 loop 46 to P6: 22:1,0 28:-1,0
+5 on map, side-5w-p6 worker 4356046850 loop 131 home from P6: 19:0,1
+5 on map, side-5w-p6 worker 4356046850 loop 250 home from P6: 15:0,1
+5 on map, side-5w-p7 worker 4355522562 loop 288 to P2: 16:0,-1
+5 on map, side-5w-p7 worker 4356308994 loop 221 to P6: 9:1,0
+5 on map, side-5w-p7 worker 4356571138 loop 179 to P4: 14:0,-1
+7 on map, side-7w-p0 worker 4355522562 loop 185 to P3: 34:1,0
+7 on map, side-7w-p0 worker 4355522562 loop 307 to P3: 23:-1,0 25:-1,0 34:1,0
+7 on map, side-7w-p1 worker 4354211842 loop 298 home from P5: 23:1,0 27:1,0
+7 on map, side-7w-p1 worker 4354736130 loop 227 home from P1: 11:0,-1
+7 on map, side-7w-p1 worker 4354998274 loop 256 home from P2: 12:-1,0
+7 on map, side-7w-p1 worker 4355260418 loop 220 to P3: 23:-1,0 34:1,0
+7 on map, side-7w-p1 worker 4355260418 loop 307 home from P3: 8:1,0 10:1,0
+7 on map, side-7w-p1 worker 4355522562 loop 202 to P4: 14:0,-1
+7 on map, side-7w-p2 worker 4355784706 loop 216 to P3: 20:-12,39 23:-1,0 33:1,0
+7 on map, side-7w-p2 worker 4355784706 loop 302 home from P3: 7:1,0 9:1,0 10:1,0
+7 on map, side-7w-p2 worker 4356046850 loop 286 home from P5: 24:-1,0
+7 on map, side-7w-p2 worker 4356571138 loop 270 home from P4: 18:0,-1
+7 on map, side-7w-p2 worker 4356833282 loop 184 to P7: 22:0,-1
+7 on map, side-7w-p3 worker 4354736130 loop 214 to P2: 15:1,0 17:1,0
+7 on map, side-7w-p3 worker 4355260418 loop 200 to P4: 9:0,1 11:0,1
+7 on map, side-7w-p3 worker 4355260418 loop 286 home from P4: 1:-1,0
+7 on map, side-7w-p3 worker 4355522562 loop 305 home from P7: 13:-1,0
+7 on map, side-7w-p3 worker 4355784706 loop 280 home from P5: 28:0,1
+7 on map, side-7w-p3 worker 4356308994 loop 228 to P6: 23:1,0
+7 on map, side-7w-p3 worker 4356833282 loop 46 to P3: 15:0,-1
+7 on map, side-7w-p3 worker 4356833282 loop 134 home from P3: 8:1,1
+7 on map, side-7w-p3 worker 4356833282 loop 169 to P3: 18:0,-1 23:-1,0 24:0,-1 31:0,-1
+7 on map, side-7w-p3 worker 4356833282 loop 256 home from P3: 11:1,0
+7 on map, side-7w-p3 worker 4356833282 loop 290 to P3: 31:0,-1
+7 on map, side-7w-p4 worker 4354211842 loop 201 to P3: 25:-1,0 33:1,0
+7 on map, side-7w-p4 worker 4354211842 loop 287 home from P3: 4:0,-1 7:1,0 9:1,0 10:1,0 18:0,1
+7 on map, side-7w-p4 worker 4355522562 loop 227 to P6: 20:1,0 21:1,0
+7 on map, side-7w-p4 worker 4356046850 loop 274 home from P5: 26:48,-64
+7 on map, side-7w-p4 worker 4356571138 loop 301 to P2: 16:0,-1
+7 on map, side-7w-p5 worker 4354211842 loop 195 to P3: 14:1,-1 23:-1,0 24:-1,0 32:0,-1 34:1,0
+7 on map, side-7w-p5 worker 4354211842 loop 282 home from P3: 7:1,0 8:0,-1 9:0,1
+7 on map, side-7w-p5 worker 4354473986 loop 189 to P0: 6:-1,0
+7 on map, side-7w-p5 worker 4354998274 loop 253 home from P5: 18:0,-1 25:0,-1
+7 on map, side-7w-p5 worker 4356308994 loop 297 home from P6: 14:0,-1 16:0,1
+7 on map, side-7w-p5 worker 4356571138 loop 288 home from P7: 26:0,1
+7 on map, side-7w-p5 worker 4357095426 loop 172 to P4: 17:-1,0
+7 on map, side-7w-p6 worker 4354736130 loop 219 to P5: 17:-1,0
+7 on map, side-7w-p6 worker 4354736130 loop 305 home from P5: 25:-1,0
+7 on map, side-7w-p6 worker 4356046850 loop 245 home from P2: 22:0,-1
+7 on map, side-7w-p6 worker 4356571138 loop 293 home from P4: 23:-60,-53
+7 on map, side-7w-p6 worker 4357095426 loop 46 to P6: 24:0,1 25:-49,-107 26:1,0
+7 on map, side-7w-p6 worker 4357095426 loop 131 home from P6: 22:-1,0
+7 on map, side-7w-p6 worker 4357095426 loop 291 to P6: 17:0,-1 20:1,0
+7 on map, side-7w-p7 worker 4354473986 loop 46 to P7: 12:0,1
+7 on map, side-7w-p7 worker 4354473986 loop 246 home from P7: 18:-1,0
+7 on map, side-7w-p7 worker 4354736130 loop 193 to P1: 15:1,0
+7 on map, side-7w-p7 worker 4356046850 loop 207 to P3: 23:-1,0 25:-1,1 34:1,0
+7 on map, side-7w-p7 worker 4356046850 loop 294 home from P3: 7:1,0 8:1,0 11:0,-1
+7 on map, side-7w-p7 worker 4356308994 loop 252 home from P2: 13:-1,0
+8 on map, gate1-8w-p0 worker 4354211842 loop 199 to P4: 25:0,-1
+8 on map, gate1-8w-p0 worker 4355260418 loop 184 to P3: 24:-1,0 34:1,0
+8 on map, gate1-8w-p0 worker 4355260418 loop 271 home from P3: 1:0,1 5:0,-1 7:1,-1 11:1,0
+8 on map, gate1-8w-p0 worker 4355260418 loop 305 to P3: 25:-1,0 34:1,0
+8 on map, gate1-8w-p0 worker 4355260418 loop 392 home from P3: 3:0,-1 5:0,-1 10:1,0 11:1,0 19:0,-1
+8 on map, gate1-8w-p0 worker 4355260418 loop 427 to P3: 9:0,1 23:-1,0 34:1,0
+8 on map, gate1-8w-p0 worker 4355784706 loop 319 to P2: 15:0,-1
+8 on map, gate1-8w-p0 worker 4356046850 loop 151 to P0: 17:0,-1 20:0,-1 25:0,-1
+8 on map, gate1-8w-p0 worker 4356046850 loop 257 to P0: 18:0,1
+8 on map, gate1-8w-p0 worker 4356046850 loop 336 home from P0: 12:0,-1
+8 on map, gate1-8w-p0 worker 4356046850 loop 362 to P0: 10:1,0 16:0,1
+8 on map, gate1-8w-p0 worker 4356308994 loop 436 to P5: 16:0,-1
+8 on map, gate1-8w-p0 worker 4356571138 loop 292 home from P7: 27:0,-1
+8 on map, gate1-8w-p0 worker 4356571138 loop 414 home from P7: 26:0,-1
+8 on map, gate1-8w-p0-long worker 4354211842 loop 514 home from P3: 2:0,-1 7:1,-1 11:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 548 to P3: 25:-1,0 34:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 635 home from P3: 1:0,1 7:1,-1 11:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 669 to P3: 24:-1,0 34:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 756 home from P3: 1:0,1 5:0,-1 6:0,1 7:1,-1 9:1,0 11:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 790 to P3: 25:-1,0 34:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 877 home from P3: 3:0,-1 5:0,-1 10:1,0 11:1,0 19:0,-1
+8 on map, gate1-8w-p0-long worker 4354211842 loop 912 to P3: 9:0,1 23:-1,0 25:-1,0 34:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 999 home from P3: 1:0,1 7:1,-1 10:1,0 11:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 1033 to P3: 24:-1,0 34:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 1120 home from P3: 1:0,1 5:0,-1 7:1,-1 10:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 1154 to P3: 23:-1,0 25:-1,0 34:1,0
+8 on map, gate1-8w-p0-long worker 4354211842 loop 1241 home from P3: 3:0,-1 5:0,-1 8:1,0 11:1,0 23:0,-1
+8 on map, gate1-8w-p0-long worker 4354211842 loop 1276 to P3: 22:1,0 24:-1,0
+8 on map, gate1-8w-p0-long worker 4355260418 loop 643 home from P5: 19:-1,0
+8 on map, gate1-8w-p0-long worker 4356046850 loop 531 home from P4: 33:-1,0
+8 on map, gate1-8w-p0-long worker 4356046850 loop 568 to P4: 30:0,-1
+8 on map, gate1-8w-p0-long worker 4356046850 loop 817 to P4: 26:0,-1 30:0,-1
+8 on map, gate1-8w-p0-long worker 4356046850 loop 942 to P4: 35:-60,-53
+8 on map, gate1-8w-p0-long worker 4356046850 loop 1031 home from P4: 21:0,1
+8 on map, gate1-8w-p0-long worker 4356308994 loop 299 home from P1: 7:0,-1
+8 on map, gate1-8w-p0-long worker 4356571138 loop 291 home from P2: 17:0,-1
+8 on map, gate1-8w-p0-long worker 4356571138 loop 321 to P2: 15:0,-1
+8 on map, gate1-8w-p0-long worker 4356571138 loop 619 home from P2: 4:0,-1
+8 on map, gate1-8w-p0-long worker 4356571138 loop 647 to P2: 9:0,-1
+8 on map, gate1-8w-p0-long worker 4356571138 loop 728 home from P2: 4:0,-1
+8 on map, gate1-8w-p0-long worker 4356571138 loop 837 home from P2: 4:0,-1
+8 on map, gate1-8w-p0-long worker 4357095426 loop 567 to P7: 25:-1,0 26:1,0
+8 on map, gate1-8w-p0-long worker 4357095426 loop 1162 to P7: 14:0,-1
+8 on map, group-8w-p0 worker 4356046850 loop 282 home from P4: 16:1,0
+8 on map, group-8w-p0 worker 4356833282 loop 198 to P5: 23:0,1
+8 on map, group-8w-p0 worker 4356833282 loop 411 home from P5: 24:-1,0
+8 on map, group-8w-p0 worker 4356833282 loop 445 to P5: 12:0,1
+8 on map, repeat-8w-p0-c worker 4354211842 loop 184 to P3: 34:1,0
+8 on map, repeat-8w-p0-c worker 4354211842 loop 271 home from P3: 10:1,0 11:1,0
+8 on map, repeat-8w-p0-c worker 4354211842 loop 306 to P3: 23:-1,0 34:1,0
+8 on map, repeat-8w-p0-c worker 4354211842 loop 393 home from P3: 7:1,0 10:1,0
+8 on map, repeat-8w-p0-c worker 4354473986 loop 151 to P0: 22:0,-1 24:0,-1 26:0,-1 27:0,-1
+8 on map, repeat-8w-p0-c worker 4354473986 loop 257 to P0: 13:1,0
+8 on map, repeat-8w-p0-c worker 4354473986 loop 336 home from P0: 12:0,1
+8 on map, repeat-8w-p0-c worker 4354998274 loop 294 home from P7: 24:0,-1 28:-1,0
+8 on map, repeat-8w-p0-c worker 4354998274 loop 449 to P7: 24:-1,0
+8 on map, repeat-8w-p0-c worker 4355260418 loop 197 to P4: 25:-1,0
+8 on map, repeat-8w-p0-c worker 4355522562 loop 304 home from P1: 18:0,1
+8 on map, repeat-8w-p0-c worker 4355784706 loop 445 to P5: 16:0,1
+8 on map, repeat-8w-p0-c worker 4356833282 loop 401 home from P2: 11:0,-1
+8 on map, repeat-8w-p0-e worker 4354211842 loop 443 to P4: 25:-1,0
+8 on map, repeat-8w-p0-e worker 4355522562 loop 317 to P5: 28:0,-1 33:1,0
+8 on map, repeat-8w-p0-e worker 4355522562 loop 404 home from P5: 24:-1,0
+8 on map, side-8w-p1 worker 4356046850 loop 215 to P0: 22:0,-1
+8 on map, side-8w-p1 worker 4356046850 loop 399 home from P0: 7:0,1 25:0,1
+8 on map, side-8w-p1 worker 4356046850 loop 425 to P0: 22:1,0
+8 on map, side-8w-p1 worker 4356308994 loop 409 home from P4: 12:0,1
+8 on map, side-8w-p1 worker 4356833282 loop 319 to P7: 21:0,-1 24:1,0
+8 on map, side-8w-p1 worker 4356833282 loop 439 to P7: 19:-1,0
+8 on map, side-8w-p1 worker 4357095426 loop 221 to P3: 23:-1,-1
+8 on map, side-8w-p1 worker 4357095426 loop 308 home from P3: 11:1,0
+8 on map, side-8w-p1 worker 4357095426 loop 429 home from P3: 10:1,0 11:1,0
+8 on map, side-8w-p1 worker 4357095426 loop 463 to P3: 23:0,-1 24:0,-1 25:-1,0
+8 on map, side-8w-p2 worker 4354211842 loop 387 home from P0: 6:1,0
+8 on map, side-8w-p2 worker 4355260418 loop 46 to P2: 17:0,-1 22:0,-1
+8 on map, side-8w-p2 worker 4355260418 loop 230 home from P2: 12:1,0
+8 on map, side-8w-p2 worker 4355260418 loop 258 to P2: 14:0,-1
+8 on map, side-8w-p2 worker 4355260418 loop 340 home from P2: 4:0,-1
+8 on map, side-8w-p2 worker 4355522562 loop 269 home from P7: 20:0,-1 24:0,-1
+8 on map, side-8w-p2 worker 4355522562 loop 303 to P7: 19:0,1 23:1,0
+8 on map, side-8w-p2 worker 4355522562 loop 509 home from P7: 19:0,1 24:-1,0
+8 on map, side-8w-p2 worker 4356046850 loop 317 to P5: 23:-48,-64 26:0,-1
+8 on map, side-8w-p2 worker 4356046850 loop 403 home from P5: 22:0,1
+8 on map, side-8w-p2 worker 4356571138 loop 307 to P4: 5:0,1 9:0,1
+8 on map, side-8w-p2 worker 4356571138 loop 431 to P4: 18:0,-1 30:0,-1
+8 on map, side-8w-p2 worker 4357095426 loop 217 to P3: 17:-1,0 33:1,0
+8 on map, side-8w-p2 worker 4357095426 loop 303 home from P3: 10:1,0
+8 on map, side-8w-p2 worker 4357095426 loop 337 to P3: 24:-1,0 34:1,0
+8 on map, side-8w-p2 worker 4357095426 loop 424 home from P3: 3:0,-1 5:0,-1 10:1,0 11:1,0
+8 on map, side-8w-p2 worker 4357095426 loop 459 to P3: 9:0,1 23:-1,0 25:-1,0 34:1,0
+8 on map, side-8w-p3 worker 4354473986 loop 46 to P3: 13:0,-1 14:-11,0 15:-12,-1 16:-14,-1 17:-16,-2 18:-18,-1 19:-20,-2 20:-22,-2 21:-23,-2 22:-25,-2 23:-26,-2
+8 on map, side-8w-p3 worker 4354473986 loop 130 home from P3: 8:1,0 11:1,0
+8 on map, side-8w-p3 worker 4354473986 loop 164 to P3: 25:0,-1 32:0,-1 34:1,0
+8 on map, side-8w-p3 worker 4354473986 loop 251 home from P3: 7:1,1 8:1,0 14:-1,0
+8 on map, side-8w-p3 worker 4354473986 loop 285 to P3: 23:-1,0 35:0,-1
+8 on map, side-8w-p3 worker 4354473986 loop 373 home from P3: 8:1,0 11:1,0
+8 on map, side-8w-p3 worker 4354473986 loop 407 to P3: 23:-1,-1 32:0,-1 34:1,0
+8 on map, side-8w-p3 worker 4354736130 loop 313 home from P6: 14:0,-1 16:0,1
+8 on map, side-8w-p3 worker 4354998274 loop 215 to P7: 17:0,-1
+8 on map, side-8w-p3 worker 4354998274 loop 337 to P7: 16:0,-1
+8 on map, side-8w-p3 worker 4356046850 loop 486 to P0: 19:-1,0
+8 on map, side-8w-p3 worker 4356571138 loop 413 home from P1: 19:0,1
+8 on map, side-8w-p3 worker 4356571138 loop 438 to P1: 17:0,1
+8 on map, side-8w-p3 worker 4356833282 loop 192 to P5: 16:1,1 19:1,0
+8 on map, side-8w-p3 worker 4356833282 loop 316 to P5: 16:1,0
+8 on map, side-8w-p3 worker 4357095426 loop 514 home from P2: 8:-1,0
+8 on map, side-8w-p4 worker 4354211842 loop 189 to P2: 11:0,-1
+8 on map, side-8w-p4 worker 4354211842 loop 490 home from P2: 8:-1,0
+8 on map, side-8w-p4 worker 4354998274 loop 282 to P4: 20:0,1
+8 on map, side-8w-p4 worker 4354998274 loop 371 home from P4: 18:0,-1
+8 on map, side-8w-p4 worker 4354998274 loop 408 to P4: 26:0,-1
+8 on map, side-8w-p4 worker 4355260418 loop 260 home from P7: 27:0,-1
+8 on map, side-8w-p4 worker 4355260418 loop 382 home from P7: 26:0,-1
+8 on map, side-8w-p4 worker 4355260418 loop 415 to P7: 20:0,1
+8 on map, side-8w-p4 worker 4355522562 loop 225 to P6: 18:1,0 19:1,0 29:1,0
+8 on map, side-8w-p4 worker 4355522562 loop 313 home from P6: 26:0,-1
+8 on map, side-8w-p4 worker 4356308994 loop 202 to P3: 14:0,1 25:0,1 34:1,0
+8 on map, side-8w-p4 worker 4356308994 loop 289 home from P3: 9:1,-1 11:1,0
+8 on map, side-8w-p4 worker 4356308994 loop 323 to P3: 34:1,0
+8 on map, side-8w-p4 worker 4356308994 loop 410 home from P3: 1:0,1 5:0,-1 6:0,1 7:0,-1 8:1,0 10:1,0 11:1,0
+8 on map, side-8w-p4 worker 4356308994 loop 444 to P3: 23:-1,0 25:-1,0
+8 on map, side-8w-p4 worker 4357095426 loop 272 home from P5: 10:0,-1
+8 on map, side-8w-p4 worker 4357095426 loop 392 home from P5: 19:0,-1 22:0,1
+8 on map, side-8w-p5 worker 4354736130 loop 374 home from P5: 1:0,1
+8 on map, side-8w-p5 worker 4354736130 loop 495 home from P5: 19:-1,0
+8 on map, side-8w-p5 worker 4355522562 loop 176 to P4: 22:0,1
+8 on map, side-8w-p5 worker 4356046850 loop 191 to P3: 14:1,-1 25:0,-1 32:0,-1 34:1,0
+8 on map, side-8w-p5 worker 4356046850 loop 278 home from P3: 7:1,1 8:1,0
+8 on map, side-8w-p5 worker 4356046850 loop 312 to P3: 34:1,0
+8 on map, side-8w-p5 worker 4356046850 loop 399 home from P3: 3:0,-1 5:0,-1 7:1,0 11:1,0
+8 on map, side-8w-p5 worker 4356046850 loop 433 to P3: 23:-1,0 25:-1,0 34:1,0
+8 on map, side-8w-p5 worker 4356308994 loop 282 home from P7: 24:0,1 27:-1,0
+8 on map, side-8w-p5 worker 4356308994 loop 315 to P7: 6:0,-1
+8 on map, side-8w-p5 worker 4356571138 loop 200 to P2: 8:0,1
+8 on map, side-8w-p5 worker 4356571138 loop 280 home from P2: 18:-1,0
+8 on map, side-8w-p5 worker 4356833282 loop 421 home from P6: 12:0,1
+8 on map, side-8w-p5 worker 4357095426 loop 390 home from P1: 17:0,1
+8 on map, side-8w-p5 worker 4357095426 loop 497 home from P1: 22:0,-1
+8 on map, side-8w-p6 worker 4354211842 loop 162 to P6: 6:0,-1
+8 on map, side-8w-p6 worker 4354736130 loop 428 home from P5: 19:0,-1 22:0,1
+8 on map, side-8w-p6 worker 4354998274 loop 384 to P2: 8:0,-1
+8 on map, side-8w-p6 worker 4356046850 loop 232 to P3: 25:-1,0 30:0,-1 34:1,0
+8 on map, side-8w-p6 worker 4356046850 loop 319 home from P3: 3:0,-1 5:0,-1
+8 on map, side-8w-p6 worker 4356046850 loop 354 to P3: 9:0,1 23:-1,0 34:1,0
+8 on map, side-8w-p6 worker 4356046850 loop 441 home from P3: 1:0,1 5:0,-1 7:1,-1 10:1,0
+8 on map, side-8w-p6 worker 4356046850 loop 475 to P3: 23:-1,0 34:1,0
+8 on map, side-8w-p6 worker 4356308994 loop 253 home from P1: 20:0,1
+8 on map, side-8w-p6 worker 4356571138 loop 444 to P4: 18:0,-1 24:0,1
+8 on map, side-8w-p6 worker 4356833282 loop 318 to P7: 25:0,1
+8 on map, side-8w-p6 worker 4356833282 loop 439 to P7: 19:-1,0 20:1,0
+8 on map, side-8w-p7 worker 4354998274 loop 426 home from P6: 14:0,-1 16:0,1
+8 on map, side-8w-p7 worker 4355260418 loop 205 to P3: 23:-1,0 26:-1,0 32:2,0
+8 on map, side-8w-p7 worker 4355260418 loop 290 home from P3: 4:0,-1 8:1,0 11:1,0
+8 on map, side-8w-p7 worker 4355260418 loop 325 to P3: 34:1,0
+8 on map, side-8w-p7 worker 4355260418 loop 412 home from P3: 8:1,0 10:1,0
+8 on map, side-8w-p7 worker 4355784706 loop 304 to P0: 12:-1,0
+8 on map, side-8w-p7 worker 4355784706 loop 514 to P0: 19:-1,0
+8 on map, side-8w-p7 worker 4356046850 loop 377 home from P1: 9:0,1 17:0,1
+8 on map, side-8w-p7 worker 4356046850 loop 405 to P1: 17:0,1
+8 on map, side-8w-p7 worker 4356308994 loop 176 to P2: 19:1,0
+8 on map, side-8w-p7 worker 4356571138 loop 268 home from P4: 29:0,-1
+8 on map, side-8w-p7 worker 4356571138 loop 389 home from P4: 12:0,1
+8 on map, side-8w-p7 worker 4356833282 loop 46 to P7: 12:0,-1
+8 on map, side-8w-p7 worker 4356833282 loop 160 to P7: 16:0,-1
+8 on map, side-8w-p7 worker 4356833282 loop 247 home from P7: 18:-1,0
+8 on map, side-8w-p7 worker 4356833282 loop 280 to P7: 15:0,1
+8 on map, side-8w-p7 worker 4356833282 loop 400 to P7: 21:0,1
+8 on map, side-8w-p7 worker 4357095426 loop 311 to P5: 9:-1,0
+9 on map, fill-unq-q24 worker 4356046850 loop 46 to P4: 11:1,0
+9 on map, fill-unq-q24 worker 4356046850 loop 128 home from P4: 25:0,1
+9 on map, fill-unq-q24 worker 4356308994 loop 46 to P5: 1:1,0 2:1,0 3:1,0 4:2,1 5:1,1 6:2,1 7:2,1 8:2,1 9:3,1 10:3,1 11:4,2 12:4,2 13:4,3 14:5,2 15:5,3 16:7,3 17:6,4 18:7,3 19:8,4 20:8,4 21:9,4 22:28,-31 23:9,5 24:9,5 25:9,4 26:10,5 27:9,5 28:9,4 29:8,5 30:8,4 31:7,4 32:8,3 33:0,-1 37:40,-70
+9 on map, fill-unq-q24 worker 4356571138 loop 46 to P6: 30:0,-1
+9 on map, fill-unq-q24 worker 4356571138 loop 141 home from P6: 11:0,1
+9 on map, fill-unq-q25 worker 4354473986 loop 132 home from P1: 15:1,0
+9 on map, fill-unq-q25 worker 4356046850 loop 46 to P6: 32:0,1 35:2,0
+9 on map, fill-unq-q26 worker 4354736130 loop 135 home from P2: 26:0,1
+9 on map, fill-unq-q26 worker 4355260418 loop 46 to P3: 6:0,-1 8:-1,0 12:-1,0 13:0,-1 18:-1,0 19:-1,0 20:-1,0 21:-1,0 22:-1,0 23:-1,0 24:-1,0 25:-1,0 26:-1,0 27:-1,0 28:-1,0 29:-1,-1 30:-1,0 31:-1,0 32:-1,-1 33:-2,0 34:-1,-1 35:-1,0 36:-2,-1 37:-1,0 38:-1,-1 39:-1,-1 40:-1,0 41:-1,-1
+9 on map, fill-unq-q26 worker 4355260418 loop 141 home from P3: 1:-2,0 2:-5,1 3:-3,1 4:-4,2 5:-6,1 6:-7,2 7:-8,3 8:-9,2 9:-10,3 10:-12,3 11:-13,3 29:1,0
+9 on map, fill6-chain-q12 worker 4354211842 loop 51 to P0: 10:-1,0
+9 on map, fill6-chain-q12 worker 4354736130 loop 150 to P1: 3:0,-1
+9 on map, fill6-chain-q12 worker 4355784706 loop 46 to P4: 1:1,0 2:1,0 3:1,0 4:1,-1 5:1,-1 6:1,-1 7:2,-1 8:3,-1 9:3,-1 10:4,-2 11:3,-2 12:4,-3 13:4,-2 14:6,-3 15:5,-3 16:7,-4 17:7,-4 18:8,-4 19:9,-4 20:9,-5 21:9,-5 22:9,-5 23:10,-5 24:9,-5 25:10,-5 26:10,-5 27:9,-5 28:9,-5 29:8,-5 30:8,-4
+9 on map, fill6-chain-q12 worker 4355784706 loop 169 to P4: 25:-1,0
+9 on map, fill6-chain-q12 worker 4356046850 loop 46 to P5: 15:0,-1
+9 on map, fill6-chain-q12 worker 4356046850 loop 137 home from P5: 9:1,0 11:1,0 18:-1,0
+9 on map, fill6-chain-q20 worker 4354736130 loop 46 to P1: 36:35,-16
+9 on map, fill6-chain-q20 worker 4354736130 loop 135 home from P1: 21:-1,0
+9 on map, fill6-chain-q20 worker 4354998274 loop 133 home from P2: 16:0,-1 21:-1,-1
+9 on map, fill6-chain-q20 worker 4355260418 loop 141 home from P3: 8:1,0
+9 on map, fill6-chain-q20 worker 4355260418 loop 173 to P3: 23:-1,0 35:1,0
+9 on map, fill6-chain-q20 worker 4356046850 loop 168 to P5: 21:-24,-33
+9 on map, fixunq-p3-q25-a worker 4354736130 loop 51 to P3: 30:0,1 37:-1,0
+9 on map, fixunq-p3-q25-a worker 4354736130 loop 141 home from P3: 8:-1,0 11:-1,0 19:0,-1 23:0,-1
+9 on map, fixunq-p3-q25-a worker 4354998274 loop 46 to P7: 17:-1,0
+9 on map, fixunq-p3-q25-a worker 4354998274 loop 129 home from P7: 10:-1,0 11:-1,0
+9 on map, fixunq-p3-q25-a worker 4355784706 loop 46 to P4: 31:0,-1
+9 on map, fixunq-p3-q25-a worker 4356046850 loop 154 to P2: 13:0,1
+9 on map, fixunq-p3-q25-b worker 4354998274 loop 137 home from P5: 19:1,0
+9 on map, fixunq-p3-q25-b worker 4355260418 loop 46 to P6: 23:1,0 25:-49,107
+9 on map, fixunq-p3-q25-b worker 4356308994 loop 46 to P0: 23:0,-1
+9 on map, gate1-9w-p0 worker 4354998274 loop 805 home from P6: 5:0,-11
+9 on map, gate1-9w-p0 worker 4355260418 loop 691 to P4: 26:0,-1 30:0,-1
+9 on map, gate1-9w-p0 worker 4355784706 loop 618 home from P2: 4:0,-1
+9 on map, gate1-9w-p0 worker 4356308994 loop 46 to P0: 16:-1,0 43:41,-69
+9 on map, gate1-9w-p0 worker 4356308994 loop 383 home from P0: 12:-1,-1
+9 on map, gate1-9w-p0 worker 4356308994 loop 619 to P0: 17:1,0
+9 on map, gate1-9w-p0 worker 4356308994 loop 698 home from P0: 7:1,0
+9 on map, gate1-9w-p0 worker 4356308994 loop 724 to P0: 17:1,0
+9 on map, gate1-9w-p0 worker 4356571138 loop 651 home from P5: 19:-1,0
+10 on map, aband-chain-q12 worker 4355784706 loop 167 to P4: 6:0,1
+10 on map, aband-chain-q12 worker 4356046850 loop 46 to P5: 4:1,0
+10 on map, aband-chain-q12 worker 4356046850 loop 251 home from P5: 17:-1,0
+10 on map, aband-chain-q12 worker 4356046850 loop 285 to P5: 12:0,1
+10 on map, aband-chain-q20 worker 4354211842 loop 208 to P0: 19:0,-1
+10 on map, aband-chain-q20 worker 4354998274 loop 259 to P2: 8:0,1
+10 on map, aband-chain-q20 worker 4355260418 loop 172 to P3: 23:-1,0 25:-1,0 26:0,-1 34:1,0
+10 on map, aband-chain-q20 worker 4355260418 loop 259 home from P3: 3:0,-1 7:1,0 9:1,0 11:1,0 15:-1,0
+10 on map, aband-chain-q20 worker 4355260418 loop 293 to P3: 24:-1,0 30:0,-1 34:1,0
+10 on map, aband-chain-q20 worker 4355522562 loop 250 home from P4: 18:0,1
+10 on map, aband-chain-q20b worker 4355784706 loop 141 home from P3: 9:1,0 11:1,0
+10 on map, aband-chain-q20b worker 4355784706 loop 173 to P3: 23:-1,0 25:-1,0
+10 on map, aband-chain-q20b worker 4355784706 loop 260 home from P3: 11:-65,-6
+10 on map, aband-chain-q20b worker 4356046850 loop 163 to P4: 11:0,-1
+10 on map, aband-chain-q20b worker 4356046850 loop 248 home from P4: 21:1,0
+10 on map, aband-chain-q20b worker 4356308994 loop 138 home from P5: 9:1,0 11:1,0
+10 on map, aband-chain-q20b worker 4356308994 loop 292 to P5: 21:0,1
+10 on map, aband-chain-q20b worker 4356833282 loop 46 to P7: 14:1,-1 16:0,-1
+10 on map, aband-chain-q20b worker 4356833282 loop 124 home from P7: 17:1,0
+10 on map, aband-chain-q20b worker 4356833282 loop 157 to P6: 1:6,24
+10 on map, aband-chain-q20b worker 4356833282 loop 246 home from P6: 25:0,-1
+10 on map, fill-chain-a worker 4355784706 loop 173 to P3: 23:-1,0 25:0,1
+10 on map, fill-chain-b worker 4354998274 loop 46 to P1: 6:0,-1
+10 on map, fill-chain-b worker 4355522562 loop 46 to P3: 47:0,1
+10 on map, fill-chain-b worker 4355522562 loop 146 home from P3: 8:1,0
+10 on map, fill-chain-b worker 4355522562 loop 181 to P3: 24:0,1
+10 on map, fill-chain-b worker 4355784706 loop 132 home from P4: 29:-1,0
+10 on map, fill-chain-b worker 4356833282 loop 162 to P7: 18:-1,0
+10 on map, fill-chain-c worker 4355260418 loop 171 to P3: 24:-1,0 30:0,-1 34:1,0
+10 on map, fill-chain-c worker 4356046850 loop 46 to P5: 1:1,0 2:1,0 3:1,0 4:2,-1 5:1,-1 6:2,-1 7:2,-1 8:2,-1 9:3,-1 10:3,-1 11:4,-2 12:4,-2 13:4,-2 14:5,-2 15:5,-3 16:5,-3 17:7,-4 18:7,-4 19:8,-4 20:8,-4 21:9,-5 22:28,31 23:9,-5 24:9,-5 25:9,-4 26:10,-4 27:9,-5 28:8,-4 29:9,-5 30:8,-4 31:7,-4 32:7,-4
+10 on map, fill-chain-d worker 4354736130 loop 46 to P1: 11:0,-1
+10 on map, fill-chain-d worker 4354736130 loop 135 home from P1: 3:0,1
+10 on map, fill-chain-d worker 4354998274 loop 125 home from P2: 22:-1,0
+10 on map, fill-chain-d worker 4355260418 loop 46 to P3: 6:0,1 8:-1,0 12:-1,0 18:-1,0 19:-1,0 20:-1,0 21:-1,0 22:-1,0 23:-1,0 24:-1,0 25:-1,0 26:-1,0 27:-1,0 28:-1,0 29:-1,1 30:-1,0 31:-1,0 32:-1,1 33:-1,0 34:-1,1 35:-1,0 36:-2,1 37:-1,0 38:-1,1 39:-1,1 40:-1,0 41:-1,1
+10 on map, fill-chain-d worker 4355260418 loop 141 home from P3: 1:-2,0 2:-5,-1 3:-3,-1 4:-4,-2 5:-6,-1 6:-7,-2 7:-8,-3 8:-9,-2 9:-10,-3 10:-13,-3 11:-12,-4
+10 on map, fill-chain-d worker 4355260418 loop 176 to P3: 23:-1,0 32:0,-1 34:1,0
+10 on map, fill-chain-d worker 4355784706 loop 46 to P5: 37:-1,0
+10 on map, fill-chain-d worker 4355784706 loop 136 home from P5: 26:1,0 28:-1,0
+10 on map, fill-chain-e worker 4354998274 loop 46 to P1: 15:0,-1
+10 on map, fill-chain-e worker 4355522562 loop 46 to P3: 15:0,1
+10 on map, fill-chain-e worker 4355522562 loop 134 home from P3: 8:1,-1
+10 on map, fill-chain-e worker 4355522562 loop 169 to P3: 23:0,1 25:0,1
+10 on map, fill-chain-e worker 4356046850 loop 168 to P5: 18:1,1
+10 on map, fill-chain-q24 worker 4355522562 loop 46 to P3: 8:0,-1 28:0,-1 47:0,-1
+10 on map, fill-chain-q24 worker 4355522562 loop 146 home from P3: 8:1,0
+10 on map, fill-chain-q24 worker 4355522562 loop 181 to P3: 25:0,-1
+10 on map, fill-chain-q24 worker 4356308994 loop 46 to P6: 17:1,-1 18:0,-1
+10 on map, fill-chain-q24b worker 4355260418 loop 124 home from P2: 6:1,0
+10 on map, fill-chain-q24b worker 4356571138 loop 129 home from P7: 10:-1,0 12:0,1
+10 on map, fill-chain-q25 worker 4355260418 loop 176 to P3: 23:-1,0 24:0,-1 25:0,1 34:1,0
+10 on map, fill-chain-q25b worker 4354211842 loop 51 to P0: 16:-1,0
+10 on map, fill-chain-q25b worker 4354211842 loop 148 home from P0: 12:1,0 25:1,0
+10 on map, fill-chain-q25b worker 4355522562 loop 162 to P3: 10:0,-1 24:-1,0 32:0,-1 34:1,0
+10 on map, fill-chain-q25b worker 4356571138 loop 170 to P6: 11:0,1
+10 on map, fill-chain-q26 worker 4354473986 loop 70 to P0: 27:-1,0 39:-50,-62
+10 on map, fill-chain-q26 worker 4356571138 loop 46 to P7: 22:0,-1
+10 on map, fill-unq-w1-a worker 4354998274 loop 46 to P2: 22:0,1
+10 on map, fill-unq-w1-a worker 4354998274 loop 158 to P2: 20:1,0
+10 on map, fill-unq-w1-a worker 4356308994 loop 161 to P7: 23:-1,0
+10 on map, fill-unq-w1-d worker 4355260418 loop 135 home from P2: 23:0,1
+10 on map, fill-unq-w1-d worker 4355784706 loop 138 home from P3: 10:1,0
+10 on map, fill-unq-w1-d worker 4356046850 loop 46 to P4: 2:1,1 3:0,1 4:1,0 5:1,1 6:2,1 7:2,1 8:2,1 9:2,1 10:3,2 11:3,1 12:3,2 13:5,2 14:5,3 15:5,2 16:6,3 17:7,4 18:8,4 19:7,4 20:7,4 21:7,4 22:7,4 23:7,4 24:7,4 25:7,3 26:7,3 27:6,3
+10 on map, fill-unq-w1-d worker 4356046850 loop 126 home from P4: 22:0,1
+10 on map, fill-unq-w1-d worker 4356833282 loop 131 home from P7: 35:1,0
+10 on map, fill-unq-w1-e worker 4355784706 loop 46 to P4: 2:1,0 4:1,0 5:1,0 6:2,1 7:1,1 8:2,1 9:2,1 10:2,1 11:2,2 12:3,1 13:4,2 14:4,2 15:4,2 16:4,2 17:6,3 18:6,3 19:6,4 20:6,3 21:7,4 22:6,3 23:43,-68 24:44,-67 25:8,3 26:7,4 27:7,4 28:8,3 29:7,4 30:6,3 31:7,3 32:6,3 33:6,2
+10 on map, fill-unq-w1-e worker 4356046850 loop 46 to P5: 13:0,-1
+10 on map, p3chain-q25-a worker 4356571138 loop 46 to P6: 15:0,1
+10 on map, p3chain-q25-a worker 4356571138 loop 136 home from P6: 22:0,1
+10 on map, p3chain-q25-a worker 4356571138 loop 172 to P6: 28:0,-1
+10 on map, p3chain-q25-a worker 4356833282 loop 135 home from P7: 16:0,1 32:-1,0
+10 on map, p3chain-q25-a worker 4356833282 loop 168 to P7: 18:0,1
+10 on map, p3chain-q25-c worker 4356833282 loop 162 to P7: 18:-1,0 36:-59,34
+10 on map, p3chain-q25-d worker 4355522562 loop 46 to P1: 16:0,1 22:0,1
+10 on map, p3chain-q25-d worker 4355522562 loop 153 to P1: 18:1,0
+10 on map, p3chain-q25-d worker 4356571138 loop 46 to P6: 12:0,1 32:1,-1
+10 on map, p3chain-q25-e worker 4354736130 loop 96 to P3: 14:-11,0 15:-12,1 16:-14,1 17:-16,2 18:-18,1 19:-20,2 20:-22,2 21:-23,2 22:-25,2 23:-26,2
+10 on map, p3chain-q25-e worker 4354736130 loop 192 home from P3: 8:1,0 11:1,0
+10 on map, p3chain-q25-e worker 4356308994 loop 137 home from P5: 19:1,0
+11 on map, cal-p3-b worker 4356833282 loop 77 to P3: 1:-10,0 2:-19,0 3:-15,0 4:-20,0 5:-26,-1 6:-31,-1 7:-39,-1 8:-43,-1 9:-50,-2 10:-56,-2 47:1,0
+11 on map, cal-p3-c worker 4354211842 loop 51 to P3: 18:1,0
+11 on map, cal-p3-c worker 4354211842 loop 140 home from P3: 8:1,-1
+11 on map, fill-chain-w1-a worker 4356833282 loop 174 to P7: 11:-1,0 28:0,1
+11 on map, fill-unq-w2-b worker 4355260418 loop 153 to P1: 7:0,-1
+11 on map, fill-unq-w2-c worker 4356308994 loop 46 to P6: 21:1,0
+11 on map, fix-p0-q25-a worker 4354736130 loop 46 to P3: 1:-10,0 2:-19,0 3:-15,0 4:-20,0 5:-26,1 6:-31,1 7:-39,1 8:-43,1 9:-50,2 10:-56,2 44:1,0 47:1,0
+11 on map, fix-p0-q25-a worker 4354736130 loop 146 home from P3: 10:1,0
+11 on map, fix-p0-q25-a worker 4356308994 loop 162 to P1: 15:1,0
+11 on map, fix-p0-q25-a worker 4356833282 loop 243 home from P2: 16:0,-1
+11 on map, fix-p0-q25-a worker 4357095426 loop 169 to P4: 22:0,1
+11 on map, fix-p0-q25-b worker 4357095426 loop 182 to P3: 23:-1,0 25:0,1
+11 on map, fix-p0-q25-c worker 4356046850 loop 140 home from P4: 32:-1,0
+11 on map, fix-p3-q24-a worker 4357095426 loop 221 to P3: 24:-1,0 26:0,1 34:1,0
+11 on map, fix-p3-q25-a worker 4354211842 loop 46 to P1: 36:35,16
+11 on map, fix-p3-q25-a worker 4354211842 loop 135 home from P1: 21:-1,0
+11 on map, fix-p3-q25-a worker 4354211842 loop 161 to P1: 13:0,1
+11 on map, fix-p3-q25-a worker 4356046850 loop 216 to P3: 34:1,0
+11 on map, four-p3-q20 worker 4356046850 loop 250 home from P4: 21:0,-1 23:-1,0
+11 on map, four-p3-q21 worker 4354473986 loop 224 to P3: 24:-1,0 34:1,0
+11 on map, four-p3-q22 worker 4356308994 loop 46 to P5: 12:-1,0
+11 on map, four-p3-q22 worker 4356308994 loop 130 home from P5: 15:0,1 23:0,1
+11 on map, four-p3-q22 worker 4356308994 loop 164 to P5: 22:0,-1 31:0,-1
+11 on map, p3rot-q25-a worker 4354473986 loop 220 to P3: 23:-1,0 25:-1,-1
+11 on map, p3rot-q25-a worker 4355260418 loop 248 home from P0: 8:-1,0
+11 on map, p3rot-q25-b worker 4354998274 loop 46 to P0: 1:-18,2 2:-37,5 3:-29,1 4:-39,1 5:-49,1 6:-60,1 7:-72,2 8:-82,2 9:-79,4 10:-97,6
+11 on map, p3rot-q25-b worker 4355260418 loop 46 to P1: 17:0,-1
+11 on map, p3rot-q25-b worker 4355260418 loop 138 home from P1: 10:1,0
+11 on map, p3rot-q25-c worker 4355522562 loop 242 home from P2: 20:-1,0
+11 on map, p3rot-q25-c worker 4355784706 loop 46 to P4: 39:0,1
+11 on map, p3rot-q25-c worker 4355784706 loop 178 to P4: 11:0,1
+11 on map, p3rot-q25-d worker 4356308994 loop 141 home from P5: 13:1,0
+11 on map, p3rot-q25-d worker 4356308994 loop 176 to P5: 18:0,1
+11 on map, p3rot-q25-e worker 4355784706 loop 46 to P2: 18:-1,0
+11 on map, p3rot-q25-e worker 4355784706 loop 242 home from P2: 20:-1,0
+11 on map, p3rot-q25-e worker 4356308994 loop 246 home from P5: 16:-1,0
+11 on map, p3rot-q25-f worker 4354211842 loop 187 to P3: 23:-1,0 25:-1,0 34:1,0
+11 on map, p3rot-q25-f worker 4355784706 loop 157 to P4: 12:-1,0
+11 on map, p3rot-q25-f worker 4355784706 loop 244 home from P4: 21:0,1
+11 on map, p3rot-q25-f worker 4356046850 loop 168 to P5: 18:1,-1
+11 on map, p3rot-q25-f worker 4356571138 loop 254 home from P6: 15:0,1
+11 on map, p3rot-q25-f worker 4356833282 loop 252 home from P7: 13:-1,0 18:-1,0
+11 on map, p3rot-q25-g worker 4356046850 loop 251 home from P5: 17:-1,0
+11 on map, p3rot-q25-g worker 4356571138 loop 255 home from P7: 9:-1,0
+11 on map, p3rot-q25-h worker 4356308994 loop 169 to P6: 16:0,-1
+11 on map, p3rot-q25-j worker 4355784706 loop 238 home from P2: 15:-1,0 17:0,-1
+11 on map, rot-p0-q25 worker 4354998274 loop 117 to P0: 1:-18,-2 2:-37,-5 3:-29,-1 4:-39,-1 5:-49,-1 6:-60,-1 7:-72,-2 8:-82,-2 9:-79,-4 10:-97,-6 15:1,0
+11 on map, rot-p0-q25 worker 4354998274 loop 222 home from P0: 17:0,-1
+11 on map, rot-p0-q26 worker 4356571138 loop 46 to P6: 21:1,0
+11 on map, rot-p0-q26b worker 4354998274 loop 229 home from P1: 7:0,-1
+11 on map, rot-p0-q26b worker 4355522562 loop 169 to P3: 23:-1,0 30:0,-1 34:1,0
+11 on map, rot-p0-q26b worker 4356046850 loop 46 to P5: 37:-1,0
+11 on map, rot-p0-q26b worker 4356046850 loop 136 home from P5: 6:0,-1 8:1,0 25:1,0
+11 on map, rot-p0-q26b worker 4356046850 loop 172 to P5: 28:-1,0
+11 on map, rot-p0-q26c worker 4356308994 loop 141 home from P5: 13:1,0
+11 on map, rot-p0-q26c worker 4356308994 loop 176 to P5: 18:0,-1
+11 on map, wait-p0-w84-24686 worker 4355522562 loop 235 home from P2: 12:-1,0
+11 on map, wait-p0-w84-24686 worker 4356833282 loop 46 to P7: 31:0,1
+11 on map, wait-p0-w84-24686 worker 4356833282 loop 135 home from P7: 32:-1,0
+11 on map, wait-p0-w84-24686 worker 4356833282 loop 168 to P7: 18:0,1
+11 on map, x25-c worker 4354998274 loop 232 home from P1: 1:1,0 8:-1,0 10:-1,0 11:-1,0 12:1,0 13:-1,0 15:1,0 16:-1,0 17:1,0 20:1,0 21:-1,0 23:1,0 24:-1,0
+11 on map, x25-c worker 4355260418 loop 235 home from P2: 12:-1,0 25:0,1
+11 on map, x25-d worker 4354998274 loop 257 to P1: 15:-1,0 17:-1,0 20:-1,0 22:-1,0
+12 on map, gate1-12w-p0 worker 4354211842 loop 236 to P5: 16:0,1 17:0,1 18:0,1
+12 on map, gate1-12w-p0 worker 4354211842 loop 482 to P5: 15:0,1
+12 on map, gate1-12w-p0 worker 4354211842 loop 690 home from P5: 19:-1,0
+12 on map, gate1-12w-p0 worker 4354473986 loop 382 home from P0: 12:-1,-1
+12 on map, gate1-12w-p0 worker 4354473986 loop 408 to P0: 8:0,-1
+12 on map, gate1-12w-p0 worker 4354473986 loop 618 to P0: 17:1,0
+12 on map, gate1-12w-p0 worker 4354473986 loop 723 to P0: 17:1,0
+12 on map, gate1-12w-p0 worker 4354736130 loop 448 to P7: 28:1,0
+12 on map, gate1-12w-p0 worker 4354736130 loop 568 to P7: 25:-1,0 26:1,0
+12 on map, gate1-12w-p0 worker 4354736130 loop 892 home from P7: 18:0,-1
+12 on map, gate1-12w-p0 worker 4354736130 loop 925 to P7: 13:0,-1
+12 on map, gate1-12w-p0 worker 4354998274 loop 278 home from P5: 22:0,-1
+12 on map, gate1-12w-p0 worker 4354998274 loop 315 to P5: 33:1,0
+12 on map, gate1-12w-p0 worker 4354998274 loop 436 to P5: 15:0,1
+12 on map, gate1-12w-p0 worker 4354998274 loop 642 home from P5: 19:-1,0
+12 on map, gate1-12w-p0 worker 4355522562 loop 181 to P3: 18:0,1 34:1,0
+12 on map, gate1-12w-p0 worker 4355522562 loop 389 home from P3: 3:0,-1 5:0,-1 19:0,-1
+12 on map, gate1-12w-p0 worker 4355522562 loop 424 to P3: 23:-1,0 34:1,0
+12 on map, gate1-12w-p0 worker 4355522562 loop 511 home from P3: 1:0,1 5:0,-1 6:0,1 7:0,-1 8:1,0 10:1,0 20:1,0
+12 on map, gate1-12w-p0 worker 4355522562 loop 545 to P3: 23:-1,0 34:1,0
+12 on map, gate1-12w-p0 worker 4355522562 loop 632 home from P3: 3:0,-1 5:0,-1 10:1,0
+12 on map, gate1-12w-p0 worker 4355522562 loop 667 to P3: 25:-1,0 34:1,0
+12 on map, gate1-12w-p0 worker 4355522562 loop 997 home from P3: 2:0,-1 7:0,-1 8:0,-1 11:1,0
+12 on map, gate1-12w-p0 worker 4355784706 loop 579 home from P4: 33:-1,0
+12 on map, gate1-12w-p0 worker 4355784706 loop 616 to P4: 30:0,-1 33:1,0
+12 on map, gate1-12w-p0 worker 4356571138 loop 631 to P1: 17:0,1
+12 on map, gate1-12w-p0 worker 4356833282 loop 227 to P3: 30:0,-1 34:1,0
+12 on map, gate1-12w-p0 worker 4356833282 loop 314 home from P3: 3:0,-1 5:0,-1
+12 on map, start-12w-a worker 4354211841 loop 111 to P4: 16:1,0 17:1,0
+12 on map, start-12w-a worker 4354211841 loop 327 home from P4: 26:0,1 33:-1,0
+12 on map, start-12w-a worker 4354473985 loop 126 to P7: 28:0,1
+12 on map, start-12w-a worker 4354736129 loop 255 to P5: 26:0,-1
+12 on map, start-12w-a worker 4354736129 loop 341 home from P5: 22:0,1
+12 on map, start-12w-a worker 4354998273 loop 142 to P2: 19:0,1 23:0,1 24:-1,0
+12 on map, start-12w-a worker 4354998273 loop 222 home from P2: 18:-1,0
+12 on map, start-12w-a worker 4354998273 loop 251 to P2: 14:0,-1
+12 on map, start-12w-a worker 4355784705 loop 154 to P3: 23:-1,0
+12 on map, start-12w-a worker 4355784705 loop 241 home from P3: 8:1,-1 9:1,-1 11:1,0
+12 on map, start-12w-a worker 4355784705 loop 275 to P3: 24:-1,0
+12 on map, start-12w-a worker 4355784705 loop 362 home from P3: 3:0,-1 5:0,-1 8:1,0 10:1,0
+12 on map, start-12w-a worker 4355784705 loop 397 to P3: 23:-1,0 34:1,0
+12 on map, start-12w-a worker 4356046849 loop 192 to P6: 14:0,-1 20:1,0 21:1,0
+12 on map, start-12w-a worker 4356046849 loop 279 home from P6: 3:0,1
+12 on map, start-12w-a worker 4356046849 loop 401 home from P6: 21:0,1
+12 on map, start-12w-a worker 4356046849 loop 437 to P6: 20:1,0
+12 on map, start-12w-a worker 4356308993 loop 156 to P4: 14:1,1
+12 on map, start-12w-a worker 4356308993 loop 246 home from P4: 12:-1,0
+12 on map, start-12w-a worker 4356308993 loop 409 to P4: 12:0,1
+12 on map, start-12w-a worker 4356571137 loop 259 home from P7: 28:-1,0
+12 on map, start-12w-a worker 4356571137 loop 382 home from P7: 26:0,-1
+12 on map, start-12w-a worker 4356571137 loop 415 to P7: 6:-1,0 24:-1,0
+12 on map, start-12w-a worker 4356833281 loop 301 to P5: 9:-1,1
+12 on map, start-12w-a worker 4356833281 loop 389 home from P5: 19:0,-1 22:0,1
+12 on map, start-12w-b worker 4354211841 loop 78 home from P4: 17:0,1
+12 on map, start-12w-b worker 4354211841 loop 111 to P4: 18:0,-1
+12 on map, start-12w-b worker 4354211841 loop 327 home from P4: 26:0,-1 30:0,-1
+12 on map, start-12w-b worker 4354473985 loop 126 to P7: 22:0,1
+12 on map, start-12w-b worker 4354736129 loop 254 to P5: 29:1,0
+12 on map, start-12w-b worker 4354736129 loop 342 home from P5: 27:1,0
+12 on map, start-12w-b worker 4354998273 loop 256 to P2: 16:0,-1
+12 on map, start-12w-b worker 4355260417 loop 148 to P3: 8:1,0 23:-1,-1 31:0,-1
+12 on map, start-12w-b worker 4355260417 loop 235 home from P3: 7:0,1 8:1,0 11:1,0
+12 on map, start-12w-b worker 4355260417 loop 269 to P3: 24:-1,0 34:1,0
+12 on map, start-12w-b worker 4355260417 loop 356 home from P3: 3:0,-1 8:1,0 10:1,0
+12 on map, start-12w-b worker 4355522561 loop 183 to P6: 8:-1,0 24:0,-1
+12 on map, start-12w-b worker 4355784705 loop 155 to P0: 23:0,-1
+12 on map, start-12w-b worker 4355784705 loop 234 home from P0: 25:0,1
+12 on map, start-12w-b worker 4355784705 loop 470 to P0: 19:-1,0
+12 on map, start-12w-b worker 4356046849 loop 164 to P1: 10:0,1
+12 on map, start-12w-b worker 4356046849 loop 348 home from P1: 17:0,1
+12 on map, start-12w-b worker 4356308993 loop 156 to P4: 14:1,-1 27:0,-1
+12 on map, start-12w-b worker 4356308993 loop 279 to P4: 16:1,0 17:1,0 18:1,0
+12 on map, start-12w-b worker 4356308993 loop 373 home from P4: 25:-1,0
+12 on map, start-12w-b worker 4356308993 loop 409 to P4: 27:0,1
+12 on map, start-12w-b worker 4356571137 loop 260 home from P7: 24:0,-1
+12 on map, start-12w-b worker 4356571137 loop 413 to P7: 20:0,1
+12 on map, start-12w-b worker 4356833281 loop 267 home from P5: 22:1,0
+12 on map, start-12w-b worker 4356833281 loop 301 to P5: 9:-1,0
+12 on map, start-12w-c worker 4356046849 loop 124 home from P4: 15:-1,0
+12 on map, start-12w-c worker 4356046849 loop 161 to P4: 24:0,-1 26:0,-1
+12 on map, start-12w-c worker 4356046849 loop 373 home from P4: 24:1,0
+12 on map, start-12w-d worker 4356046849 loop 280 to P4: 31:0,1
+12 on map, start-12w-d worker 4356046849 loop 409 to P4: 18:0,-1 30:0,-1
+12 on map, start-12w-d worker 4356308993 loop 193 to P6: 20:1,0 21:1,0
+16 on map, gate1-16w-p0 worker 4354211842 loop 316 to P5: 33:1,0
+16 on map, gate1-16w-p0 worker 4354211842 loop 436 to P5: 14:0,1
+16 on map, gate1-16w-p0 worker 4354211842 loop 557 to P5: 19:-1,0
+16 on map, gate1-16w-p0 worker 4354211842 loop 644 home from P5: 19:-1,0
+16 on map, gate1-16w-p0 worker 4354473986 loop 291 home from P7: 27:0,-1
+16 on map, gate1-16w-p0 worker 4354473986 loop 566 to P7: 25:-1,0 26:1,0
+16 on map, gate1-16w-p0 worker 4354473986 loop 774 home from P7: 18:0,-1
+16 on map, gate1-16w-p0 worker 4354473986 loop 928 to P7: 13:0,-1
+16 on map, gate1-16w-p0 worker 4354473986 loop 1014 home from P7: 18:0,-1
+16 on map, gate1-16w-p0 worker 4354473986 loop 1252 home from P7: 14:0,-1
+16 on map, gate1-16w-p0 worker 4354736130 loop 372 to P7: 11:0,-1
+16 on map, gate1-16w-p0 worker 4354736130 loop 613 to P7: 25:-1,0 26:1,0
+16 on map, gate1-16w-p0 worker 4354736130 loop 1093 to P7: 13:0,-1
+16 on map, gate1-16w-p0 worker 4354736130 loop 1179 home from P7: 18:0,-1
+16 on map, gate1-16w-p0 worker 4354736130 loop 1417 home from P7: 18:0,-1
+16 on map, gate1-16w-p0 worker 4355260418 loop 304 home from P6: 11:0,1
+16 on map, gate1-16w-p0 worker 4355522562 loop 578 home from P4: 33:-1,0 37:29,27
+16 on map, gate1-16w-p0 worker 4355522562 loop 991 to P4: 27:1,0
+16 on map, gate1-16w-p0 worker 4355522562 loop 1081 home from P4: 36:50,45
+16 on map, gate1-16w-p0 worker 4355522562 loop 1117 to P4: 26:0,-1 30:0,-1
+16 on map, gate1-16w-p0 worker 4355784706 loop 634 to P3: 25:-1,0 34:1,0
+16 on map, gate1-16w-p0 worker 4355784706 loop 738 home from P3: 7:1,0 11:1,0
+16 on map, gate1-16w-p0 worker 4355784706 loop 772 to P3: 25:-1,0 31:0,-1
+16 on map, gate1-16w-p0 worker 4355784706 loop 876 home from P3: 7:0,-1 8:0,-1
+16 on map, gate1-16w-p0 worker 4355784706 loop 910 to P3: 17:0,1 24:0,1
+16 on map, gate1-16w-p0 worker 4355784706 loop 1014 home from P3: 2:0,-1 7:0,-1 8:0,-1 11:1,0
+16 on map, gate1-16w-p0 worker 4355784706 loop 1048 to P3: 18:0,1 25:-1,0 34:1,0
+16 on map, gate1-16w-p0 worker 4355784706 loop 1152 home from P3: 1:0,1 5:0,-1 7:1,-1 11:1,0
+16 on map, gate1-16w-p0 worker 4355784706 loop 1186 to P3: 23:-1,0 34:1,0
+16 on map, gate1-16w-p0 worker 4356046850 loop 199 to P4: 18:0,-1
+16 on map, gate1-16w-p0 worker 4356046850 loop 285 home from P4: 21:0,-1
+16 on map, gate1-16w-p0 worker 4356046850 loop 531 home from P4: 33:-1,0
+16 on map, gate1-16w-p0 worker 4356046850 loop 568 to P4: 8:0,-1
+16 on map, gate1-16w-p0 worker 4356046850 loop 694 to P4: 26:0,-1 30:0,-1
+16 on map, gate1-16w-p0 worker 4356046850 loop 1321 to P4: 26:0,-1 30:0,-1 33:1,0
+16 on map, gate1-16w-p0 worker 4356046850 loop 1446 to P4: 22:-1,0 26:0,-1 30:0,-1
+16 on map, gate1-16w-p0 worker 4356308994 loop 225 to P3: 9:0,1 23:-1,0 25:-1,0 31:0,-1
+16 on map, gate1-16w-p0 worker 4356308994 loop 312 home from P3: 7:0,-1 8:0,-1
+16 on map, gate1-16w-p0 worker 4356308994 loop 346 to P3: 17:0,1 24:0,1 25:-1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 433 home from P3: 2:0,-1 7:0,-1 8:0,-1 11:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 467 to P3: 18:0,1 26:0,1 34:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 554 home from P3: 1:0,1 7:1,-1 10:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 588 to P3: 34:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 692 home from P3: 1:0,1 5:0,-1 7:1,-1 11:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 726 to P3: 34:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 830 home from P3: 3:0,-1 5:0,-1 10:1,0 11:1,0 19:0,-1
+16 on map, gate1-16w-p0 worker 4356308994 loop 865 to P3: 9:0,1 34:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 968 home from P3: 2:0,-1 7:1,-1 11:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 1002 to P3: 34:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 1106 home from P3: 1:0,1 7:1,-1 11:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 1140 to P3: 24:-1,0 34:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 1244 home from P3: 1:0,1 5:0,-1 6:0,1 7:1,-1 10:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 1278 to P3: 25:-1,0 34:1,0
+16 on map, gate1-16w-p0 worker 4356308994 loop 1382 home from P3: 3:0,-1 5:0,-1 10:1,0 11:1,0 19:0,-1
+16 on map, gate1-16w-p0 worker 4356308994 loop 1417 to P3: 9:0,1 23:-1,0 34:1,0
+16 on map, gate1-16w-p0 worker 4356571138 loop 660 home from P2: 4:0,-1
+16 on map, gate1-16w-p0 worker 4356833282 loop 504 home from P3: 3:0,-1 5:0,-1 8:1,0 9:1,0 11:1,0
+16 on map, gate1-16w-p0 worker 4357095426 loop 1042 home from P6: 14:0,1
+16 on map, gate1-16w-p0 worker 4360765441 loop 449 home from P5: 25:1,0
+16 on map, gate1-16w-p0 worker 4360765441 loop 482 to P5: 9:-1,1
+16 on map, gate1-16w-p0 worker 4360765441 loop 569 home from P5: 19:0,-1 22:0,1
+16 on map, gate1-16w-p0 worker 4361027585 loop 204 to P2: 5:0,-1 17:0,1
+16 on map, gate1-16w-p0 worker 4361027585 loop 314 to P2: 17:0,-1
+16 on map, gate1-16w-p0 worker 4361027585 loop 395 home from P2: 12:-1,0
+16 on map, gate1-16w-p0 worker 4361027585 loop 614 home from P2: 4:0,-1
+16 on map, gate1-16w-p0 worker 4361027585 loop 1050 home from P2: 17:-1,0
+16 on map, gate1-16w-p0 worker 4361027585 loop 1159 home from P2: 17:-1,0
+16 on map, gate1-16w-p0 worker 4361289729 loop 386 to P6: 17:0,-1
+16 on map, gate1-16w-p0 worker 4361551873 loop 121 home from P0: 21:-1,0
+16 on map, gate1-16w-p0 worker 4361551873 loop 331 home from P0: 12:0,-1
+16 on map, gate1-16w-p0 worker 4361551873 loop 462 to P0: 20:1,0
+16 on map, gate1-16w-p0 worker 4361551873 loop 567 to P0: 17:1,0
+16 on map, gate1-16w-p0 worker 4361551873 loop 646 home from P0: 7:1,0
+16 on map, gate1-16w-p0 worker 4361551873 loop 672 to P0: 17:1,0
+16 on map, like-for-like-16w worker 4354473985 loop 1320 to P7: 13:0,1
+16 on map, like-for-like-16w worker 4354998273 loop 1108 to P3: 24:-1,0 34:1,0
+16 on map, like-for-like-16w worker 4354998273 loop 1195 home from P3: 9:1,0 10:1,0
+16 on map, like-for-like-16w worker 4354998273 loop 1230 to P3: 23:-1,0 25:-1,0 26:0,-1 34:1,0
+16 on map, like-for-like-16w worker 4356571137 loop 1214 home from P7: 13:0,1
+16 on map, like-for-like-16w worker 4356833281 loop 1273 home from P5: 19:-1,0
+16 on map, like-for-like-16w worker 4364173313 loop 1231 to P4: 6:1,0
+16 on map, like-for-like-16w-run2 worker 4354473985 loop 1201 to P7: 14:0,-1
+16 on map, like-for-like-16w-run2 worker 4354473985 loop 1320 to P7: 14:0,-1 18:0,1
+16 on map, like-for-like-16w-run2 worker 4354736129 loop 1180 home from P5: 19:-1,0
+16 on map, like-for-like-16w-run2 worker 4354998273 loop 1208 home from P2: 17:-1,0
+16 on map, like-for-like-16w-run2 worker 4356308993 loop 1271 home from P2: 4:0,-1
+16 on map, like-for-like-16w-run2 worker 4363124737 loop 1235 to P4: 18:0,-1 26:0,-1 30:0,-1
+16 on map, like-for-like-16w-run3 worker 4354473986 loop 392 home from P1: 21:0,1
+16 on map, like-for-like-16w-run3 worker 4354473986 loop 742 to P1: 22:0,-1
+16 on map, like-for-like-16w-run3 worker 4354736130 loop 669 to P0: 17:1,0
+16 on map, like-for-like-16w-run3 worker 4354736130 loop 748 home from P0: 7:1,0
+16 on map, like-for-like-16w-run3 worker 4354736130 loop 774 to P0: 17:1,0
+16 on map, like-for-like-16w-run3 worker 4354998274 loop 324 home from P5: 15:0,-1
+16 on map, like-for-like-16w-run3 worker 4354998274 loop 482 to P5: 16:0,1
+16 on map, like-for-like-16w-run3 worker 4354998274 loop 602 to P5: 23:0,1 29:0,1 32:-48,64
+16 on map, like-for-like-16w-run3 worker 4354998274 loop 692 home from P5: 19:-1,0
+16 on map, like-for-like-16w-run3 worker 4355260418 loop 278 home from P5: 15:0,-1
+16 on map, like-for-like-16w-run3 worker 4355260418 loop 402 home from P5: 24:-1,0
+16 on map, like-for-like-16w-run3 worker 4355522562 loop 333 home from P4: 18:0,-1
+16 on map, like-for-like-16w-run3 worker 4355522562 loop 453 home from P4: 5:0,1 24:1,0
+16 on map, like-for-like-16w-run3 worker 4355522562 loop 614 to P4: 14:0,-1
+16 on map, like-for-like-16w-run3 worker 4355522562 loop 702 home from P4: 30:0,-1 33:-1,0
+16 on map, like-for-like-16w-run3 worker 4355784706 loop 337 home from P7: 24:0,-1
+16 on map, like-for-like-16w-run3 worker 4355784706 loop 492 to P7: 20:0,1
+16 on map, like-for-like-16w-run3 worker 4355784706 loop 611 to P7: 25:-1,0
+16 on map, like-for-like-16w-run3 worker 4355784706 loop 730 to P7: 14:-1,0
+16 on map, like-for-like-16w-run3 worker 4355784706 loop 849 to P7: 14:0,1
+16 on map, like-for-like-16w-run3 worker 4355784706 loop 1091 to P7: 13:0,1
+16 on map, like-for-like-16w-run3 worker 4356046850 loop 710 to P6: 12:0,1
+16 on map, like-for-like-16w-run3 worker 4356308994 loop 832 home from P2: 10:0,1
+16 on map, like-for-like-16w-run3 worker 4356571138 loop 203 to P7: 24:0,-1
+16 on map, like-for-like-16w-run3 worker 4356571138 loop 564 to P7: 25:-1,0
+16 on map, like-for-like-16w-run3 worker 4356571138 loop 683 to P7: 14:-1,0
+16 on map, like-for-like-16w-run3 worker 4356571138 loop 925 to P7: 14:0,1
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 226 to P3: 24:-1,0 25:-1,0
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 313 home from P3: 2:0,1 7:1,0 11:1,0 13:0,1
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 347 to P3: 24:-1,0 34:1,0
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 457 home from P3: 5:0,-1 10:1,0
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 491 to P3: 24:-1,0 34:1,0
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 595 home from P3: 11:1,0 19:0,-1
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 630 to P3: 24:-1,0
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 733 home from P3: 1:0,1 7:1,0 11:1,0
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 767 to P3: 25:-1,0 34:1,0
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 871 home from P3: 3:0,-1 5:0,-1 7:1,0 11:1,0
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 905 to P3: 24:-1,0
+16 on map, like-for-like-16w-run3 worker 4356833282 loop 1044 to P3: 34:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 178 to P3: 24:-1,0 34:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 265 home from P3: 8:1,0 11:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 300 to P3: 24:-1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 411 home from P3: 2:0,1 7:1,0 11:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 445 to P3: 34:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 549 home from P3: 3:0,-1 7:1,0 8:1,0 11:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 583 to P3: 24:-1,0 34:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 687 home from P3: 19:0,-1
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 722 to P3: 24:-1,0 34:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 825 home from P3: 2:0,1 10:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 859 to P3: 23:-1,0 25:-1,0 26:0,-1 34:1,0
+16 on map, like-for-like-16w-run3 worker 4357095426 loop 963 home from P3: 8:1,0 10:1,0
+16 on map, like-for-like-16w-run3 worker 4360765441 loop 530 home from P4: 18:0,-1 26:0,-1 30:0,-1 33:-1,0 37:29,-27
+16 on map, like-for-like-16w-run3 worker 4360765441 loop 781 home from P4: 26:0,-1 33:-1,0
+16 on map, like-for-like-16w-run3 worker 4360765441 loop 1031 home from P4: 26:0,-1 33:-1,0
+16 on map, like-for-like-16w-run3 worker 4361027585 loop 400 to P3: 14:0,-1 27:0,-1 30:0,-1 34:1,0
+16 on map, like-for-like-16w-run3 worker 4361027585 loop 503 home from P3: 9:1,0 10:1,0
+16 on map, like-for-like-16w-run3 worker 4361027585 loop 538 to P3: 23:-1,0 26:0,-1 34:1,0
+16 on map, like-for-like-16w-run3 worker 4361027585 loop 641 home from P3: 3:0,-1 7:1,0 10:1,0 11:1,0 15:-1,0
+16 on map, like-for-like-16w-run3 worker 4361027585 loop 675 to P3: 14:1,0 23:-1,0 34:1,0
+16 on map, like-for-like-16w-run3 worker 4361289729 loop 335 home from P2: 12:0,1
+16 on map, like-for-like-16w-run4 worker 4354473986 loop 579 home from P4: 33:-1,0
+16 on map, order-trace-16w-dockface worker 4357095425 loop 1256 home from P2: 17:-1,0
+17 on map, like-for-like-16w worker 4354473985 loop 1406 home from P7: 14:0,1
+17 on map, like-for-like-16w worker 4354736129 loop 1425 to P2: 16:0,-1
+17 on map, like-for-like-16w worker 4354998273 loop 1438 home from P3: 9:1,0 11:1,0 19:0,-1
+17 on map, like-for-like-16w worker 4354998273 loop 1473 to P3: 19:1,0 23:-1,0 34:1,0
+17 on map, like-for-like-16w worker 4354998273 loop 1560 home from P3: 2:0,1 7:1,0 11:1,0
+17 on map, like-for-like-16w worker 4361814018 loop 1589 home from P5: 23:1,0
+17 on map, like-for-like-16w worker 4362862593 loop 1484 home from P6: 15:0,1
+17 on map, like-for-like-16w worker 4363386881 loop 1566 to P6: 10:-1,0
+17 on map, like-for-like-16w worker 4364173313 loop 1507 to P4: 27:1,0
+17 on map, like-for-like-16w-run2 worker 4354473985 loop 1525 home from P7: 14:0,-1
+17 on map, like-for-like-16w-run2 worker 4355260417 loop 1438 to P3: 24:-1,0 34:1,0
+17 on map, like-for-like-16w-run2 worker 4355260417 loop 1525 home from P3: 1:0,1 5:0,-1 7:0,-1 10:1,0 11:1,0
+17 on map, like-for-like-16w-run2 worker 4355260417 loop 1559 to P3: 12:1,0 24:-1,0
+17 on map, like-for-like-16w-run2 worker 4355784705 loop 1575 home from P3: 1:0,1 5:0,-1 7:1,-1 11:1,0
+17 on map, like-for-like-16w-run2 worker 4356046849 loop 1382 to P5: 15:0,1 24:0,1
+17 on map, like-for-like-16w-run2 worker 4356046849 loop 1470 home from P5: 11:0,-1 24:-1,0 26:48,64
+17 on map, like-for-like-16w-run2 worker 4356046849 loop 1504 to P5: 10:1,0 12:-1,0
+17 on map, like-for-like-16w-run2 worker 4356046849 loop 1592 home from P5: 19:0,-1 22:0,1
+17 on map, like-for-like-16w-run2 worker 4356571137 loop 1574 home from P7: 18:0,-1
+17 on map, like-for-like-16w-run2 worker 4362338305 loop 1427 to P6: 13:-2,8 19:0,-1 23:0,-1
+17 on map, order-trace-16w-dockface worker 4355522561 loop 1453 to P3: 22:1,0
+17 on map, order-trace-16w-dockface worker 4355522561 loop 1540 home from P3: 3:0,-1 5:0,-1 8:1,0 10:1,0
+17 on map, order-trace-16w-dockface worker 4355522561 loop 1575 to P3: 25:-1,0 34:1,0
+17 on map, order-trace-16w-dockface worker 4356046849 loop 1345 to P1: 16:0,1
+17 on map, order-trace-16w-dockface worker 4356308993 loop 1377 to P6: 23:17,-86
+18 on map, like-for-like-16w worker 4354473985 loop 1644 home from P7: 14:0,1
+18 on map, like-for-like-16w worker 4354736129 loop 1723 home from P2: 14:0,1
+18 on map, like-for-like-16w worker 4354998273 loop 1594 to P3: 23:-1,0 34:1,0
+18 on map, like-for-like-16w worker 4354998273 loop 1802 home from P3: 14:1,0 19:0,-1
+18 on map, like-for-like-16w worker 4354998273 loop 1837 to P3: 19:1,0
+18 on map, like-for-like-16w worker 4355522561 loop 1642 to P3: 24:-1,0 25:-1,0 34:1,0
+18 on map, like-for-like-16w worker 4355522561 loop 1729 home from P3: 9:1,0 11:1,0 19:0,-1
+18 on map, like-for-like-16w worker 4361814018 loop 1624 to P5: 9:-1,0
+18 on map, like-for-like-16w worker 4361814018 loop 1832 home from P5: 19:-1,0
+18 on map, like-for-like-16w worker 4362862593 loop 1608 home from P6: 12:0,1
+18 on map, like-for-like-16w worker 4363386881 loop 1654 home from P6: 22:0,1
+18 on map, like-for-like-16w worker 4363386881 loop 1689 to P6: 20:1,0
+18 on map, like-for-like-16w worker 4364173313 loop 1610 home from P4: 26:0,-1 33:-1,0 37:29,-27
+18 on map, like-for-like-16w worker 4364173313 loop 1748 home from P4: 26:0,-1 33:-1,0
+18 on map, like-for-like-16w worker 4365221889 loop 1782 to P7: 24:0,-1
+18 on map, like-for-like-16w-run2 worker 4355260417 loop 1646 home from P3: 3:0,-1 5:0,-1
+18 on map, like-for-like-16w-run2 worker 4355260417 loop 1681 to P3: 34:1,0
+18 on map, like-for-like-16w-run2 worker 4355260417 loop 1768 home from P3: 1:0,-1 7:0,-1 8:0,-1 11:1,0
+18 on map, like-for-like-16w-run2 worker 4355260417 loop 1802 to P3: 25:-1,0 34:1,0
+18 on map, like-for-like-16w-run2 worker 4355784705 loop 1696 home from P3: 3:0,-1 5:0,-1 10:1,0 11:1,0
+18 on map, like-for-like-16w-run2 worker 4355784705 loop 1731 to P3: 9:0,1 23:-1,0 25:-1,0 34:1,0
+18 on map, like-for-like-16w-run2 worker 4355784705 loop 1818 home from P3: 2:0,-1 7:1,-1 11:1,0
+18 on map, like-for-like-16w-run2 worker 4355784705 loop 1852 to P3: 34:1,0
+18 on map, like-for-like-16w-run2 worker 4356308993 loop 1622 home from P1: 7:0,-1
+18 on map, like-for-like-16w-run2 worker 4357095425 loop 1741 to P2: 16:0,-1 23:1,0
+18 on map, like-for-like-16w-run2 worker 4357095425 loop 1851 to P2: 14:1,0
+18 on map, like-for-like-16w-run2 worker 4363911169 loop 1815 to P6: 9:1,0
+18 on map, order-trace-16w-dockface worker 4363124737 loop 1856 home from P0: 18:0,-1
+18 on map, order-trace-16w-dockface worker 4363649025 loop 1853 home from P2: 18:-1,0
+19 on map, like-for-like-16w worker 4354473985 loop 2339 home from P5: 19:-1,0
+19 on map, like-for-like-16w worker 4354998273 loop 1924 home from P3: 1:0,1 2:0,1 7:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 1958 to P3: 34:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2045 home from P3: 3:0,-1 8:1,0 10:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2079 to P3: 24:-1,0 34:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2166 home from P3: 10:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2201 to P3: 25:-1,0 34:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2288 home from P3: 8:1,0 10:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2322 to P3: 34:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2426 home from P3: 9:1,0 10:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2461 to P3: 23:-1,0 26:0,-1 34:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2564 home from P3: 3:0,-1 7:1,0 10:1,0 11:1,0 15:-1,0 20:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2598 to P3: 30:0,-1 34:1,0
+19 on map, like-for-like-16w worker 4354998273 loop 2702 home from P3: 10:1,0 19:0,-1
+19 on map, like-for-like-16w worker 4354998273 loop 2737 to P3: 19:1,0 34:1,0
+19 on map, like-for-like-16w worker 4355260417 loop 2369 to P3: 24:0,-1 28:0,-1 30:0,-1 33:1,0
+19 on map, like-for-like-16w worker 4355260417 loop 2472 home from P3: 11:1,0
+19 on map, like-for-like-16w worker 4355260417 loop 2610 home from P3: 8:1,0 10:1,0
+19 on map, like-for-like-16w worker 4355260417 loop 2645 to P3: 25:-1,0 34:1,0
+19 on map, like-for-like-16w worker 4355260417 loop 2748 home from P3: 3:0,-1 7:1,0 8:1,0 11:1,0
+19 on map, like-for-like-16w worker 4355260417 loop 2782 to P3: 24:-1,0
+19 on map, like-for-like-16w worker 4355522561 loop 2433 to P7: 16:0,1
+19 on map, like-for-like-16w worker 4355522561 loop 2673 to P7: 14:-1,0
+19 on map, like-for-like-16w worker 4355522561 loop 2759 home from P7: 18:0,1
+19 on map, like-for-like-16w worker 4356571137 loop 2246 to P3: 26:0,-1 33:0,-1
+19 on map, like-for-like-16w worker 4356571137 loop 2380 home from P3: 9:0,1
+19 on map, like-for-like-16w worker 4356571137 loop 2414 to P3: 23:0,-1 24:0,-1 25:-1,0 32:0,-1 34:1,0
+19 on map, like-for-like-16w worker 4356571137 loop 2518 home from P3: 7:1,1 8:1,0 14:-1,0 29:1,0
+19 on map, like-for-like-16w worker 4356571137 loop 2552 to P3: 23:-1,-1 34:1,0
+19 on map, like-for-like-16w worker 4356571137 loop 2656 home from P3: 3:0,-1 5:0,-1 7:1,0 11:1,0
+19 on map, like-for-like-16w worker 4356571137 loop 2690 to P3: 34:1,0
+19 on map, like-for-like-16w worker 4356571137 loop 2794 home from P3: 3:0,-1 8:1,0 10:1,0
+19 on map, like-for-like-16w worker 4359979010 loop 2145 home from P0: 7:0,1
+19 on map, like-for-like-16w worker 4359979010 loop 2171 to P0: 8:-1,0
+19 on map, like-for-like-16w worker 4359979010 loop 2381 to P0: 19:-1,0
+19 on map, like-for-like-16w worker 4365221889 loop 1904 to P7: 19:0,-1
+19 on map, like-for-like-16w worker 4365221889 loop 2231 home from P7: 12:0,1
+19 on map, like-for-like-16w worker 4365221889 loop 2588 home from P7: 14:0,1
+19 on map, like-for-like-16w worker 4365221889 loop 2621 to P7: 13:0,1
+19 on map, like-for-like-16w-run2 worker 4354473985 loop 2158 home from P0: 3:-1,0
+19 on map, like-for-like-16w-run2 worker 4354473985 loop 2501 to P0: 17:1,0
+19 on map, like-for-like-16w-run2 worker 4354473985 loop 2580 home from P0: 7:1,0
+19 on map, like-for-like-16w-run2 worker 4354473985 loop 2606 to P0: 17:1,0
+19 on map, like-for-like-16w-run2 worker 4355260417 loop 2132 home from P3: 7:1,-1 11:1,0
+19 on map, like-for-like-16w-run2 worker 4357095425 loop 2368 home from P2: 17:-1,0
+19 on map, like-for-like-16w-run2 worker 4357095425 loop 2477 home from P2: 17:-1,0
+19 on map, like-for-like-16w-run2 worker 4361814017 loop 1959 home from P5: 23:-1,0
+19 on map, like-for-like-16w-run2 worker 4361814017 loop 2097 home from P5: 19:0,-1 22:0,1
+19 on map, like-for-like-16w-run2 worker 4361814017 loop 2235 home from P5: 4:1,0 5:1,0 6:1,0 7:1,0 8:1,0 9:1,0 10:1,0 11:1,0 12:1,0 13:1,0 14:1,0 15:1,0 19:-1,0
+19 on map, like-for-like-16w-run2 worker 4361814017 loop 2373 home from P5: 19:-1,0
+19 on map, like-for-like-16w-run2 worker 4363649025 loop 1988 home from P1: 15:0,1
+19 on map, like-for-like-16w-run2 worker 4363911169 loop 1902 home from P6: 27:0,-1
+19 on map, like-for-like-16w-run2 worker 4363911169 loop 1935 to P6: 14:0,1
+19 on map, like-for-like-16w-run2 worker 4364435457 loop 2122 home from P7: 22:-1,0
+19 on map, like-for-like-16w-run2 worker 4364435457 loop 2156 to P7: 23:1,0
+19 on map, like-for-like-16w-run2 worker 4364435457 loop 2244 home from P7: 26:0,-1
+19 on map, like-for-like-16w-run2 worker 4364435457 loop 2397 to P7: 25:-1,0 26:1,0
+19 on map, like-for-like-16w-run2 worker 4364435457 loop 2635 to P7: 14:0,-1 18:0,1
+19 on map, order-trace-16w-dockface worker 4354473985 loop 1974 to P7: 1:-1,0 2:-3,0 3:-3,0 4:-4,0 5:-6,0 6:-7,0 7:-9,0 8:-12,0 9:-17,0 10:-26,-2 11:-49,-1 12:147,36 13:20,10 14:58,51 15:-71,38
+19 on map, order-trace-16w-dockface worker 4354473985 loop 2082 to P7: 15:0,-1
+19 on map, order-trace-16w-dockface worker 4356308993 loop 1963 home from P6: 1:0,-4 2:0,-10 3:0,-9
+19 on map, order-trace-16w-dockface worker 4356308993 loop 1998 to P6: 27:0,1
+19 on map, order-trace-16w-dockface worker 4356308993 loop 2086 home from P6: 1:0,-5 2:0,-10 3:0,-8
+19 on map, order-trace-16w-dockface worker 4356308993 loop 2122 to P6: 19:0,-1 21:0,1
+19 on map, order-trace-16w-dockface worker 4356571137 loop 2085 to P3: 1:-4,-5 2:-8,-10 3:-6,-7 4:-9,-10 5:24,41 6:21,56 7:-62,-45 8:37,51 9:50,107 14:1,0
+19 on map, order-trace-16w-dockface worker 4361814017 loop 2072 home from P3: 1:0,1 7:1,-1 10:1,0 11:1,0
+19 on map, order-trace-16w-dockface worker 4361814017 loop 2106 to P3: 34:1,0
+19 on map, order-trace-16w-dockface worker 4362338305 loop 2065 home from P5: 11:0,-1 18:0,-1 24:-1,0
+19 on map, order-trace-16w-dockface worker 4362338305 loop 2099 to P5: 10:1,0 13:0,1
+19 on map, order-trace-16w-dockface worker 4363649025 loop 1883 to P2: 14:0,-1
+20 on map, order-trace-16w-dockface worker 4354473985 loop 2170 home from P7: 22:-1,-1
+20 on map, order-trace-16w-dockface worker 4356308993 loop 2210 home from P6: 1:0,-5 2:0,-10 3:0,-9
+20 on map, order-trace-16w-dockface worker 4356308993 loop 2333 home from P6: 1:0,-5 2:0,-9 3:0,-8
+20 on map, order-trace-16w-dockface worker 4356308993 loop 2369 to P6: 19:0,-1 23:0,-1
+20 on map, order-trace-16w-dockface worker 4356571137 loop 2193 home from P3: 1:-14,2 2:-26,5 3:-20,2 4:-28,3 5:-35,4 6:-42,5 7:-49,6 8:-56,8 9:-65,9 35:0,-1
+20 on map, order-trace-16w-dockface worker 4356571137 loop 2233 to P3: 24:0,1
+20 on map, order-trace-16w-dockface worker 4356571137 loop 2331 home from P3: 9:1,0 10:1,0
+20 on map, order-trace-16w-dockface worker 4356571137 loop 2365 to P3: 23:0,1
+20 on map, order-trace-16w-dockface worker 4356833281 loop 2144 to P7: 16:0,-1
+20 on map, order-trace-16w-dockface worker 4362338305 loop 2187 home from P5: 19:0,-1 22:0,1
+20 on map, order-trace-16w-dockface worker 4362338305 loop 2308 home from P5: 27:-1,0
+20 on map, order-trace-16w-dockface worker 4363649025 loop 2181 home from P2: 4:0,-1
+20 on map, order-trace-16w-dockface worker 4364173313 loop 2386 to P2: 15:0,-1
+21 on map, order-trace-16w-dockface worker 4356308993 loop 2472 home from P6: 1:0,-5 2:0,-9 3:0,-9
+21 on map, order-trace-16w-dockface worker 4356571137 loop 2469 home from P3: 7:0,-1 8:0,-1
+21 on map, order-trace-16w-dockface worker 4356571137 loop 2503 to P3: 17:0,1 24:0,1
+21 on map, order-trace-16w-dockface worker 4356833281 loop 2489 to P7: 11:0,1
+21 on map, order-trace-16w-dockface worker 4356833281 loop 2574 home from P7: 19:0,1
+21 on map, order-trace-16w-dockface worker 4357095425 loop 2458 to P0: 8:-1,0
+21 on map, order-trace-16w-dockface worker 4362338305 loop 2431 home from P5: 19:-1,0
+23 on map, sustained-order-16w worker 4354211841 loop 3724 to P0: 6:1,0
+23 on map, sustained-order-16w worker 4354211841 loop 4084 to P0: 6:1,0
+23 on map, sustained-order-16w worker 4354473985 loop 3618 to P2: 10:0,-1
+23 on map, sustained-order-16w worker 4354736129 loop 3925 home from P3: 1:0,1 7:1,0 11:1,0
+23 on map, sustained-order-16w worker 4354736129 loop 3959 to P3: 25:-1,0 34:1,0
+23 on map, sustained-order-16w worker 4354736129 loop 4063 home from P3: 10:1,0 11:1,0
+23 on map, sustained-order-16w worker 4354736129 loop 4098 to P3: 34:1,0
+23 on map, sustained-order-16w worker 4354736129 loop 4201 home from P3: 8:1,0 10:1,0
+23 on map, sustained-order-16w worker 4354736129 loop 4236 to P3: 25:-1,0
+23 on map, sustained-order-16w worker 4354998273 loop 3838 home from P1: 14:0,1
+23 on map, sustained-order-16w worker 4355522561 loop 3450 home from P4: 26:0,-1 33:-1,0
+23 on map, sustained-order-16w worker 4355522561 loop 3588 home from P4: 26:0,-1 33:-1,0
+23 on map, sustained-order-16w worker 4355522561 loop 3726 home from P4: 26:0,-1 33:-1,0
+23 on map, sustained-order-16w worker 4355522561 loop 3864 home from P4: 26:0,-1 33:-1,0
+23 on map, sustained-order-16w worker 4355522561 loop 3900 to P4: 14:0,-1
+23 on map, sustained-order-16w worker 4355784705 loop 3361 to P3: 24:-1,0
+23 on map, sustained-order-16w worker 4355784705 loop 3465 home from P3: 10:1,0 11:1,0
+23 on map, sustained-order-16w worker 4355784705 loop 3499 to P3: 24:0,-1 26:0,-1
+23 on map, sustained-order-16w worker 4356046849 loop 3411 to P7: 14:-1,0
+23 on map, sustained-order-16w worker 4356046849 loop 3516 home from P7: 12:0,1
+23 on map, sustained-order-16w worker 4356046849 loop 3549 to P7: 14:0,1
+23 on map, sustained-order-16w worker 4356046849 loop 3792 home from P7: 13:0,1
+23 on map, sustained-order-16w worker 4356571137 loop 3838 home from P7: 13:0,1
+23 on map, sustained-order-16w worker 4356833281 loop 3578 to P4: 14:0,-1 33:1,0
+23 on map, sustained-order-16w worker 4356833281 loop 3680 home from P4: 26:0,-1 33:-1,0
+23 on map, sustained-order-16w worker 4356833281 loop 3818 home from P4: 26:0,-1 33:-1,0
+23 on map, sustained-order-16w worker 4356833281 loop 3991 to P4: 14:0,-1
+23 on map, sustained-order-16w worker 4356833281 loop 4094 home from P4: 26:0,-1 33:-1,0
+23 on map, sustained-order-16w worker 4357095425 loop 4040 home from P2: 15:0,1
+23 on map, sustained-order-16w worker 4360765441 loop 3675 home from P2: 25:-1,0
+23 on map, sustained-order-16w worker 4360765441 loop 4160 home from P7: 24:0,-1
+23 on map, sustained-order-16w worker 4360765441 loop 4330 to P7: 20:0,1
+23 on map, sustained-order-16w worker 4363386881 loop 3445 home from P5: 28:-1,0
+23 on map, sustained-order-16w worker 4363386881 loop 3755 to P5: 25:0,1
+23 on map, sustained-order-16w worker 4363386881 loop 3859 home from P5: 19:-1,0
+23 on map, sustained-order-16w worker 4363649025 loop 3315 to P3: 24:-1,0 34:1,0
+23 on map, sustained-order-16w worker 4363649025 loop 3454 to P3: 24:-1,0 25:-1,0 34:1,0
+23 on map, sustained-order-16w worker 4363649025 loop 3557 home from P3: 3:0,-1 8:1,0 10:1,0 11:1,0
+23 on map, sustained-order-16w worker 4363649025 loop 3591 to P3: 23:-1,0 34:1,0
+23 on map, sustained-order-16w worker 4363911169 loop 3672 to P0: 11:-1,0
+23 on map, sustained-order-16w worker 4363911169 loop 3933 to P0: 5:0,-1
+23 on map, sustained-order-16w worker 4364435457 loop 3813 home from P5: 19:-1,0
+23 on map, sustained-order-16w worker 4364959745 loop 3526 to P5: 22:1,0
+23 on map, sustained-order-16w worker 4364959745 loop 3629 home from P5: 23:1,0
+23 on map, sustained-order-16w worker 4364959745 loop 3663 to P5: 9:-1,0
+23 on map, sustained-order-16w worker 4364959745 loop 3905 home from P5: 19:-1,0
+23 on map, sustained-order-16w worker 4365746177 loop 3641 to P7: 10:0,-1 25:-1,0
+23 on map, sustained-order-16w worker 4365746177 loop 3779 to P7: 14:-1,0
+23 on map, sustained-order-16w worker 4365746177 loop 4303 home from P2: 15:0,1 18:-1,0 27:-1,0
+23 on map, sustained-order-16w worker 4366532609 loop 3634 home from P4: 18:0,-1 30:0,-1 33:-1,0
+23 on map, sustained-order-16w worker 4366532609 loop 3772 home from P4: 26:0,-1 33:-1,0 36:50,-45
+23 on map, sustained-order-16w worker 4367056897 loop 3389 to P2: 16:0,-1
+23 on map, sustained-order-16w worker 4367056897 loop 3491 home from P2: 21:-1,0 25:-1,0
+23 on map, sustained-order-16w worker 4367056897 loop 4014 home from P1: 20:0,-1
+24 on map, like-for-like-24w worker 4354736129 loop 3460 to P6: 2:0,-1 7:1,-1 8:1,-1 9:1,0 10:1,-1 11:1,0 12:1,-1 13:1,0 14:1,-1 15:1,-1 16:1,-1 17:1,-1 18:2,-1 19:2,-1 20:2,-2 21:2,-2 22:2,-2 23:3,-2 24:3,-2 25:3,-2 26:3,-2 27:3,-3 28:3,-3 29:4,-3 30:4,-3 31:4,-2 32:4,-3 33:5,-4 34:6,-4 35:6,-5 36:7,-5 37:9,-6 38:11,-8 39:14,-10 40:20,-15 41:35,-27 42:-49,48 43:58,-24 44:-101,146
+24 on map, like-for-like-24w worker 4354998273 loop 3261 to P7: 14:0,1
+24 on map, like-for-like-24w worker 4356046849 loop 3479 home from P5: 19:-1,0
+24 on map, like-for-like-24w worker 4356833281 loop 3433 home from P5: 19:-1,0
+24 on map, like-for-like-24w worker 4357095425 loop 3381 to P3: 23:-1,0 25:0,-1 34:1,0
+24 on map, like-for-like-24w worker 4357095425 loop 3482 home from P3: 3:0,-1 8:1,0 9:1,0 11:1,0
+24 on map, like-for-like-24w worker 4363386881 loop 3427 to P2: 12:0,-1
+24 on map, like-for-like-24w worker 4363911169 loop 3353 to P7: 14:0,1
+24 on map, like-for-like-24w worker 4364697601 loop 3387 home from P5: 19:-1,0
+24 on map, like-for-like-24w worker 4366794753 loop 3336 to P3: 30:0,-1
+24 on map, like-for-like-24w worker 4366794753 loop 3436 home from P3: 8:1,0 10:1,0
+24 on map, like-for-like-24w worker 4367319041 loop 3340 to P7: 1:-1,1 2:-3,1 3:-4,1 4:-5,0 5:-7,1 6:-8,1 7:-11,1 8:-14,1 9:-20,1 10:-30,0 11:-60,-1 12:155,-35 13:23,-12 14:65,-57 15:46,-189 16:46,-211 17:111,-184 18:105,-186 19:100,-187 20:94,-184 21:88,-179 22:82,-172 23:74,-163
+24 on map, like-for-like-24w-run2 worker 4355522561 loop 3292 to P3: 25:-1,0 30:0,-1 34:1,0
+24 on map, like-for-like-24w-run2 worker 4355522561 loop 3396 home from P3: 3:0,-1 5:0,-1
+24 on map, like-for-like-24w-run2 worker 4355784705 loop 3434 home from P6: 1:0,-4 2:0,-10 3:0,-8
+24 on map, like-for-like-24w-run2 worker 4356308993 loop 3378 to P6: 19:0,-1 23:0,-1
+24 on map, like-for-like-24w-run2 worker 4356308993 loop 3480 home from P6: 1:0,-5 2:0,-9 3:0,-8
+24 on map, like-for-like-24w-run2 worker 4356833281 loop 3491 to P2: 18:-1,0
+24 on map, like-for-like-24w-run2 worker 4361814017 loop 3377 home from P0: 3:-1,0
+24 on map, like-for-like-24w-run2 worker 4365221889 loop 3409 home from P5: 19:-1,0
+24 on map, like-for-like-24w-run2 worker 4366794753 loop 3438 to P4: 18:0,-1 30:0,-1
+24 on map, like-for-like-24w-run3 worker 4354211842 loop 602 home from P3: 11:1,0
+24 on map, like-for-like-24w-run3 worker 4354211842 loop 636 to P3: 23:0,-1 24:-1,0
+24 on map, like-for-like-24w-run3 worker 4354211842 loop 740 home from P3: 10:1,0 11:1,0
+24 on map, like-for-like-24w-run3 worker 4354211842 loop 774 to P3: 23:0,-1 24:0,-1 25:-1,0
+24 on map, like-for-like-24w-run3 worker 4354211842 loop 878 home from P3: 11:1,0 13:0,1
+24 on map, like-for-like-24w-run3 worker 4354211842 loop 912 to P3: 23:-1,0
+24 on map, like-for-like-24w-run3 worker 4354211842 loop 1050 to P3: 25:-1,0 34:1,0
+24 on map, like-for-like-24w-run3 worker 4354736130 loop 271 to P5: 26:1,0
+24 on map, like-for-like-24w-run3 worker 4354998274 loop 200 to P7: 27:0,-1
+24 on map, like-for-like-24w-run3 worker 4354998274 loop 303 home from P7: 24:0,-1
+24 on map, like-for-like-24w-run3 worker 4354998274 loop 473 to P7: 20:0,1
+24 on map, like-for-like-24w-run3 worker 4354998274 loop 613 to P7: 25:-1,0
+24 on map, like-for-like-24w-run3 worker 4354998274 loop 751 to P7: 14:-1,0
+24 on map, like-for-like-24w-run3 worker 4354998274 loop 855 home from P7: 13:0,1
+24 on map, like-for-like-24w-run3 worker 4355260418 loop 293 to P7: 24:0,-1
+24 on map, like-for-like-24w-run3 worker 4355260418 loop 704 to P7: 19:0,1 25:-1,0
+24 on map, like-for-like-24w-run3 worker 4355260418 loop 842 to P7: 14:-1,0
+24 on map, like-for-like-24w-run3 worker 4355260418 loop 947 home from P7: 9:0,1
+24 on map, like-for-like-24w-run3 worker 4355260418 loop 980 to P7: 14:-1,0
+24 on map, like-for-like-24w-run3 worker 4355522562 loop 260 to P1: 3:0,1
+24 on map, like-for-like-24w-run3 worker 4355522562 loop 651 home from P5: 26:48,-64
+24 on map, like-for-like-24w-run3 worker 4355522562 loop 927 home from P5: 19:-1,0
+24 on map, like-for-like-24w-run3 worker 4355784706 loop 613 home from P4: 18:0,-1 26:0,-1 30:0,-1 33:-1,0
+24 on map, like-for-like-24w-run3 worker 4355784706 loop 650 to P4: 14:0,-1
+24 on map, like-for-like-24w-run3 worker 4355784706 loop 751 home from P4: 26:0,-1 33:-1,0
+24 on map, like-for-like-24w-run3 worker 4356046850 loop 624 home from P0: 14:1,0
+24 on map, like-for-like-24w-run3 worker 4356046850 loop 920 to P5: 31:1,0
+24 on map, like-for-like-24w-run3 worker 4356046850 loop 1054 to P5: 8:1,0
+24 on map, like-for-like-24w-run3 worker 4356571138 loop 567 home from P4: 18:0,-1 26:0,-1 30:0,-1 33:-1,0
+24 on map, like-for-like-24w-run3 worker 4356571138 loop 604 to P4: 14:0,-1
+24 on map, like-for-like-24w-run3 worker 4356833282 loop 416 to P4: 20:1,0
+24 on map, like-for-like-24w-run3 worker 4356833282 loop 659 home from P4: 18:0,-1 26:0,-1 30:0,-1 33:-1,0
+24 on map, like-for-like-24w-run3 worker 4356833282 loop 833 to P4: 14:0,-1
+24 on map, like-for-like-24w-run3 worker 4356833282 loop 935 home from P4: 22:1,0 26:0,-1 30:0,-1
+24 on map, like-for-like-24w-run3 worker 4357095426 loop 389 to P0: 15:0,1
+24 on map, like-for-like-24w-run3 worker 4357095426 loop 469 home from P0: 3:-1,0
+24 on map, like-for-like-24w-run3 worker 4357095426 loop 798 to P2: 23:1,0
+24 on map, like-for-like-24w-run3 worker 4361027585 loop 246 to P7: 24:0,-1
+24 on map, like-for-like-24w-run3 worker 4361027585 loop 349 home from P7: 24:0,-1
+24 on map, like-for-like-24w-run3 worker 4361027585 loop 519 to P7: 20:0,1
+24 on map, like-for-like-24w-run3 worker 4361027585 loop 658 to P7: 25:-1,0
+24 on map, like-for-like-24w-run3 worker 4361027585 loop 796 to P7: 14:-1,0
+24 on map, like-for-like-24w-run3 worker 4361027585 loop 934 to P7: 14:0,1
+24 on map, like-for-like-24w-run3 worker 4361289729 loop 543 home from P6: 20:0,1
+24 on map, like-for-like-24w-run3 worker 4361551873 loop 820 to P3: 23:-1,0 25:66,14
+24 on map, like-for-like-24w-run3 worker 4361551873 loop 924 home from P3: 9:1,0
+24 on map, like-for-like-24w-run3 worker 4361551873 loop 959 to P3: 24:-1,0 26:0,-1 34:1,0
+24 on map, like-for-like-24w-run3 worker 4361551873 loop 1062 home from P3: 3:0,-1 5:0,-1 7:1,0 10:1,0
+24 on map, like-for-like-24w-run3 worker 4361551873 loop 1096 to P3: 34:1,0
+24 on map, like-for-like-24w-run3 worker 4361814017 loop 176 to P3: 22:1,0 34:1,0
+24 on map, like-for-like-24w-run3 worker 4361814017 loop 280 home from P3: 3:0,-1 8:1,0 10:1,0
+24 on map, like-for-like-24w-run3 worker 4361814017 loop 314 to P3: 24:-1,0 34:1,0
+24 on map, like-for-like-24w-run3 worker 4361814017 loop 418 home from P3: 10:1,0
+24 on map, like-for-like-24w-run3 worker 4361814017 loop 453 to P3: 34:1,0
+24 on map, like-for-like-24w-run3 worker 4361814017 loop 556 home from P3: 3:0,-1 8:1,0 10:1,0 11:1,0
+24 on map, like-for-like-24w-run3 worker 4361814017 loop 590 to P3: 24:-1,0 27:1,0 34:1,0
+24 on map, like-for-like-24w-run3 worker 4361814017 loop 694 home from P3: 11:1,0
+24 on map, like-for-like-24w-run3 worker 4361814017 loop 1108 home from P3: 1:0,1 2:0,1 10:1,0
+24 on map, like-for-like-24w-run3 worker 4362076161 loop 313 home from P6: 14:0,-1 16:0,1
+24 on map, like-for-like-24w-run3 worker 4362338305 loop 46 to P0: 15:-1,0
+24 on map, like-for-like-24w-run3 worker 4362338305 loop 747 to P0: 6:1,0
+24 on map, like-for-like-24w-run3 worker 4362338305 loop 1043 home from P0: 25:1,0
+24 on map, like-for-like-24w-run3 worker 4362338305 loop 1069 to P0: 13:1,0 17:1,0
+24 on map, like-for-like-24w-run3 worker 4362600449 loop 269 to P3: 10:0,-1 24:-1,0
+24 on map, like-for-like-24w-run3 worker 4362600449 loop 372 home from P3: 8:1,0 9:1,0 11:1,0
+24 on map, like-for-like-24w-run3 worker 4362600449 loop 510 home from P3: 2:0,1 7:1,0 11:1,0
+24 on map, like-for-like-24w-run3 worker 4362600449 loop 544 to P3: 34:1,0
+24 on map, like-for-like-24w-run3 worker 4362600449 loop 648 home from P3: 1:0,1 7:1,0 11:1,0
+24 on map, like-for-like-24w-run3 worker 4362862593 loop 487 to P6: 20:1,0
+24 on map, like-for-like-24w-run3 worker 4363124737 loop 182 to P5: 26:1,0
+24 on map, like-for-like-24w-run3 worker 4363124737 loop 320 to P5: 28:0,-1
+24 on map, like-for-like-24w-run3 worker 4363124737 loop 454 to P5: 16:0,1 22:-1,0
+24 on map, like-for-like-24w-run3 worker 4363124737 loop 592 to P5: 21:0,1
+24 on map, like-for-like-24w-run3 worker 4363124737 loop 697 home from P5: 19:-1,0
+24 on map, like-for-like-24w-run3 worker 4363386881 loop 787 home from P0: 7:0,1
+24 on map, like-for-like-24w-run3 worker 4363649025 loop 359 home from P6: 14:0,-1 16:0,1
+24 on map, like-for-like-24w-run4 worker 4354211842 loop 412 to P5: 28:0,-1
+24 on map, like-for-like-24w-run4 worker 4354211842 loop 547 to P5: 16:0,1
+24 on map, like-for-like-24w-run4 worker 4354211842 loop 684 to P5: 27:0,1
+24 on map, like-for-like-24w-run4 worker 4354211842 loop 789 home from P5: 19:-1,0
+24 on map, like-for-like-24w-run4 worker 4354736130 loop 572 home from P4: 18:0,-1
+24 on map, like-for-like-24w-run4 worker 4354736130 loop 710 home from P4: 26:0,-1 33:-1,0
+24 on map, like-for-like-24w-run4 worker 4354736130 loop 746 to P4: 13:0,-1 14:0,-1
+24 on map, like-for-like-24w-run4 worker 4354736130 loop 986 home from P4: 26:0,-1 33:-1,0
+24 on map, like-for-like-24w-run4 worker 4355522562 loop 868 to P3: 23:-1,0 25:0,-1
+24 on map, like-for-like-24w-run4 worker 4355522562 loop 970 home from P3: 8:1,0 9:1,0 11:1,0
+24 on map, like-for-like-24w-run4 worker 4355784706 loop 681 home from P6: 14:0,-1 16:0,1 21:0,1
+24 on map, like-for-like-24w-run4 worker 4356308994 loop 500 to P5: 23:-1,0
+24 on map, like-for-like-24w-run4 worker 4356308994 loop 643 to P5: 28:0,-1
+24 on map, like-for-like-24w-run4 worker 4356308994 loop 776 to P5: 16:0,1
+24 on map, like-for-like-24w-run4 worker 4356308994 loop 915 to P5: 27:0,1
+24 on map, like-for-like-24w-run4 worker 4356308994 loop 1019 home from P5: 19:-1,0
+24 on map, like-for-like-24w-run4 worker 4356571138 loop 618 home from P4: 18:0,-1 30:0,-1 33:-1,0
+24 on map, like-for-like-24w-run4 worker 4356571138 loop 756 home from P4: 26:0,-1 33:-1,0
+24 on map, like-for-like-24w-run4 worker 4356571138 loop 894 home from P4: 26:0,-1 33:-1,0
+24 on map, like-for-like-24w-run4 worker 4356571138 loop 1068 to P4: 14:0,-1
+24 on map, like-for-like-24w-run4 worker 4356833282 loop 664 home from P4: 18:0,-1 26:0,-1 30:0,-1 33:-1,0
+24 on map, like-for-like-24w-run4 worker 4356833282 loop 802 home from P4: 26:0,-1 33:-1,0
+24 on map, like-for-like-24w-run4 worker 4361814017 loop 420 home from P2: 15:0,1
+24 on map, like-for-like-24w-run4 worker 4361814017 loop 448 to P2: 18:1,0
+24 on map, like-for-like-24w-run4 worker 4362600449 loop 500 to P2: 25:0,-1
+24 on map, like-for-like-24w-run4 worker 4363386881 loop 612 to P7: 25:1,0 30:-71,36
+24 on map, like-for-like-24w-run4 worker 4363386881 loop 1023 to P7: 10:0,-1 25:-1,0
+24 on map, like-for-like-24w-run4 worker 4363911169 loop 302 to P1: 8:0,-1
+24 on map, like-for-like-24w-run4 worker 4363911169 loop 427 home from P1: 21:0,1
+24 on map, like-for-like-24w-run4 worker 4363911169 loop 1022 home from P0: 7:0,1
+24 on map, like-for-like-24w-run4 worker 4364435457 loop 164 home from P0: 9:0,1
+24 on map, like-for-like-24w-run4 worker 4364435457 loop 809 to P6: 20:1,0
+24 on map, like-for-like-24w-run5 worker 4354211842 loop 341 to P0: 13:1,0
+24 on map, like-for-like-24w-run5 worker 4354211842 loop 420 home from P0: 12:0,1
+24 on map, like-for-like-24w-run5 worker 4354998274 loop 341 home from P1: 18:0,1
+24 on map, like-for-like-24w-run5 worker 4354998274 loop 448 home from P1: 19:0,1
+24 on map, like-for-like-24w-run5 worker 4355522562 loop 885 to P4: 23:0,-1
+24 on map, like-for-like-24w-run5 worker 4355522562 loop 986 home from P4: 27:0,-1
+24 on map, like-for-like-24w-run5 worker 4355784706 loop 1010 to P5: 31:1,0
+24 on map, like-for-like-24w-run5 worker 4355784706 loop 1111 home from P5: 25:48,-64
+24 on map, like-for-like-24w-run5 worker 4356046850 loop 926 home from P0: 3:-1,0
+24 on map, like-for-like-24w-run5 worker 4356308994 loop 837 to P1: 15:1,0
+24 on map, like-for-like-24w-run5 worker 4356571138 loop 393 to P2: 15:1,0 17:1,0
+24 on map, like-for-like-24w-run5 worker 4356571138 loop 918 home from P2: 25:-1,0
+24 on map, like-for-like-24w-run5 worker 4356833282 loop 609 to P7: 19:0,1 25:-1,0
+24 on map, like-for-like-24w-run5 worker 4356833282 loop 747 to P7: 14:-1,0
+24 on map, like-for-like-24w-run5 worker 4356833282 loop 885 to P7: 14:0,1
+24 on map, like-for-like-24w-run5 worker 4356833282 loop 1023 to P7: 14:0,1
+24 on map, like-for-like-24w-run5 worker 4361551873 loop 730 to P3: 23:-1,0 25:0,-1
+24 on map, like-for-like-24w-run5 worker 4361551873 loop 832 home from P3: 8:1,0 9:1,0 11:1,0
+24 on map, like-for-like-24w-run5 worker 4361551873 loop 867 to P3: 34:1,0
+24 on map, like-for-like-24w-run5 worker 4361814017 loop 881 home from P5: 28:0,1
+24 on map, like-for-like-24w-run5 worker 4362338305 loop 826 home from P2: 10:-1,0
+24 on map, like-for-like-24w-run5 worker 4362338305 loop 1102 home from P2: 21:-1,0 25:-1,0
+24 on map, like-for-like-24w-run5 worker 4363386881 loop 338 to P2: 12:0,-1
+24 on map, like-for-like-24w-run5 worker 4363386881 loop 1099 to P6: 9:1,0
+24 on map, like-for-like-24w-run6 worker 4354211842 loop 851 home from P1: 15:0,1
+24 on map, like-for-like-24w-run6 worker 4354211842 loop 1037 to P2: 10:0,-1
+24 on map, like-for-like-24w-run6 worker 4354473986 loop 293 to P7: 27:0,1
+24 on map, like-for-like-24w-run6 worker 4354473986 loop 566 to P7: 15:0,1
+24 on map, like-for-like-24w-run6 worker 4354473986 loop 704 to P7: 25:-1,0 26:1,0
+24 on map, like-for-like-24w-run6 worker 4354473986 loop 809 home from P7: 13:0,1 15:-1,0
+24 on map, like-for-like-24w-run6 worker 4354473986 loop 980 to P7: 14:0,-1 18:0,1
+24 on map, like-for-like-24w-run6 worker 4354736130 loop 303 home from P7: 27:0,-1
+24 on map, like-for-like-24w-run6 worker 4354736130 loop 585 home from P2: 11:0,-1
+24 on map, like-for-like-24w-run6 worker 4354736130 loop 867 home from P2: 8:-1,0
+24 on map, like-for-like-24w-run6 worker 4354736130 loop 976 home from P2: 4:0,-1
+24 on map, like-for-like-24w-run6 worker 4355260418 loop 271 to P5: 23:-1,0
+24 on map, like-for-like-24w-run6 worker 4355260418 loop 546 to P5: 16:0,-1
+24 on map, like-for-like-24w-run6 worker 4355260418 loop 685 to P5: 19:-1,0
+24 on map, like-for-like-24w-run6 worker 4355260418 loop 789 home from P5: 19:-1,0
+24 on map, like-for-like-24w-run6 worker 4355784706 loop 420 home from P0: 12:0,-1
+24 on map, like-for-like-24w-run6 worker 4355784706 loop 1002 to P6: 17:0,-1
+24 on map, like-for-like-24w-run6 worker 4356046850 loop 403 to P2: 5:0,-1 17:0,1
+24 on map, like-for-like-24w-run6 worker 4356046850 loop 493 home from P2: 18:-1,0
+24 on map, like-for-like-24w-run6 worker 4356046850 loop 1068 home from P2: 8:-1,0
+24 on map, like-for-like-24w-run6 worker 4356308994 loop 383 home from P4: 21:0,-1
+24 on map, like-for-like-24w-run6 worker 4356308994 loop 659 home from P4: 33:-1,0
+24 on map, like-for-like-24w-run6 worker 4356308994 loop 696 to P4: 30:0,-1 33:1,0
+24 on map, like-for-like-24w-run6 worker 4356308994 loop 833 to P4: 22:-1,0 26:0,-1 30:0,-1
+24 on map, like-for-like-24w-run6 worker 4356308994 loop 971 to P4: 27:1,0
+24 on map, like-for-like-24w-run6 worker 4360765441 loop 187 to P4: 9:1,0
+24 on map, like-for-like-24w-run6 worker 4360765441 loop 567 home from P4: 33:-1,0
+24 on map, like-for-like-24w-run6 worker 4360765441 loop 604 to P4: 8:0,-1
+24 on map, like-for-like-24w-run6 worker 4360765441 loop 880 to P4: 26:0,-1 30:0,-1
+24 on map, like-for-like-24w-run6 worker 4360765441 loop 1017 to P4: 22:-1,0 26:0,-1 30:0,-1
+24 on map, like-for-like-24w-run6 worker 4361027585 loop 214 to P6: 22:0,-1
+24 on map, like-for-like-24w-run6 worker 4361289729 loop 716 to P2: 17:0,1
+24 on map, like-for-like-24w-run6 worker 4361289729 loop 1057 home from P1: 7:0,-1
+24 on map, like-for-like-24w-run6 worker 4361551873 loop 176 to P3: 24:-1,0 34:1,0
+24 on map, like-for-like-24w-run6 worker 4361814017 loop 535 to P6: 22:0,-1
+24 on map, like-for-like-24w-run6 worker 4362338305 loop 269 to P3: 24:-1,0 34:1,0
+24 on map, like-for-like-24w-run6 worker 4362338305 loop 372 home from P3: 3:0,-1 5:0,-1 7:0,-1 8:1,0 9:1,0 11:1,0
+24 on map, like-for-like-24w-run6 worker 4362338305 loop 510 home from P3: 2:0,-1 7:0,-1 8:0,-1 11:1,0
+24 on map, like-for-like-24w-run6 worker 4362338305 loop 544 to P3: 18:0,1 24:-1,0 26:0,1 34:1,0
+24 on map, like-for-like-24w-run6 worker 4362600449 loop 46 to P0: 4:0,1
+24 on map, like-for-like-24w-run6 worker 4362600449 loop 597 to P0: 17:1,0
+24 on map, like-for-like-24w-run6 worker 4362600449 loop 702 to P0: 17:1,0
+24 on map, like-for-like-24w-run6 worker 4362862593 loop 342 to P7: 10:0,-1 12:-14,-19 13:50,78 14:-13,-14 15:-129,-86 16:1,0 17:-1,0 18:-4,0 19:-46,-55 20:-12,1 21:-199,42 22:143,-68 23:30,-17
+24 on map, like-for-like-24w-run6 worker 4362862593 loop 441 home from P7: 22:0,1
+24 on map, like-for-like-24w-run6 worker 4362862593 loop 579 home from P7: 6:-1,0
+24 on map, like-for-like-24w-run6 worker 4362862593 loop 614 to P7: 18:-1,0
+24 on map, like-for-like-24w-run6 worker 4362862593 loop 717 home from P7: 25:0,-1
+24 on map, like-for-like-24w-run6 worker 4362862593 loop 751 to P7: 19:-1,0
+24 on map, like-for-like-24w-run6 worker 4362862593 loop 855 home from P7: 19:0,1 24:-1,0
+24 on map, like-for-like-24w-run6 worker 4362862593 loop 1026 to P7: 14:-1,0
+24 on map, like-for-like-24w-run6 worker 4363124737 loop 784 to P1: 11:-1,0 14:-1,0 15:-1,0 17:-2,0 19:-1,0 20:-2,0 21:-2,0 22:-3,0 23:-4,0 24:-176,-31 25:137,16 26:73,-49 27:71,-49
+24 on map, like-for-like-24w-run6 worker 4363386881 loop 182 to P5: 22:0,1 23:-1,0
+24 on map, like-for-like-24w-run6 worker 4363386881 loop 283 home from P5: 22:0,-1
+24 on map, like-for-like-24w-run6 worker 4363386881 loop 421 home from P5: 23:1,0
+24 on map, like-for-like-24w-run6 worker 4363649025 loop 1060 to P4: 18:0,-1
+25 on map, like-for-like-24w worker 4354736129 loop 3720 home from P6: 14:0,-1 16:0,1
+25 on map, like-for-like-24w worker 4356308993 loop 3564 to P3: 24:-1,0 34:1,0
+25 on map, like-for-like-24w worker 4356308993 loop 3666 home from P3: 8:1,0 11:1,0 23:0,1
+25 on map, like-for-like-24w worker 4356308993 loop 3701 to P3: 24:-1,0 34:1,0
+25 on map, like-for-like-24w worker 4357095425 loop 3517 to P3: 22:1,0
+25 on map, like-for-like-24w worker 4357095425 loop 3654 to P3: 25:-1,0 31:0,-1
+25 on map, like-for-like-24w worker 4357095425 loop 3758 home from P3: 2:0,1
+25 on map, like-for-like-24w worker 4361814017 loop 3671 to P0: 12:1,0
+25 on map, like-for-like-24w worker 4361814017 loop 3750 home from P0: 16:0,1
+25 on map, like-for-like-24w worker 4363911169 loop 3596 home from P7: 13:0,1
+25 on map, like-for-like-24w worker 4366794753 loop 3574 home from P3: 3:0,-1 8:1,0 10:1,0
+25 on map, like-for-like-24w worker 4366794753 loop 3608 to P3: 34:1,0
+25 on map, like-for-like-24w worker 4366794753 loop 3747 to P3: 23:-1,0 34:1,0
+25 on map, like-for-like-24w worker 4367319041 loop 3734 home from P1: 19:0,1
+25 on map, like-for-like-24w-run2 worker 4355260417 loop 3615 to P0: 12:-1,0
+25 on map, like-for-like-24w-run2 worker 4356308993 loop 3618 home from P6: 1:0,-5 2:0,-10 3:0,-8
+25 on map, like-for-like-24w-run2 worker 4356308993 loop 3654 to P6: 27:0,1
+25 on map, like-for-like-24w-run2 worker 4356308993 loop 3756 home from P6: 1:0,-4 2:0,-10 3:0,-9
+25 on map, like-for-like-24w-run2 worker 4357095425 loop 3733 to P7: 27:0,1
+25 on map, like-for-like-24w-run2 worker 4361814017 loop 3754 home from P2: 22:0,-1
+25 on map, like-for-like-24w-run2 worker 4362338305 loop 3664 home from P6: 1:0,-4 2:0,-10 3:0,-8
+25 on map, like-for-like-24w-run2 worker 4362338305 loop 3700 to P6: 19:0,-1 23:0,-1
+25 on map, like-for-like-24w-run2 worker 4364435457 loop 3502 to P7: 14:0,1
+25 on map, like-for-like-24w-run2 worker 4366008321 loop 3745 home from P1: 6:0,1
+25 on map, like-for-like-24w-run2 worker 4366794753 loop 3580 to P4: 26:0,-1 30:0,-1
+25 on map, like-for-like-24w-run2 worker 4367319041 loop 3570 to P3: 23:-1,0
+25 on map, like-for-like-24w-run2 worker 4367319041 loop 3672 home from P3: 3:0,-1 5:0,-1 10:1,0
+26 on map, like-for-like-24w worker 4354211841 loop 4027 home from P2: 18:-1,0
+26 on map, like-for-like-24w worker 4354736129 loop 3860 to P5: 1:2,-2 2:4,-4 3:4,-3 4:5,-5 5:6,-7 6:8,-8 7:10,-10 8:12,-12 9:16,-15 10:20,-19 11:27,-26 12:37,-36 13:61,-55 14:136,-106 15:39,-37 16:-61,131 17:-145,58 23:-2,0
+26 on map, like-for-like-24w worker 4357095425 loop 3792 to P3: 34:1,0
+26 on map, like-for-like-24w worker 4357095425 loop 3896 home from P3: 3:0,-1 8:1,0 10:1,0
+26 on map, like-for-like-24w worker 4361814017 loop 3993 home from P0: 18:0,1
+26 on map, like-for-like-24w worker 4363124737 loop 4000 to P5: 1:2,-2 2:4,-4 3:4,-3 4:5,-5 5:6,-6 6:8,-8 7:9,-9 8:12,-12 9:15,-15 10:18,-19 11:25,-25 12:36,-34 13:56,-52 14:116,-95 15:44,-43 16:-110,70 17:-142,59 23:-2,1
+26 on map, like-for-like-24w worker 4363386881 loop 3780 to P7: 14:-1,0 15:0,-1
+26 on map, like-for-like-24w worker 4363911169 loop 3947 home from P0: 3:-1,0
+26 on map, like-for-like-24w worker 4366270465 loop 3847 home from P5: 23:1,0
+26 on map, like-for-like-24w worker 4366794753 loop 3850 home from P3: 8:1,0 11:1,0
+26 on map, like-for-like-24w worker 4366794753 loop 3885 to P3: 24:-1,0
+26 on map, like-for-like-24w worker 4366794753 loop 3988 home from P3: 1:0,1 2:0,1 7:1,0
+26 on map, like-for-like-24w worker 4366794753 loop 4022 to P3: 34:1,0
+26 on map, like-for-like-24w worker 4368105473 loop 3789 home from P2: 17:0,-1
+26 on map, like-for-like-24w-run2 worker 4354473985 loop 3961 home from P5: 23:-1,0
+26 on map, like-for-like-24w-run2 worker 4354998273 loop 3929 home from P1: 7:0,-1
+26 on map, like-for-like-24w-run2 worker 4355522561 loop 3986 home from P6: 1:0,-5 2:0,-10 3:0,-8
+26 on map, like-for-like-24w-run2 worker 4355522561 loop 4022 to P6: 20:1,0
+26 on map, like-for-like-24w-run2 worker 4356046849 loop 3824 to P7: 14:0,-1 18:0,1
+26 on map, like-for-like-24w-run2 worker 4356308993 loop 3792 to P6: 20:1,0
+26 on map, like-for-like-24w-run2 worker 4356308993 loop 3894 home from P6: 1:0,-5 2:0,-10 3:0,-8
+26 on map, like-for-like-24w-run2 worker 4356308993 loop 3930 to P6: 19:0,-1 23:0,-1
+26 on map, like-for-like-24w-run2 worker 4357095425 loop 3869 to P7: 11:0,-1
+26 on map, like-for-like-24w-run2 worker 4362338305 loop 3802 home from P6: 1:0,-5 2:0,-9 3:0,-8
+26 on map, like-for-like-24w-run2 worker 4368629761 loop 3982 to P3: 23:-1,0 34:1,0
+27 on map, like-for-like-24w worker 4354211841 loop 4165 home from P2: 27:0,1
+27 on map, like-for-like-24w worker 4355260417 loop 4228 to P7: 16:1,0
+27 on map, like-for-like-24w worker 4356833281 loop 4051 to P6: 31:0,1
+27 on map, like-for-like-24w worker 4362338305 loop 4071 home from P1: 19:0,1
+27 on map, like-for-like-24w worker 4362338305 loop 4096 to P1: 17:0,1
+27 on map, like-for-like-24w worker 4363124737 loop 4123 home from P5: 4:1,0
+27 on map, like-for-like-24w worker 4363386881 loop 4043 to P7: 24:0,-1
+27 on map, like-for-like-24w worker 4363386881 loop 4148 home from P7: 24:-1,0 26:-1,0
+27 on map, like-for-like-24w worker 4363386881 loop 4286 home from P7: 6:0,1
+27 on map, like-for-like-24w worker 4365221889 loop 4175 to P4: 25:-1,0
+27 on map, like-for-like-24w worker 4365221889 loop 4278 home from P4: 18:0,-1 26:0,-1 30:0,-1 33:-1,0
+27 on map, like-for-like-24w worker 4366270465 loop 4206 to P3: 18:1,0 34:1,0
+27 on map, like-for-like-24w worker 4367319041 loop 4039 home from P0: 18:0,1
+27 on map, like-for-like-24w-run2 worker 4354211841 loop 4844 to P2: 20:0,1
+27 on map, like-for-like-24w-run2 worker 4354211841 loop 4928 home from P2: 17:0,-1
+27 on map, like-for-like-24w-run2 worker 4354473985 loop 4099 home from P5: 19:0,-1 22:0,1
+27 on map, like-for-like-24w-run2 worker 4354473985 loop 4297 to P2: 14:0,-1 15:0,1
+27 on map, like-for-like-24w-run2 worker 4354473985 loop 4652 home from P2: 8:-1,0
+27 on map, like-for-like-24w-run2 worker 4354736129 loop 4836 home from P2: 16:0,-1
+27 on map, like-for-like-24w-run2 worker 4354998273 loop 4149 to P7: 22:0,1 31:0,-1
+27 on map, like-for-like-24w-run2 worker 4354998273 loop 4250 home from P7: 22:-1,0
+27 on map, like-for-like-24w-run2 worker 4354998273 loop 4285 to P7: 23:1,0
+27 on map, like-for-like-24w-run2 worker 4354998273 loop 4388 home from P7: 26:0,-1
+27 on map, like-for-like-24w-run2 worker 4354998273 loop 4773 to P6: 9:1,0
+27 on map, like-for-like-24w-run2 worker 4354998273 loop 4860 home from P6: 27:0,-1
+27 on map, like-for-like-24w-run2 worker 4355260417 loop 4273 to P5: 17:-1,0
+27 on map, like-for-like-24w-run2 worker 4355260417 loop 4375 home from P5: 11:0,-1
+27 on map, like-for-like-24w-run2 worker 4355260417 loop 4408 to P5: 10:1,0 13:0,1
+27 on map, like-for-like-24w-run2 worker 4355260417 loop 4513 home from P5: 19:0,-1 22:0,1
+27 on map, like-for-like-24w-run2 worker 4355260417 loop 4651 home from P5: 3:1,0 4:1,0 5:1,0 6:1,0 7:1,0 8:1,0 9:1,0 10:1,0 11:1,0 12:1,0 13:1,0 14:1,0 15:1,0 19:-1,0
+27 on map, like-for-like-24w-run2 worker 4355260417 loop 4789 home from P5: 19:-1,0
+27 on map, like-for-like-24w-run2 worker 4355522561 loop 4124 home from P6: 1:0,-5 2:0,-10 3:0,-8
+27 on map, like-for-like-24w-run2 worker 4355522561 loop 4160 to P6: 19:0,-1 23:0,-1
+27 on map, like-for-like-24w-run2 worker 4355522561 loop 4262 home from P6: 1:0,-5 2:0,-9 3:0,-8
+27 on map, like-for-like-24w-run2 worker 4355522561 loop 4408 home from P6: 1:0,-5 2:0,-10 3:0,-8 21:0,1
+27 on map, like-for-like-24w-run2 worker 4355784705 loop 4000 to P1: 1:56,-56 2:112,-112 3:84,-198 4:107,-264 5:137,-331 6:169,-396 7:195,-462 8:296,-424 9:200,-377 10:251,-390 11:297,-415 12:339,-447 13:379,-483 14:419,-519 15:460,-556 16:502,-595 17:546,-633 18:590,-672 19:614,-685 20:626,-691 21:636,-715 22:641,-715 23:652,-663 24:287,-533 25:304,-88 26:415,-79 27:311,-4 28:324,54 29:339,93 30:360,122 31:357,146 32:406,179 33:276,163 34:287,209 35:286,230 36:289,245 37:293,259 38:300,274 39:307,287 40:314,301 41:322,315 42:329,330 43:336,346 44:343,362 45:350,379 46:357,396 47:363,414 48:369,432 49:374,450 50:379,468 51:384,486 52:388,505 53:390,523 54:393,541 55:413,522 56:432,502 57:410,483 58:388,462 59:309,405 60:266,395 61:212,460 62:258,415 63:231,393 64:211,365 65:194,334 66:178,301 67:164,267 68:151,232
+27 on map, like-for-like-24w-run2 worker 4355784705 loop 4127 home from P1: 9:-1,0
+27 on map, like-for-like-24w-run2 worker 4355784705 loop 4572 home from P7: 24:0,-1
+27 on map, like-for-like-24w-run2 worker 4355784705 loop 4606 to P7: 19:0,1 23:1,0
+27 on map, like-for-like-24w-run2 worker 4355784705 loop 4848 home from P7: 19:0,1 24:-1,0
+27 on map, like-for-like-24w-run2 worker 4356046849 loop 4253 to P2: 14:0,1
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4032 home from P6: 1:0,-5 2:0,-9 3:0,-8
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4170 home from P6: 1:0,-4 2:0,-10 3:0,-9
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4206 to P6: 20:1,0
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4308 home from P6: 1:0,-5 2:0,-10 3:0,-8
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4344 to P6: 19:0,-1 23:0,-1
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4446 home from P6: 1:0,-5 2:0,-9 3:0,-8
+27 on map, like-for-like-24w-run2 worker 4356308993 loop 4584 home from P6: 1:0,-5 2:0,-10 3:0,-9
+27 on map, like-for-like-24w-run2 worker 4356571137 loop 4547 to P4: 14:-1,0
+27 on map, like-for-like-24w-run2 worker 4356571137 loop 4924 home from P4: 33:-1,0
+27 on map, like-for-like-24w-run2 worker 4357095425 loop 4589 to P4: 18:0,-1
+27 on map, like-for-like-24w-run2 worker 4360765441 loop 4354 to P3: 23:-1,0 25:0,1 34:1,0
+27 on map, like-for-like-24w-run2 worker 4360765441 loop 4454 home from P3: 1:0,1 5:0,-1 7:1,-1 11:1,0
+27 on map, like-for-like-24w-run2 worker 4361814017 loop 4126 home from P2: 18:-1,0
+27 on map, like-for-like-24w-run2 worker 4361814017 loop 4448 to P0: 10:1,0
+27 on map, like-for-like-24w-run2 worker 4361814017 loop 4904 to P3: 23:-1,0 34:1,0
+27 on map, like-for-like-24w-run2 worker 4363124737 loop 4058 home from P2: 17:0,-1
+27 on map, like-for-like-24w-run2 worker 4363124737 loop 4089 to P2: 15:0,-1
+27 on map, like-for-like-24w-run2 worker 4363124737 loop 4621 to P1: 9:0,1
+27 on map, like-for-like-24w-run2 worker 4363911169 loop 4680 to P6: 8:-1,0
+27 on map, like-for-like-24w-run2 worker 4364435457 loop 4734 to P5: 33:0,1
+27 on map, like-for-like-24w-run2 worker 4364435457 loop 4835 home from P5: 27:-1,0
+27 on map, like-for-like-24w-run2 worker 4364435457 loop 4973 home from P5: 19:0,-1 22:0,1
+27 on map, like-for-like-24w-run2 worker 4364697601 loop 4451 to P6: 9:1,0
+27 on map, like-for-like-24w-run2 worker 4364697601 loop 4571 to P6: 35:-80,-8
+27 on map, like-for-like-24w-run2 worker 4364697601 loop 4814 home from P6: 1:0,-5 2:0,-10 3:0,-8
+27 on map, like-for-like-24w-run2 worker 4364697601 loop 4952 home from P6: 1:0,-4 2:0,-10 3:0,-9
+27 on map, like-for-like-24w-run2 worker 4366794753 loop 4626 to P3: 18:0,1 25:-1,0 34:1,0
+27 on map, like-for-like-24w-run2 worker 4366794753 loop 4730 home from P3: 3:0,-1 5:0,-1 8:1,0 11:1,0
+27 on map, like-for-like-24w-run2 worker 4367319041 loop 4376 to P7: 17:0,-1
+27 on map, like-for-like-24w-run2 worker 4367843329 loop 4546 home from P3: 8:1,0 10:0,-1 11:1,0
+27 on map, like-for-like-24w-run2 worker 4367843329 loop 4580 to P3: 23:-1,0 25:-1,0 34:1,0
+27 on map, like-for-like-24w-run2 worker 4367843329 loop 4684 home from P3: 1:0,1 7:1,-1 10:1,0 11:1,0
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4086 home from P3: 11:0,-1
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4120 to P3: 17:0,1 24:0,1 34:1,0
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4224 home from P3: 7:1,0 8:1,0
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4257 to P3: 24:-1,0 34:1,0
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4362 home from P3: 3:0,-1 5:0,-1 7:1,-1 10:1,0
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4397 to P3: 25:-1,0
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4500 home from P3: 7:0,-1 8:0,-1
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4534 to P3: 25:-1,0
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4638 home from P3: 2:0,-1 7:0,-1 8:0,-1 11:1,0
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4672 to P3: 23:-1,0 34:1,0
+27 on map, like-for-like-24w-run2 worker 4368629761 loop 4776 home from P3: 2:0,-1 7:0,-1 8:0,-1 11:1,0
+27 on map, like-for-like-24w-run2 worker 4369154049 loop 4756 home from P7: 18:-1,0
+27 on map, like-for-like-24w-run2 worker 4369154049 loop 4894 home from P7: 26:0,-1
+27 on map, like-for-like-24w-run2 worker 4369154049 loop 4927 to P7: 24:-1,0
+28 on map, like-for-like-24w worker 4354211841 loop 4488 to P1: 6:0,-1
+28 on map, like-for-like-24w worker 4354736129 loop 4399 home from P5: 24:-1,0
+28 on map, like-for-like-24w worker 4354998273 loop 4344 to P3: 15:0,-1 18:-1,0 25:-1,0 34:1,0
+28 on map, like-for-like-24w worker 4354998273 loop 4448 home from P3: 1:0,1 10:1,0 11:1,0
+28 on map, like-for-like-24w worker 4354998273 loop 4483 to P3: 23:-1,0 34:1,0
+28 on map, like-for-like-24w worker 4355260417 loop 4367 to P7: 24:1,1
+28 on map, like-for-like-24w worker 4355260417 loop 4470 home from P7: 33:0,1
+28 on map, like-for-like-24w worker 4357095425 loop 4436 to P3: 14:0,-1 31:0,-1 34:1,0
+28 on map, like-for-like-24w worker 4363386881 loop 4319 to P7: 14:-1,0
+28 on map, like-for-like-24w worker 4363911169 loop 4407 home from P1: 6:0,-1
+28 on map, like-for-like-24w worker 4364435457 loop 4474 to P2: 16:0,-1
+28 on map, like-for-like-24w worker 4365221889 loop 4416 home from P4: 26:0,-1 33:-1,0
+28 on map, like-for-like-24w worker 4366270465 loop 4328 home from P3: 8:1,1 10:1,0
+28 on map, like-for-like-24w worker 4366794753 loop 4335 to P4: 1:0,-1 2:1,-1 3:0,-1 4:1,-2 5:1,-2 6:2,-2 7:1,-3 8:2,-3 9:2,-4 10:3,-4 11:4,-6 12:4,-6 13:5,-8 14:6,-9 15:6,-11 16:9,-14 17:12,-20 18:14,-25 19:-33,77 20:-31,95
+28 on map, like-for-like-24w worker 4366794753 loop 4498 to P4: 12:1,0 20:0,-1
+28 on map, like-for-like-24w worker 4369678337 loop 4529 to P3: 14:0,-1 34:1,0
+28 on map, like-for-like-24w worker 4369678337 loop 4565 to P7: 1:1,-2 2:2,-3 3:2,-2 4:3,-3 5:3,-4 6:3,-5 7:4,-5 8:5,-7 9:6,-7 10:6,-9 11:7,-10 12:9,-10 13:9,-12 14:10,-14 15:12,-15 16:14,-18 17:16,-20 18:18,-24 19:20,-26 20:22,-29 21:25,-33 22:29,-38 23:33,-45 24:7,-78 25:48,-68 26:59,-86 27:90,-150 28:86,-150 29:83,-149 30:81,-145 31:14,-192 32:86,-165 33:82,-162 34:77,-156 35:71,-148 36:64,-137 37:57,-126 38:49,-112
+29 on map, like-for-like-24w worker 4354211841 loop 4756 home from P1: 17:0,1
+29 on map, like-for-like-24w worker 4354998273 loop 4586 home from P3: 5:0,-1 10:1,0
+29 on map, like-for-like-24w worker 4354998273 loop 4620 to P3: 25:-1,0 34:1,0
+29 on map, like-for-like-24w worker 4355784705 loop 4686 home from P6: 13:0,1 15:0,1
+29 on map, like-for-like-24w worker 4356046849 loop 4667 to P3: 23:-1,0 31:0,-1 34:1,0
+29 on map, like-for-like-24w worker 4356046849 loop 4816 home from P3: 7:1,0 8:0,-1 9:0,1
+29 on map, like-for-like-24w worker 4356308993 loop 4792 to P2: 12:0,-1
+29 on map, like-for-like-24w worker 4356833281 loop 4826 to P7: 16:1,0
+29 on map, like-for-like-24w worker 4357095425 loop 4574 to P3: 25:-1,0 34:1,0
+29 on map, like-for-like-24w worker 4357095425 loop 4678 home from P3: 3:0,-1 7:1,0 8:1,0 11:1,0
+29 on map, like-for-like-24w worker 4360765441 loop 4629 home from P5: 23:1,0
+29 on map, like-for-like-24w worker 4362338305 loop 4774 to P5: 22:0,-1
+29 on map, like-for-like-24w worker 4363386881 loop 4805 to P3: 23:-1,0 25:-1,0 34:1,0
+29 on map, like-for-like-24w worker 4367319041 loop 4575 to P5: 17:-1,0
+29 on map, like-for-like-24w worker 4367319041 loop 4675 home from P5: 25:-1,0
+29 on map, like-for-like-24w worker 4368105473 loop 4746 home from P7: 24:0,-1 28:-1,0
+29 on map, like-for-like-24w worker 4368629761 loop 4809 home from P2: 10:0,1
+29 on map, like-for-like-24w worker 4369678337 loop 4700 home from P7: 11:0,1
+30 on map, like-for-like-24w worker 4355260417 loop 4951 home from P5: 26:48,-64
+30 on map, like-for-like-24w worker 4356046849 loop 4850 to P3: 24:-1,0 34:1,0
+30 on map, like-for-like-24w worker 4356046849 loop 4954 home from P3: 1:0,1 5:0,-1 11:1,0
+30 on map, like-for-like-24w worker 4356308993 loop 4901 home from P2: 15:0,1
+30 on map, like-for-like-24w worker 4356571137 loop 4867 to P4: 18:0,-1
+30 on map, like-for-like-24w worker 4360765441 loop 4860 to P6: 10:-1,0
+30 on map, like-for-like-24w worker 4363386881 loop 4908 home from P3: 5:0,-1 11:1,0 23:0,1
+30 on map, like-for-like-24w worker 4363386881 loop 4943 to P3: 32:0,-1 34:1,0
+30 on map, like-for-like-24w worker 4367319041 loop 4873 to P7: 32:1,0
+30 on map, like-for-like-24w worker 4367319041 loop 4976 home from P7: 22:-1,1
+30 on map, like-for-like-24w worker 4368891905 loop 4870 home from P6: 15:0,1 21:0,-1
+30 on map, like-for-like-24w worker 4369678337 loop 4884 home from P7: 16:-1,0
+36 on map, like-for-like-36w worker 4356571137 loop 6513 to P6: 28:0,-1
+36 on map, like-for-like-36w worker 4359716867 loop 6654 to P3: 34:1,0
+36 on map, like-for-like-36w worker 4361027586 loop 6545 to P5: 8:1,0
+36 on map, like-for-like-36w worker 4361027586 loop 6737 home from P5: 26:1,0
+36 on map, like-for-like-36w worker 4362076161 loop 6611 to P3: 24:-1,0 25:-1,0 34:1,0
+36 on map, like-for-like-36w worker 4366794754 loop 6516 to P3: 23:0,-1 24:-1,0 34:1,0
+36 on map, like-for-like-36w worker 4372299778 loop 6562 to P6: 20:1,0
+36 on map, like-for-like-36w-run2 worker 4356308993 loop 6589 to P0: 17:1,0
+36 on map, like-for-like-36w-run2 worker 4363649025 loop 6513 to P6: 19:0,-1 23:0,-1
+36 on map, like-for-like-36w-run2 worker 4363649025 loop 6661 home from P6: 1:0,-5 2:0,-9 3:0,-8
+36 on map, like-for-like-36w-run2 worker 4364173313 loop 6519 to P3: 25:-1,0
+36 on map, like-for-like-36w-run2 worker 4364173313 loop 6669 home from P3: 2:0,-1 7:1,-1 11:1,0
+36 on map, like-for-like-36w-run2 worker 4368367617 loop 6659 to P3: 24:-1,0 34:1,0
+36 on map, like-for-like-36w-run2 worker 4372299778 loop 6693 to P5: 25:0,1 26:0,1 27:0,1 28:0,1 29:0,1
+36 on map, like-for-like-36w-run3 worker 4354211842 loop 950 to P3: 23:-1,0 25:-1,0 26:0,-1 32:0,-1 34:1,0
+36 on map, like-for-like-36w-run3 worker 4354211842 loop 1100 home from P3: 7:1,0 8:0,-1 9:0,1
+36 on map, like-for-like-36w-run3 worker 4354473986 loop 608 to P2: 16:0,-1
+36 on map, like-for-like-36w-run3 worker 4354736130 loop 854 home from P7: 28:-1,0
+36 on map, like-for-like-36w-run3 worker 4354998274 loop 594 home from P3: 7:1,0 10:1,0
+36 on map, like-for-like-36w-run3 worker 4354998274 loop 629 to P3: 25:-1,0
+36 on map, like-for-like-36w-run3 worker 4354998274 loop 812 to P3: 25:-1,0 31:0,-1
+36 on map, like-for-like-36w-run3 worker 4354998274 loop 962 home from P3: 11:1,0
+36 on map, like-for-like-36w-run3 worker 4354998274 loop 996 to P3: 23:-1,0 34:1,0
+36 on map, like-for-like-36w-run3 worker 4355260418 loop 582 to P3: 23:-1,-1 32:0,-1 34:1,0
+36 on map, like-for-like-36w-run3 worker 4355260418 loop 732 home from P3: 7:1,0 8:0,-1 9:0,1
+36 on map, like-for-like-36w-run3 worker 4355260418 loop 766 to P3: 25:-1,0 32:0,-1 34:1,0
+36 on map, like-for-like-36w-run3 worker 4355260418 loop 941 home from P3: 7:1,1 9:0,1 11:1,0
+36 on map, like-for-like-36w-run3 worker 4355260418 loop 975 to P0: 15:-1,0
+36 on map, like-for-like-36w-run3 worker 4355522562 loop 722 to P3: 34:1,0
+36 on map, like-for-like-36w-run3 worker 4355522562 loop 870 home from P3: 8:1,0 11:1,0 23:0,1
+36 on map, like-for-like-36w-run3 worker 4355784706 loop 254 to P1: 13:1,0
+36 on map, like-for-like-36w-run3 worker 4356308994 loop 306 to P3: 24:-1,0 34:1,0
+36 on map, like-for-like-36w-run3 worker 4356571138 loop 733 to P5: 18:-1,0 27:-1,0 31:-1,0 34:0,-1
+36 on map, like-for-like-36w-run3 worker 4356571138 loop 1063 home from P5: 10:-1,0
+36 on map, like-for-like-36w-run3 worker 4356571138 loop 1096 to P5: 18:1,0
+36 on map, like-for-like-36w-run3 worker 4357095426 loop 625 home from P2: 16:0,1
+36 on map, like-for-like-36w-run3 worker 4360765441 loop 492 to P3: 34:1,0
+36 on map, like-for-like-36w-run3 worker 4360765441 loop 1092 to P3: 18:0,-1 23:-1,0 24:-1,0 25:-1,0 34:1,0
+36 on map, like-for-like-36w-run3 worker 4361027585 loop 675 home from P6: 16:0,1
+36 on map, like-for-like-36w-run3 worker 4361289729 loop 859 to P3: 24:0,-1 34:1,0
+36 on map, like-for-like-36w-run3 worker 4361289729 loop 1033 home from P3: 7:0,-1 10:1,0 11:1,0
+36 on map, like-for-like-36w-run3 worker 4361551873 loop 758 to P1: 10:0,1
+36 on map, like-for-like-36w-run3 worker 4361551873 loop 1097 home from P1: 17:0,1
+36 on map, like-for-like-36w-run3 worker 4361814017 loop 348 home from P7: 24:0,-1 28:-1,0
+36 on map, like-for-like-36w-run3 worker 4361814017 loop 593 to P5: 21:1,0
+36 on map, like-for-like-36w-run3 worker 4361814017 loop 1042 to P3: 23:-1,0 32:0,-1 34:1,0
+36 on map, like-for-like-36w-run3 worker 4362600449 loop 803 home from P0: 18:0,1
+36 on map, like-for-like-36w-run3 worker 4362600449 loop 830 to P0: 15:0,1
+36 on map, like-for-like-36w-run3 worker 4362862593 loop 46 to P0: 1:-14,2 2:-29,4 3:-23,1 4:-31,1 5:-39,2 6:-46,2 7:-55,3 8:-64,4 9:-73,4 10:-82,5 11:-92,6 12:-102,6 13:-113,7 14:-125,8 15:-136,9 16:-129,11
+36 on map, like-for-like-36w-run3 worker 4362862593 loop 297 home from P0: 22:0,1
+36 on map, like-for-like-36w-run3 worker 4362862593 loop 716 home from P7: 24:0,-1 28:-1,0
+36 on map, like-for-like-36w-run3 worker 4362862593 loop 1024 to P4: 15:-1,0
+36 on map, like-for-like-36w-run3 worker 4363911169 loop 683 home from P1: 19:0,1
+36 on map, like-for-like-36w-run3 worker 4363911169 loop 708 to P1: 17:0,1
+36 on map, like-for-like-36w-run3 worker 4363911169 loop 1076 to P1: 16:0,1
+36 on map, like-for-like-36w-run3 worker 4364173313 loop 717 home from P2: 11:0,1
+36 on map, like-for-like-36w-run3 worker 4364173313 loop 1089 home from P6: 15:0,1
+36 on map, like-for-like-36w-run3 worker 4364435457 loop 353 to P3: 23:-1,0 25:0,-1
+36 on map, like-for-like-36w-run3 worker 4364435457 loop 502 home from P3: 8:1,0 10:1,0
+36 on map, like-for-like-36w-run3 worker 4364435457 loop 537 to P3: 23:-1,0 34:1,0
+36 on map, like-for-like-36w-run3 worker 4364435457 loop 745 to P0: 14:0,-1
+36 on map, like-for-like-36w-run3 worker 4364697601 loop 373 home from P5: 36:47,-65
+36 on map, like-for-like-36w-run3 worker 4364959745 loop 936 to P2: 18:0,1
+36 on map, like-for-like-36w-run3 worker 4365221889 loop 456 to P5: 24:1,0
+36 on map, like-for-like-36w-run3 worker 4365221889 loop 603 home from P5: 23:1,0
+36 on map, like-for-like-36w-run3 worker 4365484033 loop 486 home from P7: 24:0,-1 28:-1,0
+36 on map, like-for-like-36w-run3 worker 4365484033 loop 882 home from P4: 29:0,-1
+36 on map, like-for-like-36w-run3 worker 4366008321 loop 887 to P2: 16:0,-1
+36 on map, like-for-like-36w-run3 worker 4366270465 loop 139 to P0: 5:0,-1
+36 on map, like-for-like-36w-run3 worker 4366270465 loop 343 home from P0: 7:0,1
+36 on map, like-for-like-36w-run3 worker 4366270465 loop 369 to P0: 6:1,0
+36 on map, like-for-like-36w-run3 worker 4366270465 loop 946 home from P7: 24:0,-1
+36 on map, like-for-like-36w-run3 worker 4366794753 loop 971 home from P5: 2:0,1 5:0,1 28:-1,0
+36 on map, like-for-like-36w-run4 worker 4354211842 loop 1112 to P7: 11:0,-1
+36 on map, like-for-like-36w-run4 worker 4354998274 loop 677 to P3: 24:0,1 25:-1,0
+36 on map, like-for-like-36w-run4 worker 4355260418 loop 611 to P2: 20:0,-1
+36 on map, like-for-like-36w-run4 worker 4355260418 loop 762 home from P2: 11:0,-1
+36 on map, like-for-like-36w-run4 worker 4355522562 loop 223 to P5: 16:0,1 17:0,1 18:0,1
+36 on map, like-for-like-36w-run4 worker 4355522562 loop 926 home from P5: 19:-1,0
+36 on map, like-for-like-36w-run4 worker 4355784706 loop 916 to P5: 17:-1,0
+36 on map, like-for-like-36w-run4 worker 4355784706 loop 1064 home from P5: 11:0,-1 25:-1,0
+36 on map, like-for-like-36w-run4 worker 4355784706 loop 1099 to P5: 9:-1,0 26:0,-1
+36 on map, like-for-like-36w-run4 worker 4356571138 loop 273 to P5: 16:0,1 17:0,1
+36 on map, like-for-like-36w-run4 worker 4356571138 loop 420 home from P5: 24:0,-1
+36 on map, like-for-like-36w-run4 worker 4357095426 loop 503 to P5: 33:0,1
+36 on map, like-for-like-36w-run4 worker 4357095426 loop 650 home from P5: 18:-1,0
+36 on map, like-for-like-36w-run4 worker 4357095426 loop 834 home from P5: 22:0,1
+36 on map, like-for-like-36w-run4 worker 4360765441 loop 207 to P6: 28:0,-1
+36 on map, like-for-like-36w-run4 worker 4360765441 loop 985 home from P7: 20:0,-1 24:0,-1
+36 on map, like-for-like-36w-run4 worker 4361027585 loop 240 to P4: 26:-1,0
+36 on map, like-for-like-36w-run4 worker 4361027585 loop 433 home from P4: 21:0,-1
+36 on map, like-for-like-36w-run4 worker 4361027585 loop 698 to P7: 9:1,0
+36 on map, like-for-like-36w-run4 worker 4361027585 loop 882 to P7: 17:0,-1
+36 on map, like-for-like-36w-run4 worker 4361289729 loop 743 to P7: 25:0,1
+36 on map, like-for-like-36w-run4 worker 4361289729 loop 893 home from P7: 25:0,-1
+36 on map, like-for-like-36w-run4 worker 4361551873 loop 348 home from P2: 11:0,-1
+36 on map, like-for-like-36w-run4 worker 4361551873 loop 716 home from P2: 8:-1,0
+36 on map, like-for-like-36w-run4 worker 4361551873 loop 973 to P7: 12:0,-1 18:1,0
+36 on map, like-for-like-36w-run4 worker 4361814017 loop 725 home from P1: 7:0,-1
+36 on map, like-for-like-36w-run4 worker 4361814017 loop 998 to P3: 24:-1,0 34:1,0
+36 on map, like-for-like-36w-run4 worker 4362076161 loop 617 home from P7: 24:0,-1
+36 on map, like-for-like-36w-run4 worker 4362338305 loop 515 to P2: 17:0,1 21:0,1
+36 on map, like-for-like-36w-run4 worker 4362600449 loop 454 to P6: 18:1,0 19:1,0 29:1,0
+36 on map, like-for-like-36w-run4 worker 4362600449 loop 634 home from P6: 26:0,-1
+36 on map, like-for-like-36w-run4 worker 4362862593 loop 46 to P0: 1:-14,-2 2:-29,-4 3:-23,-1 4:-31,-1 5:-39,-2 6:-46,-2 7:-55,-3 8:-64,-4 9:-73,-4 10:-82,-5 11:-92,-6 12:-102,-6 13:-113,-7 14:-125,-8 15:-136,-9 16:-129,-11
+36 on map, like-for-like-36w-run4 worker 4363386881 loop 860 to P3: 15:-1,0 17:1,0 23:-1,1 34:1,0
+36 on map, like-for-like-36w-run4 worker 4363386881 loop 1008 home from P3: 7:0,-1 8:0,-1
+36 on map, like-for-like-36w-run4 worker 4363386881 loop 1042 to P3: 34:1,0
+36 on map, like-for-like-36w-run4 worker 4363911169 loop 193 to P7: 28:1,0
+36 on map, like-for-like-36w-run4 worker 4363911169 loop 341 home from P7: 27:0,-1
+36 on map, like-for-like-36w-run4 worker 4363911169 loop 639 to P6: 5:0,1
+36 on map, like-for-like-36w-run4 worker 4363911169 loop 1088 to P3: 34:1,0
+36 on map, like-for-like-36w-run4 worker 4364173313 loop 766 to P3: 7:1,0 25:-1,0 34:1,0
+36 on map, like-for-like-36w-run4 worker 4364173313 loop 916 home from P3: 9:1,-1
+36 on map, like-for-like-36w-run4 worker 4364173313 loop 949 to P3: 24:-1,0 34:1,0
+36 on map, like-for-like-36w-run4 worker 4364435457 loop 352 to P3: 34:1,0
+36 on map, like-for-like-36w-run4 worker 4364435457 loop 502 home from P3: 3:0,-1 5:0,-1 7:0,-1 8:1,0 9:1,0 11:1,0 23:0,-1
+36 on map, like-for-like-36w-run4 worker 4364435457 loop 537 to P3: 34:1,0
+36 on map, like-for-like-36w-run4 worker 4364435457 loop 686 home from P3: 1:0,1 7:1,-1 10:1,0 11:1,0
+36 on map, like-for-like-36w-run4 worker 4364959745 loop 214 to P3: 34:1,0
+36 on map, like-for-like-36w-run4 worker 4364959745 loop 364 home from P3: 7:1,0 8:1,0
+36 on map, like-for-like-36w-run4 worker 4364959745 loop 397 to P3: 23:-1,0 33:1,0
+36 on map, like-for-like-36w-run4 worker 4364959745 loop 548 home from P3: 8:1,0 18:0,1
+36 on map, like-for-like-36w-run4 worker 4364959745 loop 582 to P3: 22:1,0 24:-1,0 34:1,0
+36 on map, like-for-like-36w-run4 worker 4365221889 loop 571 home from P4: 7:0,1
+36 on map, like-for-like-36w-run4 worker 4365484033 loop 329 to P7: 28:0,1
+36 on map, like-for-like-36w-run4 worker 4365484033 loop 479 home from P7: 28:-1,0
+36 on map, like-for-like-36w-run4 worker 4365746177 loop 512 home from P5: 24:0,1
+36 on map, like-for-like-36w-run4 worker 4366008321 loop 444 to P3: 24:-1,0 34:1,0
+36 on map, like-for-like-36w-run4 worker 4366008321 loop 619 home from P3: 3:0,-1 5:0,-1 8:1,0 10:1,0 15:-1,0
+36 on map, like-for-like-36w-run4 worker 4366270465 loop 369 to P0: 6:1,0
+36 on map, like-for-like-36w-run4 worker 4366794753 loop 306 to P3: 24:-1,0 31:0,-1
+37 on map, like-for-like-36w worker 4354736129 loop 6749 to P2: 26:-1,0
+37 on map, like-for-like-36w worker 4356046849 loop 6780 home from P6: 14:0,-1 16:0,1
+37 on map, like-for-like-36w worker 4356571137 loop 6908 to P1: 18:0,1
+37 on map, like-for-like-36w worker 4356833281 loop 6944 to P0: 12:-1,0
+37 on map, like-for-like-36w worker 4357881861 loop 6838 to P6: 20:1,0
+37 on map, like-for-like-36w worker 4359716867 loop 6839 to P3: 23:-1,0 25:-1,0 34:1,0
+37 on map, like-for-like-36w worker 4359716867 loop 6988 home from P3: 8:1,0 9:1,0 11:1,0 23:0,1
+37 on map, like-for-like-36w worker 4361027586 loop 6770 to P5: 9:-1,0
+37 on map, like-for-like-36w worker 4362862593 loop 6819 to P2: 15:1,0
+37 on map, like-for-like-36w worker 4365746179 loop 6747 to P3: 24:-1,0 34:1,0
+37 on map, like-for-like-36w worker 4365746179 loop 6896 home from P3: 3:0,-1 7:1,0 8:1,0 11:1,0 15:-1,0
+37 on map, like-for-like-36w worker 4365746179 loop 6930 to P3: 25:-1,0 34:1,0
+37 on map, like-for-like-36w worker 4368105473 loop 6768 to P7: 16:1,0
+37 on map, like-for-like-36w worker 4369678339 loop 6792 to P6: 20:1,0
+37 on map, like-for-like-36w-run2 worker 4354736129 loop 6873 home from P7: 22:-1,-1
+37 on map, like-for-like-36w-run2 worker 4355260417 loop 6974 home from P2: 15:0,1
+37 on map, like-for-like-36w-run2 worker 4356571137 loop 6836 home from P2: 17:-1,0
+37 on map, like-for-like-36w-run2 worker 4359454722 loop 6876 to P5: 6:1,0 15:0,1 24:0,1
+37 on map, like-for-like-36w-run2 worker 4362076161 loop 6970 to P6: 25:0,-1
+37 on map, like-for-like-36w-run2 worker 4365221889 loop 6949 to P1: 7:0,-1
+37 on map, like-for-like-36w-run2 worker 4367056897 loop 6835 to P6: 20:1,0
+37 on map, like-for-like-36w-run2 worker 4368105475 loop 6789 to P6: 28:0,-1
+37 on map, like-for-like-36w-run2 worker 4368367617 loop 6807 home from P3: 1:0,1 5:0,-1 7:0,-1 8:1,0 10:1,0
+37 on map, like-for-like-36w-run2 worker 4371775490 loop 6877 to P6: 18:0,-1
+37 on map, like-for-like-36w-run2 worker 4372824066 loop 6889 to P3: 24:-1,0 34:1,0
+38 on map, like-for-like-36w worker 4354211841 loop 7174 to P0: 9:1,0
+38 on map, like-for-like-36w worker 4355784705 loop 7056 home from P6: 14:0,-1 16:0,1
+38 on map, like-for-like-36w worker 4356046849 loop 7069 to P3: 23:-1,0 25:-1,0 34:1,0
+38 on map, like-for-like-36w worker 4356046849 loop 7218 home from P3: 8:1,0 10:1,0
+38 on map, like-for-like-36w worker 4357881861 loop 7046 to P1: 18:0,1
+38 on map, like-for-like-36w worker 4363386881 loop 7092 to P7: 1:-1,0 2:-1,-1 3:0,-1 4:-2,-1 5:-2,-1 6:-1,-1 7:-3,-3 8:-3,-2 9:-4,-3 10:-5,-4 11:-6,-5 12:-9,-8 13:-13,-12 14:-29,-25 15:-14,-27 16:-10,2 17:171,109 18:-1,-1 19:1,0 20:53,-1 21:4,-1 22:7,-1 23:-21,8 24:-22,14 29:-56,-58 30:-55,-57
+38 on map, like-for-like-36w worker 4365221889 loop 7189 to P5: 24:1,0
+38 on map, like-for-like-36w worker 4372299778 loop 7023 to P6: 20:1,0
+38 on map, like-for-like-36w worker 4375445506 loop 7262 home from P6: 16:0,1 21:0,1
+38 on map, like-for-like-36w worker 4377542657 loop 7059 home from P5: 33:0,1
+38 on map, like-for-like-36w-run2 worker 4354998273 loop 7066 home from P2: 10:0,1 17:-1,0
+38 on map, like-for-like-36w-run2 worker 4355260417 loop 7258 to P3: 13:-1,0 24:-1,0 25:-1,0 30:0,-1 34:1,0
+38 on map, like-for-like-36w-run2 worker 4356308993 loop 7165 to P3: 16:-1,0 23:-1,0 25:-1,1
+38 on map, like-for-like-36w-run2 worker 4357095425 loop 7184 to P7: 2:-1,0
+38 on map, like-for-like-36w-run2 worker 4359192579 loop 7249 to P6: 17:0,-1 20:1,0
+38 on map, like-for-like-36w-run2 worker 4359454722 loop 7022 home from P5: 11:0,-1 24:-1,0
+38 on map, like-for-like-36w-run2 worker 4359454722 loop 7056 to P5: 9:-1,0
+38 on map, like-for-like-36w-run2 worker 4359454722 loop 7252 home from P5: 19:0,-1 22:0,1
+38 on map, like-for-like-36w-run2 worker 4362862593 loop 7207 home from P0: 12:0,-1
+38 on map, like-for-like-36w-run2 worker 4363649025 loop 7138 to P7: 22:0,1
+38 on map, like-for-like-36w-run2 worker 4367056897 loop 7029 home from P6: 1:0,-4 2:0,-10 3:0,-9
+38 on map, like-for-like-36w-run2 worker 4368367617 loop 7175 home from P3: 7:1,-1 11:1,0
+38 on map, like-for-like-36w-run2 worker 4369416194 loop 7246 home from P1: 7:0,-1
+38 on map, like-for-like-36w-run2 worker 4371775490 loop 7111 to P6: 20:1,0
+38 on map, like-for-like-36w-run2 worker 4372824066 loop 7069 home from P3: 1:0,1 5:0,-1 7:0,-1 10:1,0 11:1,0
+38 on map, like-for-like-36w-run2 worker 4374134786 loop 7158 home from P2: 21:-1,0
+38 on map, like-for-like-36w-run2 worker 4374659074 loop 7195 home from P7: 7:-1,0 22:-1,-1
+38 on map, like-for-like-36w-run2 worker 4375707650 loop 7206 home from P5: 23:-1,0
+38 on map, like-for-like-36w-run2 worker 4377018370 loop 7105 to P5: 22:1,0 25:1,0
+38 on map, like-for-like-36w-run2 worker 4377542658 loop 7196 to P5: 17:-1,0
+39 on map, like-for-like-36w worker 4354473985 loop 7360 home from P4: 7:0,-1
+39 on map, like-for-like-36w worker 4354736129 loop 8218 to P3: 23:-1,-1 32:0,-1 33:0,-1 34:1,0
+39 on map, like-for-like-36w worker 4354998273 loop 7746 home from P1: 15:0,1
+39 on map, like-for-like-36w worker 4354998273 loop 8231 to P1: 17:0,1
+39 on map, like-for-like-36w worker 4355522561 loop 7657 home from P5: 19:-1,0
+39 on map, like-for-like-36w worker 4355784705 loop 7700 home from P1: 22:0,-1
+39 on map, like-for-like-36w worker 4356046849 loop 7881 home from P7: 25:0,-1
+39 on map, like-for-like-36w worker 4356046849 loop 8143 to P7: 24:-1,0
+39 on map, like-for-like-36w worker 4356308993 loop 7792 home from P0: 3:-1,0
+39 on map, like-for-like-36w worker 4356308993 loop 8232 to P0: 19:-1,0
+39 on map, like-for-like-36w worker 4356571137 loop 7562 home from P1: 24:0,-1
+39 on map, like-for-like-36w worker 4356833281 loop 7411 to P0: 10:0,1
+39 on map, like-for-like-36w worker 4356833281 loop 8128 to P3: 5:1,0 24:-1,0
+39 on map, like-for-like-36w worker 4357095425 loop 8090 home from P6: 15:0,1
+39 on map, like-for-like-36w worker 4357881861 loop 7654 home from P1: 22:0,-1
+39 on map, like-for-like-36w worker 4359716867 loop 7441 to P4: 12:1,0
+39 on map, like-for-like-36w worker 4361027586 loop 7372 to P5: 24:1,0
+39 on map, like-for-like-36w worker 4361027586 loop 7565 home from P5: 23:1,0 25:49,-64
+39 on map, like-for-like-36w worker 4361027586 loop 8025 home from P5: 19:-1,0
+39 on map, like-for-like-36w worker 4362076161 loop 7956 to P0: 12:-1,0
+39 on map, like-for-like-36w worker 4362862593 loop 8050 home from P4: 12:0,1
+39 on map, like-for-like-36w worker 4363124739 loop 7724 home from P3: 1:0,1 2:0,1 11:1,0
+39 on map, like-for-like-36w worker 4363124739 loop 7759 to P3: 23:-1,0 25:-1,0
+39 on map, like-for-like-36w worker 4363386881 loop 7283 home from P7: 18:-1,-1 32:0,-1
+39 on map, like-for-like-36w worker 4363386881 loop 7330 to P7: 2:0,-1
+39 on map, like-for-like-36w worker 4363386881 loop 7697 home from P7: 19:1,0
+39 on map, like-for-like-36w worker 4363386881 loop 7988 to P3: 14:-1,0 23:0,-1 24:-1,0 34:1,0
+39 on map, like-for-like-36w worker 4363386881 loop 8138 home from P3: 7:0,-1 10:1,0
+39 on map, like-for-like-36w worker 4364173313 loop 7557 to P2: 16:0,-1
+39 on map, like-for-like-36w worker 4364173313 loop 8170 home from P2: 14:0,-1
+39 on map, like-for-like-36w worker 4365221889 loop 7381 home from P5: 19:0,1
+39 on map, like-for-like-36w worker 4365221889 loop 7611 home from P5: 29:0,1
+39 on map, like-for-like-36w worker 4366008321 loop 7703 home from P5: 19:0,1
+39 on map, like-for-like-36w worker 4366008321 loop 8163 home from P5: 19:-1,0
+39 on map, like-for-like-36w worker 4366794754 loop 7450 to P6: 29:1,0 31:1,0
+39 on map, like-for-like-36w worker 4366794754 loop 8114 home from P0: 16:0,1
+39 on map, like-for-like-36w worker 4368105473 loop 7390 to P3: 5:1,0 18:1,0 23:-1,0 25:-1,0 31:0,-1 34:1,0
+39 on map, like-for-like-36w worker 4368105473 loop 7586 home from P3: 7:1,0 9:1,0 10:1,0
+39 on map, like-for-like-36w worker 4368105473 loop 7620 to P3: 23:-1,0
+39 on map, like-for-like-36w worker 4368891906 loop 7289 home from P5: 23:1,0
+39 on map, like-for-like-36w worker 4368891906 loop 7749 home from P5: 19:-1,0
+39 on map, like-for-like-36w worker 4369678339 loop 7482 to P3: 23:-1,-1 33:0,-1
+39 on map, like-for-like-36w worker 4369678339 loop 7632 home from P3: 9:0,1
+39 on map, like-for-like-36w worker 4369678339 loop 7666 to P3: 24:-1,0
+39 on map, like-for-like-36w worker 4369940482 loop 7605 home from P7: 8:-1,0
+39 on map, like-for-like-36w worker 4369940482 loop 7639 to P7: 33:0,1
+39 on map, like-for-like-36w worker 4369940482 loop 7835 home from P7: 33:0,1
+39 on map, like-for-like-36w worker 4369940482 loop 7869 to P7: 19:-1,0
+39 on map, like-for-like-36w worker 4369940482 loop 8019 home from P7: 24:-1,0 26:-1,0
+39 on map, like-for-like-36w worker 4369940482 loop 8052 to P7: 13:0,1
+39 on map, like-for-like-36w worker 4371775490 loop 7344 to P6: 10:-1,0
+39 on map, like-for-like-36w worker 4371775490 loop 7492 home from P6: 22:0,1
+39 on map, like-for-like-36w worker 4371775490 loop 7528 to P6: 20:1,0
+39 on map, like-for-like-36w worker 4373348354 loop 7329 home from P7: 22:-1,1
+39 on map, like-for-like-36w worker 4373348354 loop 7559 home from P7: 33:0,1
+39 on map, like-for-like-36w worker 4373348354 loop 7776 to P7: 25:-1,0
+39 on map, like-for-like-36w worker 4373348354 loop 8007 to P7: 14:-1,0
+39 on map, like-for-like-36w worker 4373872642 loop 7804 to P3: 17:0,-1 25:-1,0 32:0,-1 34:1,0
+39 on map, like-for-like-36w worker 4373872642 loop 8000 home from P3: 7:1,0 9:0,1 10:1,0 11:1,0
+39 on map, like-for-like-36w worker 4375445506 loop 7446 home from P6: 12:0,1
+39 on map, like-for-like-36w worker 4377280514 loop 7572 home from P2: 8:-1,0
+39 on map, like-for-like-36w worker 4377542657 loop 7303 to P4: 25:0,-1
+39 on map, like-for-like-36w worker 4377542657 loop 7498 home from P4: 27:0,-1
+39 on map, like-for-like-36w worker 4377542657 loop 7763 to P4: 29:1,0
+39 on map, like-for-like-36w worker 4377542657 loop 7958 home from P4: 18:0,-1 33:-1,0
+39 on map, like-for-like-36w worker 4377542657 loop 8188 home from P4: 26:0,-1 30:0,-1
+39 on map, like-for-like-36w worker 4378066946 loop 8142 home from P4: 33:-1,0
+39 on map, like-for-like-36w-run2 worker 4354736129 loop 7529 home from P0: 25:0,-1
+39 on map, like-for-like-36w-run2 worker 4354998273 loop 7292 to P6: 25:0,-1
+39 on map, like-for-like-36w-run2 worker 4354998273 loop 7525 to P6: 20:1,0
+39 on map, like-for-like-36w-run2 worker 4355260417 loop 7437 home from P3: 3:0,-1 5:0,-1 11:1,0
+39 on map, like-for-like-36w-run2 worker 4355522561 loop 7809 to P4: 16:0,1
+39 on map, like-for-like-36w-run2 worker 4355522561 loop 8006 home from P4: 18:0,1
+39 on map, like-for-like-36w-run2 worker 4355522561 loop 8042 to P4: 22:0,1 23:1,0
+39 on map, like-for-like-36w-run2 worker 4355784705 loop 8074 to P6: 27:0,1
+39 on map, like-for-like-36w-run2 worker 4356046849 loop 7296 home from P2: 18:-1,0 27:-1,0
+39 on map, like-for-like-36w-run2 worker 4356046849 loop 7526 home from P2: 6:0,-1 12:0,1
+39 on map, like-for-like-36w-run2 worker 4356308993 loop 7789 to P2: 16:0,-1
+39 on map, like-for-like-36w-run2 worker 4356571137 loop 7429 to P6: 12:0,1
+39 on map, like-for-like-36w-run2 worker 4357095425 loop 7517 home from P7: 26:0,-1 32:-1,0
+39 on map, like-for-like-36w-run2 worker 4357095425 loop 8031 to P6: 19:0,-1
+39 on map, like-for-like-36w-run2 worker 4358668290 loop 7434 home from P2: 17:0,-1
+39 on map, like-for-like-36w-run2 worker 4358668290 loop 7974 to P2: 20:0,1
+39 on map, like-for-like-36w-run2 worker 4358668290 loop 8170 home from P2: 16:0,-1
+39 on map, like-for-like-36w-run2 worker 4359192579 loop 7443 home from P6: 1:0,-4 2:0,-10 3:0,-9
+39 on map, like-for-like-36w-run2 worker 4359192579 loop 7479 to P6: 19:0,-1
+39 on map, like-for-like-36w-run2 worker 4362076161 loop 7609 home from P7: 20:0,-1
+39 on map, like-for-like-36w-run2 worker 4362076161 loop 7643 to P7: 23:1,0
+39 on map, like-for-like-36w-run2 worker 4362076161 loop 7873 to P7: 19:-1,0
+39 on map, like-for-like-36w-run2 worker 4362076161 loop 8069 home from P7: 19:0,1 24:-1,0
+39 on map, like-for-like-36w-run2 worker 4362862593 loop 7442 to P3: 24:-1,0 26:0,-1
+39 on map, like-for-like-36w-run2 worker 4362862593 loop 7621 home from P3: 3:0,-1 5:0,-1 8:1,0 11:1,0
+39 on map, like-for-like-36w-run2 worker 4363649025 loop 7287 home from P7: 28:-1,0
+39 on map, like-for-like-36w-run2 worker 4363649025 loop 7730 home from P4: 29:0,1
+39 on map, like-for-like-36w-run2 worker 4363649025 loop 8199 to P0: 12:-1,0
+39 on map, like-for-like-36w-run2 worker 4364173313 loop 7574 home from P5: 18:-1,0
+39 on map, like-for-like-36w-run2 worker 4364173313 loop 8071 to P5: 23:1,0
+39 on map, like-for-like-36w-run2 worker 4364697602 loop 7387 to P6: 17:0,-1
+39 on map, like-for-like-36w-run2 worker 4364697602 loop 7581 home from P6: 1:0,-4 2:0,-10 3:0,-8
+39 on map, like-for-like-36w-run2 worker 4364697602 loop 7617 to P6: 13:-2,8 19:0,-1 23:0,-1
+39 on map, like-for-like-36w-run2 worker 4366008321 loop 7471 home from P7: 26:0,-1
+39 on map, like-for-like-36w-run2 worker 4371775490 loop 7305 home from P6: 1:0,-5 2:0,-10 3:0,-8
+39 on map, like-for-like-36w-run2 worker 4371775490 loop 7341 to P6: 19:0,-1 23:0,-1
+39 on map, like-for-like-36w-run2 worker 4371775490 loop 7535 home from P6: 1:0,-5 2:0,-9 3:0,-8
+39 on map, like-for-like-36w-run2 worker 4371775490 loop 7977 home from P7: 20:0,-1
+39 on map, like-for-like-36w-run2 worker 4371775490 loop 8011 to P7: 23:1,0
+39 on map, like-for-like-36w-run2 worker 4372824066 loop 7484 to P3: 23:0,1 25:-1,0 31:0,-1
+39 on map, like-for-like-36w-run2 worker 4372824066 loop 7865 home from P3: 2:0,-1 7:0,-1 8:0,-1 11:1,0
+39 on map, like-for-like-36w-run2 worker 4373610498 loop 7614 home from P1: 12:0,1
+39 on map, like-for-like-36w-run2 worker 4373610498 loop 7639 to P1: 15:0,1
+39 on map, like-for-like-36w-run2 worker 4374134786 loop 7416 to P2: 8:0,-1
+39 on map, like-for-like-36w-run2 worker 4374134786 loop 7855 to P3: 24:-1,0
+39 on map, like-for-like-36w-run2 worker 4374134786 loop 8049 home from P3: 3:0,-1 5:0,-1 7:0,-1 8:1,0 9:1,0 11:1,0
+39 on map, like-for-like-36w-run2 worker 4374134786 loop 8084 to P3: 24:-1,0
+39 on map, like-for-like-36w-run2 worker 4374659074 loop 7458 to P7: 24:-1,0
+39 on map, like-for-like-36w-run2 worker 4374659074 loop 7918 to P7: 12:0,-1
+39 on map, like-for-like-36w-run2 worker 4374659074 loop 8148 to P7: 12:0,-1
+39 on map, like-for-like-36w-run2 worker 4375707650 loop 7436 home from P5: 19:0,-1 22:0,1
+39 on map, like-for-like-36w-run2 worker 4375707650 loop 7666 home from P5: 1:1,0 2:1,0 6:1,0
+39 on map, like-for-like-36w-run2 worker 4375707650 loop 7703 to P5: 19:0,-1
+39 on map, like-for-like-36w-run2 worker 4376494082 loop 7399 to P4: 11:0,-1
+39 on map, like-for-like-36w-run2 worker 4377018370 loop 7298 home from P5: 15:-1,0 23:0,-1
+39 on map, like-for-like-36w-run2 worker 4377018370 loop 7332 to P5: 25:0,-1
+39 on map, like-for-like-36w-run2 worker 4377018370 loop 7528 home from P5: 19:0,-1 22:0,1
+39 on map, like-for-like-36w-run2 worker 4377018370 loop 7562 to P5: 24:-1,0
+39 on map, like-for-like-36w-run2 worker 4377018370 loop 7796 to P5: 1:1,0
+39 on map, like-for-like-36w-run2 worker 4377018370 loop 7988 home from P5: 19:-1,0
+39 on map, like-for-like-36w-run2 worker 4377542658 loop 7390 home from P5: 25:-1,0
+39 on map, like-for-like-36w-run2 worker 4377542658 loop 7425 to P5: 9:-1,0
+39 on map, like-for-like-36w-run2 worker 4377542658 loop 7620 home from P5: 19:0,-1 22:0,1
+39 on map, like-for-like-36w-run2 worker 4377542658 loop 7850 home from P5: 6:1,0
+39 on map, like-for-like-36w-run2 worker 4378591234 loop 7946 to P4: 5:0,1 20:0,-1
+39 on map, like-for-like-36w-run2 worker 4378591234 loop 8179 to P4: 18:0,-1 26:0,-1 30:0,-1

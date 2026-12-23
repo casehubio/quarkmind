@@ -30,6 +30,9 @@ final class RecordedWalks {
     /** TorchesAIE, top base, in fp12. The bottom base is the same with y mirrored to 208 - y. */
     static final int[][]     PATCHES = {{512000, 677888}, {536576, 653312}, {536576, 661504}, {516096, 681984},
                                         {532480, 673792}, {528384, 677888}, {540672, 657408}, {536576, 669696}};
+    /** One-worker recordings whose file does not say where the worker was sent. It is the only patch it can have docked at. */
+    private static final Map<String, Integer> SENT_TO = Map.of(
+            "debug-create-1w", 0, "debug-create-1w-far", 7, "debug-create-1w-mid", 6, "mineral-1w-facing", 4, "walk-crossing-patch-1w-p1", 6);
     private static final Path DIR    = Path.of("src/test/resources/profiler");
 
     /**
@@ -113,7 +116,7 @@ final class RecordedWalks {
         }
         // Several workers and no orders: one sent on in mid-walk cannot be told from one that was not.
         if (!orders && workers.size() > 1) {return List.of();}
-        int        told = workers.size() == 1 && !orders ? root.path("targetPatchIndex").asInt(-1) : -1;
+        int        told = workers.size() == 1 && !orders ? root.path("targetPatchIndex").asInt(SENT_TO.getOrDefault(file, -1)) : -1;
         List<Walk> out  = new ArrayList<>();
         for (var worker : workers.entrySet()) {
             List<Row> r    = worker.getValue();
@@ -131,7 +134,7 @@ final class RecordedWalks {
                 if (ended && carrying && !r.get(j + 1).carrying) {
                     patch = from;
                 } else if (ended && !carrying) {
-                    patch = goal(r.subList(i + 1, j + 1), orders, patchOf, told, bottom);
+                    patch = goal(r.subList(i + 1, j + 1), orders, patchOf, told);
                     from  = patch;
                 }
                 if (patch >= 0 && j - i >= 8) {
@@ -159,29 +162,11 @@ final class RecordedWalks {
         return r.get(i).loop == r.get(i - 1).loop + 1 && (!moved(r, i) || r.get(i + 1).carrying != r.get(i).carrying);
     }
 
-    private static int goal(List<Row> walk, boolean orders, Map<Long, Integer> patchOf, int told, boolean bottom) {
-        Row last = walk.get(walk.size() - 1), before = walk.get(walk.size() - 2);
-        if (orders) {
-            long order = last.order;
-            return walk.stream().skip(1).allMatch(q -> q.order == order) ? inside(patchOf.getOrDefault(order, -1), last, bottom) : -1;
-        }
-        if (told >= 0) {return inside(told, last, bottom);}
-        int only = -1;
-        for (int i = 0; i < PATCHES.length; i++) {
-            if (inside(i, last, bottom) == i && inside(i, before, bottom) != i) {
-                if (only >= 0) {return -1;}
-                only = i;
-            }
-        }
-        return only;
-    }
-
-    /** The patch if the point is within 0.375 tiles of its footprint (and 2 fp to spare: the emulator is to say where exactly), else -1. */
-    private static int inside(int patch, Row q, boolean bottom) {
-        if (patch < 0) {return -1;}
-        long dx = Math.max(0, Math.abs(q.x - PATCHES[patch][0]) - 4096);
-        long dy = Math.max(0, Math.abs((bottom ? MIRROR - q.y : q.y) - PATCHES[patch][1]) - 2048);
-        return dx * dx + dy * dy <= 1538L * 1538 ? patch : -1;
+    /** The patch the order names on every loop of the walk, or the one the only worker was sent to. -1 when there is no such patch. */
+    private static int goal(List<Row> walk, boolean orders, Map<Long, Integer> patchOf, int told) {
+        if (!orders) {return told;}
+        long order = walk.get(walk.size() - 1).order;
+        return walk.stream().skip(1).allMatch(q -> q.order == order) ? patchOf.getOrDefault(order, -1) : -1;
     }
 
     private static boolean moved(List<Row> r, int i) {return r.get(i).x != r.get(i - 1).x || r.get(i).y != r.get(i - 1).y;}

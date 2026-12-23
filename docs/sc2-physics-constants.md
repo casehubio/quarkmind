@@ -151,7 +151,7 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 1h | A line that reaches the target exactly 0.25 tiles from a neighbour's corner | **Closed: SC2 goes round.** Shown by one worker alone, from (3,0) to P4, where the line meets P4's footprint 0.25 tiles from P7's corner (`lone-s30-p4-a..d`, two launches per base, identical per base). On the bottom base the turn is on SC2's loop and the rest is rounding (1d). **New gap, open:** on the top base SC2 heads slightly further left (steps 313,648 where the bottom base has 315,647) and so turns three loops later. Not explained | `LoneWalkTest` |
 | 2 | Two workers on one patch | Not started on the current walk. Recordings exist, see step 2 below | — |
 | 3 | 8, 12, 16 workers | Waits for 1 and 2 | — |
-| 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 121 of 655 leaves | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
+| 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 121 of 685 leaves | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
 
 **Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
 
@@ -170,14 +170,14 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 - One trial per launch, enemies killed, both bases. SC2 remembers earlier trials within a launch.
 - Before using a recording count its worker tags, and count how many *different* situations it holds. The 391 one-worker loops of the `sweep-*` files that looked like evidence for the braking rule are one situation, recorded 391 times.
 
-**Settled rules and the tests that hold them.** Nothing counts as settled without a row here. `SettledRulesTest` fails the build when a row names a test or a recording that does not exist, when the test is not part of the default suite, or when a closed rung above has no row. *Held* means: SC2's recording and the emulator's own code give the same answer, and changing the rule on purpose turns the test red. *Open* means the test pins how far apart they are, exactly.
+**Settled rules and the tests that hold them.** Nothing counts as settled without a row here. `SettledRulesTest` fails the build when a row names a test or a recording that does not exist, when the test is not part of the default suite, or when a closed rung above has no row. *Held* means: SC2's recording and the emulator's own code give the same answer, and changing the rule on purpose turns the test red. *Open* means they are not equal yet, and every loop or decision that differs is listed. No test here allows a tolerance: `SettledRulesTest` also fails when one of them uses a limit or a closeness, and when a limit is added to any other emulator or playbook test (`limits-left.txt` holds the old ones).
 
 | Rung | Rule | State | Test | Recordings |
 |---|---|---|---|---|
 | 1a | A walk ends on the first loop inside the outline: footprint plus 0.375 | Held: ±1 fp is noticed | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
 | 1b | Lands on the deposit point in one loop, steps out in the next | Held | `LiveWorkerCycleTest#depositPointIsReachedBeforeTheFirstStepOut` | `debug-create-1w-p1` |
 | 1b | The nexus outline has its corners cut by 1.5 | Held: ±1 fp is noticed | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
-| 1c | Whole cycles of a lone worker | Held for cycle length on P0, P1, P2, P3, P4, P6. Open on P5 and P7 | `LiveWorkerCycleTest#cycleLengthsEqualSC2`, `LiveWorkerCycleTest#openCycleGaps`, `LiveWorkerCycleTest#loopsAtSC2sExactPosition` | `debug-create-1w*` |
+| 1c | Whole cycles of a lone worker | Open: cycle length equals SC2 on P0, P1, P2, P3, P4 and P6, not on P5 and P7; loops at SC2's exact position pinned per recording | `LiveWorkerCycleTest#cycleLengthsEqualSC2`, `LiveWorkerCycleTest#openCycleGaps`, `LiveWorkerCycleTest#loopsAtSC2sExactPosition` | `debug-create-1w*` |
 | 1c | Cargo 46 loops after landing, next step 54 loops after landing | Held | `LiveWorkerCycleTest#getsTheCargoOnSC2sLoop`, `LiveWorkerCycleTest#standsAtThePatchAsLongAsSC2` | `debug-create-1w*` |
 | 1d | Top speed 720, acceleration 40, heading blend 16:15, rounding bias 7 | Open: some steps are off by 1 fp. Other values of the four are worse | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk`, `RecordedLegReplayTest#singleStepDisplacements` | every walk with a known destination |
 | 1e | A line nearer than 0.25 to a neighbour patch is not walked; the worker steers for a point 0.3125 beside or above a corner | Held: ±1 fp is noticed | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
@@ -191,12 +191,12 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 1h | A line that reaches the target exactly 0.25 from a neighbour's corner is not walked | Held | `LoneWalkTest#goesRoundACornerAtExactlyAQuarterTile`, `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | `lone-s30-p4-*` |
 | 1h | On the top base SC2 heads slightly further left | Open, not explained | `LoneWalkTest#loopsAtSC2sExactPosition` | `lone-s30-p4-*` |
 | 1h | A worker among 12 walks as it does alone, and a second launch is the same | SC2 only | `LoneWalkTest#amongTwelveItWalksAsItDoesAlone`, `LoneWalkTest#aSecondLaunchIsTheSame` | `lone-s30-p4-*`, `start-12w-*` |
-| 2 | Stay or leave at a taken dock | Open: every arrival that differs is listed | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
-| 2 | Which patch it goes to | Open: known for SC2 (§0 above), but the emulator often picks another. Counts pinned by number of workers | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
+| 2 | Stay or leave at a taken dock | Open: every arrival that differs is listed, 67 of 3751. 28 of them have exactly 25 loops left, where SC2 goes either way and the rule is not known | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
+| 2 | Which patch it goes to | Open: known for SC2 (§0 above), but the emulator often picks another. Every one that differs is listed | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
 
 Not settled, because no recording decides it: a line that *passes* a neighbour at exactly 0.25.
 
-`RecordedWalkReplayTest` reads every recording in the directory, so a new one is compared with the emulator by itself. The walks and arrivals that still differ are listed one by one in `profiler/walk-differences.txt` and `profiler/arrival-differences.txt`. To check that a rule is really held, run `break-rules.py` (`docs/guides/test-catalog.md`).
+`RecordedWalkReplayTest` reads every recording in the directory, so a new one is compared with the emulator by itself. Every loop and every arrival that still differs is listed on its own in `profiler/walk-differences.txt` and `profiler/arrival-differences.txt`. To check that a rule is really held, run `break-rules.py` (`docs/guides/test-catalog.md`).
 
 **Rule for braking (rung 1g).** Per loop, with v the speed rounded to 1 fp, all divisions integer:
 

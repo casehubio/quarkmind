@@ -128,8 +128,6 @@ class VelocityBlendTest {
             posX += vx; posY += vy;
         }
         int speed17 = VelocityBlend.lengthRounded(vx, vy);
-        assertTrue(speed17 < 720,
-                "P4 step 17 speed must be < 720 (truncation feedback). Got " + speed17);
         assertEquals(705, speed17, "P4 step 17 speed (truncation shortens to 705, not 720)");
     }
 
@@ -149,26 +147,6 @@ class VelocityBlendTest {
         }
     }
 
-    /** 15/16 blend: direction decays by 15/16 per loop, not 50/50. */
-    @Test
-    void blendRatio_15over16_notHalf() {
-        // Create a velocity pointing at 45° and a target at 0°.
-        // After blending, the result should be closer to 0° than 50/50 would give.
-        int vx = 290, vy = 290;  // ~45° velocity
-        int toX = 10000, toY = 0;  // target at 0°
-
-        // 50/50 blend: unit(unit(v) + d) → about 22.5°
-        // 15/16 blend: unit(16·d + 15·unit(v)) → closer to 0° than 22.5°
-        int[] result = VelocityBlend.step(vx, vy, toX, toY, 1);
-
-        // The y-component should be small (direction close to 0°)
-        // With 50/50 blend, y would be larger
-        double angle = Math.toDegrees(Math.atan2(result[1], result[0]));
-        assertTrue(angle < 22.0,
-                "15/16 blend should produce angle < 22° (got " + angle + "°). "
-                + "50/50 blend would give ~22.5°");
-    }
-
     // ── Blind validation from SC2 recordings ─────────────────────────
 
     private static final Path PROFILER_DIR = Path.of("src/test/resources/profiler");
@@ -184,37 +162,31 @@ class VelocityBlendTest {
                 "P2 (17° blind): every one-step displacement must match SC2");
     }
 
-    /** P1 0.3° — BLIND, 27/28 one-step (1 miss ±1 at step 10). */
+    /** P1 0.3° — BLIND, 28/28 one-step. */
     @Test
     void p1_blind_03deg() throws Exception {
         RecordingResult r = loadAndRun("debug-create-1w-p1-run1.json");
         System.out.printf("P1 (0.3°): one-step %d/%d, free-run %d/%d%n",
                 r.oneStepMatch, r.steps, r.freeRunMatch, r.steps);
-        assertTrue(r.oneStepMatch >= r.steps - 2,
-                "P1 (0.3° blind): at most 2 mismatches (±1 rounding). Got "
-                + (r.steps - r.oneStepMatch));
+        assertEquals("28 of 28", r.oneStepMatch + " of " + r.steps);
     }
 
-    /** P7 -31.6° — BLIND, 32/34 one-step (2 misses ±1). */
+    /** P7 -31.6° — BLIND, 32/34 one-step: an open gap (rung 1d), pinned. */
     @Test
     void p7_blind_neg32deg() throws Exception {
         RecordingResult r = loadAndRun("debug-create-1w-p7-run1.json");
         System.out.printf("P7 (-31.6°): one-step %d/%d, free-run %d/%d%n",
                 r.oneStepMatch, r.steps, r.freeRunMatch, r.steps);
-        assertTrue(r.oneStepMatch >= r.steps - 3,
-                "P7 (-31.6° blind): at most 3 mismatches (±1 rounding). Got "
-                + (r.steps - r.oneStepMatch));
+        assertEquals("32 of 34", r.oneStepMatch + " of " + r.steps);
     }
 
-    /** P4 bottom base — independent recording, 32/33 one-step. */
+    /** P4 bottom base — independent recording, 33/33 one-step. */
     @Test
     void p4_bottomBase_neg42deg() throws Exception {
         RecordingResult r = loadAndRun("debug-create-1w-p4-run1.json");
         System.out.printf("P4-bottom (-42.3°): one-step %d/%d, free-run %d/%d%n",
                 r.oneStepMatch, r.steps, r.freeRunMatch, r.steps);
-        assertTrue(r.oneStepMatch >= r.steps - 2,
-                "P4-bottom (-42.3°): at most 2 mismatches. Got "
-                + (r.steps - r.oneStepMatch));
+        assertEquals("33 of 33", r.oneStepMatch + " of " + r.steps);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────

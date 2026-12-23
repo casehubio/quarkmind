@@ -32,11 +32,9 @@ class ArrivalDecisionTest {
         int oneStayAgree = 0, oneStayDisagree = 0;
         int oneLeaveAgree = 0, oneLeaveDisagree = 0;
         int oneStayHiAgree = 0, oneStayHiDisagree = 0;
-        int oneAt25 = 0;
+        int at25Agree = 0, at25Disagree = 0;
         int twoLeaveAgree = 0, twoLeaveDisagree = 0;
         int twoStayAgree = 0, twoStayDisagree = 0;
-        int pickAgree = 0, pickDisagree = 0;
-        int twoPickAgree = 0, twoPickDisagree = 0;
         List<String> unacceptablePicks = new ArrayList<>();
         int forcedLeaves = 0;
         List<String> forcedNotFewest = new ArrayList<>();
@@ -164,12 +162,13 @@ class ArrivalDecisionTest {
 
                     boolean sc2Left = false;
                     Long newTgt = null;
+                    int leftAfter = 0;
                     for (int fi = li + 1; fi < Math.min(li + 4, loops.size()); fi++) {
                         for (JsonNode fo : byLoop.get(loops.get(fi))) {
                             if (fo.get("tag").asLong() == wt) {
                                 Long ft = fo.has("orderTargetTag") && !fo.get("orderTargetTag").isNull()
                                         ? fo.get("orderTargetTag").asLong() : null;
-                                if (ft != null && ft != pt) { sc2Left = true; newTgt = ft; }
+                                if (ft != null && ft != pt) { sc2Left = true; newTgt = ft; leftAfter = loops.get(fi) - gl; }
                                 break;
                             }
                         }
@@ -207,14 +206,13 @@ class ArrivalDecisionTest {
                     double mlr = pis[pi].harvesterLr();
                     if (Double.isNaN(mlr)) mlr = 45;
                     total++;
+                    if (leftAfter > 1) {exc.add(String.format("late %s L%d SC2=leaves after %d loops EM=at once", name, gl, leftAfter));}
 
                     if (occ >= 2) {
                         if (sc2Left && emLeft) {
                             twoLeaveAgree++;
                             int em = emDec.targetPatchIndex();
-                            pick(picks, name.startsWith("sweep") ? "sweep" : onMap(curr.size()), t2i.getOrDefault(newTgt, -1) == em);
-                            if (t2i.getOrDefault(newTgt, -1) == em) twoPickAgree++;
-                            else twoPickDisagree++;
+                            pick(picks, exc, name, curr.size(), gl, pi, t2i.getOrDefault(newTgt, -1), em);
                             boolean anyAcceptable = false;
                             for (int j = 0; j < pc; j++) {
                                 if (j != pi && pis[j].isAcceptable()) {anyAcceptable = true;}
@@ -236,7 +234,12 @@ class ArrivalDecisionTest {
                         else if (sc2Left) { twoLeaveDisagree++; exc.add(String.format("2+ %s L%d lr=%.0f SC2=leave EM=stay", name, gl, mlr)); }
                         else if (!emLeft) twoStayAgree++;
                         else { twoStayDisagree++; exc.add(String.format("2+ %s L%d SC2=stay EM=leave", name, gl)); }
-                    } else if (mlr == 25) { oneAt25++;
+                    } else if (mlr == 25) {
+                        if (sc2Left == emLeft) at25Agree++;
+                        else { at25Disagree++; exc.add(String.format("25 %s L%d SC2=%s EM=%s", name, gl, sc2Left?"L":"S", emLeft?"L":"S")); }
+                        if (sc2Left && emLeft) {
+                            pick(picks, exc, name, curr.size(), gl, pi, t2i.getOrDefault(newTgt, -1), emDec.targetPatchIndex());
+                        }
                     } else if (mlr <= 24) {
                         if (sc2Left == emLeft) oneStayAgree++;
                         else { oneStayDisagree++; exc.add(String.format("lo %s L%d lr=%.0f SC2=%s EM=%s", name, gl, mlr, sc2Left?"L":"S", emLeft?"L":"S")); }
@@ -244,9 +247,7 @@ class ArrivalDecisionTest {
                         if (sc2Left && emLeft) {
                             oneLeaveAgree++;
                             if (newTgt != null && emDec.targetPatchIndex() >= 0) {
-                                pick(picks, name.startsWith("sweep") ? "sweep" : onMap(curr.size()), t2i.getOrDefault(newTgt, -1) == emDec.targetPatchIndex());
-                                if (t2i.getOrDefault(newTgt, -1) == emDec.targetPatchIndex()) pickAgree++;
-                                else pickDisagree++;
+                                pick(picks, exc, name, curr.size(), gl, pi, t2i.getOrDefault(newTgt, -1), emDec.targetPatchIndex());
                             }
                         } else if (sc2Left) { oneLeaveDisagree++; exc.add(String.format("hi %s L%d lr=%.0f SC2=leave EM=stay", name, gl, mlr)); }
                         else if (!emLeft) oneStayHiAgree++;
@@ -262,7 +263,7 @@ class ArrivalDecisionTest {
         try (var in = getClass().getResourceAsStream("/profiler/arrival-differences.txt")) {
             known = new String(in.readAllBytes()).lines().filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
         }
-        // Every arrival on which SC2 and the emulator differ about staying or leaving, by recording and loop.
+        // Every arrival on which SC2 and the emulator differ, about staying or leaving or about the patch, by recording and loop.
         assertEquals(String.join("\n", known), String.join("\n", exc));
 
         // A claimed or busy patch is only chosen when no acceptable one exists
@@ -275,25 +276,25 @@ class ArrivalDecisionTest {
         assertEquals("""
                 arrivals at a taken dock 3751
                 one worker there, 24 loops or fewer left: same 527, differs 11
-                one worker there, 25 left, undecidable: 60
+                one worker there, 25 left: same 32, differs 28
                 one worker there, 26 or more left: same 2916, differs 21
                 two or more there: same 209, differs 7
                 no acceptable patch left: 27""", """
                 arrivals at a taken dock %d
                 one worker there, 24 loops or fewer left: same %d, differs %d
-                one worker there, 25 left, undecidable: %d
+                one worker there, 25 left: same %d, differs %d
                 one worker there, 26 or more left: same %d, differs %d
                 two or more there: same %d, differs %d
                 no acceptable patch left: %d
-                """.formatted(total, oneStayAgree, oneStayDisagree, oneAt25, oneLeaveAgree + oneStayHiAgree,
+                """.formatted(total, oneStayAgree, oneStayDisagree, at25Agree, at25Disagree, oneLeaveAgree + oneStayHiAgree,
                               oneLeaveDisagree + oneStayHiDisagree, twoLeaveAgree + twoStayAgree,
                               twoLeaveDisagree + twoStayDisagree, forcedLeaves).strip());
         assertEquals("""
                 02 workers on map: same patch 70, other patch 3
                 03-05: same patch 48, other patch 17
                 06-08: same patch 99, other patch 54
-                09-12: same patch 200, other patch 31
-                13 or more: same patch 117, other patch 16
+                09-12: same patch 227, other patch 31
+                13 or more: same patch 120, other patch 16
                 sweep: same patch 1541, other patch 897""", picks.entrySet().stream().map(e -> e.getKey() + ": same patch " + e.getValue()[0] + ", other patch " + e.getValue()[1])
                                       .collect(java.util.stream.Collectors.joining("\n")));
     }
@@ -302,8 +303,9 @@ class ArrivalDecisionTest {
         return workers <= 2 ? "02 workers on map" : workers <= 5 ? "03-05" : workers <= 8 ? "06-08" : workers <= 12 ? "09-12" : "13 or more";
     }
 
-    private static void pick(Map<String, int[]> picks, String key, boolean same) {
-        picks.computeIfAbsent(key, k -> new int[2])[same ? 0 : 1]++;
+    private static void pick(Map<String, int[]> picks, List<String> exc, String name, int workers, int loop, int from, int sc2, int em) {
+        picks.computeIfAbsent(name.startsWith("sweep") ? "sweep" : onMap(workers), k -> new int[2])[sc2 == em ? 0 : 1]++;
+        if (sc2 != em) {exc.add(String.format("patch %s L%d from P%d SC2=P%d EM=P%d", name, loop, from, sc2, em));}
     }
 
     private static double findCarryLoop(long tag, Map<Integer, List<JsonNode>> byLoop,
