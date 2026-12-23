@@ -1,5 +1,6 @@
 package io.quarkmind.sc2.real;
 
+import SC2APIProtocol.Debug;
 import SC2APIProtocol.Raw;
 import SC2APIProtocol.Sc2Api;
 import com.github.ocraft.s2client.protocol.game.Difficulty;
@@ -24,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -80,6 +82,11 @@ public class QuarkusSC2Transport {
     private volatile boolean running = false;
     private final AtomicBoolean quitting = new AtomicBoolean(false);
     private String baseBuild = "unknown";
+
+    /** Set for all recorders by the Maven profile sc2, off in normal games. */
+    public  boolean removeOpponent = Boolean.getBoolean("starcraft.sc2.remove-opponent");
+    private boolean mapRevealed;
+    private long    sparedTownHall;
 
     @ConfigProperty(name = "starcraft.sc2.skip-launch", defaultValue = "false")
     public boolean skipProcessLaunch;
@@ -213,6 +220,7 @@ public class QuarkusSC2Transport {
                 ResponseObservation ro = ResponseObservation.from(obsResp);
                 Observation obs = ro.getObservation();
                 callback.onStep(obs);
+                if (removeOpponent) {removeOpponent(obsResp.getObservation().getObservation().getRawData().getUnitsList());}
 
                 sendSync(Sc2Api.Request.newBuilder()
                     .setStep(Sc2Api.RequestStep.newBuilder().setCount(1).build()).build(),
@@ -337,7 +345,56 @@ public class QuarkusSC2Transport {
     }
 
 
+    /**
+     * For recordings: kills all the computer player has, except one town hall, without which it loses and the game ends.
+     * The map is revealed first, because only units in sight can be killed. An opponent left alive out of sight changed
+     * how our workers walk (#895).
+     */
+    private void removeOpponent(List<Raw.Unit> units) throws InterruptedException {
+        if (!mapRevealed) {
+            sendDebug(Sc2Api.RequestDebug.newBuilder().addDebug(Debug.DebugCommand.newBuilder().setGameState(Debug.DebugGameState.show_map)).build());
+            mapRevealed = true;
+        }
+        if (sparedTownHall == 0) {sparedTownHall = opponentTownHall(units);}
+        if (sparedTownHall == 0) {return;}
+        List<Long> kill = opponentUnits(units, sparedTownHall);
+        if (!kill.isEmpty()) {
+            sendDebug(Sc2Api.RequestDebug.newBuilder().addDebug(Debug.DebugCommand.newBuilder()
+                    .setKillUnit(Debug.DebugKillUnit.newBuilder().addAllTag(kill))).build());
+        }
+    }
+
+    /** The opponent's nexus, command center or hatchery with the lowest tag, 0 if none is in sight. */
+    static long opponentTownHall(List<Raw.Unit> units) {
+        return units.stream().filter(u -> u.getAlliance() == Raw.Alliance.Enemy && Set.of(59, 18, 86).contains(u.getUnitType()))
+                    .mapToLong(Raw.Unit::getTag).min().orElse(0);
+    }
+
+    static List<Long> opponentUnits(List<Raw.Unit> units, long spared) {
+        return units.stream().filter(u -> u.getAlliance() == Raw.Alliance.Enemy && u.getTag() != spared).map(Raw.Unit::getTag).toList();
+    }
+
+    /** The request without the spared town hall: recorders have a kill step of their own. */
+    static Sc2Api.RequestDebug sparing(Sc2Api.RequestDebug req, long spared) {
+        var out = Sc2Api.RequestDebug.newBuilder();
+        for (var command : req.getDebugList()) {
+            if (!command.hasKillUnit()) {
+                out.addDebug(command);
+                continue;
+            }
+            List<Long> tags = command.getKillUnit().getTagList().stream().filter(tag -> tag != spared).toList();
+            if (!tags.isEmpty()) {
+                out.addDebug(Debug.DebugCommand.newBuilder().setKillUnit(Debug.DebugKillUnit.newBuilder().addAllTag(tags)));
+            }
+        }
+        return out.build();
+    }
+
     public void sendDebug(Sc2Api.RequestDebug req) throws InterruptedException {
+        if (sparedTownHall != 0) {
+            req = sparing(req, sparedTownHall);
+            if (req.getDebugCount() == 0) {return;}
+        }
         try {
             sendSync(Sc2Api.Request.newBuilder().setDebug(req).build(), Duration.ofSeconds(5));
         } catch (InterruptedException e) {
