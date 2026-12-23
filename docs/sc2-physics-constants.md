@@ -152,7 +152,8 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 1i | Walks wrong by more than rounding | **Open, start here.** 101 of 4814 walks. Start with the two one-worker walks: `lone-s30-p4-b` out (heads slightly left on the top base) and `lone-s30-p4-a` home (one braking loop). Then home from P6, 30 walks, the largest group | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 2 | Two workers on one patch | **Open, after 1d and 1i.** Stay or leave differs on 67 of 3751 recorded arrivals, 28 of them with exactly 25 loops left. The patch chosen differs too, see rung 4 | `ArrivalDecisionTest` |
 | 3 | 8, 12, 16 workers | Waits for 1 and 2 | — |
-| 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 121 of 685 leaves | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
+| 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 121 of 685 leaves. Replace the disabled `walkDistanceDropsAtHighSaturation` by a comparison with the exact 24- and 36-worker recordings (they exist) | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
+| 5 | Gas | Not started. The disabled `oneWorkerGasRate` compared with a rounded Liquipedia rate. It needs an exact SC2 recording of one gas worker; there is none yet, ask before recording | — |
 
 **Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
 
