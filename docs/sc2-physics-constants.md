@@ -149,11 +149,11 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 1f | The 12-worker start | **Closed except for 1i.** Positions, target and first loop equal SC2 for all 12 on both bases; 11 of 12 first walks are exact from start to end on the top base and all 12 on the bottom. Minerals equal SC2 on 22 of the first 40 ticks and are 5 or 10 off on the others (tick 20: -5, was -45). Layout below | `GameStartTest`, `DualRunCalibrationTest` |
 | 1g | When a worker brakes | **Closed for a lone worker.** 2141 of 2141 decisions equal SC2. Rule below | `BrakeDecisionTest`, `RecordedWalkReplayTest` |
 | 1h | A line that reaches the target exactly 0.25 tiles from a neighbour's corner | **Closed: SC2 goes round.** Shown by one worker alone, from (3,0) to P4, where the line meets P4's footprint 0.25 tiles from P7's corner (`lone-s30-p4-a..d`, two launches per base, identical per base). On the bottom base the turn is on SC2's loop and the rest is rounding (1d). On the top base SC2 heads slightly further left (steps 313,648 where the bottom base has 315,647) and so turns three loops later. Not explained, moved to rung 1i | `LoneWalkTest` |
-| 1i | Walks wrong by more than rounding | **Open, start here.** 99 of 4814 walks. Start with the two one-worker walks: `lone-s30-p4-b` out (heads slightly left on the top base) and `lone-s30-p4-a` home (one braking loop). Then home from P6, 30 walks, the largest group | `RecordedWalkReplayTest`, `LoneWalkTest` |
+| 1i | Walks wrong by more than rounding | **Open, start here.** 73 of 4814 walks. One one-worker walk is left: `lone-s30-p4-b` out, which heads for the third corner point (below). Then home from P6, 30 walks, the largest group | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 2 | Two workers on one patch | **Open, after 1d and 1i.** Stay or leave differs on 67 of 3751 recorded arrivals, 28 of them with exactly 25 loops left. The patch chosen differs too, see rung 4 | `ArrivalDecisionTest` |
 | 3 | 8, 12, 16 workers | Waits for 1 and 2 | — |
 | 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 121 of 685 leaves. Replace the disabled `walkDistanceDropsAtHighSaturation` by a comparison with the exact 24- and 36-worker recordings (they exist) | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
-| 5 | Gas | Not started. The disabled `oneWorkerGasRate` compared with a rounded Liquipedia rate. It needs an exact SC2 recording of one gas worker; there is none yet, ask before recording | — |
+| 5 | Gas | Not started. The disabled `oneWorkerGasRate` compared with a rounded Liquipedia rate. It needs an exact SC2 recording of one gas worker; there is none yet. Recording it is approved (2026-12-23), to be done after the mining rungs | — |
 
 **Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
 
@@ -260,13 +260,15 @@ v = w*speed/4096, cut towards zero;  position += v
 - Rounding the blend's two dropped bits to nearest, with .5 down as the SC2 editor guide gives for script reals: 16 straight and 17 corner misses at best, against 7 and 14 for dropping them. For the final rounding of a component or the speed, .5 up or .5 down makes no difference: no exact .5 occurs in the one-worker steps.
 - The older models (cached direction, sub-pixel carry, Brood War length, sine table) are in `docs/specs/issue-841-cached-vs-per-loop-direction/2026-12-22-direction-investigation-notes.md`.
 
-**Rule for braking (rung 1g).** Per loop, with v the speed rounded to 1 fp, all divisions integer:
+**Rule for braking (settled, rungs 1g and 1i).** Per loop, all in integers:
 
-- A worker that is not braking starts to when the distance left is at most `v * (v/40) / 2`: 6480 fp at full speed.
-- A worker that is braking goes on while the distance left is at most `v * (v/40 + 1) / 2`, and speeds up again beyond that.
-- The distance left is measured to the target's outline in the direction the worker is *steering*. On the way round a neighbour patch that is not the direction of the target.
+- SC2 brakes when the point `position + velocity * n / 2` lies inside the target's outline (footprint plus 1536 fp; the nexus with its cut corners).
+- n = round(|velocity|) / 40, cut to a whole number, plus 1 when the worker is already braking.
+- The direction to the target or to a corner point plays no part. Only the worker's own velocity counts.
 
-Evidence: every decision of the eight one-worker recordings, and in the recordings of steps 2 to 4, on the loops where the two distances disagree (679 different combinations of speed and distance), 3131 loops fit and 3 do not. Left out are 44 loops below 70 fp per loop, where braking and holding the lowest speed look the same. The 3 are one kind: v = 313, not braking, 1118 or 1119 fp left, SC2 brakes. Unexplained. That count was made with a script. `RecordedWalkReplayTest` now holds the rule on the walks whose destination is on record.
+Evidence: 0 wrong of 120538 different recorded decisions towards a target, 0 of 4245 last steps, 1 of 14427 while steering for a corner point (`like-for-like-24w-run2` to P1, whose destination is doubtful). At full speed n is 18 from 719.5 fp per loop and 17 below, so the braking distance is about 6480 or 6113.
+
+The earlier form (distance towards the target's centre against rounded speed * n / 2) was wrong on 36 of the 120538. Dead ends: the unrounded speed with that same distance (33 wrong), and the distance along the new heading, after the blend (36 wrong).
 
 **Rule for the start of the game (rung 1f).** The same in all four recordings, two per base:
 

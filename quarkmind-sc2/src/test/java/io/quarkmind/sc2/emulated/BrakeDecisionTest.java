@@ -68,14 +68,16 @@ class BrakeDecisionTest {
             if (worker == null) {continue;}
             worker.posXFp = at[i][0];
             worker.posYFp = at[i][1];
-            int gap = worker.steeredGapFp(worker.computeAim(at[i][0], at[i][1]));
+            worker.velXFp = speed == 0 ? 0 : at[i][0] - at[i - 1][0];
+            worker.velYFp = speed == 0 ? 0 : at[i][1] - at[i - 1][1];
+            worker.braking = braking;
             if (speed > 0 && speed <= VelocityBlend.ACCEL) {
                 braking = false; // the lowest speed: braking and holding look the same
                 continue;
             }
             boolean sc2 = next < speed - VelocityBlend.ACCEL / 2;
-            if (SimulatedWorker.brakes(speed, gap, braking) != sc2) {
-                wrong.add("P" + patch + " row " + i + " speed " + speed + " gap " + gap + ": SC2 " + (sc2 ? "brakes" : "goes"));
+            if (worker.brakes() != sc2) {
+                wrong.add("P" + patch + " row " + i + " speed " + speed + ": SC2 " + (sc2 ? "brakes" : "goes"));
             }
             braking = sc2;
             count++;
