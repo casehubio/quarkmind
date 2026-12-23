@@ -150,11 +150,18 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 | 1g | When a worker brakes | **Closed for a lone worker.** 2141 of 2141 decisions equal SC2. Rule below | `BrakeDecisionTest`, `RecordedWalkReplayTest` |
 | 1h | A line that reaches the target exactly 0.25 tiles from a neighbour's corner | **Closed: SC2 goes round.** Shown by one worker alone, from (3,0) to P4, where the line meets P4's footprint 0.25 tiles from P7's corner (`lone-s30-p4-a..d`, two launches per base, identical per base). On the bottom base it heads for the point beside the corner, on the top base for the diagonal point (rung 1i). Both walks are exact on every loop | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points | **Closed.** All 2738 loops of the 85 recorded one-worker walks are exact. Rules below | `RecordedWalkReplayTest`, `LoneWalkTest` |
-| 1j | Walks among several workers that differ | **Open, start here.** 31 of 4654 walks, 226 loops. Largest groups: to P3 (9 walks), to P6 (10, mostly one loop each), to P0 (4). 37 of the 68 that were open came from the live opponent, see below | `RecordedWalkReplayTest` |
+| 1j | Mineral paths: walks among several workers that differ | **Open, start here.** 31 of 4654 walks, 226 loops. Largest groups: to P3 (9 walks), to P6 (10, mostly one loop each), to P0 (4). 37 of the 68 that were open came from the live opponent, see below | `RecordedWalkReplayTest` |
+| 1k | Mineral paths: every path there is | Not started. Recorded and exact so far: from the nexus and from chosen start tiles to each patch, and home. To list first, then compare or record: from each patch to every other one (56 pairs, sent on from a full patch), home from every side of a patch, from the place where new workers appear | `RecordedWalkReplayTest` |
+| 1l | Gas paths: one worker, each of the two geysers, both bases | Not started. On record: `calibration/cal-gas-walk-perloop-3w.json`, three workers on the left geyser of the top base, every loop from 634 to 6709, no order targets, opponent alive. Missing: one worker alone, the right geyser, the bottom base (recording approved 2026-12-23) | the disabled `oneWorkerGasRate` compared with a rounded Liquipedia rate, to be replaced |
 | 2 | Two workers on one patch | **Open, after 1j.** Stay or leave differs on 81 of 3807 recorded arrivals, 29 of them with exactly 25 loops left. The patch chosen differs too, see rung 4 | `ArrivalDecisionTest` |
-| 3 | 8, 12, 16 workers | Waits for 1 and 2. One arrival goes against "a forced leave takes the patch with the fewest workers": `corner-s1-a` loop 98 | — |
-| 4 | 24 and 36 workers, patch hopping | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 121 of 685 leaves. Replace the disabled `walkDistanceDropsAtHighSaturation` by a comparison with the exact 24- and 36-worker recordings (they exist) | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
-| 5 | Gas | Not started. The disabled `oneWorkerGasRate` compared with a rounded Liquipedia rate. It needs an exact SC2 recording of one gas worker; there is none yet. Recording it is approved (2026-12-23), to be done after the mining rungs | — |
+| 3 | Sharing out: 8, 12, 16 workers. Sent to a patch, find it full, sent on, and the next one full as well | Waits for 1 and 2. One arrival goes against "a forced leave takes the patch with the fewest workers": `corner-s1-a` loop 98 | — |
+| 4 | The same at 24 and 36 workers, where being sent on cascades | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 121 of 685 leaves. Replace the disabled `walkDistanceDropsAtHighSaturation` by a comparison with the exact 24- and 36-worker recordings (they exist) | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
+| 5 | Several workers on gas: one inside, the others wait; three and more per geyser | Waits for 1l and 2 | — |
+| 6 | Rebalancing: workers are taken off minerals or gas, killed or added | Waits for 3 to 5. On record: `rebalance-kill1of4` (no order targets, opponent alive), `interrupt-*` (one worker pulled off a harvest) | — |
+| 7 | Walking to any point on open ground (MOVE order) | Waits for 1. On record: the legs of the two recordings below | — |
+| 8 | Round obstacles: patches, geysers, the nexus, other buildings, several in a row | Waits for 7. On record: `mineral-obstacle-routing`, `nexus-obstacle-routing` (bottom base, 802 loops each) | — |
+| 9 | Round cliffs, down ramps, through narrow places | Waits for 8. Needs the walking mesh of the map | — |
+| 10 | How a live opponent changes our workers' paths | Open question, last: only when all of the above is right without an opponent and the economy matches. What is known: "A live opponent changes our recordings" below | — |
 
 **Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
 
@@ -287,6 +294,31 @@ The earlier form (distance towards the target's centre against rounded speed * n
 - On loop 0 all of them already have the same order: harvest P4, the patch nearest to the first worker. P4 is also nearest to the middle of the mineral line; one map cannot tell which of the two decides.
 - All take their first step on loop 1. There is no delay and no stagger. They spread out by picking another patch when they find the dock taken.
 - The first loop on which two launches from the same base differ is 47, when two workers arrive together and either one may stay.
+
+**Order of work (2026-12-23).** First the walks that still differ (1j). Then record the 138 recordings marked "opponent alive" again. Then the rest of the ladder and the economy. The opponent comes last.
+
+**The corner points lie on the edges of SC2's walking mesh (found 2026-12-23, not yet in the emulator).** SC2 cuts the free ground into triangles between the corners of all footprints. A worker going round a corner steers for a point on the mesh edge that leaves this corner. Measured from all walks that start with such a turn (every point that explains each step to the fp):
+
+| Corner (top base, tiles) | Point, fp from the corner | The mesh edge goes to | Walks used |
+|---|---|---|---|
+| P0 lower right (126, 165) | (1280, 0), the only one possible | P5 lower left (128, 165) | 119 to P3 |
+| P0 upper right (126, 166) | (1280, 0), the only one | P5 upper left (128, 166) | 16 to P3 |
+| P2 lower left (130, 161) | (0, -1280), the only one | P1 upper left (130, 160) | 15 to P6 |
+| P4 upper left (129, 165) | (-1280, 0), the only one | P5 lower left (128, 165) | 14 to P5 |
+| P7 upper left (130, 164) | (-1280, 0), the only one | P4 lower left (129, 164) | 8 to P4, bottom base |
+| Nexus right side, upper end (127, 160.5) | (1280, -213), one of 35 possible on each base | P1 upper left (130, 160) | 6 to P0 and P3 |
+| Nexus top side, right end (125.5, 162) | (210, 1263) fits, not the only one | P0 lower right? (126, 165) | 1, `nexus-obstacle-routing` |
+
+- The diagonal point (906, 906) is on such an edge too.
+- The nexus is an obstacle on the way out. The emulator does not have it in its list, and a worker that starts beside the nexus cuts through its corner. This is 6 of the 31 walks that differ.
+- The footprint shapes are in SC2's data (`FootprintData.xml`, `Shape/Offsets`, SC2GameData): patch 2 x 1, nexus the octagon (+-1, +-2.5), (+-2.5, +-1). A free geyser is a square of 2 x 2 tiles, not 3 x 3. With a building on it, it is an octagon (+-0.75, +-1.5), (+-1.5, +-0.75).
+- **Checked with a real mesh** (`profiler/walking-mesh.py`: constrained Delaunay triangles between the footprint corners, whole numbers, nothing fitted). All edges in the table are in it. The mesh can be cut two ways at P4 between P7 and P5, and that is where SC2 differs between the bases.
+- The same script tries all mesh points on the 31 open walks, on the loops round each difference. In 25 every one of these loops is explained. Beside the nexus SC2 steers first for the edge to P1, then for the edge from the same corner to P2, then for the patch. In the other 6 some loops fit no point: `corner-s1-a`, `corner-s2-a`, `pick-p6-s2-bot1` (first walk), `like-for-like-16w-run2` home from P2, `like-for-like-24w-run6` to P1 and to P7. Many points were tried, so a match over one or two loops proves little; the long runs do.
+- An edge that leaves the corner past the footprint's side gives a point 1280 from that side; one that leaves between the two sides gives a point 1280 from the corner. So the point is 1280 from the footprint.
+- *What the references say (read again 2026-12-23).* Blizzard's talk (GDC 2011), as summed up in gamedev.stackexchange 191954: A* and a funnel on a constrained Delaunay triangulation, and a unit stores only the next two steps of its path. The clone `liyihai-official/cis5603` (`sc2_pathing/sim/navmesh.py`) shortens every triangle edge along itself by the radius: right at every patch, but (1263, -210) at the nexus where SC2 has (1280, -213). It also turns 1:1 cliff steps into 45 degree edges, to be checked on rung 9. The rule in jdxdev "RTS Pathfinding 3" (corner moved at right angles to the average of its two neighbouring edges) is wrong: (1276, -106) at P0 where only (1280, 0) fits.
+- The problem written out for others, with raw positions: `docs/sc2-mesh-question.md`.
+- *Open:* when exactly SC2 goes on to the next point. The first points of both routes round the nexus in `nexus-obstacle-routing` fit no edge to a known corner.
+- This would also explain how a new building can change paths elsewhere: the mesh is cut again. Not shown.
 
 **Rule for walking round a neighbour patch (rung 1e).** Read from the direction of SC2's own steps in 318 recordings (13105 walks):
 
