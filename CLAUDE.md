@@ -88,6 +88,7 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | Worker contention — what SC2 does vs what the EM does (one page) | `docs/sc2-physics-constants.md` | §0 Auto-mining contention |
 | Calibration process | `docs/guides/emulator-calibration-process.md` | whole document |
 | What is calibrated, against which data, with which numbers | `docs/calibration-catalogue.md` | whole document |
+| Which SC2 per-loop recordings exist, what each holds, how to look up single walks — read before recording more | `docs/sc2-recordings-index.md` | whole document |
 | Which tests exist, what they measure, how to run the SC2 recorders | `docs/guides/test-catalog.md` | whole document |
 | SC2 fixed-point arithmetic, proven constants, sin/cos LUT | `docs/sc2-physics-constants.md` | §20 Fixed-Point Arithmetic (20.12) |
 

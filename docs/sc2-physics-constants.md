@@ -165,6 +165,7 @@ Rules: a test that fails first, no tolerance, then commit. A rung is closed only
 
 - A rule comes from step 1 to 4. A longer or fuller run may only confirm it. If the full run disagrees, go back to the smallest step that shows the difference; do not fit the full run.
 - One change at a time: one rung, one test that fails first, everything that already worked still green, commit, then the next.
+- Look in `docs/sc2-recordings-index.md` first: the walk may already be on record. After recording, regenerate it.
 - One trial per launch, enemies killed, both bases. SC2 remembers earlier trials within a launch.
 - Before using a recording count its worker tags, and count how many *different* situations it holds. The 391 one-worker loops of the `sweep-*` files that looked like evidence for the braking rule are one situation, recorded 391 times.
 
