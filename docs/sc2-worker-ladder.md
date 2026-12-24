@@ -248,7 +248,7 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 | How much a blocked line counts in the choice of a patch (it changes at the same position) | 3 |
 | Whether SC2 has a lock between two gas drops; how waiting gas workers stand | 5 |
 | How SC2 makes mesh edges from cliff tiles | 9 |
-| How the opponent changes our workers' paths; whether revealing the map or killing cures it | 12 |
+| How the opponent changes our workers' paths; whether revealing the map or killing cures it. 30 trial recordings, not in git: `~/.quarkmind/recordings/opponent-trials-2026-12-23/` | 12 |
 
 What failed already: "dead ends" in physics doc §0. Read them before trying an idea.
 
@@ -273,7 +273,7 @@ Written for models that are gone. Do not work from their text.
 | #884, #885, #886, #887, #889, #890, #892, #895 | Reached: one worker is exact, the outline replaced the circle. Close when the branch lands |
 | #880, #882, #893 | Look done: the tests they name pass, the worker walk is whole fp. Check, then close when the branch lands |
 | #874 | Superseded by #902 (rung 2) |
-| #848 | Answered: with two or more at the patch the newcomer leaves. Can be closed |
+| #848 | Answered and closed: with two or more at the patch the newcomer leaves |
 | #841, #845, #875, #877, #878 | Superseded by #903 (rung 3); its recordings decide |
 | #844, #847, #879 | Superseded by #904 (rung 4). The premise of #847 was disproved |
 | #782 | Superseded by #901 (rung 1l) |

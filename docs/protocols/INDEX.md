@@ -30,3 +30,5 @@
 | [sc2data-unit-attributes-require-calibration.md](sc2data-unit-attributes-require-calibration.md) | SC2Data.unitAttributes must be calibrated from game data — hand-written values drift from SC2 | SC2Data.unitAttributes(), any code classifying units by LIGHT/ARMORED/BIOLOGICAL/etc. |
 | [enum-switch-exhaustive-required.md](enum-switch-exhaustive-required.md) | Enum switch expressions must be exhaustive — no default arm | All switch expressions over project enums |
 | [unit-morph-emits-unitborn.md](unit-morph-emits-unitborn.md) | Unit morphs emit UnitBorn; building morphs emit UnitInit+UnitDone | StrippedReplayFeatureExtractor.handleMorph |
+| [one-set-of-walking-rules.md](one-set-of-walking-rules.md) | One place computes a worker's step; every set-up (alone, terrain, physics engine) is compared with SC2 | Any change to how workers move, or to who moves them |
+| [sc2-recordings-reveal-map-before-killing-opponent.md](sc2-recordings-reveal-map-before-killing-opponent.md) | Reveal the map, then kill all but one enemy town hall; one trial per launch | Every SC2 recorder, and every use of a recording |

@@ -9,9 +9,9 @@ refs:
   - quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/PhysicsConfig.java
   - quarkmind-sc2/src/main/resources/application.properties
 created: 2026-11-16
-updated: 2026-12-13
+updated: 2026-12-24
 ---
 
-The values in effect, for both the app and standalone tests, are the `starcraft.physics.*` keys in `quarkmind-sc2/src/main/resources/application.properties`. `@WithDefault` on `PhysicsConfig` is only a fallback. Change the property, and keep the annotation equal to it. Today four annotations differ (arrival threshold, post-pickup, deposit, approach animation; #864).
+The values in effect, for both the app and standalone tests, are the `starcraft.physics.*` keys in `quarkmind-sc2/src/main/resources/application.properties`. `@WithDefault` on `PhysicsConfig` is only a fallback. Change the property, and keep the annotation equal to it. Today two annotations differ (arrival threshold, approach animation; #864). Some properties are loaded but do nothing: `docs/sc2-physics-constants.md` §19 lists them.
 
 History: `WorkerPhysicsConfig` and `WorkerPhysicsConfigProducer`, which held two copies of every default, were replaced by the single `PhysicsConfig` mapping.
