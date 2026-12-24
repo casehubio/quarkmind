@@ -2,7 +2,8 @@ package io.quarkmind.sc2.emulated;
 
 import io.quarkmind.domain.Point2d;
 
-class SimulatedWorker implements PhysicsBody {
+/** A worker. It moves only by {@link #moveOneLoop}; the physics engine moves army units and does not know workers (#897). */
+class SimulatedWorker {
     static double COLLISION_RADIUS;
     static double COLLISION_DIAMETER;
 
@@ -512,8 +513,7 @@ class SimulatedWorker implements PhysicsBody {
                 && position.distanceTo(targetPosition) <= ARRIVAL_THRESHOLD;
     }
 
-    @Override
-    public void setWaypoints(java.util.Deque<io.quarkmind.domain.Point2d> waypoints) {
+    void setWaypoints(java.util.Deque<io.quarkmind.domain.Point2d> waypoints) {
         this.waypoints = waypoints;
         if (waypoints != null && !waypoints.isEmpty()) {
             this.targetPosition = waypoints.poll();
@@ -538,58 +538,16 @@ class SimulatedWorker implements PhysicsBody {
     }
 
 
-    @Override
-    public String tag()                         {return tag;}
+    String tag()       {return tag;}
 
-    @Override
-    public Point2d position()                   {return position;}
+    Point2d position() {return position;}
 
-    @Override
-    public void setPosition(Point2d p)          {this.position = p; syncFpFromPosition();}
+    Point2d target()   {return targetPosition;}
 
-    @Override
-    public double collisionRadius() {
-        return 0;
-    }
-
-    @Override
-    public double maxSpeed()                    {return MAX_SPEED;}
-
-    @Override
-    public double acceleration()                {return ACCELERATION;}
-
-    @Override
-    public double deceleration()                {return DECELERATION;}
-
-    @Override
-    public boolean isStatic()                   {return false;}
-
-    @Override
-    public double arrivalThreshold()            {return ARRIVAL_THRESHOLD;}
-
-    @Override
-    public double currentSpeed()                {return SC2Fixed.toDouble(currentSpeed);}
-
-    @Override
-    public void setCurrentSpeed(double s)       {this.currentSpeed = SC2Fixed.fromDouble(s);}
-
-    @Override
-    public Point2d target()                     {return targetPosition;}
-
-    @Override
-    public void setTarget(Point2d t)            {
+    void setTarget(Point2d t) {
         this.targetPosition = t;
         syncTargetFpFromPosition();
     }
-
-    @Override
-    public java.util.Deque<Point2d> waypoints() {return waypoints;}
-
-    @Override
-    public Point2d destination()                {return null;}
-
-    @Override
-    public void setDestination(Point2d d)       { /* workers don't use destination */ }
 
 
     static double discreteStopDist(double speed, double decel, double loopDuration) {

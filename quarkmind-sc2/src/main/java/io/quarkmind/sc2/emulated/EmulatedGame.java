@@ -353,15 +353,7 @@ public class EmulatedGame {
 
         List<PhysicsBody> bodies = new ArrayList<>();
 
-        // Workers — SimulatedWorker implements PhysicsBody directly
-        for (SimulatedWorker w : workerSimulation.allWorkers()) {
-            bodies.add(w);
-        }
-        for (SimulatedWorker w : workerSimulation.allMules()) {
-            bodies.add(w);
-        }
-
-        // Army units
+        // Army units. Workers are not among the bodies: they walk in workerSimulation.stepOneLoop below, and collide with nothing.
         for (Unit u : friendly.units()) {
             if (SC2Data.isWorker(u.type())) {continue;}
             PhysicsUnit pu = friendlyPhysicsUnits.computeIfAbsent(u.tag(),
@@ -416,12 +408,12 @@ public class EmulatedGame {
         }
 
         LoopCallback compositeCallback = currentLoop -> {
-            // Worker state machine (approach steering included)
+            // Workers: their walk and what they do on arrival
             workerSimulation.stepOneLoop(currentLoop);
 
             // Army waypoint management
             for (PhysicsBody body : bodies) {
-                if (body.isStatic() || body instanceof SimulatedWorker) {continue;}
+                if (body.isStatic()) {continue;}
                 PhysicsUnit pu   = (PhysicsUnit) body;
                 Point2d     dest = pu.destination();
                 if (dest == null) {continue;}

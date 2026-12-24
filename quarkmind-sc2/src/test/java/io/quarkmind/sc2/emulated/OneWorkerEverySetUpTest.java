@@ -135,7 +135,7 @@ class OneWorkerEverySetUpTest {
         WorkerSimulation  sim    = simulation(patch, sc2.get(0), null);
         SimulatedWorker   worker = sim.worker("w");
         PhysicsEngine     engine = new PhysicsEngine(new CollisionGrid(2.0), null, 2);
-        List<PhysicsBody> bodies = List.of(worker, new StaticBody("nexus", sim.bases().get(0).position(), Math.sqrt(12.5)));
+        List<PhysicsBody> bodies = List.of(new StaticBody("nexus", sim.bases().get(0).position(), Math.sqrt(12.5)));
         List<Pos>         em     = new ArrayList<>(List.of(sc2.get(0)));
         for (int t = 0; em.size() < sc2.size(); t++) {
             double tickStart = t * (double) SimulatedWorker.LOOPS_PER_TICK;
