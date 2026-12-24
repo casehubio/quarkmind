@@ -11,7 +11,7 @@ Each entry documents value, source, and confidence level.
 
 ## 0. Standing Rules, Hard Gates and SC2 Recording
 
-The permanent rules for all EmulatedGame physics work, how SC2 workers walk and choose patches, what the emulator does today, the ladder that decides what is worked on, and how to record SC2. §15b "VERIFIED" holds the evidence for how SC2 workers choose patches.
+The permanent rules for all EmulatedGame physics work, how SC2 workers walk and choose patches, what the emulator does today, and how to record SC2. What is worked on, and in which order: `docs/sc2-worker-ladder.md`. §15b "VERIFIED" holds the evidence for how SC2 workers choose patches.
 
 ### EmulatedGame Design Rules
 
@@ -97,7 +97,7 @@ There is no dock point: where a worker stops follows from where it came from. Th
 
 - *NavMesh.* `SimulatedWorker.setTargetWithPathFp` asks the NavMesh for a path and lays it over the exact route. On the bottom base it puts a point (128.5, 42.5) in front of P5's centre, and the worker walks into the patch, to 0.5 tiles from the centre.
 - *Physics engine.* With it on, workers are not moved by `SimulatedWorker.moveOneLoop` but by `PhysicsEngine.moveOneLoop`: `double`, straight up and down in speed, no outline and no corner points. It walks them all the way to the target. Since the target became the patch centre (#895) that is 0.85 to 1.45 tiles too far on every walk. Before #895 the target was the edge.
-- *What it needs.* One way of walking for workers everywhere: the engine calls `SimulatedWorker.moveOneLoop` for them, and mining walks do not go through the NavMesh. Rung 1m. Not started.
+- *What it needs.* One way of walking for workers everywhere: the engine calls `SimulatedWorker.moveOneLoop` for them, and mining walks do not go through the NavMesh. Rung 1m, #897. Not started.
 
 #### Auto-mining contention — what SC2 does and what the EM does (#840 implemented)
 
@@ -159,57 +159,11 @@ There is no dock point: where a worker stops follows from where it came from. Th
 
 **Gate 4 — Path first, timing second.** Positions must match SC2 before walk distances, cycle lengths or income are compared. A right total from a wrong route is coincidence.
 
-#### Physics ladder — work it from the bottom, one rung at a time
+#### Physics ladder — moved to its own file
 
-Rules: a test that fails first, no tolerance, then commit. A rung is closed only when it equals SC2; anything less stays open with its exact number pinned in a test. Do not work on a level while a rung below it is open.
+**`docs/sc2-worker-ladder.md`** says what is worked on, in which order, with the use cases of every rung, the decisions, the open questions and the issues. The rung numbers in this document are the ones there.
 
-| Rung | What | State (2026-12-23, #895) | Test |
-|---|---|---|---|
-| 1a | Stopping line: first loop inside the outline | **Closed.** SC2 workers miss it by as little as 4 fp and take another step; none stops outside | `LiveWorkerCycleTest` |
-| 1b | Deposit: land in one loop, first step out in the next | **Closed.** The EM did both in one loop since `d381aed8`, which hid a walk that was then one loop too long | `LiveWorkerCycleTest` |
-| 1c | Whole cycles on P1 (straight, level) | **Closed.** 471 of 471 loops at SC2's exact position | `LiveWorkerCycleTest` |
-| 1d | Rounding of a single step | **Closed.** All 1884 leg steps and all 132476 different recorded steps that steer straight for their target are exact, and one worker is at SC2's exact position on every loop to and from all 8 patches. The loops still wrong in walks among several workers belong to 1j; the numbers are in `RecordedWalkReplayTest`. Near a corner point (P3) the worker turns at once, see the rule below | `VelocityBlendTest`, `RecordedLegReplayTest`, `LiveWorkerCycleTest`, `RecordedWalkReplayTest` |
-| 1e | Turning round a neighbour patch | **Closed for a lone worker.** Every recorded turn (P3, P6, out and back) falls on SC2's loop, P6 is at SC2's exact position on 429 of 429 loops and P3 has SC2's cycles. P4 and P5 go straight: their drift is rounding, not turning. Rule below | `RecordedLegReplayTest`, `LiveWorkerCycleTest` |
-| 1f | The 12-worker start | **Closed.** Positions, target and first loop equal SC2 for all 12 on both bases; all 12 first walks are exact from start to end on both bases. Minerals equal SC2 on 28 of the first 40 ticks and are 5 or 10 off on the others (ticks 20 and 40 are equal). Layout below | `GameStartTest`, `DualRunCalibrationTest` |
-| 1g | When a worker brakes | **Closed for a lone worker.** 2141 of 2141 decisions equal SC2. Rule below | `BrakeDecisionTest`, `RecordedWalkReplayTest` |
-| 1h | A line that reaches the target exactly 0.25 tiles from a neighbour's corner | **Closed: SC2 goes round.** Shown by one worker alone, from (3,0) to P4, where the line meets P4's footprint 0.25 tiles from P7's corner (`lone-s30-p4-a..d`, two launches per base, identical per base). On the bottom base it heads for the point beside the corner, on the top base for the diagonal point (rung 1i). Both walks are exact on every loop | `LoneWalkTest` |
-| 1i | One worker: route, braking and corner points | **Closed.** All 2738 loops of the 85 recorded one-worker walks are exact. Rules below | `RecordedWalkReplayTest`, `LoneWalkTest` |
-| 1j | Mineral paths: walks among several workers that differ | **Open, start here.** 22 of 4654 walks, 120 loops. Largest groups: to P6 (9 walks, mostly one loop each), to P0 (4, one or two loops each). 37 of the 68 that were open came from the live opponent, see below | `RecordedWalkReplayTest` |
-| 1k | Mineral paths: every path there is | Not started. Recorded and exact so far: from the nexus and from chosen start tiles to each patch, and home. To list first, then compare or record: from each patch to every other one (56 pairs, sent on from a full patch), home from every side of a patch, from the place where new workers appear | `RecordedWalkReplayTest` |
-| 1l | Gas paths: one worker, each of the two geysers, both bases | Not started. Today a gas walk ends at a fixed distance from the building's centre, not at an outline (§4). On record: `calibration/cal-gas-walk-perloop-3w.json`, three workers on the left geyser of the top base, every loop from 634 to 6709, no order targets, opponent alive. Missing: one worker alone, the right geyser, the bottom base (recording approved 2026-12-23) | the disabled `oneWorkerGasRate` compared with a rounded Liquipedia rate, to be replaced |
-| 1m | The same walk wherever the emulator runs: on map terrain and with the physics engine on | Open, found 2026-12-23. On terrain P5 of the bottom base is wrong on all 425 loops; with the engine on 1 of 3573 loops is right. See "Where the emulator does not use these rules" above. Its place in the order is not decided | none yet: the walk tests run without terrain and engine |
-| 2 | Two workers on one patch | **Open, after 1j.** Stay or leave differs on 81 of 3807 recorded arrivals, 29 of them with exactly 25 loops left. The patch chosen differs too, see rung 4 | `ArrivalDecisionTest` |
-| 3 | Sharing out: 8, 12, 16 workers. Sent to a patch, find it full, sent on, and the next one full as well | Waits for 1 and 2. One arrival goes against "a forced leave takes the patch with the fewest workers": `corner-s1-a` loop 98 | — |
-| 4 | The same at 24 and 36 workers, where being sent on cascades | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 136 of 727 leaves. Replace the disabled `walkDistanceDropsAtHighSaturation` by a comparison with the exact 24- and 36-worker recordings (they exist) | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
-| 5 | Several workers on gas: one inside, the others wait; three and more per geyser | Waits for 1l and 2 | — |
-| 6 | Rebalancing: workers are taken off minerals or gas, killed or added | Waits for 3 to 5. On record: `rebalance-kill1of4` (no order targets, opponent alive), `interrupt-*` (one worker pulled off a harvest) | — |
-| 7 | Walking to any point on open ground (MOVE order) | Waits for 1. On record: the legs of the two recordings below | — |
-| 8 | Round obstacles: patches, geysers, the nexus, other buildings, several in a row | Waits for 7. On record: `mineral-obstacle-routing`, `nexus-obstacle-routing` (bottom base, 802 loops each) | — |
-| 9 | Round cliffs, down ramps, through narrow places | Waits for 8. Needs the walking mesh of the map | — |
-| 10 | How a live opponent changes our workers' paths | Open question, last: only when all of the above is right without an opponent and the economy matches. What is known: "A live opponent changes our recordings" below | — |
-
-**Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
-
-| Step | Who is sent | When | Settles | Recordings |
-|---|---|---|---|---|
-| 1 | One worker, alone on the map, to one patch. Then restart SC2 and send it to the next patch, P0 to P7 | One order; it runs free for 3 or more cycles | Walking, rounding, braking, aim, stopping line, deposit: all of level 1 | `debug-create-1w-p0..p7`, `gate1-1w-p0` |
-| 2 | Two workers to one patch | The second is timed to arrive with a chosen number of loops left on the first one's harvest | Wait or leave, and for which patch | `pick-p0..p7`, `x25-*`, `arrive-*` |
-| 3 | Three, then five workers to one patch, restart for each patch | All on one loop from one spot: they arrive a few loops apart | Who gets the dock, who is sent on, and to where | `side-3w-p1..p7`, `side-5w-p0..p7`, `gate1-5w-p0`, `group-5w-p0` |
-| 4 | Seven and eight workers to one patch, restart for each patch | As step 3 | The same with every patch in use | `side-7w-p0..p7`, `side-8w-p1..p7`, `repeat-8w-p0-a..e` |
-| 5 | The real start: SC2 orders all 12 itself on loop 0 | Not ours to choose | Nothing. It is the check at the end | `start-12w-a..d` |
-
-- A rule comes from step 1 to 4. A longer or fuller run may only confirm it. If the full run disagrees, go back to the smallest step that shows the difference; do not fit the full run.
-- The measure is the route: every loop at SC2's exact position. Income and delivery counts say nothing about it; economy waits until the routes are exact.
-- No limit or "close to" in a test unless it has a valid reason, written on that line. Where the emulator is not equal to SC2 the test asks for equality and is `@Disabled` with SC2's value, the emulator's value and the reason. Never put the emulator's own output in as the expected value to get a green test. Not done yet for the 233 limits in `limits-left.txt`.
-- Whatever is found goes into a test in the same commit: SC2's recording, the same situation in the emulator, equal output. Then a row in the table below. A finding that only a script has seen is not settled.
-- The ladder decides what is worked on. New findings get a rung of their own and wait their turn; tests, tooling and documents are part of a rung, not work in their place. A session starts by naming its rung and ends by giving the number of exact routes before and after.
-- When an idea for a rung fails, write it under "dead ends" and go back to the smallest recording. After two failed ideas stop and say so.
-- One change at a time: one rung, one test that fails first, everything that already worked still green, commit, then the next.
-- Look in `docs/sc2-recordings-index.md` first: the walk may already be on record. After recording, regenerate it.
-- One trial per launch, enemies killed, both bases. SC2 remembers earlier trials within a launch.
-- Before using a recording count its worker tags, and count how many *different* situations it holds. The 391 one-worker loops of the `sweep-*` files that looked like evidence for the braking rule are one situation, recorded 391 times.
-
-**Settled rules and the tests that hold them.** Nothing counts as settled without a row here. `SettledRulesTest` fails the build when a row names a test or a recording that does not exist, when the test is not part of the default suite, or when a closed rung above has no row. *Held* means: SC2's recording and the emulator's own code give the same answer, and changing the rule on purpose turns the test red. *Open* means they are not equal yet, and every loop or decision that differs is listed. No test here allows a tolerance: `SettledRulesTest` also fails when one of them uses a limit or a closeness, and when a limit is added to any other emulator or playbook test (`limits-left.txt` holds the old ones).
+**Settled rules and the tests that hold them.** Nothing counts as settled without a row here. `SettledRulesTest` fails the build when a row names a test or a recording that does not exist, when the test is not part of the default suite, or when a closed rung of the ladder has no row. *Held* means: SC2's recording and the emulator's own code give the same answer, and changing the rule on purpose turns the test red. *Open* means they are not equal yet, and every loop or decision that differs is listed. No test here allows a tolerance: `SettledRulesTest` also fails when one of them uses a limit or a closeness, and when a limit is added to any other emulator or playbook test (`limits-left.txt` holds the old ones).
 
 | Rung | Rule | State | Test | Recordings |
 |---|---|---|---|---|
@@ -322,8 +276,6 @@ The earlier form (distance towards the target's centre against rounded speed * n
 - All take their first step on loop 1. There is no delay and no stagger. They spread out by picking another patch when they find the dock taken.
 - The first loop on which two launches from the same base differ is 47, when two workers arrive together and either one may stay.
 
-**Order of work (2026-12-23).** First the walks that still differ (1j). Then record the 138 recordings marked "opponent alive" again. Then the rest of the ladder and the economy. The opponent comes last. Where 1m goes is not decided; no economy number can be exact before it is done, because every one of them is measured on terrain.
-
 **The corner points lie on the edges of SC2's walking mesh (found 2026-12-23; in the emulator for the way out, not for the way home).** SC2 cuts the free ground into triangles between the corners of all footprints. A worker going round a corner steers for a point on the mesh edge that leaves this corner. Measured from all walks that start with such a turn (every point that explains each step to the fp):
 
 | Corner (top base, tiles) | Point, fp from the corner | The mesh edge goes to | Walks used |
@@ -373,24 +325,6 @@ Evidence: `lone-s30-p4-b` and six walks among several workers became exact on ev
 Dead end: dropping a point beside a corner by the centre line on the way home too. It makes 232 more loops wrong, all home from P3 round P0.
 
 A lone worker can have more than one stable cycle: on P0, bottom base, it settles at 105 loops from SC2's recorded deposit point and at 107 from the EM's spawn point. Compare cycles only from a recorded SC2 position.
-
-#### Open issues and where they belong
-
-The ladder decides the order. An issue is worked on when its rung is reached.
-
-| Rung | Issues | What is left |
-|---|---|---|
-| 1j, 1k | #895, #885 | The 22 walks that differ; every path there is |
-| 1l, 5 | #782 | Gas walks, recorded at more than one distance |
-| 1m | none yet | Same walk on terrain and with the physics engine on |
-| 2 | #848, #855 | #848 is answered (two or more at the dock: always leaves) and can be closed. #855: two leaves the rules do not explain |
-| 2, 3 | #854, #857 | How long a mined patch is remembered, the tie order on another map; whether a fixed random seed repeats SC2's list order |
-| 3, 4 | #841, #844, #845, #847, #875, #879 | Walk distance at 2.0 and 3.0 w/p. Written for older models of the walk: measure again when their rung is reached, then close or rewrite. The premise of #847 was disproved |
-| 6 | #863 | Workers moved to a new base never fill its free gas slots |
-| 8, 9 | #760, #769 | Terrain grids of other maps; #769 is about steering, removed in #826 |
-| other races | #834 | Interaction distance on Command Center and Hatchery |
-| recorders and settings | #853, #858, #817, #856, #864, #872 | Faults in the recorders, settings nothing reads, stale names in tests |
-| not economy | #862, #865 | Placeholder health and shields; the live economics plugin throws every tick |
 
 ---
 

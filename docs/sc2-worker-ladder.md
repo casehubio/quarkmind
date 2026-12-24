@@ -1,0 +1,282 @@
+# SC2 worker ladder — what we work on, in which order
+
+**Start every session here.** This file is the plan: order, use cases, decisions, open questions. The rules and their evidence are in `docs/sc2-physics-constants.md` §0. Epic: #896.
+
+**Goal.** Every worker stands where SC2 has it, on every loop, in whole 1/4096 tiles (fp), and decides as SC2 does. The economy follows from that. It is never tuned.
+
+## Where we are (2026-12-24)
+
+- **Score: 8 of 8.** One worker alone is exact on all 8 patches, 3573 of 3573 loops. Of all 4739 recorded walks 4717 are exact.
+- **That holds only for the worker code alone.** With map terrain 3148 of 3573 loops are right, in the real game (physics engine on) 1 of 3573. Rung 1m.
+- **Next: rung 1m, #897.** Then the way home (1j, #898).
+- **Unfinished work:** branch `wip/895-way-home-mesh`, commit `ccf8ef87`, pushed. State and next step: #898.
+- **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
+
+Update this section at the end of every session: score, exact walks before and after, next step.
+
+## The ladder
+
+Work from the top. One rung at a time. A rung is closed only when it equals SC2; anything less stays open with its exact number pinned in a test. `SettledRulesTest` fails when a closed rung has no rule in the physics doc, or an open rung has no issue.
+
+| Rung | What | State | Issue | Test |
+|---|---|---|---|---|
+| 1a | Stopping line: first loop inside the outline | **Closed.** | — | `LiveWorkerCycleTest` |
+| 1b | Deposit: land in one loop, first step out in the next | **Closed.** | — | `LiveWorkerCycleTest` |
+| 1c | Whole cycles on P1, straight and level | **Closed.** | — | `LiveWorkerCycleTest` |
+| 1d | Rounding of a single step | **Closed.** | — | `VelocityBlendTest`, `RecordedLegReplayTest` |
+| 1e | Turning round a neighbour patch | **Closed.** | — | `RecordedLegReplayTest` |
+| 1f | The 12-worker start | **Closed.** | — | `GameStartTest` |
+| 1g | When a worker brakes | **Closed.** | — | `BrakeDecisionTest` |
+| 1h | A line exactly 0.25 tiles from a corner | **Closed.** | — | `LoneWalkTest` |
+| 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
+| 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Next.** Not started | #897 | to be written |
+| 1j | Make the last 22 differing mineral walks exact | Open. 22 of 4739 walks, 120 loops. Way home by the mesh is half done on branch `wip/895-way-home-mesh` | #898 | `RecordedWalkReplayTest` |
+| 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
+| 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Not started. Exact so far: from the nexus and from chosen tiles to each patch, and home | #900 | `RecordedWalkReplayTest` |
+| 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
+| 2 | Decide stay or leave exactly as SC2 for two workers on one patch | Open. 81 of 3807 arrivals differ | #902 | `ArrivalDecisionTest` |
+| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | Waits for 2. 136 of 727 choices of patch differ (outside the sweeps) | #903 | `ArrivalDecisionTest` |
+| 4 | Match SC2 at 24 and 36 workers, where being sent on cascades | Waits for 3 | #904 | `ArrivalDecisionTest` |
+| 5 | Several workers on gas: who goes in, who waits, where | Waits for 1l and 2 | #905 | to be written |
+| 6 | Workers taken off or added: rebalancing as SC2 does it | Waits for 3 to 5 | #906 | to be written |
+| 7 | Walk to any point on open ground exactly as SC2 | Waits for 1 | #907 | to be written |
+| 8 | Walk round obstacles exactly as SC2: patches, geysers, nexus, other buildings, several in a row | Waits for 7 | #908 | to be written |
+| 9 | Walk round cliffs, down ramps and through narrow places exactly as SC2 | Waits for 8 | #909 | to be written |
+| 10 | The same for SCV and Drone, Command Center and Hatchery, and the MULE | Waits for 1 to 9 | #910 | to be written |
+| 11 | Economies match SC2 without tuning | Waits for all above | #911 | `DualRunCalibrationTest` |
+| 12 | How a live opponent changes our workers' paths | Last for workers, by decision | #912 | to be written |
+| 13 | Move army units by the same walking rules as workers | After the workers, under #629 | #913 | to be written |
+
+Along the way, no rungs: #914 (three red tests that check the old walk), #915 (233 limits in old tests).
+
+## Use cases per open rung
+
+Smallest first. Tick a case only when it equals SC2 and a test holds it.
+
+**1m — #897: Move workers by one set of walking rules everywhere, also with terrain and the physics engine on**
+
+- [ ] One worker, 8 patches, engine on, no terrain: every loop equals SC2
+- [ ] The same with TorchesAIE terrain, engine off (P5 on the bottom base is wrong today)
+- [ ] The same with both on, as in the real game
+- [ ] `physicsHandlesMovement` and the engine's own formula for workers are gone
+- [ ] The 12-worker start with both on equals the run without them
+
+**1j — #898: Make the last 22 differing mineral walks exact**
+
+- [ ] Way home by SC2's walking mesh, as the way out already is
+- [ ] When SC2 lets go of a corner point early near the nexus (`rot-p0-q25`, `like-for-like-36w-run4`)
+- [ ] To P6: 9 walks, mostly one loop each
+- [ ] `corner-s1-a`, `corner-s2-a`: loops that fit no point
+- [ ] `walk-differences.txt` is empty, or each line left has a written reason
+
+**1n — #899: Record the 138 recordings with a live opponent again, without one**
+
+- [ ] List them in groups by recorder, with the question each one answers; drop those nobody needs
+- [ ] Record each group again with the opponent removed (Maven profile `sc2` does it)
+- [ ] Count workers and check the base in each new file before using it
+- [ ] Regenerate the index; compare the differences before and after
+
+**1k — #900: Prove every mineral path: from every patch to every other, home from every side, from the spawn place**
+
+- [ ] List all paths and mark which are on record: 56 pairs of patches on each base
+- [ ] From each patch to every other one
+- [ ] Home from every side of a patch a worker can stand on
+- [ ] From the place where a new worker appears (SC2 on the top base: 126.6, 161.4) to each patch
+- [ ] Record what is missing, one worker alone, then compare
+
+**1l — #901: Make the gas walk of one worker exact, for each geyser on both bases**
+
+- [ ] Record one worker alone on each of the 2 geysers, both bases, enemies removed
+- [ ] Outline: the octagon of a gas building from `FootprintData.xml`, not a circle
+- [ ] Where the worker goes in and comes out
+- [ ] Loops inside: SC2 shows 32, we use 31.7
+- [ ] Way home and drop
+- [ ] Replace the disabled `oneWorkerGasRate` by a comparison with the recording
+
+**2 — #902: Decide stay or leave exactly as SC2 for two workers on one patch**
+
+- [ ] 25 loops left: SC2 goes either way, we always leave (29 of the 81)
+- [ ] Fewer than 25 and more than 25 left (42 of the 81)
+- [ ] Two or more at the patch: SC2 always leaves, we only when a patch with fewer workers exists (10 of the 81)
+- [ ] "3 against none", which the emulator does not have
+- [ ] The lock of 22 loops after a miner leaves: a fitted number, never seen in SC2
+
+**3 — #903: Share out 8, 12 and 16 workers over the patches exactly as SC2**
+
+- [ ] Which patch a leaving worker takes, one leave at a time
+- [ ] Chains of two and more
+- [ ] `corner-s1-a` loop 98: goes against "the patch with the fewest workers"
+- [ ] The start with 12 workers over whole games
+- [ ] Workers per patch after each cycle equal SC2 at 8, 12, 16
+
+**4 — #904: Match SC2 at 24 and 36 workers, where being sent on cascades**
+
+- [ ] Compare arrival by arrival with `like-for-like-24w` and `-36w`, first difference first
+- [ ] Share of trips sent on
+- [ ] Workers per patch: SC2 is uneven, for example [6,5,3,3,3,2,2] on 7 patches
+- [ ] Replace the disabled `walkDistanceDropsAtHighSaturation`
+
+**5 — #905: Several workers on gas: who goes in, who waits, where**
+
+- [ ] 2, 3 and 4 workers on one geyser
+- [ ] Two geysers with 3 each
+- [ ] Where a waiting worker stands and when it goes in
+- [ ] Is there any lock at the nexus?
+- [ ] Totals at tick 304: SC2 552 with 3 workers, 1044 or 1204 with 6
+
+**6 — #906: Workers taken off or added: rebalancing as SC2 does it**
+
+- [ ] One worker taken off a patch with 2 and with 3
+- [ ] A worker taken off in the middle of a harvest (`interrupt-*`)
+- [ ] A worker killed (`rebalance-kill1of4`, to be made again)
+- [ ] Minerals to gas and back
+- [ ] A new worker joining a full base
+- [ ] A patch running out
+- [ ] Workers sent to a new base, minerals and gas (#863)
+
+**7 — #907: Walk to any point on open ground exactly as SC2**
+
+- [ ] Straight walks in 8 directions, from rest
+- [ ] A new order while walking
+- [ ] Turning back
+- [ ] How a walk ends when the target is a point, not a building
+
+**8 — #908: Walk round obstacles exactly as SC2: patches, geysers, nexus, other buildings, several in a row**
+
+- [ ] All patches in the way
+- [ ] The nexus, each side
+- [ ] A geyser, free and with a building
+- [ ] A 3x3 and a 2x2 building
+- [ ] Two obstacles in a row
+- [ ] A building placed while a worker walks
+
+**9 — #909: Walk round cliffs, down ramps and through narrow places exactly as SC2**
+
+- [ ] Along a cliff
+- [ ] Down and up a ramp
+- [ ] Between a building and a cliff
+- [ ] Between two buildings
+- [ ] To the natural base
+- [ ] All of it on a second map (#760)
+
+**10 — #910: The same for SCV and Drone, Command Center and Hatchery, and the MULE**
+
+- [ ] One SCV on all 8 patches
+- [ ] One Drone on all 8 patches
+- [ ] Outline of Command Center and Hatchery
+- [ ] Drone speed: our table says 2.95, the other workers have 3.94
+- [ ] A MULE loop by loop: its cargo and standing time were fitted to one total, which is now 22% too low
+- [ ] New workers of each race: where they appear
+
+**11 — #911: Economies match SC2 without tuning**
+
+- [ ] 4 to 40 workers, all three races, minerals and gas
+- [ ] Own build times, one base: 3700 against 3105 now
+- [ ] Two bases, all three races
+- [ ] Exact worker counts written down for every playbook
+- [ ] Every limit in these tests replaced by equality
+
+**12 — #912: How a live opponent changes our workers' paths**
+
+- [ ] Opponent alive, not revealed: does it come back?
+- [ ] Is it revealing the map or killing that cures it?
+- [ ] Does a new building of the opponent cut the mesh anew?
+- [ ] Then the rule in the emulator
+
+**13 — #913: Move army units by the same walking rules as workers**
+
+- [ ] One Zealot alone on open ground, loop by loop
+- [ ] A slow turner alone (Siege Tank)
+- [ ] Round one building
+- [ ] Which clearance other sizes use
+- [ ] Then type by type
+
+## How to work
+
+**Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
+
+| Step | Who is sent | When | Settles | Recordings |
+|---|---|---|---|---|
+| 1 | One worker, alone on the map, to one patch. Then restart SC2 and send it to the next patch, P0 to P7 | One order; it runs free for 3 or more cycles | Walking, rounding, braking, aim, stopping line, deposit: all of level 1 | `debug-create-1w-p0..p7`, `gate1-1w-p0` |
+| 2 | Two workers to one patch | The second is timed to arrive with a chosen number of loops left on the first one's harvest | Wait or leave, and for which patch | `pick-p0..p7`, `x25-*`, `arrive-*` |
+| 3 | Three, then five workers to one patch, restart for each patch | All on one loop from one spot: they arrive a few loops apart | Who gets the dock, who is sent on, and to where | `side-3w-p1..p7`, `side-5w-p0..p7`, `gate1-5w-p0`, `group-5w-p0` |
+| 4 | Seven and eight workers to one patch, restart for each patch | As step 3 | The same with every patch in use | `side-7w-p0..p7`, `side-8w-p1..p7`, `repeat-8w-p0-a..e` |
+| 5 | The real start: SC2 orders all 12 itself on loop 0 | Not ours to choose | Nothing. It is the check at the end | `start-12w-a..d` |
+
+- A rule comes from step 1 to 4. A longer or fuller run may only confirm it. If the full run disagrees, go back to the smallest step that shows the difference; do not fit the full run.
+- The measure is the route: every loop at SC2's exact position. Income and delivery counts say nothing about it; economy waits until the routes are exact.
+- No limit or "close to" in a test unless it has a valid reason, written on that line. Where the emulator is not equal to SC2 the test asks for equality and is `@Disabled` with SC2's value, the emulator's value and the reason. Never put the emulator's own output in as the expected value to get a green test. Not done yet for the 233 limits in `limits-left.txt`.
+- Whatever is found goes into a test in the same commit: SC2's recording, the same situation in the emulator, equal output. Then a row in the table "Settled rules and the tests that hold them" (physics doc §0). A finding that only a script has seen is not settled.
+- The ladder decides what is worked on. New findings go under "Found on the way" below, or get a rung and an issue of their own, and wait their turn; tests, tooling and documents are part of a rung, not work in their place. A session starts by naming its rung and ends by giving the number of exact routes before and after.
+- When an idea for a rung fails, write it under "dead ends" in the physics doc and go back to the smallest recording. After two failed ideas stop and say so.
+- One change at a time: one rung, one test that fails first, everything that already worked still green, commit, then the next.
+- Look in `docs/sc2-recordings-index.md` first: the walk may already be on record. After recording, regenerate it.
+- One trial per launch, enemies killed, both bases. SC2 remembers earlier trials within a launch.
+- Before using a recording count its worker tags, and count how many *different* situations it holds. The 391 one-worker loops of the `sweep-*` files that looked like evidence for the braking rule are one situation, recorded 391 times.
+
+**Stop and ask** when two ideas for a rung have failed, when a recording seems to be missing, or when a number in the documents does not come out again.
+
+## Decided
+
+| Decision | Why |
+|---|---|
+| Exact only: whole fp, no tolerance, no fitted constant | Every fitted number hid a wrong rule |
+| Minerals and gas without an opponent first, economies next, the opponent last | One cause at a time |
+| Workers steer for the centre of the patch and stop at the outline | Recorded, on every walk. A wrong stop is never cured by moving the target back to the edge |
+| One set of walking rules for all units. Workers now, army when one unit has been recorded alone | Two copies drifted apart: the tests ran one, the game the other |
+| Corner points come from SC2's walking mesh, each step kept only when every exact walk stays exact | Points beside and above a corner are right only where the mesh edge is level or upright |
+| Recorders kill the opponent by debug command, one trial per launch, both bases | A live opponent and earlier trials change what our workers do |
+| The 138 recordings with a live opponent are made again, after the 22 differing walks | The same differences need not be explained twice |
+| `walk-differences.txt` may only get shorter; only a new recording may add a line | It is the measure of progress |
+| The emulator's own output is never the expected value | A green test must mean equal to SC2 |
+| Replaced models go to `docs/benchmarks/sc2-physics-history.md`, word for word | Nobody tries them again |
+
+## Open questions
+
+What SC2 does and we do not know. Each belongs to a rung and waits for it.
+
+| Question | Rung |
+|---|---|
+| When exactly SC2 goes on to the next corner point near the nexus | 1j |
+| Why a point beside a corner is kept on the way home although the line is clear | 1j |
+| When a standing worker skips a corner point (seen at 378 fp, we use 395) | 1j |
+| Two loops of `like-for-like-16w-run2`, home from P2, fit no aim | 1j |
+| Why the diagonal point is 906 fp and not 905; which way the mesh is cut on another map | 1j, 9 |
+| What decides at exactly 25 loops left; whether a fixed random seed repeats it (#857) | 2 |
+| Two leaves nobody can explain (#855); how long a mined patch is remembered (#854) | 2, 3 |
+| Whether the lock of 22 loops after a miner leaves exists at all | 2 |
+| How much a blocked line counts in the choice of a patch (it changes at the same position) | 3 |
+| Whether SC2 has a lock between two gas drops; how waiting gas workers stand | 5 |
+| How SC2 makes mesh edges from cliff tiles | 9 |
+| How the opponent changes our workers' paths; whether revealing the map or killing cures it. 30 trial recordings, not in git: `~/.quarkmind/recordings/opponent-trials-2026-12-23/` | 12 |
+
+What failed already: "dead ends" in physics doc §0. Read them before trying an idea.
+
+## Found on the way
+
+Not on the ladder. Nobody works on these while a rung is open.
+
+| What | Issue |
+|---|---|
+| Settings and constants that nothing reads (physics doc §19 lists all) | #856, #894 |
+| Recorders: endless waits, cut-off runs saved as complete, Zerg army baseline | #853, #858, #817 |
+| Small test and config faults, old names in tests | #864, #872 |
+| Health and shields of 50 of 68 unit types are placeholders | #862 |
+| Economics plugin throws on every tick | #865 |
+
+## Older issues
+
+Written for models that are gone. Do not work from their text.
+
+| Issues | What to do |
+|---|---|
+| #884, #885, #886, #887, #889, #890, #892, #895 | Reached: one worker is exact, the outline replaced the circle. Close when the branch lands |
+| #880, #882, #893 | Look done: the tests they name pass, the worker walk is whole fp. Check, then close when the branch lands |
+| #874 | Superseded by #902 (rung 2) |
+| #848 | Answered and closed: with two or more at the patch the newcomer leaves |
+| #841, #845, #875, #877, #878 | Superseded by #903 (rung 3); its recordings decide |
+| #844, #847, #879 | Superseded by #904 (rung 4). The premise of #847 was disproved |
+| #782 | Superseded by #901 (rung 1l) |
+| #834 | Superseded by #910 (rung 10) |
+| #769 | Its steering was removed in #826; the mesh replaces it (rung 9) |
+| #868, #869, #873 | Walk distance baselines. The route is the measure now; not needed |

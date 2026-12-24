@@ -1,0 +1,15 @@
+---
+id: PP-20261224-7e9545
+title: "Workers walk by one set of rules, and every way of running the emulator is tested against SC2"
+type: rule
+scope: repo
+applies_to: "quarkmind-sc2 emulated: SimulatedWorker, WorkerSimulation, PhysicsEngine, EmulatedGame"
+severity: critical
+refs:
+  - docs/sc2-worker-ladder.md
+  - docs/sc2-physics-constants.md
+violation_hint: 'A second method that computes a step, a target or a stop for a worker; or a walk change checked only in WorkerSimulation alone'
+created: 2026-12-24
+---
+
+There is one place that knows how a worker takes a step. Nothing copies it, and nothing switches between two versions. A change of target, outline or step is checked in every set-up the emulator runs in: worker code alone, with map terrain, and with the physics engine on. On 2026-12-23 the walk was exact on 3573 of 3573 loops in the first set-up and on 1 of 3573 in the last, because the engine held an older copy and no test compared it with SC2. Rung 1m (#897) removes that copy; until it is closed this rule is broken, knowingly.

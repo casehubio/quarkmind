@@ -15,7 +15,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Level 1 of the physics ladder (docs/sc2-physics-constants.md §0): one worker, one patch, whole mining cycles.
+ * Level 1 of the ladder (docs/sc2-worker-ladder.md): one worker, one patch, whole mining cycles.
  *
  * <p>A live worker starts on SC2's own first deposit point and then runs free. Nothing is corrected on the way, and
  * nothing has a tolerance: cycle lengths and the number of loops at SC2's exact position must be equal to the values

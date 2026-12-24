@@ -1,0 +1,16 @@
+---
+id: PP-20261224-c31e0b
+title: "SC2 recordings reveal the map before killing the opponent"
+type: rule
+scope: repo
+applies_to: "All SC2 recorder tests and QuarkusSC2Transport.removeOpponent"
+severity: important
+refs:
+  - docs/sc2-physics-constants.md
+  - docs/sc2-worker-ladder.md
+violation_hint: 'A recorder that kills the enemy units it finds in the first observation, or a recording used without checking whether it is marked "opponent alive"'
+garden_ref: "GE-20261224-092d43"
+created: 2026-12-24
+---
+
+SC2 lists only the units in sight, so killing what the first observation shows leaves the opponent's base alive in the fog, and from about loop 900 our own workers can take other paths. Use `QuarkusSC2Transport.removeOpponent` (Maven profile `sc2`): it reveals the map and then kills everything but one town hall, since a player without buildings loses and the game ends. One trial per launch. Recordings marked "opponent alive" in `docs/sc2-recordings-index.md` prove nothing after loop 400 (#899).

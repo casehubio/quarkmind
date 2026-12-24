@@ -82,6 +82,8 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | Coach mode pipeline | `docs/guides/contributor-guide.md` | §Coach Mode Pipeline |
 | QA REST API | `docs/guides/consumer-guide.md` | §QA REST API |
 | Quarkus profiles | `docs/guides/consumer-guide.md` | §Quarkus Profiles |
+| SC2 worker physics and economy: what to work on, in which order, use cases, decisions, open questions — **start every session here** | `docs/sc2-worker-ladder.md` | whole document |
+| Project rules (one walking rule, clean SC2 recordings, plugin seams, ...) — check the index before changing an area | `docs/protocols/INDEX.md` | whole document |
 | EmulatedGame physics rules, hard gates, SC2 baseline recording | `docs/sc2-physics-constants.md` | §0 Standing Rules, Hard Gates and SC2 Recording |
 | Economy accuracy — resolved issues and constants | `docs/sc2-physics-constants.md` | §Resolved Issues — Quick Scan |
 | SC2 worker patch retargeting (verified mechanism) | `docs/sc2-physics-constants.md` | §15b VERIFIED — patch retargeting mechanism |
