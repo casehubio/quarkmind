@@ -17,7 +17,8 @@
 
 - **Rung 1m is closed (#897).** Economy measured again, nothing tuned: 6 workers now equal SC2 at tick 304, 8, 12 (Protoss), 16, 24 and 32 are a little nearer, gas with 6 workers is further off (+9.0%, was +3.0%). Physics doc, "Current Accuracy".
 - **Rung 1j (#898) is under way: 13 of 22 walks left, 103 loops.** The way home goes by the mesh, and the exact limit at which a line is clear is known: physics doc §0, "Rule for walking round a neighbour patch". The branch `wip/895-way-home-mesh` is used up.
-- **Open for a decision:** `DualRunCalibrationTest#mineralsInTheFirst40Ticks` is red. At tick 24 the emulator is 5 minerals behind SC2 and was level before; the other 39 ticks are as they were. It comes from `48caf371` (a corner within the last step does not count). In the 12-worker recordings that rule gives 1818 equal loops of 6000, without it 1814, and no worker is worse; the 12 workers leave SC2's track at loop 28 to 58 either way, because they go to other patches.
+- **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result.
+- **Open gap that moved:** at tick 24 of `DualRunCalibrationTest#mineralsInTheFirst40Ticks` the emulator is 5 minerals behind SC2, level before `48caf371`. In the 12-worker recordings that commit's rule gives 1818 equal loops of 6000, without it 1814 (top base; bottom unchanged). Either way each worker leaves SC2's track right after its first walks. Probably it goes to another patch; not checked worker by worker.
 - **Not measured again since rung 1m:** the economy tables of the physics doc. Walks changed by a loop here and there, so single numbers may move.
 - **Next:** the 13 walks, see the use cases of 1j.
 - **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
