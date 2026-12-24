@@ -6,7 +6,7 @@
 
 ## Where we are (2026-12-24)
 
-- **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4739 recorded walks 4717 are exact, as before.
+- **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4739 recorded walks 4726 are exact, 4717 before rung 1j began.
 
   | Exact loops of 3573 | Before rung 1m | Now |
   |---|---|---|
@@ -16,8 +16,10 @@
   | The whole game with both | 1 | 3573 |
 
 - **Rung 1m is closed (#897).** Economy measured again, nothing tuned: 6 workers now equal SC2 at tick 304, 8, 12 (Protoss), 16, 24 and 32 are a little nearer, gas with 6 workers is further off (+9.0%, was +3.0%). Physics doc, "Current Accuracy".
-- **Next: rung 1j, #898**, the way home by the mesh.
-- **Unfinished work:** branch `wip/895-way-home-mesh`, commit `ccf8ef87`, pushed. State and next step: #898.
+- **Rung 1j (#898) is under way: 13 of 22 walks left, 103 loops.** The way home goes by the mesh, and the exact limit at which a line is clear is known: physics doc §0, "Rule for walking round a neighbour patch". The branch `wip/895-way-home-mesh` is used up.
+- **Open for a decision:** `DualRunCalibrationTest#mineralsInTheFirst40Ticks` is red. At tick 24 the emulator is 5 minerals behind SC2 and was level before; the other 39 ticks are as they were. It comes from `48caf371` (a corner within the last step does not count). In the 12-worker recordings that rule gives 1818 equal loops of 6000, without it 1814, and no worker is worse; the 12 workers leave SC2's track at loop 28 to 58 either way, because they go to other patches.
+- **Not measured again since rung 1m:** the economy tables of the physics doc. Walks changed by a loop here and there, so single numbers may move.
+- **Next:** the 13 walks, see the use cases of 1j.
 - **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
 
 Update this section at the end of every session: score, exact walks before and after, next step.
@@ -38,7 +40,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1h | A line exactly 0.25 tiles from a corner | **Closed.** | — | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
-| 1j | Make the last 22 differing mineral walks exact | **Next.** Open: 22 of 4739 walks, 120 loops. Way home by the mesh is half done on branch `wip/895-way-home-mesh` | #898 | `RecordedWalkReplayTest` |
+| 1j | Make the last 22 differing mineral walks exact | **Under way.** Open: 13 of 4739 walks, 103 loops | #898 | `RecordedWalkReplayTest` |
 | 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Not started. Exact so far: from the nexus and from chosen tiles to each patch, and home | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
@@ -71,9 +73,10 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **1j — #898: Make the last 22 differing mineral walks exact**
 
-- [ ] Way home by SC2's walking mesh, as the way out already is
+- [x] Way home by SC2's walking mesh, as the way out already is
 - [ ] When SC2 lets go of a corner point early near the nexus (`rot-p0-q25`, `like-for-like-36w-run4`)
-- [ ] To P6: 9 walks, mostly one loop each
+- [ ] To P6: 9 walks, mostly one loop each. 7 are exact; left are `pick-p6-s2-bot1` (loop 32) and `aband-chain-q20b` (loop 1)
+- [ ] Home from P3 with a clear line, SC2 goes round P0 all the same: `fill-unq-q26`, `fill-chain-d`
 - [ ] `corner-s1-a`, `corner-s2-a`: loops that fit no point
 - [ ] `walk-differences.txt` is empty, or each line left has a written reason
 
@@ -247,7 +250,9 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 | Question | Rung |
 |---|---|
 | When exactly SC2 goes on to the next corner point near the nexus | 1j |
-| Why a point beside a corner is kept on the way home although the line is clear | 1j |
+| How near the line may pass the nexus's own corner on the way home: we use the clearance of a patch, SC2 still held on at 1035 fp once | 1j |
+| Why two workers home from P3 go round P0 although their line passes it at 1059 fp, and one with 1145 fp goes straight | 1j |
+| Why "first point first" holds on the way out (4 walks) and not on the way home (3 walks) | 1j |
 | When a standing worker skips a corner point (seen at 378 fp, we use 395) | 1j |
 | Two loops of `like-for-like-16w-run2`, home from P2, fit no aim | 1j |
 | Why the diagonal point is 906 fp and not 905; which way the mesh is cut on another map | 1j, 9 |
