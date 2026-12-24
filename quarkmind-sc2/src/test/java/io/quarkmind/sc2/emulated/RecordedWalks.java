@@ -57,7 +57,7 @@ final class RecordedWalks {
             }
             List<int[]> boxes = new ArrayList<>();
             for (int i = 0; i < PATCHES.length; i++) {
-                if (i != patch) {
+                if (home || i != patch) {
                     boxes.add(new int[]{PATCHES[i][0], bottom ? MIRROR - PATCHES[i][1] : PATCHES[i][1],
                                         WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP});
                 }

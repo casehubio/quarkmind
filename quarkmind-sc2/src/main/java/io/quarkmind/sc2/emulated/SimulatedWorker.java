@@ -260,6 +260,8 @@ class SimulatedWorker {
     /**
      * A corner has a point on every mesh edge that leaves it. When the straight line to one of them crosses another edge nearer
      * to the corner than that edge's own point, SC2 goes to that point first ({@code rot-p0-q25}, {@code side-8w-p3}).
+     * Only on the way out: all three recorded walks home where the two differ ({@code side-5w-p3}, {@code fixunq-p3-q25-a},
+     * {@code like-for-like-16w-run2} from P2) go to the cheapest point. Why is not known (#898).
      */
     private int firstRoundTheCorner(int posX, int posY, int best) {
         for (int i = 0; i < waypointsFp.length; i++) {
@@ -300,23 +302,37 @@ class SimulatedWorker {
         // Nearer than the last step was long. 846 recorded switches, none against it: kept at 0.035 fp more, let go at 0.96 less.
         long stepSq = (long) velXFp * velXFp + (long) velYFp * velYFp;
         if (dx * dx + dy * dy < (stepSq == 0 ? SKIPPED_FROM_REST_FP * SKIPPED_FROM_REST_FP : stepSq)) {return true;}
-        if (nextWaypoint[heading] != STRAIGHT) {return false;}
-        if (wp.offsetInY()) {return clearToTarget(posX, posY);}
-        boolean home = outlineChamferFp > 0;   // only the nexus has cut corners
-        return !home && clear(posX, posY, targetXFp, targetYFp);
+        return nextWaypoint[heading] == STRAIGHT && clearToCentre(posX, posY, stepSq);
+    }
+
+    /**
+     * Letting go of a corner point early: the whole line to the target's centre must be clear, on the way home also of the
+     * nexus's own corners. Without them 232 loops home from P3 are wrong. A corner that lies nearer ahead than the last step
+     * was long does not count any more: four workers braking on their way to P6 let go with P2's corner 401 to 470 fp ahead and
+     * a last step of 596, none of 16025 recorded loops on which a worker kept its point is against it (#898).
+     */
+    private boolean clearToCentre(int posX, int posY, long stepSq) {
+        if (!clear(posX, posY, targetXFp, targetYFp, stepSq)) {return false;}
+        if (outlineChamferFp == 0) {return true;}
+        for (int[] c : WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp)) {
+            if (cornerTooClose(c[0], c[1], posX, posY, targetXFp, targetYFp, stepSq)) {return false;}
+        }
+        return true;
     }
 
     /** Corner waypoints, each with the shortest walk from it to the target (may pass other waypoints). */
     private void buildWaypoints() {
         java.util.List<Waypoint> wps = new java.util.ArrayList<>();
-        if (townHall != null) {
+        if (townHall != null || outlineChamferFp > 0) {
             java.util.List<int[][]> obstacles = new java.util.ArrayList<>();
             for (int[] b : neighbourBoxesFp) {obstacles.add(WalkingMesh.box(b[0], b[1], b[2], b[3]));}
-            obstacles.add(townHall);
-            for (int[] p : WalkingMesh.pointsOnTheWay(WalkingMesh.box(targetXFp, targetYFp, outlineHwFp, outlineHhFp), obstacles)) {
+            if (townHall != null) {obstacles.add(townHall);}
+            int[][] target = outlineChamferFp > 0 ? WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp)
+                             : WalkingMesh.box(targetXFp, targetYFp, outlineHwFp, outlineHhFp);
+            for (int[] p : WalkingMesh.pointsOnTheWay(target, obstacles)) {
                 wps.add(new Waypoint(p[0], p[1], p[2], p[3]));
             }
-        } else for (int[] box : neighbourBoxesFp) {   // on the way home still points exactly beside and above the corners
+        } else for (int[] box : neighbourBoxesFp) {   // no town hall known: points exactly beside and above the corners
             for (int sx = -1; sx <= 1; sx += 2) {
                 for (int sy = -1; sy <= 1; sy += 2) {
                     int cx = box[0] + sx * box[2], cy = box[1] + sy * box[3];
@@ -393,19 +409,22 @@ class SimulatedWorker {
                : new int[]{targetXFp + (int) (dx * outlineHhFp / ay), targetYFp + (int) (dy * outlineHhFp / ay)};
     }
 
-    private boolean clear(int x0, int y0, int x1, int y1) {
+    private boolean clear(int x0, int y0, int x1, int y1) {return clear(x0, y0, x1, y1, 0);}
+
+    /** Corners nearer ahead than the step of this squared length do not count. */
+    private boolean clear(int x0, int y0, int x1, int y1, long stepSq) {
         for (int[] box : neighbourBoxesFp) {
-            if (passesTooClose(x0, y0, x1, y1, box)) {return false;}
+            if (passesTooClose(x0, y0, x1, y1, box, stepSq)) {return false;}
         }
-        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall);
+        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall, stepSq);
     }
 
     /** The same rule as for a box, for any convex shape given by its corners in order. */
-    private static boolean passesTooClose(int x0, int y0, int x1, int y1, int[][] shape) {
+    private static boolean passesTooClose(int x0, int y0, int x1, int y1, int[][] shape, long stepSq) {
         if (endsTooClose(x1, y1, shape)) {return true;}
         for (int i = 0; i < shape.length; i++) {
             int[] a = shape[i], b = shape[(i + 1) % shape.length];
-            if (cornerTooClose(a[0], a[1], x0, y0, x1, y1)) {return true;}
+            if (cornerTooClose(a[0], a[1], x0, y0, x1, y1, stepSq)) {return true;}
             if (Long.signum(turn(x0, y0, x1, y1, a[0], a[1])) * Long.signum(turn(x0, y0, x1, y1, b[0], b[1])) < 0
                 && Long.signum(turn(a[0], a[1], b[0], b[1], x0, y0)) * Long.signum(turn(a[0], a[1], b[0], b[1], x1, y1)) < 0) {return true;}
         }
@@ -418,7 +437,7 @@ class SimulatedWorker {
         for (int i = 0; i < shape.length; i++) {
             int[] a = shape[i], b = shape[(i + 1) % shape.length];
             long  dx = px - a[0], dy = py - a[1];
-            if (cornerTooClose(px, py, a[0], a[1], b[0], b[1])) {return true;}
+            if (cornerTooClose(px, py, a[0], a[1], b[0], b[1], 0)) {return true;}
             if (dx * dx + dy * dy <= (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP) {return true;}
             long side = turn(a[0], a[1], b[0], b[1], px, py);
             left |= side > 0;
@@ -427,32 +446,32 @@ class SimulatedWorker {
         return !(left && right);
     }
 
-    /** Whether the line from (x0, y0) to (x1, y1) passes the point within the clearance, its ends not counted. */
-    private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1) {
+    /**
+     * Whether the line from (x0, y0) to (x1, y1) passes the point within the clearance, its ends not counted. SC2 shifts the
+     * line sideways by the clearance, the shift in whole fp, and asks on which side of it the point lies: all 441 recorded
+     * positions round P1, P3 and P4 where a worker kept its corner point or let go of it, 0.07 fp apart at the limit (#898).
+     */
+    private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1, long stepSq) {
         long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy, along = (px - x0) * dx + (py - y0) * dy;
-        return along > 0 && along < lengthSq && closerThanClearance(Math.abs(turn(x0, y0, x1, y1, px, py)), lengthSq);
+        if (along <= VelocityBlend.isqrt(stepSq * lengthSq) || along >= lengthSq) {return false;}
+        int[] unit = VelocityBlend.normalise(dx, dy);
+        int   side = turn(x0, y0, x1, y1, px, py) > 0 ? 1 : -1;
+        int   sx   = -side * (unit[1] * PATH_CLEARANCE_FP >> 12), sy = side * (unit[0] * PATH_CLEARANCE_FP >> 12);   // rounds down, also below zero
+        return side * turn(x0 + sx, y0 + sy, x1 + sx, y1 + sy, px, py) <= 0;
     }
 
     private static long turn(int x0, int y0, int x1, int y1, int px, int py) {
         return (long) (x1 - x0) * (py - y0) - (long) (y1 - y0) * (px - x0);
     }
 
-            static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box) {
+    static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box, long stepSq) {
         if (crosses(x0, y0, x1, y1, box) || closerThanClearance(x1, y1, box)) {return true;}
-        long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy;
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sy = -1; sy <= 1; sy += 2) {
-                long cx = box[0] + sx * box[2] - x0, cy = box[1] + sy * box[3] - y0;
-                long along = cx * dx + cy * dy;
-                if (along > 0 && along < lengthSq && closerThanClearance(Math.abs(cx * dy - cy * dx), lengthSq)) {return true;}
+                if (cornerTooClose(box[0] + sx * box[2], box[1] + sy * box[3], x0, y0, x1, y1, stepSq)) {return true;}
             }
         }
         return false;
-    }
-
-    /** cross / length <= clearance, exactly. No recording has a line that passes at exactly the clearance. A cross product of 2^31 or more is far away on any map. */
-    private static boolean closerThanClearance(long cross, long lengthSq) {
-        return cross < 1L << 31 && cross * cross <= lengthSq * PATH_CLEARANCE_FP * PATH_CLEARANCE_FP;
     }
 
     private static boolean closerThanClearance(int px, int py, int[] box) {
