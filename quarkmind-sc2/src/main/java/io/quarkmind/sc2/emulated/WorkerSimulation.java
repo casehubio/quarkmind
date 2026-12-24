@@ -379,21 +379,20 @@ class WorkerSimulation {
         }
     }
 
+    /**
+     * Sends a worker to a patch or home. At its own base it walks by the rules of {@link SimulatedWorker} alone: straight or by
+     * the corner points, never by the NavMesh (#897). Only a worker that comes from another base gets a NavMesh path.
+     */
     private void setTargetWithPathFp(SimulatedWorker w, int[] targetFp) {
         w.targetXFp      = targetFp[0];
         w.targetYFp      = targetFp[1];
         w.targetPosition = new Point2d(SC2Fixed.toFloat(targetFp[0]), SC2Fixed.toFloat(targetFp[1]));
-        w.resetVelocity(); w.currentSpeed = 0;
-        if (pathfinder == null || terrainGrid == null) {
-            w.clearWaypoints();
-            return;
-        }
+        w.resetVelocity();
+        w.currentSpeed = 0;
+        w.clearWaypoints();
+        if (pathfinder == null || terrainGrid == null || findNearestBaseIndex(w.position) == w.baseIndex) {return;}
         java.util.List<Point2d> path = pathfinder.findPath(w.position, w.targetPosition);
-        if (path.isEmpty()) {
-            w.clearWaypoints();
-        } else {
-            w.setWaypoints(new java.util.ArrayDeque<>(path));
-        }
+        if (!path.isEmpty()) {w.setWaypoints(new java.util.ArrayDeque<>(path));}
     }
 
 
