@@ -290,7 +290,6 @@ class WorkerSimulation {
     private double physMineralIncome;
     private double physGasIncome;
     private double physTickEndLoop;
-    private boolean physicsHandlesMovement;
 
 
     private WorkerPhaseListener phaseListener;
@@ -380,21 +379,20 @@ class WorkerSimulation {
         }
     }
 
+    /**
+     * Sends a worker to a patch or home. At its own base it walks by the rules of {@link SimulatedWorker} alone: straight or by
+     * the corner points, never by the NavMesh (#897). Only a worker that comes from another base gets a NavMesh path.
+     */
     private void setTargetWithPathFp(SimulatedWorker w, int[] targetFp) {
         w.targetXFp      = targetFp[0];
         w.targetYFp      = targetFp[1];
         w.targetPosition = new Point2d(SC2Fixed.toFloat(targetFp[0]), SC2Fixed.toFloat(targetFp[1]));
-        w.resetVelocity(); w.currentSpeed = 0;
-        if (pathfinder == null || terrainGrid == null) {
-            w.clearWaypoints();
-            return;
-        }
+        w.resetVelocity();
+        w.currentSpeed = 0;
+        w.clearWaypoints();
+        if (pathfinder == null || terrainGrid == null || findNearestBaseIndex(w.position) == w.baseIndex) {return;}
         java.util.List<Point2d> path = pathfinder.findPath(w.position, w.targetPosition);
-        if (path.isEmpty()) {
-            w.clearWaypoints();
-        } else {
-            w.setWaypoints(new java.util.ArrayDeque<>(path));
-        }
+        if (!path.isEmpty()) {w.setWaypoints(new java.util.ArrayDeque<>(path));}
     }
 
 
@@ -781,79 +779,13 @@ class WorkerSimulation {
         }
     }
 
+    /**
+     * One tick without the physics engine: the same three calls the engine makes, so both ways run the same code (#897).
+     */
     TickIncome tick(double tickStartLoop) {
-        this.currentTickStartLoop = tickStartLoop;
-        double tickEndLoop = tickStartLoop + SC2Data.LOOPS_PER_TICK;
-
-        for (SimulatedWorker w : new ArrayList<>(workers.values())) {
-            if (w.task == WorkerTask.SCOUTING && tickEndLoop >= w.scoutReturnLoop) {
-                onWorkerReturnFromScout(w.tag);
-            }
-        }
-
-        for (SimulatedWorker w : workers.values()) {
-            if (w.task == WorkerTask.TRANSFERRING) {
-                tickTransferringWorker(w);
-            }
-        }
-
-        List<SimulatedWorker> mineralWorkers = new ArrayList<>();
-        List<SimulatedWorker> gasWorkers     = new ArrayList<>();
-        for (SimulatedWorker w : workers.values()) {
-            if (w.assignedGasSlot != null) {
-                gasWorkers.add(w);
-            } else {
-                mineralWorkers.add(w);
-            }
-        }
-
-        List<SimulatedWorker> muleList = new ArrayList<>(mules.values());
-
-        double mineralIncome = 0;
-        double gasIncome     = 0;
-        for (int loop = 0; loop < SimulatedWorker.LOOPS_PER_TICK; loop++) {
-            double currentLoop = tickStartLoop + loop;
-            this.currentTickStartLoop = currentLoop;
-
-            Collections.shuffle(mineralWorkers, rng);
-            for (SimulatedWorker w : mineralWorkers) {
-                mineralIncome += stepOneMineralLoop(w, currentLoop);
-            }
-
-            for (SimulatedWorker w : muleList) {
-                mineralIncome += stepOneMuleLoop(w, currentLoop);
-            }
-
-            Collections.shuffle(gasWorkers, rng);
-            for (SimulatedWorker w : gasWorkers) {
-                gasIncome += stepOneGasLoop(w, currentLoop);
-            }
-
-            if (perLoopCallback != null) {
-                for (SimulatedWorker w : mineralWorkers) {
-                    perLoopCallback.onLoop(currentLoop, w.tag, w.position, w.currentSpeedFromVelocity(), w.task, w.targetPosition);
-                }
-            }
-        }
-
-        this.currentTickStartLoop = tickStartLoop;
-
-        Collections.shuffle(mineralWorkers, rng);
-        for (SimulatedWorker w : mineralWorkers) {
-            if (w.task == WorkerTask.MINING_MINERALS && w.isAtTarget()
-                && w.assignedPatch != null && !w.assignedPatch.miners.contains(w)
-                && w.assignedPatch.miners.size() < MineralPatch.MAX_MINERS) {
-                boolean wasWaiting = w.waitingSinceLoop > 0;
-                if (!wasWaiting && tickEndLoop < w.assignedPatch.lockEndLoop) {continue;}
-                WorkerPhase from = wasWaiting ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
-                w.assignedPatch.miners.add(w);
-                w.phaseEndLoop     = tickEndLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
-                w.waitingSinceLoop = 0;
-                notifyPhase(w.tag, from, WorkerPhase.MINING, tickEndLoop);
-            }
-        }
-
-        return new TickIncome(mineralIncome, gasIncome);
+        preparePhysicsTick(tickStartLoop);
+        for (int loop = 0; loop < SimulatedWorker.LOOPS_PER_TICK; loop++) {stepOneLoop(tickStartLoop + loop);}
+        return finishPhysicsTick();
     }
 
 
@@ -885,23 +817,10 @@ class WorkerSimulation {
         physMuleList              = new ArrayList<>(mules.values());
         physMineralIncome         = 0;
         physGasIncome             = 0;
-        physicsHandlesMovement    = true;
     }
 
     void stepOneLoop(double currentLoop) {
         this.currentTickStartLoop = currentLoop;
-
-        // PhysicsEngine.moveOneLoop nulls targetPosition on arrival, but
-        // isAtTarget() requires non-null target. Restore so arrival fires.
-        for (SimulatedWorker w : physMineralWorkers) {
-            if (w.targetPosition == null) {w.targetPosition = w.position;}
-        }
-        for (SimulatedWorker w : physGasWorkers) {
-            if (w.targetPosition == null) {w.targetPosition = w.position;}
-        }
-        for (SimulatedWorker w : physMuleList) {
-            if (w.targetPosition == null) {w.targetPosition = w.position;}
-        }
 
         Collections.shuffle(physMineralWorkers, rng);
         for (SimulatedWorker w : physMineralWorkers) {
@@ -916,10 +835,15 @@ class WorkerSimulation {
         for (SimulatedWorker w : physGasWorkers) {
             physGasIncome += stepOneGasLoop(w, currentLoop);
         }
+
+        if (perLoopCallback != null) {
+            for (SimulatedWorker w : physMineralWorkers) {
+                perLoopCallback.onLoop(currentLoop, w.tag, w.position, w.currentSpeedFromVelocity(), w.task, w.targetPosition);
+            }
+        }
     }
 
     TickIncome finishPhysicsTick() {
-        physicsHandlesMovement = false;
         this.currentTickStartLoop = physTickEndLoop - SC2Data.LOOPS_PER_TICK;
 
         Collections.shuffle(physMineralWorkers, rng);
@@ -962,12 +886,7 @@ class WorkerSimulation {
                 }
                 if (!w.isAtTarget()) {
                     Point2d beforeMove = w.position;
-                    boolean arrived;
-                    if (!physicsHandlesMovement) {
-                        arrived = w.moveOneLoop();
-                    } else {
-                        arrived = w.isAtTarget();
-                    }
+                    boolean arrived = w.moveOneLoop();
                     w.walkToPatchAccum += beforeMove.distanceTo(w.position);
                     loopConsumed = true;
                     if (arrived) {
@@ -1038,7 +957,7 @@ class WorkerSimulation {
             if (w.task == WorkerTask.RETURNING_MINERALS) {
                 Point2d beforeReturn = w.position;
                 int preArrivalSpeed = w.currentSpeed;
-                boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
+                boolean arrived = w.moveOneLoop();
                 w.walkToBaseAccum += beforeReturn.distanceTo(w.position);
                 loopConsumed = true;
                 if (arrived) {
@@ -1157,7 +1076,7 @@ class WorkerSimulation {
                 }
                 return 0;
             }
-            boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
+            boolean arrived = w.moveOneLoop();
             boolean onFinalApproach = (w.waypoints == null || w.waypoints.isEmpty());
             if (onFinalApproach && VelocityBlend.lengthRounded(w.velXFp, w.velYFp) > 0 && w.targetPosition != null) {
                 double entrySpeed = SimulatedWorker.GAS_ENTRY_SPEED_FRACTION * SimulatedWorker.MAX_SPEED;
@@ -1189,7 +1108,7 @@ class WorkerSimulation {
         }
 
         if (w.task == WorkerTask.RETURNING_GAS) {
-            boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
+            boolean arrived = w.moveOneLoop();
             if (arrived) {
                 if (!w.isAtFinalTarget()) {
                     w.advanceWaypoint();
@@ -1911,7 +1830,7 @@ class WorkerSimulation {
                 return 0;
             }
             if (!w.isAtTarget()) {
-                if (!physicsHandlesMovement) {w.moveOneLoop();}
+                w.moveOneLoop();
                 if (w.isAtTarget()) {
                     if (!w.isAtFinalTarget()) {
                         w.advanceWaypoint();
@@ -1935,7 +1854,7 @@ class WorkerSimulation {
         }
 
         if (w.task == WorkerTask.RETURNING_MINERALS) {
-            boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
+            boolean arrived = w.moveOneLoop();
             if (arrived) {
                 if (!w.isAtFinalTarget()) {
                     w.advanceWaypoint();

@@ -6,9 +6,17 @@
 
 ## Where we are (2026-12-24)
 
-- **Score: 8 of 8.** One worker alone is exact on all 8 patches, 3573 of 3573 loops. Of all 4739 recorded walks 4717 are exact.
-- **That holds only for the worker code alone.** With map terrain 3148 of 3573 loops are right, in the real game (physics engine on) 1 of 3573. Rung 1m.
-- **Next: rung 1m, #897.** Then the way home (1j, #898).
+- **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4739 recorded walks 4717 are exact, as before.
+
+  | Exact loops of 3573 | Before rung 1m | Now |
+  |---|---|---|
+  | Worker code alone | 3573 | 3573 |
+  | With map terrain | 3148 | 3573 |
+  | With the physics engine | 1 | 3573 |
+  | The whole game with both | 1 | 3573 |
+
+- **Rung 1m is closed (#897).** Economy measured again, nothing tuned: 6 workers now equal SC2 at tick 304, 8, 12 (Protoss), 16, 24 and 32 are a little nearer, gas with 6 workers is further off (+9.0%, was +3.0%). Physics doc, "Current Accuracy".
+- **Next: rung 1j, #898**, the way home by the mesh.
 - **Unfinished work:** branch `wip/895-way-home-mesh`, commit `ccf8ef87`, pushed. State and next step: #898.
 - **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
 
@@ -29,8 +37,8 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1g | When a worker brakes | **Closed.** | — | `BrakeDecisionTest` |
 | 1h | A line exactly 0.25 tiles from a corner | **Closed.** | — | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
-| 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Next.** Not started | #897 | to be written |
-| 1j | Make the last 22 differing mineral walks exact | Open. 22 of 4739 walks, 120 loops. Way home by the mesh is half done on branch `wip/895-way-home-mesh` | #898 | `RecordedWalkReplayTest` |
+| 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
+| 1j | Make the last 22 differing mineral walks exact | **Next.** Open: 22 of 4739 walks, 120 loops. Way home by the mesh is half done on branch `wip/895-way-home-mesh` | #898 | `RecordedWalkReplayTest` |
 | 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Not started. Exact so far: from the nexus and from chosen tiles to each patch, and home | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
@@ -53,13 +61,13 @@ Along the way, no rungs: #914 (three red tests that check the old walk), #915 (2
 
 Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
-**1m — #897: Move workers by one set of walking rules everywhere, also with terrain and the physics engine on**
+**1m — #897: Move workers by one set of walking rules everywhere, also with terrain and the physics engine on** (closed 2026-12-24)
 
-- [ ] One worker, 8 patches, engine on, no terrain: every loop equals SC2
-- [ ] The same with TorchesAIE terrain, engine off (P5 on the bottom base is wrong today)
-- [ ] The same with both on, as in the real game
-- [ ] `physicsHandlesMovement` and the engine's own formula for workers are gone
-- [ ] The 12-worker start with both on equals the run without them
+- [x] One worker, 8 patches, engine on, no terrain: every loop equals SC2 (`OneWorkerEverySetUpTest#withThePhysicsEngine`)
+- [x] The same with TorchesAIE terrain, engine off (`#withTerrain`)
+- [x] The same with both on, as in the real game (`#inTheWholeGame`)
+- [x] `physicsHandlesMovement` and the engine's own formula for workers are gone
+- [x] The 12-worker start with both on equals the run without them (`GameStartTest#theWholeGameWalksAsTheWorkerCodeAlone`)
 
 **1j — #898: Make the last 22 differing mineral walks exact**
 
@@ -153,6 +161,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 **9 — #909: Walk round cliffs, down ramps and through narrow places exactly as SC2**
 
 - [ ] Along a cliff
+- [ ] From a town hall to a far patch behind a cliff: since 1m the worker walks straight over it (pinned two-base runs, Terran and Zerg)
 - [ ] Down and up a ramp
 - [ ] Between a building and a cliff
 - [ ] Between two buildings
@@ -172,7 +181,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 - [ ] 4 to 40 workers, all three races, minerals and gas
 - [ ] Own build times, one base: 3700 against 3105 now
-- [ ] Two bases, all three races
+- [ ] Two bases, all three races. The second town hall of today's recordings does not stand at a mineral line: record them again at the real natural base
 - [ ] Exact worker counts written down for every playbook
 - [ ] Every limit in these tests replaced by equality
 
@@ -263,6 +272,7 @@ Not on the ladder. Nobody works on these while a rung is open.
 | Small test and config faults, old names in tests | #864, #872 |
 | Health and shields of 50 of 68 unit types are placeholders | #862 |
 | Economics plugin throws on every tick | #865 |
+| Idle, scouting and building workers do not walk to where they are sent; they stand still. With the physics engine on they used to walk on to an old target (until 1m) | rung 7, #907 |
 
 ## Older issues
 

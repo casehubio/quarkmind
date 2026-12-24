@@ -1333,8 +1333,6 @@ class WalkDistanceInstrumentationTest {
                           patchTarget != null ? patchTarget.x() : 0, patchTarget != null ? patchTarget.y() : 0);
         System.out.printf("Obstacle at: (%.1f, %.1f) radius=%.3f%n",
                           obstacle.position().x(), obstacle.position().y(), obstacle.collisionRadius());
-        System.out.printf("Miner collision radius=%.3f  COLLISION_DIAMETER=%.3f%n",
-                          miner.collisionRadius(), SimulatedWorker.COLLISION_DIAMETER);
         System.out.println();
         System.out.printf("%-6s | %-18s | %-8s | %-8s | %-8s | %-8s%n",
                           "Loop", "Position", "Speed", "Task", "DistTgt", "DistObs");
@@ -1345,9 +1343,6 @@ class WalkDistanceInstrumentationTest {
         sim.preparePhysicsTick(0);
 
         List<PhysicsBody> bodies = new ArrayList<>();
-        for (SimulatedWorker w : sim.allWorkers()) {
-            bodies.add(w);
-        }
         bodies.add(obstacle);
 
         physicsEngine.stepAllLoops(bodies, io.quarkmind.domain.SC2Data.LOOPS_PER_TICK, 0, currentLoop -> {
@@ -1355,7 +1350,7 @@ class WalkDistanceInstrumentationTest {
             double distToTarget   = miner.target() != null ? miner.position().distanceTo(miner.target()) : -1;
             double distToObstacle = miner.position().distanceTo(obstacle.position());
             lines.add(String.format("%-6.0f | (%7.3f, %7.3f) | %6.3f  | %-8s | %6.3f | %6.3f",
-                                    currentLoop, miner.position().x(), miner.position().y(), miner.currentSpeed(),
+                                    currentLoop, miner.position().x(), miner.position().y(), miner.currentSpeedFromVelocity(),
                                     miner.task.name().length() > 8 ? miner.task.name().substring(0, 8) : miner.task.name(),
                                     distToTarget, distToObstacle));
         });
@@ -1366,9 +1361,6 @@ class WalkDistanceInstrumentationTest {
             sim.preparePhysicsTick(tickStart);
 
             bodies.clear();
-            for (SimulatedWorker w : sim.allWorkers()) {
-                bodies.add(w);
-            }
             bodies.add(obstacle);
 
             physicsEngine.stepAllLoops(bodies, io.quarkmind.domain.SC2Data.LOOPS_PER_TICK, tickStart, currentLoop -> {
@@ -1376,7 +1368,7 @@ class WalkDistanceInstrumentationTest {
                 double distToTarget   = miner.target() != null ? miner.position().distanceTo(miner.target()) : -1;
                 double distToObstacle = miner.position().distanceTo(obstacle.position());
                 lines.add(String.format("%-6.0f | (%7.3f, %7.3f) | %6.3f  | %-8s | %6.3f | %6.3f",
-                                        currentLoop, miner.position().x(), miner.position().y(), miner.currentSpeed(),
+                                        currentLoop, miner.position().x(), miner.position().y(), miner.currentSpeedFromVelocity(),
                                         miner.task.name().length() > 8 ? miner.task.name().substring(0, 8) : miner.task.name(),
                                         distToTarget, distToObstacle));
             });

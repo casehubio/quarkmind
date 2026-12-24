@@ -22,7 +22,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 - **No approximations. Replicate SC2's actual mechanisms.** If SC2 uses rectangular tile footprints, use rectangular tile footprints. If SC2 uses per-loop simulation, simulate per-loop. If SC2 uses a flow-field pathfinder, don't substitute a formula. Every approximation — a radius for a rectangle, a formula for a simulation, a constant for a dynamic system — is a compensation by another name. It can never be exactly correct and it creates a treadmill of re-calibration. When you don't know how SC2 does something, investigate first. If investigation is infeasible, document the approximation explicitly as a known gap with an issue to replace it.
 - **SC2 recordings before geometry changes.** Never change dock, deposit, or interaction geometry based on documentation alone. Look in `docs/sc2-recordings-index.md` for per-loop positions at the affected angles, or record them. See Gate 1 below.
 - Never use compensation constants. If the EM doesn't match SC2, fix the root cause.
-- **Worker positions, speeds and distances are whole fp, never `double`** (`SC2Fixed`, `VelocityBlend`). Income is `double`, with no whole-number rounding anywhere in the income path. The physics engine (`PhysicsEngine`) still computes in `double`: see "Where the emulator does not use these rules" below.
+- **Worker positions, speeds and distances are whole fp, never `double`** (`SC2Fixed`, `VelocityBlend`). Income is `double`, with no whole-number rounding anywhere in the income path. The physics engine (`PhysicsEngine`) still computes in `double`, for army units only (#913).
 - **Real SC2 is available.** The SC2 client is installed and `PlaybookSC2RecorderTest` drives it via the API. Always record controlled baselines from real SC2 — never approximate.
 - **Calibrate from controlled SC2 dual-run baselines only.** Oracle replays (blizzard ladder, tournament packs) have combat, scouting, harass, variable builds — they confound physics with player behaviour and cannot isolate economy accuracy. Create isolated playbooks (economy-only, specific scenarios) and record SC2 baselines for them.
 - **Debug-kill enemies in economy-focused recordings.** When recording SC2 baselines for economy calibration, use the debug API to kill all enemy units at game start. Enemy scouts, harass, and attacks confound economy measurements — the baseline must isolate economy physics from combat interference.
@@ -85,19 +85,24 @@ The rules in one place. Evidence, tests and dead ends are further down in this s
 
 There is no dock point: where a worker stops follows from where it came from. That is also why workers sharing a patch stop at different places (§15b Finding 6).
 
-#### Where the emulator does not use these rules
+#### In which set-ups the walk is exact, and where these rules are not used
 
-**Measured 2026-12-23, one worker, the eight recordings `debug-create-1w-p0..p7`, 3573 loops.** The tests that hold the rules run `WorkerSimulation` alone. The rest of the emulator adds two things on top, and both spoil the walk:
+**Measured 2026-12-24 (rung 1m, #897), one worker, the eight recordings `debug-create-1w-p0..p7`, 3573 loops.** The game adds two things to the worker code: map terrain with a NavMesh, and the physics engine. Until #897 both spoiled the walk.
 
-| Set-up | Loops at SC2's position | Cycles, SC2 105 to 125 loops |
-|---|---|---|
-| `WorkerSimulation` alone (what `LiveWorkerCycleTest` and `RecordedWalkReplayTest` run) | 3573 of 3573 | equal |
-| With the TorchesAIE terrain grid and its NavMesh (`EmulatedGame`; every economy number in this document) | 3148 of 3573 | equal on seven patches, 129 instead of 121 on P5 |
-| With the physics engine switched on as well (**production**: `EmulatedEngine`, `EmulatedSC2Server`) | 1 of 3573 | 133 to 167 |
+| Set-up | Before | Now | Test |
+|---|---|---|---|
+| Worker code alone (`WorkerSimulation`) | 3573 | 3573 of 3573 | `LiveWorkerCycleTest`, `RecordedWalkReplayTest` |
+| With the TorchesAIE terrain grid and its NavMesh | 3148 | 3573 of 3573 | `OneWorkerEverySetUpTest#withTerrain` |
+| With the physics engine, no terrain | 1 | 3573 of 3573 | `OneWorkerEverySetUpTest#withThePhysicsEngine` |
+| The whole game with both, as in **production** (`EmulatedEngine`, `EmulatedSC2Server`) | 1 | 3573 of 3573 | `OneWorkerEverySetUpTest#inTheWholeGame` |
 
-- *NavMesh.* `SimulatedWorker.setTargetWithPathFp` asks the NavMesh for a path and lays it over the exact route. On the bottom base it puts a point (128.5, 42.5) in front of P5's centre, and the worker walks into the patch, to 0.5 tiles from the centre.
-- *Physics engine.* With it on, workers are not moved by `SimulatedWorker.moveOneLoop` but by `PhysicsEngine.moveOneLoop`: `double`, straight up and down in speed, no outline and no corner points. It walks them all the way to the target. Since the target became the patch centre (#895) that is 0.85 to 1.45 tiles too far on every walk. Before #895 the target was the edge.
-- *What it needs.* One way of walking for workers everywhere: the engine calls `SimulatedWorker.moveOneLoop` for them, and mining walks do not go through the NavMesh. Rung 1m, #897. Not started.
+- *Physics engine.* Workers and MULEs are not bodies of the engine. They take their step in `WorkerSimulation.stepOneLoop` by `SimulatedWorker.moveOneLoop`, with the engine on or off. The engine moves army units only, by its own formula in `double` (#913).
+- *NavMesh.* A worker whose nearest base is its own walks to minerals and home by the rules above. Only a worker that comes from another base gets a NavMesh path (`WorkerSimulation.setTargetWithPathFp`).
+
+Not by these rules yet:
+
+- Gas walks, transfers between bases and open ground: the NavMesh gives the way, the step is the worker's (rungs 1l, 7).
+- **Cliffs.** A town hall that is not at a mineral line gets every patch within 12 tiles, and its workers now walk there straight, also over a cliff edge. In the pinned two-base recordings this concerns 2 of 11 patches of the second base (Terran) and 2 of 2 (Zerg), all more than 10 tiles away; at the start base patches are 6.0 to 7.6 away. Rung 9.
 
 #### Auto-mining contention — what SC2 does and what the EM does (#840 implemented)
 
@@ -187,6 +192,7 @@ There is no dock point: where a worker stops follows from where it came from. Th
 | 1h | A worker among 12 walks as it does alone, and a second launch is the same | SC2 only | `LoneWalkTest#amongTwelveItWalksAsItDoesAlone`, `LoneWalkTest#aSecondLaunchIsTheSame` | `lone-s30-p4-*`, `start-12w-*` |
 | 1i | The route is chosen by the whole line to the centre of the patch | Held | `LoneWalkTest#theLineIsMeasuredToTheCentreOfThePatch`, `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
 | 1i | The diagonal point, 906 fp beside and past a corner on the edge of the target | Held: ±1 fp is noticed | `LoneWalkTest#goesRoundACornerAtExactlyAQuarterTile`, `LoneWalkTest#loopsAtSC2sExactPosition`, `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | `lone-s30-p4-*`, `corner-s*` |
+| 1m | The walk is the same in every set-up: with terrain, with the physics engine, and in the whole game with both. No NavMesh for mining at the worker's own base | Held: every loop of a lone worker to all 8 patches; the 12-worker start equals the worker code alone. Putting the NavMesh back turns P5 and the start on the bottom base red | `OneWorkerEverySetUpTest#withThePhysicsEngine`, `OneWorkerEverySetUpTest#withTerrain`, `OneWorkerEverySetUpTest#inTheWholeGame`, `GameStartTest#theWholeGameWalksAsTheWorkerCodeAlone` | `debug-create-1w-p*`, `start-12w-a`, `start-12w-b` |
 | 2 | Stay or leave at a taken dock | Open: every arrival that differs is listed, 81 of 3807. 29 of them have exactly 25 loops left, where SC2 goes either way and the rule is not known | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
 | 2 | Which patch it goes to | Open: known for SC2 (§0 above), but the emulator often picks another. Every one that differs is listed | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
 
@@ -384,13 +390,14 @@ python3 -m venv /tmp/mpsc2-env
 | Army units stuck at building edges | NavMesh hole boundary at tile centres, not tile edges | Grid walkability check in `PathfindingMovement.crossesUnwalkable` (#842). The 0.55 hole expansion added with it was set to 0 in `55a698ab` (#846) | §2b |
 | Steps, deposits or stops tuned to a cycle length | A constant that makes up for a wrong route: deposit 2 or 12, approach 20 or 23, post-pickup 7, stagger 6.1 | All measured: 24 + 22 + 8 and deposit 0, no stagger (#763, #881, #883, #895) | §3 |
 | EM non-deterministic between fresh instances | NavMeshBuilder `IdentityHashMap.values()` iteration order depends on `identityHashCode` | Iterate JTS `tris` list deterministically instead (#843) | §1b |
-| Workers never mine with physics engine on | PhysicsEngine nulls `targetPosition` on arrival; collision resolution pushes workers back from docks/deposit | Restore target in `stepOneLoop`; `collisionRadius()` returns 0; skip radius-0 bodies in `CollisionGrid` (#859). They mine, but do not walk as SC2 does: rung 1m | §0, §2b |
+| Workers never mine with physics engine on | PhysicsEngine nulls `targetPosition` on arrival; collision resolution pushes workers back from docks/deposit | Workers are no bodies of the engine, they walk by `SimulatedWorker.moveOneLoop` (#897). Replaces the restored target and the collision radius 0 of #859 | §0, §2b |
+| Workers walk differently in the game than in the walk tests | The engine held an older copy of the step, and a NavMesh path was laid over the route (P5, bottom base) | One step for all set-ups, no NavMesh for mining at the own base (#897) | §0, rung 1m |
 | Worker spawn 5.6u from Nexus instead of 2.75u | Rally offset applied twice — EmulatedGame and WorkerSimulation both computed it | Pass base centre from EmulatedGame; WorkerSimulation applies offset once (#861) | §0 |
 | Baseline test silently skips 88 Zerg runs | Starting Larvae mismatch (replay 13 units, emulated 16); exception swallowed | Exclude LARVA from initial match; count and assert skipped runs (#860) | — |
 
 ## Current Accuracy
 
-**All measured on 2026-12-23** at `271e2530`, on TorchesAIE terrain with the physics engine off. They include the NavMesh fault on P5 (§0, "Where the emulator does not use these rules"). With the engine on, as in production, nothing has been compared with SC2 except the lone worker (1 of 3573 loops).
+**Measured on 2026-12-24** after rung 1m (#897, code of `1cf5f8de`), on TorchesAIE terrain. Nothing was tuned. In the tables with a fixed number of workers and gas every number is the same with the physics engine off and on (`DualRunCalibrationTest#totalsAtTheLastTick`, `-Pdiagnostic`, prints both). The pinned runs and the walk distances were measured with the engine off. "Before" is 2026-12-23, `271e2530`; between the two only the worker walk changed.
 
 **Route** (the measure that counts, `RecordedWalkReplayTest`, no terrain):
 
@@ -403,20 +410,20 @@ python3 -m venv /tmp/mpsc2-env
 
 **Minerals, fixed number of workers, balance at tick 304** (playbooks `cal-mineral-*`; the first column is the name, the second the workers really there at the end):
 
-| Playbook | Workers | SC2 | EM | Difference |
-|---|---|---|---|---|
-| 4w | 4 | 1170 | 1165 | −0.4% |
-| 6w | 6 | 1745 | 1695 | −2.9% |
-| 8w | 8 | 2325 | 2220 | −4.5% |
-| 10w | 10 | 2885 | 2855 | −1.0% |
-| 12w Protoss | 12 | 3415 | 3315 | −2.9% |
-| 12w Terran | 12 | 3415 | 3320 | −2.8% |
-| 12w Zerg | 12 | 3460 | 3320 | −4.0% |
-| 16w | 23 | 4265 | 3940 | −7.6% |
-| 24w | 31 | 3990 | 3540 | −11.3% |
-| 32w | 36 | 3715 | 3040 | −18.2% |
-| 40w | 36 | 3710 | 2555 | −31.1% |
-| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3545 | 2760 | −22.1% |
+| Playbook | Workers | SC2 | EM | Difference | EM before |
+|---|---|---|---|---|---|
+| 4w | 4 | 1170 | 1165 | −0.4% | 1165 |
+| 6w | 6 | 1745 | 1745 | 0 | 1695 |
+| 8w | 8 | 2325 | 2270 | −2.4% | 2220 |
+| 10w | 10 | 2885 | 2855 | −1.0% | 2855 |
+| 12w Protoss | 12 | 3415 | 3375 | −1.2% | 3315 |
+| 12w Terran | 12 | 3415 | 3320 | −2.8% | 3320 |
+| 12w Zerg | 12 | 3460 | 3320 | −4.0% | 3320 |
+| 16w | 23 | 4265 | 3960 | −7.2% | 3940 |
+| 24w | 31 | 3990 | 3565 | −10.7% | 3540 |
+| 32w | 36 | 3715 | 3060 | −17.6% | 3040 |
+| 40w | 36 | 3710 | 2555 | −31.1% | 2555 |
+| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3545 | 2760 | −22.1% | 2760 |
 
 At the start of the game 28 of the first 40 ticks are equal, the others 5 or 10 off (12 workers, `DualRunCalibrationTest`).
 
@@ -425,13 +432,15 @@ At the start of the game 28 of the first 40 ticks are equal, the others 5 or 10 
 | Playbook | Minerals SC2 | EM | | Gas SC2 | EM | Workers SC2 / EM |
 |---|---|---|---|---|---|---|
 | One base, probes only | 3700 | 3105 | −16.1% | – | – | 36 / 36 |
-| Two bases, Protoss | 3580 | 2075 | −42.0% | 1688 | 1296 | 75 / 75 |
-| Two bases, Terran | 2660 | 5072 | +90.7% | 1156 | 132 | 76 / 75 |
+| Two bases, Protoss | 3580 | 2130 | −40.5% | 1688 | 1292 | 75 / 75 |
+| Two bases, Terran | 2660 | 6363 | +139.2% | 1156 | 132 | 76 / 75 |
 | Two bases, Zerg | 2960 | 3785 | +27.9% | 1552 | 108 | 76 / 76 |
 
-The Terran and Zerg runs hardly mine gas, so part of their mineral surplus is gas workers on minerals. The cause is not looked into yet.
+Before: Protoss 2075 minerals and 1296 gas, Terran 5072 minerals; the rest is unchanged.
 
-**Gas, fixed workers, at tick 304** (earlier versions of this document said 100 ticks, which was wrong): 3 workers SC2 552, EM 676 (+22.5%). 6 workers SC2 1204, EM 1240 (+3.0%). SC2 itself gives 1044 or 1204 for 6 workers (five runs, #688).
+The two-base numbers say little about the worker walk. The second town hall of these recordings does not stand at a mineral line, and SC2 lists no worker mining there at the end. The emulator gives it every patch within 12 tiles: none for Protoss (it then makes up 8), 11 for Terran, 2 for Zerg. At the end it has 46 (Terran) and 49 (Zerg) of its workers mining there. That Terran rose by 1291 is the straight walk to these far patches instead of the NavMesh (§0, "Cliffs"); how the rise is made up was not traced. The Terran and Zerg runs also hardly mine gas. Rung 11.
+
+**Gas, fixed workers, at tick 304** (earlier versions of this document said 100 ticks, which was wrong): 3 workers SC2 552, EM 676 (+22.5%). 6 workers SC2 1204, EM 1312 (+9.0%; before #897 1240, +3.0%, the change is not traced: gas walks are rung 1l). SC2 itself gives 1044 or 1204 for 6 workers (five runs, #688).
 
 **Mean walk to the patch** (`WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE`, `-Pdiagnostic`):
 
@@ -567,7 +576,7 @@ Army units use the unified physics engine (`PhysicsEngine`, `EmulatedGame.unifie
 3. **Collision grid rebuild** — spatial hash of all bodies.
 4. **Collision resolution** — overlapping body pairs are pushed apart by half the overlap distance. 2 iterations per loop.
 
-Workers implement `PhysicsBody` via `SimulatedWorker`, with collision radius 0 (#859). They mine with the engine on, but it moves them by step 1 and not by SC2's rules, so their walks are wrong (§0, rung 1m). Army units implement it via `PhysicsUnit`, created lazily in `unifiedPhysicsTick()` via `friendlyPhysicsUnits.computeIfAbsent()`.
+Workers and MULEs are not among the bodies: they take their step in 2 by SC2's rules (`SimulatedWorker.moveOneLoop`, §0, #897) and collide with nothing. Army units implement `PhysicsBody` via `PhysicsUnit`, created lazily in `unifiedPhysicsTick()` via `friendlyPhysicsUnits.computeIfAbsent()`.
 
 | Constant | Value | Source | Confidence |
 |----------|-------|--------|------------|
@@ -982,7 +991,7 @@ Confidence: **Published** (SC2 data editor), as rectangles. Evolution Chamber, g
 
 **SC2's real shapes are not all rectangles** (`FootprintData.xml`, SC2GameData, read 2026-12-23). The nexus is an octagon with the corners (±1, ±2.5), (±2.5, ±1). A gas building is an octagon with (±0.75, ±1.5), (±1.5, ±0.75). A *free* geyser is 2×2 tiles, not 3×3. The emulator uses the octagon for the nexus when workers mine (§0). Everything else, army movement included, still uses the rectangles above, and a free geyser is marked as 3×3. Other buildings have not been looked up.
 
-**Mineral patches** are 2×1 tiles. For mining workers the emulator uses exactly that (§0). For the NavMesh each patch is still a circle of radius 0.5 on the terrain grid (`MINERAL_PATCH_OBSTACLE_RADIUS`, #766), which marks 2 tiles. This circle is a leftover of an older model and goes with rung 1m.
+**Mineral patches** are 2×1 tiles. For mining workers the emulator uses exactly that (§0). For the NavMesh each patch is still a circle of radius 0.5 on the terrain grid (`MINERAL_PATCH_OBSTACLE_RADIUS`, #766), which marks 2 tiles. Mining at the own base no longer uses it (#897). Paths from another base, gas walks and army units still do, until rung 8.
 
 ---
 
@@ -1607,7 +1616,7 @@ New workers appear 2.75u from the nexus centre towards the minerals (`rallySpawn
 ### Also not modelled
 
 - Two contention rules: SC2's coin toss at exactly 25 loops left, and "3 against none" (§0).
-- Workers with the physics engine on do not walk as SC2 does (§0, rung 1m).
+- Cliffs between a town hall and a far patch: workers walk straight over them (§0, rung 9).
 - Acceleration per unit type (§20) and facing (§22).
 - Random weapon speed (§1b).
 - The part of the walking mesh that belongs to cliffs, ramps and other buildings (rungs 8, 9).
@@ -1950,7 +1959,7 @@ Patterns that have saved weeks and patterns that have wasted them, distilled fro
 | Economy gap at specific saturation | §0 "Walk Distance Accuracy" — which w/p? A trip to the patch last mined, or a retargeted one? Record order targets | Calibrating aggregate statistics before understanding single-worker behavior |
 | Per-tick delivery mismatch vs SC2 | §14 tick-boundary quantization, §21 per-loop trace | Tweaking constants instead of tracing the actual per-loop position sequence |
 | One worker's walk differs | §0: `RecordedWalkReplayTest`, then §20 "Diagnosing a walk that differs" | Changing geometry (radii, distances) or constants before looking at single steps |
-| Right in the walk tests, wrong in the game | §0 "Where the emulator does not use these rules": terrain and physics engine | Looking for the fault in the walk rules |
+| Right in the walk tests, wrong in the game | §0 "In which set-ups the walk is exact": terrain and physics engine; run `OneWorkerEverySetUpTest` | Looking for the fault in the walk rules |
 | Walk distance wrong at high saturation only | §15b auto-mining patch selection — reroute rate and mechanism | Adding steering/collision forces (removed in #826 — SC2 workers don't collide) |
 
 ### Rule 1: Isolate to minimum data first
