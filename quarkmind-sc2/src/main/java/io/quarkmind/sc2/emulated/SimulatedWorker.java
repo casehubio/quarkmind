@@ -183,7 +183,9 @@ class SimulatedWorker {
 
     private static final int NO_ROUTE = -1, STRAIGHT = -2;
 
-    private record Waypoint(int x, int y, int cornerX, int cornerY) {
+    private record Waypoint(int x, int y, int cornerX, int cornerY, boolean edgeEndsAtTarget) {
+        Waypoint(int x, int y, int cornerX, int cornerY) {this(x, y, cornerX, cornerY, false);}
+
         /** Above or below its corner, as opposed to left or right of it. */
         boolean offsetInY() {return x == cornerX;}
 
@@ -196,6 +198,7 @@ class SimulatedWorker {
     private long[]     waypointCostFp;    // shortest walk from waypoint i to the target; MAX_VALUE when there is none
     private int[]      diagonalAfter;     // for waypoint i, beside a corner: the diagonal point of that corner, or NO_ROUTE
     private int        heading = NO_ROUTE;
+    private boolean    secondTaken;       // the point after the last corner point, see nextRoundTheCorner
     /**
      * SC2 looks along its line again on every second loop after setting off: 1, 3, 5, ... (#895, rung 1j). On 13, 17 and 23 it
      * turned away from a line that had come too close to a corner; on 12, 16 and 24 (twice) it walked on along one.
@@ -215,7 +218,9 @@ class SimulatedWorker {
         this.heading          = NO_ROUTE;
     }
 
-    /** The point to steer for. The route is chosen once per walk and then followed. */
+    /**
+     * The point to steer for. The route is chosen once per walk and then followed.
+     */
     int[] computeAim(int posX, int posY) {
         int[] target = {targetXFp, targetYFp};
         if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0 && townHall == null) {return target;}
@@ -229,9 +234,32 @@ class SimulatedWorker {
         } else if (++loopsOnRoute % 2 == 1 && legWasClear && !legIsClear(posX, posY)) {
             heading = chooseHeading(posX, posY);
         }
-        while (heading != STRAIGHT && done(waypointsFp[heading], posX, posY)) {heading = nextWaypoint[heading];}
+        while (heading != STRAIGHT && done(waypointsFp[heading], posX, posY)) {
+            boolean last = nextWaypoint[heading] == STRAIGHT && !secondTaken && townHall != null;
+            secondTaken |= last;
+            heading = last ? nextRoundTheCorner(heading) : nextWaypoint[heading];
+        }
         if (heading != before) {legWasClear = legIsClear(posX, posY);}
         return heading == STRAIGHT ? target : new int[]{waypointsFp[heading].x, waypointsFp[heading].y};
+    }
+
+    /**
+     * After the last corner point on the way out comes the point on the next mesh edge round the same corner, one only, then the
+     * target ({@code rot-p0-q25}, {@code p3rot-q25-b}, {@code like-for-like-36w-run3}, {@code -run4}). Not when that edge ends at
+     * the target itself ({@code like-for-like-24w-run6} to P1 and to P7, round P2). The nexus corner has two
+     * more edges that SC2 does not use; that it stores two steps of its path would explain it, but is not shown (#898).
+     */
+    private int nextRoundTheCorner(int from) {
+        Waypoint a    = waypointsFp[from];
+        // The side of the target, not the one away from the worker: it may have stepped across the first edge already.
+        int      side = Long.signum(turn(a.cornerX, a.cornerY, a.x, a.y, targetXFp, targetYFp)), next = STRAIGHT;
+        for (int i = 0; i < diagonalAfter.length; i++) {
+            Waypoint b = waypointsFp[i];
+            if (!a.sameCorner(b) || b.edgeEndsAtTarget || Long.signum(turn(a.cornerX, a.cornerY, a.x, a.y, b.x, b.y)) * side <= 0) {continue;}
+            if (Long.signum(turn(a.cornerX, a.cornerY, b.x, b.y, targetXFp, targetYFp)) * side <= 0) {continue;}   // beyond the target
+            if (next == STRAIGHT || Long.signum(turn(a.cornerX, a.cornerY, waypointsFp[next].x, waypointsFp[next].y, b.x, b.y)) == -side) {next = i;}
+        }
+        return next;
     }
 
     private boolean legIsClear(int posX, int posY) {
@@ -239,6 +267,7 @@ class SimulatedWorker {
     }
 
     private int chooseHeading(int posX, int posY) {
+        secondTaken = false;
         // Choosing the route, SC2 measures the whole line to the target's centre: 555 of 556 recorded starts (#895, rung 1i).
         if (clear(posX, posY, targetXFp, targetYFp)) {return STRAIGHT;}
         int  best     = STRAIGHT;
@@ -297,25 +326,26 @@ class SimulatedWorker {
         return new Waypoint(cornerX + awayX * DIAGONAL_SHIFT_FP, cornerY + awayY * DIAGONAL_SHIFT_FP, cornerX, cornerY);
     }
 
-        private boolean done(Waypoint wp, int posX, int posY) {
-        long dx = wp.x - posX, dy = wp.y - posY;
+    private boolean done(Waypoint wp, int posX, int posY) {
+        long dx = wp.x - posX, dy = wp.y - posY, leftSq = dx * dx + dy * dy;
         // Nearer than the last step was long. 846 recorded switches, none against it: kept at 0.035 fp more, let go at 0.96 less.
         long stepSq = (long) velXFp * velXFp + (long) velYFp * velYFp;
-        if (dx * dx + dy * dy < (stepSq == 0 ? SKIPPED_FROM_REST_FP * SKIPPED_FROM_REST_FP : stepSq)) {return true;}
-        return nextWaypoint[heading] == STRAIGHT && clearToCentre(posX, posY, stepSq);
+        if (leftSq < (stepSq == 0 ? SKIPPED_FROM_REST_FP * SKIPPED_FROM_REST_FP : stepSq)) {return true;}
+        if (nextWaypoint[heading] != STRAIGHT) {return false;}
+        // At the last corner before a patch SC2 lets go within 1024 fp of the point, also when the line is not clear yet: kept at
+        // 1040 and more, let go at 977 and less. Not on the way home (kept down to 397) and not when another corner follows (574).
+        return outlineChamferFp == 0 && leftSq < (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP || clearToCentre(posX, posY);
     }
 
     /**
      * Letting go of a corner point early: the whole line to the target's centre must be clear, on the way home also of the
-     * nexus's own corners. Without them 232 loops home from P3 are wrong. A corner that lies nearer ahead than the last step
-     * was long does not count any more: four workers braking on their way to P6 let go with P2's corner 401 to 470 fp ahead and
-     * a last step of 596, none of 16025 recorded loops on which a worker kept its point is against it (#898).
+     * nexus's own corners. Without them 232 loops home from P3 are wrong.
      */
-    private boolean clearToCentre(int posX, int posY, long stepSq) {
-        if (!clear(posX, posY, targetXFp, targetYFp, stepSq)) {return false;}
+    private boolean clearToCentre(int posX, int posY) {
+        if (!clear(posX, posY, targetXFp, targetYFp)) {return false;}
         if (outlineChamferFp == 0) {return true;}
         for (int[] c : WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp)) {
-            if (cornerTooClose(c[0], c[1], posX, posY, targetXFp, targetYFp, stepSq)) {return false;}
+            if (cornerTooClose(c[0], c[1], posX, posY, targetXFp, targetYFp)) {return false;}
         }
         return true;
     }
@@ -330,7 +360,7 @@ class SimulatedWorker {
             int[][] target = outlineChamferFp > 0 ? WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp)
                              : WalkingMesh.box(targetXFp, targetYFp, outlineHwFp, outlineHhFp);
             for (int[] p : WalkingMesh.pointsOnTheWay(target, obstacles)) {
-                wps.add(new Waypoint(p[0], p[1], p[2], p[3]));
+                wps.add(new Waypoint(p[0], p[1], p[2], p[3], p[4] == 1));
             }
         } else for (int[] box : neighbourBoxesFp) {   // no town hall known: points exactly beside and above the corners
             for (int sx = -1; sx <= 1; sx += 2) {
@@ -409,22 +439,19 @@ class SimulatedWorker {
                : new int[]{targetXFp + (int) (dx * outlineHhFp / ay), targetYFp + (int) (dy * outlineHhFp / ay)};
     }
 
-    private boolean clear(int x0, int y0, int x1, int y1) {return clear(x0, y0, x1, y1, 0);}
-
-    /** Corners nearer ahead than the step of this squared length do not count. */
-    private boolean clear(int x0, int y0, int x1, int y1, long stepSq) {
+    private boolean clear(int x0, int y0, int x1, int y1) {
         for (int[] box : neighbourBoxesFp) {
-            if (passesTooClose(x0, y0, x1, y1, box, stepSq)) {return false;}
+            if (passesTooClose(x0, y0, x1, y1, box)) {return false;}
         }
-        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall, stepSq);
+        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall);
     }
 
     /** The same rule as for a box, for any convex shape given by its corners in order. */
-    private static boolean passesTooClose(int x0, int y0, int x1, int y1, int[][] shape, long stepSq) {
+    private static boolean passesTooClose(int x0, int y0, int x1, int y1, int[][] shape) {
         if (endsTooClose(x1, y1, shape)) {return true;}
         for (int i = 0; i < shape.length; i++) {
             int[] a = shape[i], b = shape[(i + 1) % shape.length];
-            if (cornerTooClose(a[0], a[1], x0, y0, x1, y1, stepSq)) {return true;}
+            if (cornerTooClose(a[0], a[1], x0, y0, x1, y1)) {return true;}
             if (Long.signum(turn(x0, y0, x1, y1, a[0], a[1])) * Long.signum(turn(x0, y0, x1, y1, b[0], b[1])) < 0
                 && Long.signum(turn(a[0], a[1], b[0], b[1], x0, y0)) * Long.signum(turn(a[0], a[1], b[0], b[1], x1, y1)) < 0) {return true;}
         }
@@ -437,7 +464,7 @@ class SimulatedWorker {
         for (int i = 0; i < shape.length; i++) {
             int[] a = shape[i], b = shape[(i + 1) % shape.length];
             long  dx = px - a[0], dy = py - a[1];
-            if (cornerTooClose(px, py, a[0], a[1], b[0], b[1], 0)) {return true;}
+            if (cornerTooClose(px, py, a[0], a[1], b[0], b[1])) {return true;}
             if (dx * dx + dy * dy <= (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP) {return true;}
             long side = turn(a[0], a[1], b[0], b[1], px, py);
             left |= side > 0;
@@ -451,9 +478,9 @@ class SimulatedWorker {
      * line sideways by the clearance, the shift in whole fp, and asks on which side of it the point lies: all 441 recorded
      * positions round P1, P3 and P4 where a worker kept its corner point or let go of it, 0.07 fp apart at the limit (#898).
      */
-    private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1, long stepSq) {
-        long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy, along = (px - x0) * dx + (py - y0) * dy;
-        if (along <= VelocityBlend.isqrt(stepSq * lengthSq) || along >= lengthSq) {return false;}
+    private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1) {
+        long dx = x1 - x0, dy = y1 - y0, along = (px - x0) * dx + (py - y0) * dy;
+        if (along <= 0 || along >= dx * dx + dy * dy) {return false;}
         int[] unit = VelocityBlend.normalise(dx, dy);
         int   side = turn(x0, y0, x1, y1, px, py) > 0 ? 1 : -1;
         int   sx   = -side * (unit[1] * PATH_CLEARANCE_FP >> 12), sy = side * (unit[0] * PATH_CLEARANCE_FP >> 12);   // rounds down, also below zero
@@ -464,11 +491,11 @@ class SimulatedWorker {
         return (long) (x1 - x0) * (py - y0) - (long) (y1 - y0) * (px - x0);
     }
 
-    static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box, long stepSq) {
+    static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box) {
         if (crosses(x0, y0, x1, y1, box) || closerThanClearance(x1, y1, box)) {return true;}
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sy = -1; sy <= 1; sy += 2) {
-                if (cornerTooClose(box[0] + sx * box[2], box[1] + sy * box[3], x0, y0, x1, y1, stepSq)) {return true;}
+                if (cornerTooClose(box[0] + sx * box[2], box[1] + sy * box[3], x0, y0, x1, y1)) {return true;}
             }
         }
         return false;
