@@ -260,6 +260,8 @@ class SimulatedWorker {
     /**
      * A corner has a point on every mesh edge that leaves it. When the straight line to one of them crosses another edge nearer
      * to the corner than that edge's own point, SC2 goes to that point first ({@code rot-p0-q25}, {@code side-8w-p3}).
+     * Only on the way out: all three recorded walks home where the two differ ({@code side-5w-p3}, {@code fixunq-p3-q25-a},
+     * {@code like-for-like-16w-run2} from P2) go to the cheapest point. Why is not known (#898).
      */
     private int firstRoundTheCorner(int posX, int posY, int best) {
         for (int i = 0; i < waypointsFp.length; i++) {
@@ -301,22 +303,36 @@ class SimulatedWorker {
         long stepSq = (long) velXFp * velXFp + (long) velYFp * velYFp;
         if (dx * dx + dy * dy < (stepSq == 0 ? SKIPPED_FROM_REST_FP * SKIPPED_FROM_REST_FP : stepSq)) {return true;}
         if (nextWaypoint[heading] != STRAIGHT) {return false;}
-        if (wp.offsetInY()) {return clearToTarget(posX, posY);}
-        boolean home = outlineChamferFp > 0;   // only the nexus has cut corners
-        return !home && clear(posX, posY, targetXFp, targetYFp);
+        if (outlineChamferFp > 0) {return clearToCentre(posX, posY);}
+        return wp.offsetInY() ? clearToTarget(posX, posY) : clear(posX, posY, targetXFp, targetYFp);
+    }
+
+    /**
+     * Letting go of a corner point early: the whole line to the target's centre must be clear, on the way home also of the
+     * nexus's own corners. Without them 232 loops home from P3 are wrong.
+     */
+    private boolean clearToCentre(int posX, int posY) {
+        if (!clear(posX, posY, targetXFp, targetYFp)) {return false;}
+        if (outlineChamferFp == 0) {return true;}
+        for (int[] c : WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp)) {
+            if (cornerTooClose(c[0], c[1], posX, posY, targetXFp, targetYFp)) {return false;}
+        }
+        return true;
     }
 
     /** Corner waypoints, each with the shortest walk from it to the target (may pass other waypoints). */
     private void buildWaypoints() {
         java.util.List<Waypoint> wps = new java.util.ArrayList<>();
-        if (townHall != null) {
+        if (townHall != null || outlineChamferFp > 0) {
             java.util.List<int[][]> obstacles = new java.util.ArrayList<>();
             for (int[] b : neighbourBoxesFp) {obstacles.add(WalkingMesh.box(b[0], b[1], b[2], b[3]));}
-            obstacles.add(townHall);
-            for (int[] p : WalkingMesh.pointsOnTheWay(WalkingMesh.box(targetXFp, targetYFp, outlineHwFp, outlineHhFp), obstacles)) {
+            if (townHall != null) {obstacles.add(townHall);}
+            int[][] target = outlineChamferFp > 0 ? WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp)
+                             : WalkingMesh.box(targetXFp, targetYFp, outlineHwFp, outlineHhFp);
+            for (int[] p : WalkingMesh.pointsOnTheWay(target, obstacles)) {
                 wps.add(new Waypoint(p[0], p[1], p[2], p[3]));
             }
-        } else for (int[] box : neighbourBoxesFp) {   // on the way home still points exactly beside and above the corners
+        } else for (int[] box : neighbourBoxesFp) {   // no town hall known: points exactly beside and above the corners
             for (int sx = -1; sx <= 1; sx += 2) {
                 for (int sy = -1; sy <= 1; sy += 2) {
                     int cx = box[0] + sx * box[2], cy = box[1] + sy * box[3];

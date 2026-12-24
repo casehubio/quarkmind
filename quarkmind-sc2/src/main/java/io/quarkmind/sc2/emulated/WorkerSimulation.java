@@ -234,7 +234,7 @@ class WorkerSimulation {
             return new int[]{bx, by};
         }
         w.setOutline(NEXUS_HW_FP, NEXUS_HH_FP, WORKER_DEPOSIT_RADIUS_FP, NEXUS_CHAMFER_FP);
-        w.setNeighbourBoxes(buildNeighbourBoxes(w.baseIndex, w.assignedPatch));
+        w.setNeighbourBoxes(buildNeighbourBoxes(w.baseIndex, null));   // the patch it leaves is part of the mesh too
         return new int[]{bx, by};
     }
 

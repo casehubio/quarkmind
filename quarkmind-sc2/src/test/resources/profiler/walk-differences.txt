@@ -18,7 +18,7 @@
 17 on map, like-for-like-16w-run2 worker 4358668290 loop 1427 to P6: 12:-1,7
 17 on map, order-trace-16w-dockface worker 4358406146 loop 1427 to P6: 13:-2,8
 19 on map, like-for-like-16w worker 4357095425 loop 1963 to P6: 13:-2,-8
-19 on map, like-for-like-16w-run2 worker 4355260417 loop 2755 home from P2: 1:4,-9 2:7,-18 3:5,-15 4:6,-19 5:7,-24 6:9,-29 7:10,-34 8:12,-40
+19 on map, like-for-like-16w-run2 worker 4355260417 loop 2755 home from P2: 7:0,1 8:12,-40
 24 on map, like-for-like-24w-run6 worker 4362862593 loop 342 to P7: 13:34,59 14:-1,0 15:0,-1 18:52,0 19:3,0 20:5,0 22:65,-32 23:-15,8
 24 on map, like-for-like-24w-run6 worker 4363124737 loop 784 to P1: 18:1,0 19:1,0 24:-172,-31 25:151,24 26:30,19
 36 on map, like-for-like-36w-run3 worker 4362862593 loop 46 to P0: 16:20,0
