@@ -573,6 +573,37 @@ class DualRunCalibrationTest {
                               result.expected(), result.actual());
         }
     }
+    /** Prints the tables "fixed number of workers" and "gas" of the physics doc, Current Accuracy. Measures, asserts nothing. */
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void totalsAtTheLastTick() {
+        for (String name : List.of("cal-mineral-baseline-4w", "cal-mineral-baseline-6w", "cal-mineral-baseline-8w",
+                                   "cal-mineral-baseline-10w", "cal-mineral-baseline-12w", "cal-mineral-baseline-terran",
+                                   "cal-mineral-baseline-zerg", "cal-mineral-saturated-16w", "cal-mineral-saturated-24w",
+                                   "cal-mineral-saturated-32w", "cal-mineral-saturated-40w", "cal-mule-isolation",
+                                   "cal-gas-baseline-3w", "cal-gas-dual-6w")) {
+            CalibrationBaseline baseline = loadBaseline("calibration/" + name + ".json");
+            CalibrationSnapshot sc2      = baseline.snapshots().get(baseline.snapshots().size() - 1);
+            for (boolean engine : new boolean[]{false, true}) {
+                java.io.ByteArrayOutputStream buf     = new java.io.ByteArrayOutputStream();
+                java.io.PrintStream           origOut = System.out;
+                CalibrationResult             result;
+                System.setOut(new java.io.PrintStream(buf));
+                try {
+                    // 99: the number of units may differ, the run shall reach the last tick whatever happens
+                    result = calibrate("playbooks/" + name + ".yaml", baseline, 99, engine);
+                } finally {
+                    System.setOut(origOut);
+                }
+                // calibrate prints a tick only when it differs
+                String em = buf.toString().lines().filter(l -> l.contains("[econ] tick " + sc2.tick() + ":"))
+                               .findFirst().orElse("  equal to SC2");
+                System.out.printf("[Totals] %-28s engine %-5s reached the end %s, SC2 units %s minerals %d vespene %d |%s%n",
+                                  name, engine, result.passed(), sc2.units(), sc2.minerals(), sc2.vespene(), em);
+            }
+        }
+    }
+
 
     @Test
     void dualRunCalMineralBaseline4wAgainstSC2() {
@@ -879,6 +910,11 @@ class DualRunCalibrationTest {
 
     static CalibrationResult calibrate(String playbookResource, CalibrationBaseline baseline,
                                        int unitTolerance) {
+        return calibrate(playbookResource, baseline, unitTolerance, false);
+    }
+
+    private static CalibrationResult calibrate(String playbookResource, CalibrationBaseline baseline,
+                                               int unitTolerance, boolean withPhysicsEngine) {
         String   yaml = SC2PlaybookRunner.loadResource(playbookResource);
         JsonNode root;
         try {root = YAML.readTree(yaml);} catch (Exception e) {
@@ -925,6 +961,7 @@ class DualRunCalibrationTest {
                 .filter(g -> g.position().distanceTo(emBase) <= 12.0)
                 .toList());
         }
+        if (withPhysicsEngine) {game.enablePhysicsEngine();}
         SC2DeliveryHandler handler = new SC2DeliveryHandler(game);
 
         boolean[] fired     = new boolean[steps.size()];

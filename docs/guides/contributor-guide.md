@@ -373,7 +373,7 @@ Which tests exist, what each measures and how to run the SC2 recorders: `docs/gu
 
 ## Current State
 
-**Emulation accuracy:** one worker walks and mines exactly as in SC2 when `WorkerSimulation` runs alone; many workers, gas and the economy do not match yet (#895). Current figures, rules and open gaps: `docs/sc2-physics-constants.md`.
+**Emulation accuracy:** one worker walks and mines exactly as in SC2, also with map terrain and the physics engine on (#897); many workers, gas and the economy do not match yet (#895). Current figures, rules and open gaps: `docs/sc2-physics-constants.md`.
 
 - Sub-tick train timing via `TimedIntent` with `completesAt`; `firstUnitDivergenceTick >= 80`, `maxUnitDelta <= 2`; cross-validated across 30 IEM10 games
 - Per-worker mining simulation, one game loop at a time
@@ -381,7 +381,7 @@ Which tests exist, what each measures and how to run the SC2 recorders: `docs/gu
 - Parallel training queues per building with supply reservation
 - Auto-engage combat; building collision with rectangular footprints
 - NavMesh pathfinding with funnel paths
-- Not working: with the physics engine on, which is how `%emulated` and `%emulated-sc2` run, workers mine but do not walk as in SC2: `PhysicsEngine` moves them, up to the middle of the patch (`docs/sc2-physics-constants.md` §0, rung 1m)
+- `PhysicsEngine` moves army units only. Workers walk by `SimulatedWorker.moveOneLoop` in every set-up (`docs/sc2-physics-constants.md` §0)
 
 **Harness layer:** Layers 1-7 complete. 12 LLM agent configurations. CBR strategy routing. 58-archetype strategy taxonomy with matchup-keyed counter data. Dynamic phase resolution. Trust scoring at game end for strategies and at milestones for LLM advisors. The economics plugin throws on every tick (#865).
 
