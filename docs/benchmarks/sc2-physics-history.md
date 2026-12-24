@@ -31,6 +31,7 @@
 | §20 Validation gates, diagnosing steps and recipe of the model of #831 | Snap to the target, `toFixed` and the arrival threshold are no longer part of the walk |
 | §21 Probe trace with the 2-loop gap (#831, #883) | The gap of 2 loops is closed; the walk is exact |
 | §22 Deceleration at base vs patch | One rule, not two: the walk ends on the first loop inside the outline |
+| The ladder as of 2026-12-23 | Moved to `docs/sc2-worker-ladder.md` on 2026-12-24; closed rungs are one line there. Old rung 10 (opponent) is rung 12 now |
 
 ---
 
@@ -1028,3 +1029,32 @@ Per-loop SC2 data reveals two distinct arrival mechanisms:
 **At the patch (dock):** The probe decelerates normally, then speed jumps from 0.054 u/loop to 0.000 in a single loop — a sudden "docking snap" that zeroes residual speed. No overshoot. The probe stops exactly at the dock position. The EM models this via `ARRIVAL_THRESHOLD`.
 
 **Patch-side deceleration — RESOLVED.** The EM's decel onset fires at the same loop as SC2 (both at 16 accel loops). The 2-loop difference was NOT from the discreteStopDist formula — it was from fixed-point direction decomposition making each per-loop movement 2.2% shorter, so the probe needs 1 extra decel loop per walk leg. See "2-loop gap — RESOLVED" above.
+
+---
+
+## The ladder as of 2026-12-23
+
+| Rung | What | State (2026-12-23, #895) | Test |
+|---|---|---|---|
+| 1a | Stopping line: first loop inside the outline | **Closed.** SC2 workers miss it by as little as 4 fp and take another step; none stops outside | `LiveWorkerCycleTest` |
+| 1b | Deposit: land in one loop, first step out in the next | **Closed.** The EM did both in one loop since `d381aed8`, which hid a walk that was then one loop too long | `LiveWorkerCycleTest` |
+| 1c | Whole cycles on P1 (straight, level) | **Closed.** 471 of 471 loops at SC2's exact position | `LiveWorkerCycleTest` |
+| 1d | Rounding of a single step | **Closed.** All 1884 leg steps and all 132476 different recorded steps that steer straight for their target are exact, and one worker is at SC2's exact position on every loop to and from all 8 patches. The loops still wrong in walks among several workers belong to 1j; the numbers are in `RecordedWalkReplayTest`. Near a corner point (P3) the worker turns at once, see the rule below | `VelocityBlendTest`, `RecordedLegReplayTest`, `LiveWorkerCycleTest`, `RecordedWalkReplayTest` |
+| 1e | Turning round a neighbour patch | **Closed for a lone worker.** Every recorded turn (P3, P6, out and back) falls on SC2's loop, P6 is at SC2's exact position on 429 of 429 loops and P3 has SC2's cycles. P4 and P5 go straight: their drift is rounding, not turning. Rule below | `RecordedLegReplayTest`, `LiveWorkerCycleTest` |
+| 1f | The 12-worker start | **Closed.** Positions, target and first loop equal SC2 for all 12 on both bases; all 12 first walks are exact from start to end on both bases. Minerals equal SC2 on 28 of the first 40 ticks and are 5 or 10 off on the others (ticks 20 and 40 are equal). Layout below | `GameStartTest`, `DualRunCalibrationTest` |
+| 1g | When a worker brakes | **Closed for a lone worker.** 2141 of 2141 decisions equal SC2. Rule below | `BrakeDecisionTest`, `RecordedWalkReplayTest` |
+| 1h | A line that reaches the target exactly 0.25 tiles from a neighbour's corner | **Closed: SC2 goes round.** Shown by one worker alone, from (3,0) to P4, where the line meets P4's footprint 0.25 tiles from P7's corner (`lone-s30-p4-a..d`, two launches per base, identical per base). On the bottom base it heads for the point beside the corner, on the top base for the diagonal point (rung 1i). Both walks are exact on every loop | `LoneWalkTest` |
+| 1i | One worker: route, braking and corner points | **Closed.** All 2738 loops of the 85 recorded one-worker walks are exact. Rules below | `RecordedWalkReplayTest`, `LoneWalkTest` |
+| 1j | Mineral paths: walks among several workers that differ | **Open, start here.** 22 of 4654 walks, 120 loops. Largest groups: to P6 (9 walks, mostly one loop each), to P0 (4, one or two loops each). 37 of the 68 that were open came from the live opponent, see below | `RecordedWalkReplayTest` |
+| 1k | Mineral paths: every path there is | Not started. Recorded and exact so far: from the nexus and from chosen start tiles to each patch, and home. To list first, then compare or record: from each patch to every other one (56 pairs, sent on from a full patch), home from every side of a patch, from the place where new workers appear | `RecordedWalkReplayTest` |
+| 1l | Gas paths: one worker, each of the two geysers, both bases | Not started. Today a gas walk ends at a fixed distance from the building's centre, not at an outline (§4). On record: `calibration/cal-gas-walk-perloop-3w.json`, three workers on the left geyser of the top base, every loop from 634 to 6709, no order targets, opponent alive. Missing: one worker alone, the right geyser, the bottom base (recording approved 2026-12-23) | the disabled `oneWorkerGasRate` compared with a rounded Liquipedia rate, to be replaced |
+| 1m | The same walk wherever the emulator runs: on map terrain and with the physics engine on | Open, found 2026-12-23. On terrain P5 of the bottom base is wrong on all 425 loops; with the engine on 1 of 3573 loops is right. See "Where the emulator does not use these rules" above. Its place in the order is not decided | none yet: the walk tests run without terrain and engine |
+| 2 | Two workers on one patch | **Open, after 1j.** Stay or leave differs on 81 of 3807 recorded arrivals, 29 of them with exactly 25 loops left. The patch chosen differs too, see rung 4 | `ArrivalDecisionTest` |
+| 3 | Sharing out: 8, 12, 16 workers. Sent to a patch, find it full, sent on, and the next one full as well | Waits for 1 and 2. One arrival goes against "a forced leave takes the patch with the fewest workers": `corner-s1-a` loop 98 | — |
+| 4 | The same at 24 and 36 workers, where being sent on cascades | Waits for 1 to 3. Do not tune: SC2's pick rules are known (§15b). The emulator does not follow them everywhere: outside the `sweep-*` runs it picks another patch than SC2 on 136 of 727 leaves. Replace the disabled `walkDistanceDropsAtHighSaturation` by a comparison with the exact 24- and 36-worker recordings (they exist) | `DockFaceCalibrationTest` gate 7, `ArrivalDecisionTest` |
+| 5 | Several workers on gas: one inside, the others wait; three and more per geyser | Waits for 1l and 2 | — |
+| 6 | Rebalancing: workers are taken off minerals or gas, killed or added | Waits for 3 to 5. On record: `rebalance-kill1of4` (no order targets, opponent alive), `interrupt-*` (one worker pulled off a harvest) | — |
+| 7 | Walking to any point on open ground (MOVE order) | Waits for 1. On record: the legs of the two recordings below | — |
+| 8 | Round obstacles: patches, geysers, the nexus, other buildings, several in a row | Waits for 7. On record: `mineral-obstacle-routing`, `nexus-obstacle-routing` (bottom base, 802 loops each) | — |
+| 9 | Round cliffs, down ramps, through narrow places | Waits for 8. Needs the walking mesh of the map | — |
+| 10 | How a live opponent changes our workers' paths | Open question, last: only when all of the above is right without an opponent and the economy matches. What is known: "A live opponent changes our recordings" below | — |

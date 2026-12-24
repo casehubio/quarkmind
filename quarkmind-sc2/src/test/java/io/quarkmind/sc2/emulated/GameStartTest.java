@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
- * Rung 1f of the physics ladder (docs/sc2-physics-constants.md §0): the 12 starting workers, from game loop 0.
+ * Rung 1f of the ladder (docs/sc2-worker-ladder.md): the 12 starting workers, from game loop 0.
  *
  * <p>Recordings {@code start-12w-*}: a and d are the top base, b and c the bottom base. No tolerance: every number is
  * compared for equality with SC2.

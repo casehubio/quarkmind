@@ -23,11 +23,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Nothing is settled without a test (docs/sc2-physics-constants.md §0). Reads the table "Settled rules and the tests that
- * hold them" and the physics ladder above it.
+ * hold them" and the ladder in docs/sc2-worker-ladder.md.
  */
 class SettledRulesTest {
 
     private static final Path    DOC      = Path.of("../docs/sc2-physics-constants.md");
+    private static final Path    LADDER   = Path.of("../docs/sc2-worker-ladder.md");
     private static final Path    PROFILER = Path.of("src/test/resources/profiler");
     private static final Path    SOURCES  = Path.of("src/test/java/io/quarkmind/sc2");
     /** A closeness or limit in an assertion: AssertJ's, JUnit's delta, or a comparison inside assertTrue. */
@@ -64,10 +65,25 @@ class SettledRulesTest {
     void everyClosedRungHasARule() throws Exception {
         Set<String> rungs = new TreeSet<>(), closed = new TreeSet<>();
         for (String[] rule : rows("| Rung | Rule | State | Test | Recordings |")) {rungs.add(rule[0]);}
-        for (String[] rung : rows("| Rung | What |")) {if (rung[2].startsWith("**Closed")) {closed.add(rung[0]);}}
+        for (String[] rung : rows(LADDER, "| Rung | What |")) {if (rung[2].startsWith("**Closed")) {closed.add(rung[0]);}}
         assertTrue(closed.size() > 4, "the ladder was not found");
         closed.removeAll(rungs);
         assertEquals(Set.of(), closed);
+    }
+
+    @Test
+    void everyOpenRungHasAnIssueAndUseCases() throws Exception {
+        String       text  = Files.readString(LADDER);
+        List<String> wrong = new ArrayList<>();
+        int          open  = 0;
+        for (String[] rung : rows(LADDER, "| Rung | What |")) {
+            if (rung[2].startsWith("**Closed")) {continue;}
+            open++;
+            if (!rung[3].matches("#\\d+")) {wrong.add(rung[0] + ": no issue");}
+            if (!text.contains("**" + rung[0] + " — " + rung[3] + ": ")) {wrong.add(rung[0] + ": no use cases");}
+        }
+        assertTrue(open > 0, "the ladder was not found");
+        assertEquals(List.of(), wrong);
     }
 
     /** The tests that hold the settled rules compare for equality only. */
@@ -134,8 +150,10 @@ class SettledRulesTest {
         try (Stream<Path> files = Files.list(PROFILER)) {return files.anyMatch(f -> matcher.matches(f.getFileName()));}
     }
 
-    private static List<String[]> rows(String header) throws Exception {
-        List<String> lines = Files.readAllLines(DOC);
+    private static List<String[]> rows(String header) throws Exception {return rows(DOC, header);}
+
+    private static List<String[]> rows(Path file, String header) throws Exception {
+        List<String> lines = Files.readAllLines(file);
         int          at    = 0;
         while (at < lines.size() && !lines.get(at).startsWith(header)) {at++;}
         List<String[]> rows = new ArrayList<>();
