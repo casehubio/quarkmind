@@ -269,7 +269,7 @@ class SimulatedWorker {
     private int chooseHeading(int posX, int posY) {
         secondTaken = false;
         // Choosing the route, SC2 measures the whole line to the target's centre: 555 of 556 recorded starts (#895, rung 1i).
-        if (clear(posX, posY, targetXFp, targetYFp)) {return STRAIGHT;}
+        if (clear(posX, posY, targetXFp, targetYFp) && (outlineChamferFp == 0 || clearToCentre(posX, posY) || openToTheNexus(posX, posY))) {return STRAIGHT;}
         int  best     = STRAIGHT;
         long bestCost = Long.MAX_VALUE;
         for (int i = 0; i < waypointsFp.length; i++) {
@@ -284,6 +284,40 @@ class SimulatedWorker {
         if (best >= 0 && townHall != null) {best = firstRoundTheCorner(posX, posY, best);}
         return best >= 0 && diagonalAfter[best] != NO_ROUTE && passesOutside(posX, posY, waypointsFp[diagonalAfter[best]], waypointsFp[best])
                ? diagonalAfter[best] : best;
+    }
+
+    /**
+     * Setting off home along a line that passes a corner of the nexus itself too close: SC2 still goes straight, unless the line
+     * to the nearest point of the nexus cuts a mesh edge between a patch's corner and the point on it. All 275 recorded starts of
+     * this kind follow it; it decides three of them, home from P3: {@code fill-unq-q26} and {@code fill-chain-d} pass P0 at 1210 fp
+     * and go round, {@code pick-p3-s1-bot1} at 1289 goes straight (#898).
+     */
+    private boolean openToTheNexus(int posX, int posY) {
+        int[] e = nearestPointOfTheNexus(posX, posY);
+        for (int i = 0; i < diagonalAfter.length; i++) {
+            Waypoint wp = waypointsFp[i];
+            if (Long.signum(turn(posX, posY, e[0], e[1], wp.cornerX, wp.cornerY)) * Long.signum(turn(posX, posY, e[0], e[1], wp.x, wp.y)) < 0
+                && Long.signum(turn(wp.cornerX, wp.cornerY, wp.x, wp.y, posX, posY)) * Long.signum(turn(wp.cornerX, wp.cornerY, wp.x, wp.y, e[0], e[1])) < 0) {return false;}
+        }
+        return true;
+    }
+
+    private int[] nearestPointOfTheNexus(int posX, int posY) {
+        int[][] shape  = WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp);
+        int[]   best   = null;
+        long    bestSq = Long.MAX_VALUE;
+        for (int i = 0; i < shape.length; i++) {
+            int[] a  = shape[i], b = shape[(i + 1) % shape.length];
+            long  dx = b[0] - a[0], dy = b[1] - a[1], lengthSq = dx * dx + dy * dy;
+            long  along = Math.clamp((posX - a[0]) * dx + (posY - a[1]) * dy, 0, lengthSq);
+            int[] p     = {a[0] + (int) (dx * along / lengthSq), a[1] + (int) (dy * along / lengthSq)};
+            long  px    = p[0] - posX, py = p[1] - posY;
+            if (px * px + py * py < bestSq) {
+                bestSq = px * px + py * py;
+                best   = p;
+            }
+        }
+        return best;
     }
 
     /**
