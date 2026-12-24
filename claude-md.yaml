@@ -49,6 +49,9 @@ documentation_index:
 - topic: 'SC2 worker physics and economy: what to work on, in which order, use cases, decisions, open questions — **start every session here**'
   document: docs/sc2-worker-ladder.md
   section: whole document
+- topic: 'Project rules (one walking rule, clean SC2 recordings, plugin seams, ...) — check the index before changing an area'
+  document: docs/protocols/INDEX.md
+  section: whole document
 - topic: EmulatedGame physics rules, hard gates, SC2 baseline recording
   document: docs/sc2-physics-constants.md
   section: §0 Standing Rules, Hard Gates and SC2 Recording

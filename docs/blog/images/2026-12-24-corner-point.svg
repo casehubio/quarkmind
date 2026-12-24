@@ -7,7 +7,7 @@
 <line x1="180" y1="140" x2="110" y2="140" stroke="#888" stroke-dasharray="4 4"/><circle cx="110" cy="140" r="6" fill="#b5482f"/>
 <text x="100" y="128" text-anchor="end" fill="#b5482f">exactly beside</text>
 <line x1="560" y1="140" x2="410" y2="165" stroke="#3c8d5a" stroke-width="2"/><circle cx="491" cy="151.500" r="6" fill="#3c8d5a"/>
-<text x="490" y="128" text-anchor="end" fill="#3c8d5a">on the mesh edge</text><text x="500" y="176" fill="#3c8d5a">edge to the nexus</text>
+<text x="490" y="128" text-anchor="end" fill="#3c8d5a">on the edge</text><text x="500" y="176" fill="#3c8d5a">edge to the nexus</text>
 <path d="M60 270L110 140L170 40" stroke="#999" stroke-width="1.5" fill="none"/><path d="M440 270L491 151.500L550 40" stroke="#555" stroke-width="1.5" fill="none"/>
 <text x="190" y="285" text-anchor="middle" fill="#555">nearly right, so it looks like rounding</text><text x="570" y="285" text-anchor="middle" fill="#555">0.3125 tiles from the corner, along the edge</text>
 </svg>
