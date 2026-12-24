@@ -290,7 +290,6 @@ class WorkerSimulation {
     private double physMineralIncome;
     private double physGasIncome;
     private double physTickEndLoop;
-    private boolean physicsHandlesMovement;
 
 
     private WorkerPhaseListener phaseListener;
@@ -885,23 +884,10 @@ class WorkerSimulation {
         physMuleList              = new ArrayList<>(mules.values());
         physMineralIncome         = 0;
         physGasIncome             = 0;
-        physicsHandlesMovement    = true;
     }
 
     void stepOneLoop(double currentLoop) {
         this.currentTickStartLoop = currentLoop;
-
-        // PhysicsEngine.moveOneLoop nulls targetPosition on arrival, but
-        // isAtTarget() requires non-null target. Restore so arrival fires.
-        for (SimulatedWorker w : physMineralWorkers) {
-            if (w.targetPosition == null) {w.targetPosition = w.position;}
-        }
-        for (SimulatedWorker w : physGasWorkers) {
-            if (w.targetPosition == null) {w.targetPosition = w.position;}
-        }
-        for (SimulatedWorker w : physMuleList) {
-            if (w.targetPosition == null) {w.targetPosition = w.position;}
-        }
 
         Collections.shuffle(physMineralWorkers, rng);
         for (SimulatedWorker w : physMineralWorkers) {
@@ -919,7 +905,6 @@ class WorkerSimulation {
     }
 
     TickIncome finishPhysicsTick() {
-        physicsHandlesMovement = false;
         this.currentTickStartLoop = physTickEndLoop - SC2Data.LOOPS_PER_TICK;
 
         Collections.shuffle(physMineralWorkers, rng);
@@ -962,12 +947,7 @@ class WorkerSimulation {
                 }
                 if (!w.isAtTarget()) {
                     Point2d beforeMove = w.position;
-                    boolean arrived;
-                    if (!physicsHandlesMovement) {
-                        arrived = w.moveOneLoop();
-                    } else {
-                        arrived = w.isAtTarget();
-                    }
+                    boolean arrived = w.moveOneLoop();
                     w.walkToPatchAccum += beforeMove.distanceTo(w.position);
                     loopConsumed = true;
                     if (arrived) {
@@ -1038,7 +1018,7 @@ class WorkerSimulation {
             if (w.task == WorkerTask.RETURNING_MINERALS) {
                 Point2d beforeReturn = w.position;
                 int preArrivalSpeed = w.currentSpeed;
-                boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
+                boolean arrived = w.moveOneLoop();
                 w.walkToBaseAccum += beforeReturn.distanceTo(w.position);
                 loopConsumed = true;
                 if (arrived) {
@@ -1157,7 +1137,7 @@ class WorkerSimulation {
                 }
                 return 0;
             }
-            boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
+            boolean arrived = w.moveOneLoop();
             boolean onFinalApproach = (w.waypoints == null || w.waypoints.isEmpty());
             if (onFinalApproach && VelocityBlend.lengthRounded(w.velXFp, w.velYFp) > 0 && w.targetPosition != null) {
                 double entrySpeed = SimulatedWorker.GAS_ENTRY_SPEED_FRACTION * SimulatedWorker.MAX_SPEED;
@@ -1189,7 +1169,7 @@ class WorkerSimulation {
         }
 
         if (w.task == WorkerTask.RETURNING_GAS) {
-            boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
+            boolean arrived = w.moveOneLoop();
             if (arrived) {
                 if (!w.isAtFinalTarget()) {
                     w.advanceWaypoint();
@@ -1911,7 +1891,7 @@ class WorkerSimulation {
                 return 0;
             }
             if (!w.isAtTarget()) {
-                if (!physicsHandlesMovement) {w.moveOneLoop();}
+                w.moveOneLoop();
                 if (w.isAtTarget()) {
                     if (!w.isAtFinalTarget()) {
                         w.advanceWaypoint();
@@ -1935,7 +1915,7 @@ class WorkerSimulation {
         }
 
         if (w.task == WorkerTask.RETURNING_MINERALS) {
-            boolean arrived = physicsHandlesMovement ? w.isAtTarget() : w.moveOneLoop();
+            boolean arrived = w.moveOneLoop();
             if (arrived) {
                 if (!w.isAtFinalTarget()) {
                     w.advanceWaypoint();

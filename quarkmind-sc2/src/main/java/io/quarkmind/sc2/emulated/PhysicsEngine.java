@@ -31,7 +31,8 @@ class PhysicsEngine {
 
     private void moveAll(List<PhysicsBody> bodies) {
         for (PhysicsBody body : bodies) {
-            if (body.isStatic()) continue;
+            // Workers walk by SimulatedWorker.moveOneLoop, called from WorkerSimulation.stepOneLoop (#897).
+            if (body.isStatic() || body instanceof SimulatedWorker) continue;
             Point2d target = body.target();
             if (target == null) continue;
             moveOneLoop(body, target);
