@@ -302,9 +302,7 @@ class SimulatedWorker {
         // Nearer than the last step was long. 846 recorded switches, none against it: kept at 0.035 fp more, let go at 0.96 less.
         long stepSq = (long) velXFp * velXFp + (long) velYFp * velYFp;
         if (dx * dx + dy * dy < (stepSq == 0 ? SKIPPED_FROM_REST_FP * SKIPPED_FROM_REST_FP : stepSq)) {return true;}
-        if (nextWaypoint[heading] != STRAIGHT) {return false;}
-        if (outlineChamferFp > 0) {return clearToCentre(posX, posY);}
-        return wp.offsetInY() ? clearToTarget(posX, posY) : clear(posX, posY, targetXFp, targetYFp);
+        return nextWaypoint[heading] == STRAIGHT && clearToCentre(posX, posY);
     }
 
     /**
@@ -443,10 +441,22 @@ class SimulatedWorker {
         return !(left && right);
     }
 
-    /** Whether the line from (x0, y0) to (x1, y1) passes the point within the clearance, its ends not counted. */
+    /**
+     * Whether the line from (x0, y0) to (x1, y1) passes the point within the clearance, its ends not counted. SC2 shifts the
+     * line sideways by the clearance, the shift in whole fp, and asks on which side of it the point lies: all 438 recorded
+     * positions round P1 where a worker kept its corner point or let go of it, 0.07 fp apart at the limit (#898).
+     */
     private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1) {
-        long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy, along = (px - x0) * dx + (py - y0) * dy;
-        return along > 0 && along < lengthSq && closerThanClearance(Math.abs(turn(x0, y0, x1, y1, px, py)), lengthSq);
+        long dx = x1 - x0, dy = y1 - y0, along = (px - x0) * dx + (py - y0) * dy;
+        if (along <= 0 || along >= dx * dx + dy * dy) {return false;}
+        int[] unit = VelocityBlend.normalise(dx, dy);
+        int   side = turn(x0, y0, x1, y1, px, py) > 0 ? 1 : -1, sx = -side * clearanceTimes(unit[1]), sy = side * clearanceTimes(unit[0]);
+        return side * turn(x0 + sx, y0 + sy, x1 + sx, y1 + sy, px, py) <= 0;
+    }
+
+    /** Rounded to nearest. */
+    private static int clearanceTimes(int part) {
+        return Integer.signum(part) * ((Math.abs(part) * PATH_CLEARANCE_FP + SC2Fixed.ONE / 2) / SC2Fixed.ONE);
     }
 
     private static long turn(int x0, int y0, int x1, int y1, int px, int py) {
@@ -455,20 +465,12 @@ class SimulatedWorker {
 
             static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box) {
         if (crosses(x0, y0, x1, y1, box) || closerThanClearance(x1, y1, box)) {return true;}
-        long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy;
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sy = -1; sy <= 1; sy += 2) {
-                long cx = box[0] + sx * box[2] - x0, cy = box[1] + sy * box[3] - y0;
-                long along = cx * dx + cy * dy;
-                if (along > 0 && along < lengthSq && closerThanClearance(Math.abs(cx * dy - cy * dx), lengthSq)) {return true;}
+                if (cornerTooClose(box[0] + sx * box[2], box[1] + sy * box[3], x0, y0, x1, y1)) {return true;}
             }
         }
         return false;
-    }
-
-    /** cross / length <= clearance, exactly. No recording has a line that passes at exactly the clearance. A cross product of 2^31 or more is far away on any map. */
-    private static boolean closerThanClearance(long cross, long lengthSq) {
-        return cross < 1L << 31 && cross * cross <= lengthSq * PATH_CLEARANCE_FP * PATH_CLEARANCE_FP;
     }
 
     private static boolean closerThanClearance(int px, int py, int[] box) {
