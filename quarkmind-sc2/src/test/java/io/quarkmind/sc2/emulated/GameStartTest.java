@@ -88,6 +88,32 @@ class GameStartTest {
         assertEquals(47, loop);
     }
 
+    /**
+     * Rung 1m (#897): in the whole game, with terrain and the physics engine, the 12 workers walk as in the worker code
+     * alone, on every recorded loop. The tests above compare that run with SC2.
+     */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"a", "b"})
+    void theWholeGameWalksAsTheWorkerCodeAlone(String recording) throws Exception {
+        Map<Pos, List<Pos>>    alone = start(recording).em;
+        boolean                bottom = alone.keySet().iterator().next().y < 104 * 4096;
+        EmulatedGame           game = OneWorkerEverySetUpTest.gameWithTerrainAndEngine(bottom);
+        Map<String, List<Pos>> traces = new HashMap<>();
+        for (SimulatedWorker w : game.workerSimulation().allWorkers()) {
+            traces.put(w.tag(), new ArrayList<>(List.of(position(w.position()))));
+        }
+        game.workerSimulation().setPerLoopCallback((loop, tag, pos, speed, task, target) -> traces.get(tag).add(position(pos)));
+        int loops = alone.values().iterator().next().size();
+        for (int t = 0; t * SimulatedWorker.LOOPS_PER_TICK < loops; t++) {game.tick();}
+        Map<Pos, List<Pos>> whole = new TreeMap<>();
+        for (List<Pos> trace : traces.values()) {whole.put(trace.get(0), trace);}
+        assertEquals(alone.keySet(), whole.keySet());
+        for (int loop = 0; loop < loops; loop++) {
+            assertEquals(positionsAt(alone, loop), positionsAt(whole, loop), "loop " + loop);
+        }
+    }
+
+
     private static String slot(Pos p) {
         int nexusY = p.y > 104 * 4096 ? 653312 : 198656;
         return "(" + (p.x - 509952) / 4096 + "," + (p.y - nexusY) / (nexusY == 653312 ? 4096 : -4096) + ")";

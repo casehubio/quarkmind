@@ -51,6 +51,26 @@ class OneWorkerEverySetUpTest {
         assertEverySingleLoopEqual(loops, sc2, em);
     }
 
+    /**
+     * The whole {@code EmulatedGame} with terrain and the physics engine, as {@code EmulatedEngine} and {@code EmulatedSC2Server} run it.
+     */
+    @ParameterizedTest(name = "P{0}")
+    @CsvSource({"0, 472", "1, 471", "2, 471", "3, 428", "4, 440", "5, 425", "6, 429", "7, 437"})
+    void inTheWholeGame(int patch, int loops) throws Exception {
+        List<Pos>        sc2  = sc2(patch);
+        Pos              from = sc2.get(0);
+        EmulatedGame     game = gameWithTerrainAndEngine(from.y < 104 * 4096);
+        WorkerSimulation sim  = game.workerSimulation();
+        List<String>     tags = sim.allWorkers().stream().map(SimulatedWorker::tag).toList();
+        tags.subList(1, tags.size()).forEach(sim::onWorkerDied);
+        sim.placeAtDeposit(tags.get(0), patch, from.x, from.y);
+        SimulatedWorker w  = sim.worker(tags.get(0));
+        List<Pos>       em = new ArrayList<>(List.of(from));
+        sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> em.add(new Pos(w.posXFp, w.posYFp)));
+        for (int t = 0; t * SimulatedWorker.LOOPS_PER_TICK < sc2.size(); t++) {game.tick();}
+        assertEverySingleLoopEqual(loops, sc2, em);
+    }
+
 
     /**
      * Only walks at the worker's own base are exact so far. A walk to another base keeps the NavMesh until rungs 7 to 9.
@@ -156,5 +176,18 @@ class OneWorkerEverySetUpTest {
 
     private static TerrainGrid torchesAIE() {
         return MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid").orElseThrow();
+    }
+
+    /**
+     * A game on TorchesAIE at its start, 12 workers, terrain and physics engine on.
+     */
+    static EmulatedGame gameWithTerrainAndEngine(boolean bottom) {
+        EmulatedGame game = new EmulatedGame();
+        game.setTerrainGrid(torchesAIE());
+        game.setMineralPatchResources(patches(bottom));
+        game.setInitialBasePosition(new Point2d(124.5f, bottom ? 48.5f : 159.5f));
+        game.enablePhysicsEngine();
+        game.reset();
+        return game;
     }
 }

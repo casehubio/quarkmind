@@ -779,79 +779,13 @@ class WorkerSimulation {
         }
     }
 
+    /**
+     * One tick without the physics engine: the same three calls the engine makes, so both ways run the same code (#897).
+     */
     TickIncome tick(double tickStartLoop) {
-        this.currentTickStartLoop = tickStartLoop;
-        double tickEndLoop = tickStartLoop + SC2Data.LOOPS_PER_TICK;
-
-        for (SimulatedWorker w : new ArrayList<>(workers.values())) {
-            if (w.task == WorkerTask.SCOUTING && tickEndLoop >= w.scoutReturnLoop) {
-                onWorkerReturnFromScout(w.tag);
-            }
-        }
-
-        for (SimulatedWorker w : workers.values()) {
-            if (w.task == WorkerTask.TRANSFERRING) {
-                tickTransferringWorker(w);
-            }
-        }
-
-        List<SimulatedWorker> mineralWorkers = new ArrayList<>();
-        List<SimulatedWorker> gasWorkers     = new ArrayList<>();
-        for (SimulatedWorker w : workers.values()) {
-            if (w.assignedGasSlot != null) {
-                gasWorkers.add(w);
-            } else {
-                mineralWorkers.add(w);
-            }
-        }
-
-        List<SimulatedWorker> muleList = new ArrayList<>(mules.values());
-
-        double mineralIncome = 0;
-        double gasIncome     = 0;
-        for (int loop = 0; loop < SimulatedWorker.LOOPS_PER_TICK; loop++) {
-            double currentLoop = tickStartLoop + loop;
-            this.currentTickStartLoop = currentLoop;
-
-            Collections.shuffle(mineralWorkers, rng);
-            for (SimulatedWorker w : mineralWorkers) {
-                mineralIncome += stepOneMineralLoop(w, currentLoop);
-            }
-
-            for (SimulatedWorker w : muleList) {
-                mineralIncome += stepOneMuleLoop(w, currentLoop);
-            }
-
-            Collections.shuffle(gasWorkers, rng);
-            for (SimulatedWorker w : gasWorkers) {
-                gasIncome += stepOneGasLoop(w, currentLoop);
-            }
-
-            if (perLoopCallback != null) {
-                for (SimulatedWorker w : mineralWorkers) {
-                    perLoopCallback.onLoop(currentLoop, w.tag, w.position, w.currentSpeedFromVelocity(), w.task, w.targetPosition);
-                }
-            }
-        }
-
-        this.currentTickStartLoop = tickStartLoop;
-
-        Collections.shuffle(mineralWorkers, rng);
-        for (SimulatedWorker w : mineralWorkers) {
-            if (w.task == WorkerTask.MINING_MINERALS && w.isAtTarget()
-                && w.assignedPatch != null && !w.assignedPatch.miners.contains(w)
-                && w.assignedPatch.miners.size() < MineralPatch.MAX_MINERS) {
-                boolean wasWaiting = w.waitingSinceLoop > 0;
-                if (!wasWaiting && tickEndLoop < w.assignedPatch.lockEndLoop) {continue;}
-                WorkerPhase from = wasWaiting ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
-                w.assignedPatch.miners.add(w);
-                w.phaseEndLoop     = tickEndLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
-                w.waitingSinceLoop = 0;
-                notifyPhase(w.tag, from, WorkerPhase.MINING, tickEndLoop);
-            }
-        }
-
-        return new TickIncome(mineralIncome, gasIncome);
+        preparePhysicsTick(tickStartLoop);
+        for (int loop = 0; loop < SimulatedWorker.LOOPS_PER_TICK; loop++) {stepOneLoop(tickStartLoop + loop);}
+        return finishPhysicsTick();
     }
 
 
@@ -900,6 +834,12 @@ class WorkerSimulation {
         Collections.shuffle(physGasWorkers, rng);
         for (SimulatedWorker w : physGasWorkers) {
             physGasIncome += stepOneGasLoop(w, currentLoop);
+        }
+
+        if (perLoopCallback != null) {
+            for (SimulatedWorker w : physMineralWorkers) {
+                perLoopCallback.onLoop(currentLoop, w.tag, w.position, w.currentSpeedFromVelocity(), w.task, w.targetPosition);
+            }
         }
     }
 
