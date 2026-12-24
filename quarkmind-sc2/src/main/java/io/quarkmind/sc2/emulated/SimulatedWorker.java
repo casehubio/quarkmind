@@ -448,20 +448,16 @@ class SimulatedWorker {
 
     /**
      * Whether the line from (x0, y0) to (x1, y1) passes the point within the clearance, its ends not counted. SC2 shifts the
-     * line sideways by the clearance, the shift in whole fp, and asks on which side of it the point lies: all 438 recorded
-     * positions round P1 where a worker kept its corner point or let go of it, 0.07 fp apart at the limit (#898).
+     * line sideways by the clearance, the shift in whole fp, and asks on which side of it the point lies: all 441 recorded
+     * positions round P1, P3 and P4 where a worker kept its corner point or let go of it, 0.07 fp apart at the limit (#898).
      */
     private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1, long stepSq) {
         long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy, along = (px - x0) * dx + (py - y0) * dy;
         if (along <= VelocityBlend.isqrt(stepSq * lengthSq) || along >= lengthSq) {return false;}
         int[] unit = VelocityBlend.normalise(dx, dy);
-        int   side = turn(x0, y0, x1, y1, px, py) > 0 ? 1 : -1, sx = -side * clearanceTimes(unit[1]), sy = side * clearanceTimes(unit[0]);
+        int   side = turn(x0, y0, x1, y1, px, py) > 0 ? 1 : -1;
+        int   sx   = -side * (unit[1] * PATH_CLEARANCE_FP >> 12), sy = side * (unit[0] * PATH_CLEARANCE_FP >> 12);   // rounds down, also below zero
         return side * turn(x0 + sx, y0 + sy, x1 + sx, y1 + sy, px, py) <= 0;
-    }
-
-    /** Rounded to nearest. */
-    private static int clearanceTimes(int part) {
-        return Integer.signum(part) * ((Math.abs(part) * PATH_CLEARANCE_FP + SC2Fixed.ONE / 2) / SC2Fixed.ONE);
     }
 
     private static long turn(int x0, int y0, int x1, int y1, int px, int py) {
