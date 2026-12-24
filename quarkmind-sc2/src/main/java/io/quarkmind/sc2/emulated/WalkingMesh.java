@@ -86,8 +86,8 @@ final class WalkingMesh {
     private static final Map<List<Integer>, List<int[]>> KNOWN = new ConcurrentHashMap<>();
 
     /**
-     * The points at which a worker on its way to {@code target} goes round the obstacles, each as {x, y, corner x, corner y}. The
-     * target is no obstacle: a corner standing on its edge has points along that edge too.
+     * The points at which a worker on its way to {@code target} goes round the obstacles, each as {x, y, corner x, corner y,
+     * 1 when the edge ends at a corner of the target}. The target is no obstacle: a corner standing on its edge has points along that edge too.
      */
     static List<int[]> pointsOnTheWay(int[][] target, List<int[][]> obstacles) {
         List<Integer> key = new ArrayList<>();
@@ -113,11 +113,21 @@ final class WalkingMesh {
         for (int f = 0; f < obstacles.size(); f++) {
             for (int i = 0; i < index.get(f).length; i++) {
                 for (int to : mesh.edgesFrom(index.get(f)[i], open)) {
-                    if (!alongOwnSide(obstacles.get(f), i, points.get(to))) {found.add(point(obstacles.get(f), i, points.get(to)));}
+                    if (!alongOwnSide(obstacles.get(f), i, points.get(to))) {
+                        boolean atTarget = Arrays.stream(own).anyMatch(o -> o == to);
+                        int[]   p        = point(obstacles.get(f), i, points.get(to), atTarget);
+                        if (!beyondTheEnd(p, points.get(to))) {found.add(p);}
+                    }
                 }
             }
         }
         return found;
+    }
+
+    /** An edge that ends before it is {@link #SHIFT_FP} away from the footprint has no point to steer for. */
+    private static boolean beyondTheEnd(int[] p, int[] to) {
+        long px = p[0] - p[2], py = p[1] - p[3], ex = to[0] - p[2], ey = to[1] - p[3];
+        return px * px + py * py > ex * ex + ey * ey;
     }
 
     /** Where obstacle and target share a side, the edge never gets away from the obstacle: nobody goes round it there. */
@@ -131,9 +141,9 @@ final class WalkingMesh {
         return false;
     }
 
-    private static int[] point(int[][] footprint, int corner, int[] to) {
+    private static int[] point(int[][] footprint, int corner, int[] to, boolean atTarget) {
         int[] p = pointOnEdge(footprint, corner, to);
-        return new int[]{p[0], p[1], footprint[corner][0], footprint[corner][1]};
+        return new int[]{p[0], p[1], footprint[corner][0], footprint[corner][1], atTarget ? 1 : 0};
     }
 
     /** Fills {@code points} with the different corners and {@code indices} with each shape's corners as places in it. */
