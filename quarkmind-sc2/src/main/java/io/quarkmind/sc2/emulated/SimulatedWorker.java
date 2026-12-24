@@ -302,18 +302,20 @@ class SimulatedWorker {
         // Nearer than the last step was long. 846 recorded switches, none against it: kept at 0.035 fp more, let go at 0.96 less.
         long stepSq = (long) velXFp * velXFp + (long) velYFp * velYFp;
         if (dx * dx + dy * dy < (stepSq == 0 ? SKIPPED_FROM_REST_FP * SKIPPED_FROM_REST_FP : stepSq)) {return true;}
-        return nextWaypoint[heading] == STRAIGHT && clearToCentre(posX, posY);
+        return nextWaypoint[heading] == STRAIGHT && clearToCentre(posX, posY, stepSq);
     }
 
     /**
      * Letting go of a corner point early: the whole line to the target's centre must be clear, on the way home also of the
-     * nexus's own corners. Without them 232 loops home from P3 are wrong.
+     * nexus's own corners. Without them 232 loops home from P3 are wrong. A corner that lies nearer ahead than the last step
+     * was long does not count any more: four workers braking on their way to P6 let go with P2's corner 401 to 470 fp ahead and
+     * a last step of 596, none of 16025 recorded loops on which a worker kept its point is against it (#898).
      */
-    private boolean clearToCentre(int posX, int posY) {
-        if (!clear(posX, posY, targetXFp, targetYFp)) {return false;}
+    private boolean clearToCentre(int posX, int posY, long stepSq) {
+        if (!clear(posX, posY, targetXFp, targetYFp, stepSq)) {return false;}
         if (outlineChamferFp == 0) {return true;}
         for (int[] c : WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp)) {
-            if (cornerTooClose(c[0], c[1], posX, posY, targetXFp, targetYFp)) {return false;}
+            if (cornerTooClose(c[0], c[1], posX, posY, targetXFp, targetYFp, stepSq)) {return false;}
         }
         return true;
     }
@@ -407,19 +409,22 @@ class SimulatedWorker {
                : new int[]{targetXFp + (int) (dx * outlineHhFp / ay), targetYFp + (int) (dy * outlineHhFp / ay)};
     }
 
-    private boolean clear(int x0, int y0, int x1, int y1) {
+    private boolean clear(int x0, int y0, int x1, int y1) {return clear(x0, y0, x1, y1, 0);}
+
+    /** Corners nearer ahead than the step of this squared length do not count. */
+    private boolean clear(int x0, int y0, int x1, int y1, long stepSq) {
         for (int[] box : neighbourBoxesFp) {
-            if (passesTooClose(x0, y0, x1, y1, box)) {return false;}
+            if (passesTooClose(x0, y0, x1, y1, box, stepSq)) {return false;}
         }
-        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall);
+        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall, stepSq);
     }
 
     /** The same rule as for a box, for any convex shape given by its corners in order. */
-    private static boolean passesTooClose(int x0, int y0, int x1, int y1, int[][] shape) {
+    private static boolean passesTooClose(int x0, int y0, int x1, int y1, int[][] shape, long stepSq) {
         if (endsTooClose(x1, y1, shape)) {return true;}
         for (int i = 0; i < shape.length; i++) {
             int[] a = shape[i], b = shape[(i + 1) % shape.length];
-            if (cornerTooClose(a[0], a[1], x0, y0, x1, y1)) {return true;}
+            if (cornerTooClose(a[0], a[1], x0, y0, x1, y1, stepSq)) {return true;}
             if (Long.signum(turn(x0, y0, x1, y1, a[0], a[1])) * Long.signum(turn(x0, y0, x1, y1, b[0], b[1])) < 0
                 && Long.signum(turn(a[0], a[1], b[0], b[1], x0, y0)) * Long.signum(turn(a[0], a[1], b[0], b[1], x1, y1)) < 0) {return true;}
         }
@@ -432,7 +437,7 @@ class SimulatedWorker {
         for (int i = 0; i < shape.length; i++) {
             int[] a = shape[i], b = shape[(i + 1) % shape.length];
             long  dx = px - a[0], dy = py - a[1];
-            if (cornerTooClose(px, py, a[0], a[1], b[0], b[1])) {return true;}
+            if (cornerTooClose(px, py, a[0], a[1], b[0], b[1], 0)) {return true;}
             if (dx * dx + dy * dy <= (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP) {return true;}
             long side = turn(a[0], a[1], b[0], b[1], px, py);
             left |= side > 0;
@@ -446,9 +451,9 @@ class SimulatedWorker {
      * line sideways by the clearance, the shift in whole fp, and asks on which side of it the point lies: all 438 recorded
      * positions round P1 where a worker kept its corner point or let go of it, 0.07 fp apart at the limit (#898).
      */
-    private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1) {
-        long dx = x1 - x0, dy = y1 - y0, along = (px - x0) * dx + (py - y0) * dy;
-        if (along <= 0 || along >= dx * dx + dy * dy) {return false;}
+    private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1, long stepSq) {
+        long dx = x1 - x0, dy = y1 - y0, lengthSq = dx * dx + dy * dy, along = (px - x0) * dx + (py - y0) * dy;
+        if (along <= VelocityBlend.isqrt(stepSq * lengthSq) || along >= lengthSq) {return false;}
         int[] unit = VelocityBlend.normalise(dx, dy);
         int   side = turn(x0, y0, x1, y1, px, py) > 0 ? 1 : -1, sx = -side * clearanceTimes(unit[1]), sy = side * clearanceTimes(unit[0]);
         return side * turn(x0 + sx, y0 + sy, x1 + sx, y1 + sy, px, py) <= 0;
@@ -463,11 +468,11 @@ class SimulatedWorker {
         return (long) (x1 - x0) * (py - y0) - (long) (y1 - y0) * (px - x0);
     }
 
-            static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box) {
+    static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box, long stepSq) {
         if (crosses(x0, y0, x1, y1, box) || closerThanClearance(x1, y1, box)) {return true;}
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sy = -1; sy <= 1; sy += 2) {
-                if (cornerTooClose(box[0] + sx * box[2], box[1] + sy * box[3], x0, y0, x1, y1)) {return true;}
+                if (cornerTooClose(box[0] + sx * box[2], box[1] + sy * box[3], x0, y0, x1, y1, stepSq)) {return true;}
             }
         }
         return false;
