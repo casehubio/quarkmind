@@ -425,7 +425,7 @@ python3 -m venv /tmp/mpsc2-env
 | 40w | 36 | 3710 | 2555 | −31.1% | 2555 |
 | MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3545 | 2760 | −22.1% | 2760 |
 
-At the start of the game 28 of the first 40 ticks are equal, the others 5 or 10 off (12 workers, `DualRunCalibrationTest`).
+At the start of the game 27 of the first 40 ticks are equal, the others 5 or 10 off (12 workers, `DualRunCalibrationTest`). All 13 are open gaps. It was 28 until 2026-12-24 (tick 24, #898).
 
 **Minerals and gas with SC2's own build times** (`pinned*` tests of `DualRunCalibrationTest`; last tick of the recording, 304 for one base, 449 for two):
 

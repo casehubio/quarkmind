@@ -181,9 +181,10 @@ class DualRunCalibrationTest {
         game.reset();
 
         // EM minus SC2, tick by tick. Not a tolerance: an open gap, pinned exactly so that it cannot move unnoticed.
-        // 28 of 40 ticks are equal, 22 before the corner points came from SC2's walking mesh (#895 rung 1j).
+        // Every number that is not 0 is wrong and stays open until it is 0. 27 of 40 ticks are equal. Tick 24 was 0 until a corner
+        // within the last step stopped counting (#898): that rule is SC2's in every recorded walk, so the cause lies elsewhere.
         List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 0, -10, 0, 0, 0, 0, -10, 0,
-                                     0, -5, 0, 0, 0, 0, -5, -5, -5, 0, -10, 0, -5, -5, 0, -10, 0, 0, -5, 0);
+                                     0, -5, 0, -5, 0, 0, -5, -5, -5, 0, -10, 0, -5, -5, 0, -10, 0, 0, -5, 0);
         List<Integer> delta = new ArrayList<>();
         for (int t = 1; t <= 40; t++) {
             game.tick();
