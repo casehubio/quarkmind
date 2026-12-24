@@ -9,7 +9,7 @@
 - **Score: 8 of 8.** One worker alone is exact on all 8 patches, 3573 of 3573 loops. Of all 4739 recorded walks 4717 are exact.
 - **That holds only for the worker code alone.** With map terrain 3148 of 3573 loops are right, in the real game (physics engine on) 1 of 3573. Rung 1m.
 - **Next: rung 1m, #897.** Then the way home (1j, #898).
-- **Unfinished work:** branch `wip/895-way-home-mesh`, commit `ccf8ef87`, local only. State and next step: #898.
+- **Unfinished work:** branch `wip/895-way-home-mesh`, commit `ccf8ef87`, pushed. State and next step: #898.
 - **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
 
 Update this section at the end of every session: score, exact walks before and after, next step.
