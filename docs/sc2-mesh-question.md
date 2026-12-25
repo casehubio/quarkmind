@@ -6,14 +6,14 @@ I am writing an emulator that must put a worker (Probe) where StarCraft II puts 
 
 The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What is missing is the rule that chooses the aim.**
 
-Today I use hand-made corner rules. They are exact on 4732 of 4739 recorded walks (2026-12-25; all walks of a worker alone on the map among them). The other 7, and why the rules are what they are, are what this is about.
+Today I use hand-made corner rules. They are exact on 4733 of 4739 recorded walks (2026-12-25; all walks of a worker alone on the map among them). The other 6, and why the rules are what they are, are what this is about.
 
 ## What I believe SC2 does
 
 - The ground is a **constrained Delaunay triangulation** whose corners are the corners of all footprints. Blizzard said so in a GDC talk (James Anhalt, 2011, second-hand from a written summary): A* over the triangles, then a funnel, and **a unit stores only the next two steps of its path**.
 - Each triangle edge is shortened at a footprint corner by **1280 fp (0.3125 tiles, the Probe's inner radius)**, and the worker steers for the ends of the shortened edges.
 
-Rebuilt from the footprints alone, with nothing fitted, this mesh contains every corner point I had measured. Steering for the points on its edges, with the rules of point 2 below, made 24 of the 31 walks exact that differed when this text was first written.
+Rebuilt from the footprints alone, with nothing fitted, this mesh contains every corner point I had measured. Steering for the points on its edges, with the rules of point 2 below, made 24 of the 31 walks exact that differed when this text was first written. One more was a mistake in reading the recording.
 
 ## The ground (tiles, x to the right, y up)
 

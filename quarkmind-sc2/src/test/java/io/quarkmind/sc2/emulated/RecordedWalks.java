@@ -18,7 +18,7 @@ import java.util.stream.Stream;
  * Every complete walk to a patch or home in the SC2 recordings, read from the rows. File names are not trusted.
  *
  * <p>A walk starts from rest or from the deposit point, and ends on the last loop before the
- * worker stands still or its cargo changes. Its order names one patch throughout. Recordings without orders are used only when they
+ * worker stands still or its cargo changes. Its order names one patch from the second loop on. Recordings without orders are used only when they
  * hold one worker, which goes to the patch it was sent to; with several, the destination is not on record.
  * A walk recorded twice loop for loop counts once, with the fewest workers it was seen with.
  */
@@ -39,12 +39,22 @@ final class RecordedWalks {
      * @param patch   the patch walked to, or walked home from
      * @param at      SC2's position on every loop, the start first
      * @param workers the most workers on the map on any loop of the walk
+     * @param firstPatch the patch the order names on the first loop. In 3 of 6199 recorded starts it is another one: SC2 sends
+     *                   the worker on after one step, and that step heads for the first patch (aband-chain-q12, -q20, -q20b)
      */
-    record Walk(String file, long tag, int firstLoop, boolean bottom, boolean home, int patch, int workers, int[][] at) {
+    record Walk(String file, long tag, int firstLoop, boolean bottom, boolean home, int patch, int workers, int[][] at, int firstPatch) {
+        Walk(String file, long tag, int firstLoop, boolean bottom, boolean home, int patch, int workers, int[][] at) {
+            this(file, tag, firstLoop, bottom, home, patch, workers, at, patch);
+        }
+
         String name() {return file + " worker " + tag + " loop " + firstLoop + (home ? " home from P" : " to P") + patch;}
 
         /** The emulator's worker with this walk's target, set up as WorkerSimulation does it. */
-        SimulatedWorker worker() {
+        SimulatedWorker worker() {return worker(patch);}
+
+        SimulatedWorker workerOnFirstLoop() {return worker(firstPatch);}
+
+        private SimulatedWorker worker(int patch) {
             SimulatedWorker w      = new SimulatedWorker("w", new io.quarkmind.domain.Point2d(0, 0), 0);
             int[]           target = home ? NEXUS : PATCHES[patch];
             w.targetPosition = new io.quarkmind.domain.Point2d(target[0] / 4096f, (bottom ? MIRROR - target[1] : target[1]) / 4096f);
@@ -137,14 +147,15 @@ final class RecordedWalks {
                     patch = goal(r.subList(i + 1, j + 1), orders, patchOf, told);
                     from  = patch;
                 }
-                if (patch >= 0 && j - i >= 8) {
+                int firstPatch = carrying || !orders ? patch : patchOf.getOrDefault(r.get(i + 1).order, -1);
+                if (patch >= 0 && firstPatch >= 0 && j - i >= 8) {
                     int[][] at   = new int[j - i + 1][];
                     int     most = 0;
                     for (int k = i; k <= j; k++) {
                         at[k - i] = new int[]{r.get(k).x, r.get(k).y};
                         most      = Math.max(most, onMap.get(r.get(k).loop));
                     }
-                    out.add(new Walk(file, worker.getKey(), r.get(i).loop, bottom, carrying, patch, most, at));
+                    out.add(new Walk(file, worker.getKey(), r.get(i).loop, bottom, carrying, patch, most, at, firstPatch));
                 }
                 i = j;
             }
@@ -162,7 +173,7 @@ final class RecordedWalks {
         return r.get(i).loop == r.get(i - 1).loop + 1 && (!moved(r, i) || r.get(i + 1).carrying != r.get(i).carrying);
     }
 
-    /** The patch the order names on every loop of the walk, or the one the only worker was sent to. -1 when there is no such patch. */
+    /** The patch the order names on every loop after the first, or the one the only worker was sent to. -1 when there is no such patch. */
     private static int goal(List<Row> walk, boolean orders, Map<Long, Integer> patchOf, int told) {
         if (!orders) {return told;}
         long order = walk.get(walk.size() - 1).order;
