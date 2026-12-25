@@ -171,4 +171,14 @@ class SC2DeliveryHandlerTest {
         assertThat(outcome.success()).isTrue();
         assertThat(outcome.result()).containsEntry("morph", "OrbitalCommand");
     }
+
+    @Test
+    void morphTheGameRefusesFails() {
+        // Protoss with enough minerals, but no Command Center: only the game can refuse this
+        for (int i = 0; i < 40; i++) game.tick();
+        var outcome = handler.execute("morph-0",
+                                      Map.of("action", "morph", "morph", "OrbitalCommand", "source", "COMMAND_CENTER"), null);
+        assertThat(outcome.success()).isFalse();
+        assertThat(outcome.toString()).contains("rejected by the game");
+    }
 }

@@ -120,8 +120,12 @@ public final class ActionTranslator {
     }
 
     private static ResolvedCommand research(ResearchIntent intent) {
-        log.warnf("[ACTION] Research not yet wired to real SC2 ability — dropping intent for %s at building %s", intent.upgradeType(), intent.buildingTag());
-        return null;
+        Abilities ability = mapResearchAbility(intent.upgradeType());
+        if (ability == null) {
+            log.warnf("[SC2] No research ability for UpgradeType.%s — intent skipped", intent.upgradeType());
+            return null;
+        }
+        return new ResolvedCommand(toTag(intent.buildingTag()), ability, Optional.empty());
     }
 
     private static ResolvedCommand morph(MorphIntent intent) {
@@ -252,5 +256,116 @@ public final class ActionTranslator {
             case ULTRALISK   -> Abilities.TRAIN_ULTRALISK;
             default          -> null;
         };
+    }
+
+    /**
+     * The research ability of an upgrade, checked against the installed game's stableid.json; none has been ordered in real
+     * SC2 yet (#643). Null for Anabolic Synthesis: the game has it as 263, the ocraft library does not have it.
+     */
+    static Abilities mapResearchAbility(io.quarkmind.domain.UpgradeType type) {
+        return switch (type) {
+            // Terran
+            case STIMPACK                         -> Abilities.RESEARCH_STIMPACK;
+            case COMBAT_SHIELD                    -> Abilities.RESEARCH_COMBAT_SHIELD;
+            case CONCUSSIVE_SHELLS                -> Abilities.RESEARCH_CONCUSSIVE_SHELLS;
+            case BANSHEE_CLOAK                    -> Abilities.RESEARCH_BANSHEE_CLOAKING_FIELD;
+            case BANSHEE_SPEED                    -> Abilities.RESEARCH_BANSHEE_HYPER_FLIGHT_ROTORS;
+            case BATTLECRUISER_SPECIALIZATIONS    -> Abilities.RESEARCH_BATTLECRUISER_WEAPON_REFIT;
+            case SMART_SERVOS                     -> Abilities.RESEARCH_TERRAN_TRANSFORMATION_SERVOS;
+            case HI_SEC_AUTO_TRACKING             -> Abilities.RESEARCH_HISEC_AUTOTRACKING;
+            case TERRAN_BUILDING_ARMOR            -> Abilities.RESEARCH_TERRAN_STRUCTURE_ARMOR_UPGRADE;
+            case HIGH_CAPACITY_BARRELS            -> Abilities.RESEARCH_INFERNAL_PREIGNITER;
+            case LIBERATOR_RANGE                  -> Abilities.RESEARCH_LIBERATOR_BALLISTIC_RANGE;
+            case MEDIVAC_SPEED_BOOST              -> Abilities.RESEARCH_MEDIVAC_RAPID_REIGNITION_SYSTEM;
+            case RAVEN_CORVID_REACTOR             -> Abilities.RESEARCH_RAVEN_CORVID_REACTOR;
+            case PERSONAL_CLOAKING                -> Abilities.RESEARCH_PERSONAL_CLOAKING;
+            case DRILL_CLAWS                      -> Abilities.RESEARCH_DRILLING_CLAWS;
+            case TERRAN_INFANTRY_WEAPONS_1        -> Abilities.RESEARCH_TERRAN_INFANTRY_WEAPONS_LEVEL1;
+            case TERRAN_INFANTRY_WEAPONS_2        -> Abilities.RESEARCH_TERRAN_INFANTRY_WEAPONS_LEVEL2;
+            case TERRAN_INFANTRY_WEAPONS_3        -> Abilities.RESEARCH_TERRAN_INFANTRY_WEAPONS_LEVEL3;
+            case TERRAN_INFANTRY_ARMORS_1         -> Abilities.RESEARCH_TERRAN_INFANTRY_ARMOR_LEVEL1;
+            case TERRAN_INFANTRY_ARMORS_2         -> Abilities.RESEARCH_TERRAN_INFANTRY_ARMOR_LEVEL2;
+            case TERRAN_INFANTRY_ARMORS_3         -> Abilities.RESEARCH_TERRAN_INFANTRY_ARMOR_LEVEL3;
+            case TERRAN_VEHICLE_WEAPONS_1         -> Abilities.RESEARCH_TERRAN_VEHICLE_WEAPONS_LEVEL1;
+            case TERRAN_VEHICLE_WEAPONS_2         -> Abilities.RESEARCH_TERRAN_VEHICLE_WEAPONS_LEVEL2;
+            case TERRAN_VEHICLE_WEAPONS_3         -> Abilities.RESEARCH_TERRAN_VEHICLE_WEAPONS_LEVEL3;
+            case TERRAN_SHIP_WEAPONS_1            -> Abilities.RESEARCH_TERRAN_SHIP_WEAPONS_LEVEL1;
+            case TERRAN_SHIP_WEAPONS_2            -> Abilities.RESEARCH_TERRAN_SHIP_WEAPONS_LEVEL2;
+            case TERRAN_SHIP_WEAPONS_3            -> Abilities.RESEARCH_TERRAN_SHIP_WEAPONS_LEVEL3;
+            case TERRAN_VEHICLE_AND_SHIP_ARMORS_1 -> Abilities.RESEARCH_TERRAN_VEHICLE_AND_SHIP_PLATING_LEVEL1;
+            case TERRAN_VEHICLE_AND_SHIP_ARMORS_2 -> Abilities.RESEARCH_TERRAN_VEHICLE_AND_SHIP_PLATING_LEVEL2;
+            case TERRAN_VEHICLE_AND_SHIP_ARMORS_3 -> Abilities.RESEARCH_TERRAN_VEHICLE_AND_SHIP_PLATING_LEVEL3;
+            case CYCLONE_LOCK_ON_UPGRADE          -> Abilities.RESEARCH_MAGFIELD_LAUNCHERS;   // its old name; id 769 today
+            // Zerg
+            case ZERGLING_SPEED                   -> Abilities.RESEARCH_ZERGLING_METABOLIC_BOOST;
+            case ZERGLING_ATTACK_SPEED            -> Abilities.RESEARCH_ZERGLING_ADRENAL_GLANDS;
+            case GLIAL_RECONSTITUTION             -> Abilities.RESEARCH_GLIAL_REGENERATION;
+            case TUNNELING_CLAWS                  -> Abilities.RESEARCH_TUNNELING_CLAWS;
+            case CENTRIFUGAL_HOOKS                -> Abilities.RESEARCH_CENTRIFUGAL_HOOKS;
+            case BURROW                           -> Abilities.RESEARCH_BURROW;
+            case OVERLORD_SPEED                   -> Abilities.RESEARCH_PNEUMATIZED_CARAPACE;
+            case GROOVED_SPINES                   -> Abilities.RESEARCH_GROOVED_SPINES;
+            case MUSCULAR_AUGMENTS                -> Abilities.RESEARCH_MUSCULAR_AUGMENTS;
+            case NEURAL_PARASITE                  -> Abilities.RESEARCH_NEURAL_PARASITE;
+            case INFESTOR_ENERGY                  -> Abilities.RESEARCH_PATHOGEN_GLANDS;
+            case CHITINOUS_PLATING                -> Abilities.RESEARCH_CHITINOUS_PLATING;
+            case ZERG_MELEE_WEAPONS_1             -> Abilities.RESEARCH_ZERG_MELEE_WEAPONS_LEVEL1;
+            case ZERG_MELEE_WEAPONS_2             -> Abilities.RESEARCH_ZERG_MELEE_WEAPONS_LEVEL2;
+            case ZERG_MELEE_WEAPONS_3             -> Abilities.RESEARCH_ZERG_MELEE_WEAPONS_LEVEL3;
+            case ZERG_MISSILE_WEAPONS_1           -> Abilities.RESEARCH_ZERG_MISSILE_WEAPONS_LEVEL1;
+            case ZERG_MISSILE_WEAPONS_2           -> Abilities.RESEARCH_ZERG_MISSILE_WEAPONS_LEVEL2;
+            case ZERG_MISSILE_WEAPONS_3           -> Abilities.RESEARCH_ZERG_MISSILE_WEAPONS_LEVEL3;
+            case ZERG_GROUND_ARMORS_1             -> Abilities.RESEARCH_ZERG_GROUND_ARMOR_LEVEL1;
+            case ZERG_GROUND_ARMORS_2             -> Abilities.RESEARCH_ZERG_GROUND_ARMOR_LEVEL2;
+            case ZERG_GROUND_ARMORS_3             -> Abilities.RESEARCH_ZERG_GROUND_ARMOR_LEVEL3;
+            case ZERG_FLYER_WEAPONS_1             -> Abilities.RESEARCH_ZERG_FLYER_ATTACK_LEVEL1;
+            case ZERG_FLYER_WEAPONS_2             -> Abilities.RESEARCH_ZERG_FLYER_ATTACK_LEVEL2;
+            case ZERG_FLYER_WEAPONS_3             -> Abilities.RESEARCH_ZERG_FLYER_ATTACK_LEVEL3;
+            case ZERG_FLYER_ARMORS_1              -> Abilities.RESEARCH_ZERG_FLYER_ARMOR_LEVEL1;
+            case ZERG_FLYER_ARMORS_2              -> Abilities.RESEARCH_ZERG_FLYER_ARMOR_LEVEL2;
+            case ZERG_FLYER_ARMORS_3              -> Abilities.RESEARCH_ZERG_FLYER_ARMOR_LEVEL3;
+            case ANABOLIC_SYNTHESIS               -> null;
+            // Protoss
+            case WARP_GATE_RESEARCH               -> Abilities.RESEARCH_WARP_GATE;
+            case BLINK                            -> Abilities.RESEARCH_BLINK;
+            case CHARGE                           -> Abilities.RESEARCH_CHARGE;
+            case ADEPT_PIERCING                   -> Abilities.RESEARCH_ADEPT_RESONATING_GLAIVES;
+            case PSI_STORM                        -> Abilities.RESEARCH_PSI_STORM;
+            case EXTENDED_THERMAL_LANCE           -> Abilities.RESEARCH_EXTENDED_THERMAL_LANCE;
+            case DARK_TEMPLAR_BLINK               -> Abilities.RESEARCH_SHADOW_STRIKE;
+            case PHOENIX_RANGE                    -> Abilities.RESEARCH_PHOENIX_ANION_PULSE_CRYSTALS;
+            case PROTOSS_GROUND_WEAPONS_1         -> Abilities.RESEARCH_PROTOSS_GROUND_WEAPONS_LEVEL1;
+            case PROTOSS_GROUND_WEAPONS_2         -> Abilities.RESEARCH_PROTOSS_GROUND_WEAPONS_LEVEL2;
+            case PROTOSS_GROUND_WEAPONS_3         -> Abilities.RESEARCH_PROTOSS_GROUND_WEAPONS_LEVEL3;
+            case PROTOSS_GROUND_ARMORS_1          -> Abilities.RESEARCH_PROTOSS_GROUND_ARMOR_LEVEL1;
+            case PROTOSS_GROUND_ARMORS_2          -> Abilities.RESEARCH_PROTOSS_GROUND_ARMOR_LEVEL2;
+            case PROTOSS_GROUND_ARMORS_3          -> Abilities.RESEARCH_PROTOSS_GROUND_ARMOR_LEVEL3;
+            case PROTOSS_AIR_WEAPONS_1            -> Abilities.RESEARCH_PROTOSS_AIR_WEAPONS_LEVEL1;
+            case PROTOSS_AIR_WEAPONS_2            -> Abilities.RESEARCH_PROTOSS_AIR_WEAPONS_LEVEL2;
+            case PROTOSS_AIR_WEAPONS_3            -> Abilities.RESEARCH_PROTOSS_AIR_WEAPONS_LEVEL3;
+            case PROTOSS_AIR_ARMORS_1             -> Abilities.RESEARCH_PROTOSS_AIR_ARMOR_LEVEL1;
+            case PROTOSS_AIR_ARMORS_2             -> Abilities.RESEARCH_PROTOSS_AIR_ARMOR_LEVEL2;
+            case PROTOSS_AIR_ARMORS_3             -> Abilities.RESEARCH_PROTOSS_AIR_ARMOR_LEVEL3;
+            case PROTOSS_SHIELDS_1                -> Abilities.RESEARCH_PROTOSS_SHIELDS_LEVEL1;
+            case PROTOSS_SHIELDS_2                -> Abilities.RESEARCH_PROTOSS_SHIELDS_LEVEL2;
+            case PROTOSS_SHIELDS_3                -> Abilities.RESEARCH_PROTOSS_SHIELDS_LEVEL3;
+        };
+    }
+
+    private static boolean abilityIdsSet;
+
+    /**
+     * SC2 has renumbered some abilities; the library corrects its ids for a build ("Base96883") when asked. Only once per
+     * JVM: a second correction would shift the shifted ids again.
+     */
+    static synchronized void useAbilityIdsOf(String baseBuild) {
+        String digits = baseBuild == null ? "" : baseBuild.replaceAll("\\D", "");
+        if (abilityIdsSet) {return;}
+        if (digits.isEmpty()) {
+            log.warnf("[SC2] Unknown build '%s' — ability ids are not corrected, some research orders may fail", baseBuild);
+            return;
+        }
+        Abilities.remapForBuild(Integer.valueOf(digits));
+        abilityIdsSet = true;
     }
 }

@@ -116,7 +116,10 @@ public class QuarkusSC2Transport {
     public void connect() {
         try {
             quitting.set(false);
-            if (!skipProcessLaunch) launchSC2();
+            if (!skipProcessLaunch) {
+                launchSC2();
+                ActionTranslator.useAbilityIdsOf(baseBuild);
+            }
             tcpProbe(sc2Port);
             openSocket(sc2Port);
             io.quarkmind.sc2.SC2WebSocketCodec.performClientHandshake(
@@ -186,7 +189,10 @@ public class QuarkusSC2Transport {
     public boolean isRunning() { return running; }
 
     @PreDestroy
-    public void shutdown() { quit(); }
+    public void shutdown() {
+        quit();
+        if (gameLoopThread == null) {terminateSC2Process();}   // otherwise the game loop does it when it ends
+    }
 
     // ---------------------------------------------------------------------------
     // Game loop (virtual thread)

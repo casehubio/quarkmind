@@ -134,7 +134,12 @@ public class SC2DeliveryHandler implements DeliveryHandler {
                 }
             }
         }
+        GameState before = game.snapshot();
         game.applyIntent(MorphIntent.of("pb-" + source.toLowerCase(), source, target));
+        GameState after = game.snapshot();
+        if (before.myBuildings().equals(after.myBuildings()) && before.myUnits().equals(after.myUnits())) {
+            return StepOutcome.fail(stepName, "morph rejected by the game: " + source + " to " + target);
+        }
         return StepOutcome.ok(stepName, Map.of("morph", target));
     }
 

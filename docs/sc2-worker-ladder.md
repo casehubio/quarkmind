@@ -6,7 +6,7 @@
 
 ## Where we are (2026-12-25)
 
-- **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4739 recorded walks 4735 are exact, 4717 before rung 1j began.
+- **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4744 recorded walks 4740 are exact, 4717 before rung 1j began.
 
   | Exact loops of 3573 | Before rung 1m | Now |
   |---|---|---|
@@ -43,8 +43,8 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1h | A line exactly 0.25 tiles from a corner | **Closed.** | — | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
-| 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 of 4739 walks, 60 loops | #898 | `RecordedWalkReplayTest` |
-| 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Found in a script, not yet in the game code.** 4 of 4739 walks open, 25 loops. The small rules stay until then, frozen | #916 | `RecordedWalkReplayTest` |
+| 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 of 4744 walks, 60 loops | #898 | `RecordedWalkReplayTest` |
+| 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Found in a script, not yet in the game code.** 4 of 4744 walks open, 25 loops. The small rules stay until then, frozen | #916 | `RecordedWalkReplayTest` |
 | 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Not started. Exact so far: from the nexus and from chosen tiles to each patch, and home | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |

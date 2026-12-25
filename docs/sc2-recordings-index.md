@@ -30,14 +30,14 @@ Every loop recorded, one destination throughout. In brackets: different start po
 | To | 1 | 2 | 3 to 5 | 6 to 12 | 13 or more |
 |---|---|---|---|---|---|
 | P0 | 11 (8) | 98 (28) | 169 (43) | 432 (130) | 539 (344) |
-| P1 | 5 (4) | 13 (13) | 46 (33) | 313 (134) | 487 (344) |
+| P1 | 10 (7) | 13 (13) | 46 (33) | 313 (134) | 487 (344) |
 | P2 | 5 (5) | 23 (22) | 138 (58) | 372 (155) | 496 (370) |
 | P3 | 7 (7) | 36 (32) | 118 (76) | 399 (137) | 611 (296) |
-| P4 | 15 (6) | 8 (8) | 191 (74) | 358 (154) | 570 (292) |
+| P4 | 19 (10) | 8 (8) | 191 (74) | 358 (154) | 570 (292) |
 | P5 | 4 (2) | 10 (10) | 140 (42) | 347 (131) | 527 (306) |
 | P6 | 7 (7) | 12 (12) | 36 (27) | 302 (123) | 564 (288) |
 | P7 | 8 (8) | 13 (13) | 113 (49) | 327 (153) | 543 (338) |
-| home | 64 (50) | 230 (143) | 959 (409) | 2488 (1043) | 5071 (3074) |
+| home | 73 (56) | 230 (143) | 959 (409) | 2488 (1043) | 5071 (3074) |
 
 Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 166.5), P4 (130, 164.5), P5 (129, 165.5), P6 (132, 160.5), P7 (131, 163.5). Nexus (124.5, 159.5). Bottom base: y becomes 208 - y.
 
@@ -61,9 +61,11 @@ One created probe, sent once to one patch, then left alone for whole mining cycl
 | `debug-create-1w-mid` | bottom | 344-843 | 1 | no | P6 x4, home x4 | opponent alive |
 | `debug-create-1w-p0` | top | 344-843 | 1 | no | P0 x5, home x5 | opponent alive |
 | `debug-create-1w-p1` | top | 344-843 | 1 | no | P1 x5, home x5 | opponent alive |
+| `debug-create-1w-p1-run2` | bottom | 344-843 | 1 | no | P1 x5, home x5 | opponent alive |
 | `debug-create-1w-p2` | top | 344-843 | 1 | no | P2 x5, home x5 | opponent alive |
 | `debug-create-1w-p3` | top | 344-843 | 1 | no | P3 x4, home x4 | opponent alive |
 | `debug-create-1w-p4` | bottom | 344-843 | 1 | no | P4 x4, home x4 | opponent alive |
+| `debug-create-1w-p4-run2` | top | 344-843 | 1 | no | P4 x4, home x4 | opponent alive |
 | `debug-create-1w-p5` | bottom | 344-843 | 1 | no | P5 x4, home x4 | opponent alive |
 | `debug-create-1w-p6` | bottom | 344-843 | 1 | no | P6 x4, home x4 | opponent alive; same positions as `debug-create-1w-mid` |
 | `debug-create-1w-p7` | bottom | 344-843 | 1 | no | P7 x4, home x4 | opponent alive |

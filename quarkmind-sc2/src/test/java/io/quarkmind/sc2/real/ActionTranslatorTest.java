@@ -8,7 +8,9 @@ import io.quarkmind.domain.UnitType;
 import io.quarkmind.sc2.intent.AttackIntent;
 import io.quarkmind.sc2.intent.BuildIntent;
 import io.quarkmind.sc2.intent.MoveIntent;
+import io.quarkmind.sc2.intent.ResearchIntent;
 import io.quarkmind.sc2.intent.TrainIntent;
+import io.quarkmind.domain.UpgradeType;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -190,5 +192,69 @@ class ActionTranslatorTest {
     @Test
     void emptyIntentListProducesEmptyCommandList() {
         assertThat(ActionTranslator.translate(List.of())).isEmpty();
+    }
+
+// ─── Research (#643) ──────────────────────────────────────────────────────
+
+    /** The library has no ability for it. It is logged and skipped. */
+    private static final java.util.Set<UpgradeType> WITHOUT_ABILITY = java.util.EnumSet.of(UpgradeType.ANABOLIC_SYNTHESIS);
+
+    /** Numbers from the stableid.json of the installed game, Base96883. */
+    @Test
+    void renumberedAbilitiesHaveTheIdsOfTheGame_alsoWhenAskedTwice() {
+        ActionTranslator.useAbilityIdsOf("Base96883");
+        ActionTranslator.useAbilityIdsOf("Base96883");
+
+        assertThat(ActionTranslator.mapResearchAbility(UpgradeType.SMART_SERVOS).getAbilityId()).isEqualTo(766);
+        assertThat(ActionTranslator.mapResearchAbility(UpgradeType.CYCLONE_LOCK_ON_UPGRADE).getAbilityId()).isEqualTo(769);
+        assertThat(ActionTranslator.mapResearchAbility(UpgradeType.HIGH_CAPACITY_BARRELS).getAbilityId()).isEqualTo(761);
+        assertThat(ActionTranslator.mapResearchAbility(UpgradeType.DRILL_CLAWS).getAbilityId()).isEqualTo(764);
+    }
+
+    @Test
+    void everyOtherUpgradeHasAResearchAbilityOfItsOwn() {
+        var seen = new java.util.HashMap<Abilities, UpgradeType>();
+        for (UpgradeType type : UpgradeType.values()) {
+            Abilities ability = ActionTranslator.mapResearchAbility(type);
+            if (WITHOUT_ABILITY.contains(type)) {
+                assertThat(ability).as(type.name()).isNull();
+                continue;
+            }
+            assertThat(ability).as(type.name()).isNotNull();
+            assertThat(ability.name()).startsWith("RESEARCH_");
+            assertThat(seen.put(ability, type)).as("%s is used twice", ability).isNull();
+        }
+    }
+
+    @Test
+    void theLevelOfAnUpgradeIsTheLevelOfItsAbility() {
+        for (UpgradeType type : UpgradeType.values()) {
+            if (type.name().matches(".*_[123]")) {
+                char level = type.name().charAt(type.name().length() - 1);
+                assertThat(ActionTranslator.mapResearchAbility(type).name()).as(type.name()).endsWith("LEVEL" + level);
+            }
+        }
+    }
+
+    @Test
+    void infernalPreigniterIsTheHellionUpgrade() {
+        assertThat(ActionTranslator.mapResearchAbility(UpgradeType.HIGH_CAPACITY_BARRELS))
+                .isEqualTo(Abilities.RESEARCH_INFERNAL_PREIGNITER);
+    }
+
+    @Test
+    void researchIntentOrdersTheBuildingWithoutATarget() {
+        var commands = ActionTranslator.translate(List.of(new ResearchIntent("321", UpgradeType.WARP_GATE_RESEARCH)));
+
+        assertThat(commands).hasSize(1);
+        assertThat(commands.get(0).tag()).isEqualTo(Tag.of(321L));
+        assertThat(commands.get(0).ability()).isEqualTo(Abilities.RESEARCH_WARP_GATE);
+        assertThat(commands.get(0).target()).isEmpty();
+        assertThat(commands.get(0).targetUnitTag()).isEmpty();
+    }
+
+    @Test
+    void researchWithoutAnAbilityProducesNoCommand() {
+        assertThat(ActionTranslator.translate(List.of(new ResearchIntent("321", UpgradeType.ANABOLIC_SYNTHESIS)))).isEmpty();
     }
 }

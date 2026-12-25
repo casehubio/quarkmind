@@ -165,6 +165,21 @@ The JSON files in each dataset contain the full event stream. Key fields:
 | 2023 | 5 (ESL Summer/Winter, IEM Katowice, HSC XXIV, Gamers8) |
 | 2024 | 6 (IEM Katowice, ESL Spring, EWC, HSC XXV-XXVI, StaraZagora BellumGens) |
 
+## Datasets 9-11: HomeStory Cup XXVII (2025), XXVIII and XXIX (2026)
+
+**Source:** [Spawning Tool replay packs](https://lotv.spawningtool.com/replaypacks/) via Google Drive
+**Format:** Raw `.SC2Replay`, full replays with tracker events
+
+| Cup | Local path under `../quarkmind-classifier/data/replay_packs/` | Replays | State |
+|---|---|---|---|
+| XXVII (2025) | `2025_HomeStory_Cup_XXVII/` | 61 | complete |
+| XXVIII (2026) | `2026_HomeStory_Cup_XXVIII/` | 88 | complete |
+| XXIX (2026) | `2026_HomeStory_Cup_XXIX/` | 54 of about 160 | Group A, Quarters and 3 matches; groups B, C, D and the other playoffs are missing |
+
+XXIX comes from https://drive.google.com/drive/folders/1AV7QLHuVAK5TIueWD_wPnf-LlzqNNgpm. `gdown --folder` cannot read its nested folders: download each group folder with a browser.
+
+---
+
 ## Notes
 
 - All SC2EGSet files are **pre-processed JSON** — no need to use `RepParserEngine` or `scelight-s2protocol`. The JSON already has all tracker events extracted.

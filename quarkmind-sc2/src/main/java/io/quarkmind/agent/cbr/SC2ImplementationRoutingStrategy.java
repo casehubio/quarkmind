@@ -2,10 +2,10 @@ package io.quarkmind.agent.cbr;
 
 import io.casehub.api.spi.routing.AgentCandidate;
 import io.casehub.api.spi.routing.AgentHealth;
-import io.casehub.api.spi.routing.ImplementationCandidate;
-import io.casehub.api.spi.routing.ImplementationRoutingContext;
-import io.casehub.api.spi.routing.ImplementationRoutingStrategy;
-import io.casehub.api.spi.routing.ImplementationSelection;
+import io.casehub.api.engine.routing.ImplementationCandidate;
+import io.casehub.api.engine.routing.ImplementationRoutingContext;
+import io.casehub.api.engine.routing.ImplementationRoutingStrategy;
+import io.casehub.api.engine.routing.ImplementationSelection;
 import io.casehub.api.spi.routing.RetrievedExperience;
 import io.casehub.api.spi.routing.TrustRoutingPolicy;
 import io.casehub.api.spi.routing.TrustRoutingPolicyProvider;
