@@ -220,6 +220,30 @@ Workbench migrated to Lit web components via blocks-ui integration. Commentary p
 
 ---
 
+## Claude for Commentary and Coaching
+
+Commentary, coaching and advice ask Claude through the platform's `ChatModel`. By default that is Claude on Google Vertex AI (`casehub.platform.agent.default-backend=vertex`). Name your project in `quarkmind-sc2/agent-config.yaml`; git ignores the file, because this repository is public:
+
+```yaml
+providers:
+  - vendor: vertex
+    project: my-gcp-project
+    location: global
+    model: claude-sonnet-5
+
+defaults:
+  backend: vertex
+```
+
+Sign in once with `gcloud auth application-default login`. No API key is needed.
+
+- Set `model`: the platform's default, `claude-sonnet-4-20250514`, is not found on Vertex.
+- A model has to be enabled for the project, and quotas differ per location. "Publisher model was not found" means the first, status 429 the second.
+- `defaults.backend` and `casehub.platform.agent.default-backend` must name the same backend.
+- `~/.casehub/agent-config.yaml` is read too. The project's file wins, per vendor as a whole and not per line.
+
+Without the file the app starts, but no commentary or coaching comes.
+
 ## What It Does NOT Do
 
 Everything below belongs in the foundation:
