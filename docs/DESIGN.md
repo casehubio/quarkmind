@@ -249,7 +249,7 @@ A Three.js live visualizer renders game state each tick in a 3D orbiting-camera 
 |---|---|---|
 | `%mock` (default) | No | `MockEngine`, `SimulatedGame` |
 | `%emulated` | No | `EmulatedEngine`, `EmulatedGame`; visualizer WebSocket active |
-| `%emulated-sc2` | No | `RealSC2Engine` talking to `EmulatedSC2Server`: the same simulation behind the real SC2 protocol (also #859) |
+| `%emulated-sc2` | No | `RealSC2Engine` talking to `EmulatedSC2Server`: the same simulation behind the real SC2 protocol |
 | `%sc2` | Yes | `RealSC2Engine`, `QuarkusSC2Transport`, `SC2BotAgent` |
 | `%coach` | No | Mock engine, with the learned detector data mandatory. Coach mode is the setting `quarkmind.game.mode=coach`, not this profile |
 | `%replay` | No | `ReplayEngine` — full agent loop against a `.SC2Replay` file; `dispatch()` is observe-only |
