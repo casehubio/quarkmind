@@ -81,9 +81,10 @@ WebSocket.
 movement uses a NavMesh (#805), footprints are rectangular (#733), and
 `EmulatedSC2Server` serves the same game over the SC2 protocol.
 
-**Open:** workers do not mine when the physics engine is on, which is how the
-`%emulated` and `%emulated-sc2` profiles run (#859). The accuracy work runs
-`EmulatedGame` without it.
+Workers mine with the physics engine on too, which is how the `%emulated` and
+`%emulated-sc2` profiles run, and walk by the same rules as without it (#859, #897).
+
+**Open:** army units do not follow SC2's exact walking rules yet (#913).
 
 ---
 
@@ -115,7 +116,7 @@ replay-driven plugin evaluation.
   `EmulatedGame`, compared checkpoint by checkpoint
 
 **What's missing:**
-- Matching SC2 worker behaviour, now the main source of economy error (#840)
+- Matching SC2 worker behaviour, the main source of economy error (#896, `docs/sc2-worker-ladder.md`)
 - Replays the baseline skips: 106 of 236 player runs (#860)
 - Plugin evaluation layer (B): compare agent intents against human player decisions
 
@@ -128,7 +129,7 @@ replay-driven plugin evaluation.
 | `MockEngine` | ✅ | ❌ hand-crafted | ❌ | ✅ Done |
 | `ReplayEngine` | ❌ observe only | ✅ | ❌ | ✅ Done |
 | `RealSC2Engine` | ✅ | ✅ | ✅ | ✅ Done |
-| `EmulatedEngine` | ✅ | ❌ simulated | ❌ | 🔄 E1–E6 done; no worker income yet (#859) |
+| `EmulatedEngine` | ✅ | ❌ simulated | ❌ | 🔄 E1–E6 done; worker economy not equal to SC2 yet (#896) |
 | `HttpSC2Engine` | ✅ | ✅ | remote | ⏳ Future |
 | Replay-accurate fwd sim | ✅ | ✅ | ❌ | 🔄 Phase 6 in progress |
 

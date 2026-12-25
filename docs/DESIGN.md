@@ -248,7 +248,7 @@ A Three.js live visualizer renders game state each tick in a 3D orbiting-camera 
 | Profile | SC2 needed | Active beans |
 |---|---|---|
 | `%mock` (default) | No | `MockEngine`, `SimulatedGame` |
-| `%emulated` | No | `EmulatedEngine`, `EmulatedGame`; visualizer WebSocket active. Workers do not mine on this path yet (#859) |
+| `%emulated` | No | `EmulatedEngine`, `EmulatedGame`; visualizer WebSocket active |
 | `%emulated-sc2` | No | `RealSC2Engine` talking to `EmulatedSC2Server`: the same simulation behind the real SC2 protocol (also #859) |
 | `%sc2` | Yes | `RealSC2Engine`, `QuarkusSC2Transport`, `SC2BotAgent` |
 | `%coach` | No | Mock engine, with the learned detector data mandatory. Coach mode is the setting `quarkmind.game.mode=coach`, not this profile |
@@ -291,15 +291,15 @@ A Three.js live visualizer renders game state each tick in a 3D orbiting-camera 
 
 ## Current State
 
-E1–E6 complete; calibration of the worker economy against real SC2 is in progress (#840). QuarkMind:
+E1–E6 complete; calibration of the worker economy against real SC2 is in progress (#896, `docs/sc2-worker-ladder.md`). QuarkMind:
 - Connects to and issues commands in a live SC2 game (all four plugins, real unit/building tags, sealed Intent dispatch)
 - `SC2BotAgent` is a CDI bean (`@ApplicationScoped`); injects `TerrainProvider` and extracts the pathing grid in `onGameStart()`
 - Runs full agent loop against `EmulatedGame` with symmetric two-player physics: friendly and enemy each have a `PlayerState`, both share the same `applyIntent()` / `IntentQueue` path
 - Enemy driven by `EnemyBehavior` implementing `PlayerBehavior`: production loop, tech-tree gating (`TechTree`), 9 named strategies across all 3 races via `EnemyStrategyLibrary`, and `ReactiveStrategy` that counter-picks based on observed friendly unit composition
-- NavMesh pathfinding: `NavMeshPathfinder` for workers, `ClearancePathfindingMovement` (paths by unit radius) for army units. It replaced tile-based A* (#805)
+- Workers mining at their own base walk SC2's own routes (`WalkingMesh`, #897). NavMesh pathfinding: `NavMeshPathfinder` for gas walks and transfers, `ClearancePathfindingMovement` (paths by unit radius) for army units. It replaced tile-based A* (#805)
 - Building collision in emulated physics with rectangular footprints (`SC2Data.buildingFootprint()`, #733)
 - Three.js 3D visualizer (replaced PixiJS in E14): orbiting camera, terrain, directional cartoon sprites for all three races, fog of war, unit/building inspect panel (instant — reads from cached WebSocket state)
-- Two things do not work on this branch: workers do not mine with the physics engine on (#859), and the economics plugin throws on every tick (#865)
+- One thing does not work: the economics plugin throws on every tick (#865)
 
 ## Next Steps
 
