@@ -181,11 +181,11 @@ class DualRunCalibrationTest {
         game.reset();
 
         // EM minus SC2, tick by tick. Not a tolerance: an open gap, pinned exactly so that it cannot move unnoticed.
-        // Every number that is not 0 is wrong and stays open until it is 0. 27 of 40 ticks are equal. Since workers are pushed out to
-        // 1024 fp from a footprint as in SC2 (#898), ticks 9 and 14 are 5 further off, 30, 35 and 40 no longer 0, and seven
-        // others nearer or equal. Cause not known; walking comes before economy.
-        List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, -15, 0, 0, 0, 0, -10, 0,
-                                     0, 0, 0, -5, 0, 0, 0, -5, -5, 5, -10, 0, 0, -5, 5, -5, 0, 0, -5, 5);
+        // Every number that is not 0 is wrong and stays open until it is 0. 29 of 40 ticks are equal, and on the others the
+        // emulator is behind, never ahead. With the corner points moved straight out from a side as in SC2 (#898), ticks 9 and 14 are
+        // 5 nearer, 30, 35 and 40 equal again, 33 no longer. Cause of the rest not known; walking comes before economy.
+        List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 0, -10, 0, 0, 0, 0, -10, 0,
+                                     0, 0, 0, -5, 0, 0, 0, -5, -5, 0, -10, 0, -5, -5, 0, -5, 0, 0, -5, 0);
         List<Integer> delta = new ArrayList<>();
         for (int t = 1; t <= 40; t++) {
             game.tick();

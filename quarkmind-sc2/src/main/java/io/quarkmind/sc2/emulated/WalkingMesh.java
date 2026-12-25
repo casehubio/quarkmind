@@ -126,8 +126,7 @@ final class WalkingMesh {
 
     /** An edge that ends before it is {@link #SHIFT_FP} away from the footprint has no point to steer for. */
     private static boolean beyondTheEnd(int[] p, int[] to) {
-        long px = p[0] - p[2], py = p[1] - p[3], ex = to[0] - p[2], ey = to[1] - p[3];
-        return px * px + py * py > ex * ex + ey * ey;
+        return Math.abs(p[0] - p[2]) > Math.abs(to[0] - p[2]) || Math.abs(p[1] - p[3]) > Math.abs(to[1] - p[3]);
     }
 
     /** Where obstacle and target share a side, the edge never gets away from the obstacle: nobody goes round it there. */
@@ -164,9 +163,10 @@ final class WalkingMesh {
     }
 
     /**
-     * The point on the mesh edge from a footprint's corner to {@code to} that lies {@link #SHIFT_FP} from the footprint. That is
-     * the distance from the corner, or from a side if the edge runs back along it. Recorded for corners and for upright and level
-     * sides; for the slanted sides of a nexus it is assumed.
+     * The point for the mesh edge from a footprint's corner to {@code to}, {@link #SHIFT_FP} from the footprint: that far along the
+     * edge, and when the edge runs back along a side, moved from there straight out until it is that far from the side. Recorded
+     * for corners and for upright and level sides. For the slanted sides of a nexus nothing is recorded; there the point is still
+     * taken on the edge itself.
      */
     static int[] pointOnEdge(int[][] footprint, int corner, int[] to) {
         int[] c  = footprint[corner];
@@ -175,11 +175,16 @@ final class WalkingMesh {
             int[] n  = footprint[(corner + step) % footprint.length];
             long  sx = n[0] - c[0], sy = n[1] - c[1];
             if (dx * sx + dy * sy <= 0) {continue;}
-            if (sx == 0) {return new int[]{c[0] + Long.signum(dx) * SHIFT_FP, c[1] + (int) (dy * SHIFT_FP / Math.abs(dx))};}
-            if (sy == 0) {return new int[]{c[0] + (int) (dx * SHIFT_FP / Math.abs(dy)), c[1] + Long.signum(dy) * SHIFT_FP};}
+            if (sx == 0) {return new int[]{c[0] + Long.signum(dx) * SHIFT_FP, c[1] + partOfShift(dy, dx)};}
+            if (sy == 0) {return new int[]{c[0] + partOfShift(dx, dy), c[1] + Long.signum(dy) * SHIFT_FP};}
             return along(c, dx, dy, Math.abs(dx * sy - dy * sx), sx * sx + sy * sy);
         }
         return along(c, dx, dy, dx * dx + dy * dy, dx * dx + dy * dy);
+    }
+
+    /** {@code part} of an edge (part, other) when the edge is made SHIFT_FP long, cut to whole fp. */
+    private static int partOfShift(long part, long other) {
+        return Long.signum(part) * (int) VelocityBlend.isqrt(part * part * SHIFT_FP * SHIFT_FP / (part * part + other * other));
     }
 
     /**

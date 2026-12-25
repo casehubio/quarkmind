@@ -17,13 +17,13 @@ class WalkingMeshTest {
 
     /**
      * The upper right corner of the nexus, (2.5, 1) from its centre. {@code rot-p0-q25} and {@code like-for-like-36w-run4}
-     * steer for the first point, on the mesh edge to P1, and then for the second, on the edge to P2. Of the second the
-     * recordings show (1263,210) or (1263,211): the true value is 210.5, both fit.
+     * steer for the first point, for the mesh edge to P1, and then for the second, on the edge to P2. Of the first the
+     * recordings show (1280,-204) to (1280,-214), of the second (1263,208) to (1263,217): the rule for both comes from P2.
      */
     @Test
     void pointsRoundTheUpperRightCornerOfTheNexus() {
         String found = onTheWayTo(0, false, RecordedWalks.NEXUS[0] + 5 * T / 2, RecordedWalks.NEXUS[1] + T);
-        assertTrue(found.contains("(1280,-213)"), found);
+        assertTrue(found.contains("(1280,-210)"), found);
         assertTrue(found.contains("(1263,211)"), found);
     }
 
@@ -31,7 +31,7 @@ class WalkingMeshTest {
     @Test
     void theBottomBaseIsTheMirrorImage() {
         String found = onTheWayTo(0, true, RecordedWalks.NEXUS[0] + 5 * T / 2, RecordedWalks.MIRROR - RecordedWalks.NEXUS[1] - T);
-        assertTrue(found.contains("(1280,213)"), found);
+        assertTrue(found.contains("(1280,210)"), found);
         assertTrue(found.contains("(1263,-211)"), found);
     }
 
@@ -148,11 +148,22 @@ class WalkingMeshTest {
         assertEquals("(-573,1145)", "(" + (p[0] - p2[3][0]) + "," + (p[1] - p2[3][1]) + ")");
     }
 
+    /**
+     * The upper left corner of P2, on the edge to the nexus, which runs back along P2's left side: 1280 fp along the edge is
+     * (1144.87, 572.43), and that is moved straight out to 1280 fp from the side. {@code corner-s2-a} (steps 2 to 12) and
+     * {@code like-for-like-24w-run6} to P7 (steps 14 to 19) head for (1280, y) with y from 566 to 572, and for nothing else.
+     */
+    @Test
+    void anEdgeBackAlongTheSideGivesAPointMovedStraightOut() {
+        String found = onTheWayTo(7, false, RecordedWalks.PATCHES[2][0] - T, RecordedWalks.PATCHES[2][1] + T / 2);
+        assertTrue(found.contains("(-1280,-572)"), found);
+    }
+
     /** An edge that leaves a corner along the footprint's own side: 1280 fp is measured from that side, not from the corner. */
     @Test
     void theDistanceIsMeasuredFromTheFootprint() {
         int[][] square = {{0, 0}, {T, 0}, {T, T}, {0, T}};
-        assertEquals("[5376, 3883]", Arrays.toString(WalkingMesh.pointOnEdge(square, 2, new int[]{7 * T, 0})));
+        assertEquals("[5376, 3886]", Arrays.toString(WalkingMesh.pointOnEdge(square, 2, new int[]{7 * T, 0})));
     }
 
     /** The points at this corner, seen from the corner. */
