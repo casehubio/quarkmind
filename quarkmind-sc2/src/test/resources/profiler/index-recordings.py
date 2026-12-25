@@ -37,6 +37,10 @@ FAMILIES = [
      'For the corner points (physics doc, rung 1i): every start is chosen so that its line to the patch passes the neighbour\'s corner at a '
      'chosen distance (`-Dtrace.spawns`). Use the first walks; after that the workers meet at the patches. corner-s1-a: 10 of the 17 starts lie on '
      'the far side of the nexus and are of no use. corner-s3-c: second launch of corner-s3-b.'),
+    (r'push-', 'Many short rounds: probes created beside a patch corner',
+     'For the push out to 1024 fp from a footprint (physics doc, "Nobody comes nearer", #898; `ClearancePushProfilerTest`). Each row names its `round`; the '
+     'probes are removed after every round, so no walk is complete. push-rest: 5 probes a round, 14 loops (the ones below P0 start on the wrong side and '
+     'are of no use). push-alone: one probe a round, 20 loops. push-placed: 3 probes a round created inside the 1024 fp, one loop: where SC2 puts them. The three -a files say "opponent alive" only because the recorder did not write the field yet; the profile removed it.'),
     (r'(mineral-obstacle|nexus-obstacle)', 'One worker, moved past an obstacle',
      'MOVE orders back and forth past a mineral patch or the nexus. No mining. Rows under `positions`.'),
     (r'interrupt', 'One worker, pulled off a harvest',
