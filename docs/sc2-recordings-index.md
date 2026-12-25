@@ -104,6 +104,8 @@ For the push out to 1024 fp from a footprint (physics doc, "Nobody comes nearer"
 |---|---|---|---|---|---|---|
 | `push-alone-a` | bottom | 47-7008 | 1 (268) | yes | - | opponent alive; 267 breaks in the loops |
 | `push-placed-a` | bottom | 47-1853 | 3 (777) | no | - | opponent alive; 258 breaks in the loops |
+| `push-placed-b` | bottom | 47-3050 | 3 (1290) | no | - | 429 breaks in the loops |
+| `push-placed-c` | top | 47-6501 | 3 (2769) | no | - | 922 breaks in the loops |
 | `push-rest-a` | bottom | 47-1980 | 5 (482) | yes | - | opponent alive; 96 breaks in the loops |
 
 ### One worker, moved past an obstacle
