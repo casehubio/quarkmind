@@ -80,7 +80,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [x] When SC2 lets go of a corner point early near the nexus (`rot-p0-q25`, `like-for-like-36w-run4`)
 - [ ] To P6: 9 walks, mostly one loop each. 8 are exact; left is `pick-p6-s2-bot1` (loop 32), which waits for the push below
 - [x] Home from P3 with a clear line, SC2 goes round P0 all the same: `fill-unq-q26`, `fill-chain-d`
-- [ ] SC2 pushes a worker out to 1024 fp from a footprint: found, 9 of the 73 loops, but its rounding is not (physics doc §0, "Nobody comes nearer")
+- [ ] SC2 pushes a worker out to 1024 fp from a footprint: found, 9 of the 73 loops, and fully determined by start, velocity and aim of the step, but its rounding is not found (physics doc §0, "Nobody comes nearer")
 - [ ] `corner-s1-a`, `corner-s2-a`: loops that fit no point
 - [ ] `walk-differences.txt` is empty, or each line left has a written reason
 
