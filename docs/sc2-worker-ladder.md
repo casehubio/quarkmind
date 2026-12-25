@@ -78,8 +78,9 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 - [x] Way home by SC2's walking mesh, as the way out already is
 - [x] When SC2 lets go of a corner point early near the nexus (`rot-p0-q25`, `like-for-like-36w-run4`)
-- [ ] To P6: 9 walks, mostly one loop each. 8 are exact; left is `pick-p6-s2-bot1` (loop 32)
+- [ ] To P6: 9 walks, mostly one loop each. 8 are exact; left is `pick-p6-s2-bot1` (loop 32), which waits for the push below
 - [x] Home from P3 with a clear line, SC2 goes round P0 all the same: `fill-unq-q26`, `fill-chain-d`
+- [ ] SC2 pushes a worker out to 1024 fp from a footprint: found, 9 of the 73 loops, but its rounding is not (physics doc §0, "Nobody comes nearer")
 - [ ] `corner-s1-a`, `corner-s2-a`: loops that fit no point
 - [ ] `walk-differences.txt` is empty, or each line left has a written reason
 
@@ -258,6 +259,7 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 | How near the line may pass the nexus's own corner on the way home: we use the clearance of a patch, SC2 still held on at 1035 fp once. Letting go by the line to the nearest point of the nexus was tried and breaks another walk (physics doc §0) | 1j |
 | Why "first point first" holds on the way out (4 walks) and not on the way home (3 walks) | 1j |
 | When a standing worker skips a corner point (seen at 378 fp, we use 395) | 1j |
+| How SC2 rounds the push out to 1024 fp from a footprint: 406 recorded cases, no rule fits all | 1j |
 | Two loops of `like-for-like-16w-run2`, home from P2, fit no aim | 1j |
 | Why the diagonal point is 906 fp and not 905; which way the mesh is cut on another map | 1j, 9 |
 | What decides at exactly 25 loops left; whether a fixed random seed repeats it (#857) | 2 |

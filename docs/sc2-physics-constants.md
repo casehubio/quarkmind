@@ -320,6 +320,15 @@ The earlier form (distance towards the target's centre against rounded speed * n
 - *Open:* a worker that stands still. The emulator skips a point within 395 fp then. One recorded start shows a skip (`corner-s2-a`, 378 fp); the limit is not known.
 - *Dead end:* letting a footprint block a line only when the line comes nearer than the worker already is. It changes no walk; the worker of `corner-s2-a` starts 1024.2 fp from the corner, not inside the clearance.
 
+**Nobody comes nearer than 1024 fp to a footprint (found 2026-12-25, not in the emulator yet).** When a step would end nearer than 1024 fp (0.25 tiles) to a footprint, SC2 pushes the worker out to that distance.
+
+- *Evidence:* of the 4081 recorded positions nearer than 1100 fp to a patch or the nexus (worker walking to another patch, third loop of its order or later), none is nearer than 1024. The lowest are exactly 1024.0.
+- *It explains* 9 of the 73 wrong loops: `pick-p6-s2-bot1` loop 32, `corner-s2-a` loops 1 and 2, `corner-s1-a` 12 and 13, `like-for-like-24w-run6` to P7 loops 13 and 22, to P1 loops 25 and 26. In each our step ends inside 1024 fp and SC2's at 1024.0 to 1024.7. The first of these walks has no other wrong loop. The others have, so the push alone does not close them.
+- *It matters most for workers sent on in mid-walk*, who cut corners. They are not among the 4739 walks, which begin at rest or at a drop. `profiler/clearance-pushes.py` finds 406 different pushes, each with the step's end without the push and SC2's end.
+- The next step starts from the pushed place, with the distance really covered as its speed (`pick-p6-s2-bot1` loop 33).
+- *Open: the rounding.* SC2 ends 1024.0 to 1025.4 fp from the corner, in the direction of our step's end from the corner, but the smaller of the two parts often comes out 1 or 2 fp too short for one push.
+- *Dead ends for the rounding:* one push of (1025 - whole length) along the normalised direction, cut towards zero, is right in 121 of the 406; also with 1024 or 1026, rounded down or to nearest: worse. Several pushes one after the other (the whole, 3/4, 1/2 or 1/4 of what is missing, or fixed amounts) are right in at most 122 of 305, the pairs of the first search.
+
 **The diagonal point (settled, rung 1i).** Where a neighbour's corner stands on the edge of the target patch there is one more point: 906 fp beside and 906 fp past the corner, inside the target.
 
 - *What it is.* It lies on the straight line from the neighbour's corner to the target's far corner, 1280 fp along it. That line is an edge of SC2's walking mesh through the free half of the target, a square of 1 by 1 tile. (1280 * sin 45 = 905.1; only 906 fits, both ways. Why it is not 905 is unknown.)
