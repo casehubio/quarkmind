@@ -210,7 +210,7 @@ Not by these rules yet:
 - *Not known:* how the opponent does it. A building changing the walking mesh is likely, but not shown. With the opponent alive and the map revealed, six games on the top base against all three races showed nothing up to loop 1023, although it built in all of them. So it is also open whether revealing or killing is what cures it.
 - *Dead ends:* our own workers' places at departure, the worker's own history, a pylon of ours, an idle worker.
 
-**Where the routes stand (2026-12-25), and what not to try again.** One worker alone is exact to and from all 8 patches. So is every other recorded one-worker walk. Of all 4739 recorded walks 4732 are exact on every loop (149310 of 149384 loops). The other 7 are walks among several workers, rung 1j.
+**Where the routes stand (2026-12-25), and what not to try again.** One worker alone is exact to and from all 8 patches. So is every other recorded one-worker walk. Of all 4739 recorded walks 4733 are exact on every loop (149311 of 149384 loops). The other 6 are walks among several workers, rung 1j.
 
 **How SC2 takes one step (settled, `VelocityBlend`).** Whole numbers only, no fitted constant:
 
@@ -299,7 +299,7 @@ The earlier form (distance towards the target's centre against rounded speed * n
 - The nexus is an obstacle on the way out, for a worker that starts beside it. In the emulator since `0c1de8b4`, see "The nexus on the way out" below.
 - The footprint shapes are in SC2's data (`FootprintData.xml`, `Shape/Offsets`, SC2GameData): patch 2 x 1, nexus the octagon (+-1, +-2.5), (+-2.5, +-1). A free geyser is a square of 2 x 2 tiles, not 3 x 3. With a building on it, it is an octagon (+-0.75, +-1.5), (+-1.5, +-0.75).
 - **Checked with a real mesh** (`profiler/walking-mesh.py`: constrained Delaunay triangles between the footprint corners, whole numbers, nothing fitted). All edges in the table are in it. The mesh can be cut two ways at P4 between P7 and P5, and that is where SC2 differs between the bases.
-- The same script tries all mesh points on the walks that differ, on the loops round each difference. When 31 walks were open, 25 of them were explained on every one of these loops. Beside the nexus SC2 steers first for the edge to P1, then for the edge from the same corner to P2, then for the patch. In the other 6 some loops fit no point: `corner-s1-a`, `corner-s2-a`, `pick-p6-s2-bot1` (first walk), `like-for-like-16w-run2` home from P2, `like-for-like-24w-run6` to P1 and to P7. All six are among the 7 still open. Many points were tried, so a match over one or two loops proves little; the long runs do.
+- The same script tries all mesh points on the walks that differ, on the loops round each difference. When 31 walks were open, 25 of them were explained on every one of these loops. Beside the nexus SC2 steers first for the edge to P1, then for the edge from the same corner to P2, then for the patch. In the other 6 some loops fit no point: `corner-s1-a`, `corner-s2-a`, `pick-p6-s2-bot1` (first walk), `like-for-like-16w-run2` home from P2, `like-for-like-24w-run6` to P1 and to P7. These six are the ones still open. (`aband-chain-q20b` to P6 was no difference: on its first loop SC2's order named P7, and the step heads for P7. In 6196 of 6199 recorded starts the first order is already the final one; in the other three the first step follows the first order. `RecordedWalks` reads it since 2026-12-25.) Many points were tried, so a match over one or two loops proves little; the long runs do.
 - An edge that leaves the corner past the footprint's side gives a point 1280 from that side; one that leaves between the two sides gives a point 1280 from the corner. So the point is 1280 from the footprint.
 - *What the references say (read again 2026-12-23).* Blizzard's talk (GDC 2011), as summed up in gamedev.stackexchange 191954: A* and a funnel on a constrained Delaunay triangulation, and a unit stores only the next two steps of its path. The clone `liyihai-official/cis5603` (`sc2_pathing/sim/navmesh.py`) shortens every triangle edge along itself by the radius: right at every patch, but (1263, -210) at the nexus where SC2 has (1280, -213). It also turns 1:1 cliff steps into 45 degree edges, to be checked on rung 9. The rule in jdxdev "RTS Pathfinding 3" (corner moved at right angles to the average of its two neighbouring edges) is wrong: (1276, -106) at P0 where only (1280, 0) fits.
 - The problem written out for others, with raw positions: `docs/sc2-mesh-question.md`.
@@ -404,8 +404,8 @@ python3 -m venv /tmp/mpsc2-env
 | | Exact | Of |
 |---|---|---|
 | One worker alone, patches | 8 | 8 |
-| Recorded walks among one or more workers | 4732 | 4739 |
-| Loops of these walks | 149310 | 149384 |
+| Recorded walks among one or more workers | 4733 | 4739 |
+| Loops of these walks | 149311 | 149384 |
 | Stay or leave at a taken dock | 3726 | 3807 |
 
 **Minerals, fixed number of workers, balance at tick 304** (playbooks `cal-mineral-*`; the first column is the name, the second the workers really there at the end):
