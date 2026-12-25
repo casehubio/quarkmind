@@ -96,6 +96,18 @@ For the corner points (physics doc, rung 1i): every start is chosen so that its 
 | `corner-s3-b` | bottom | 46-107 | 9 | yes | P3 x2, P4 x1, P5 x1 |  |
 | `corner-s3-c` | bottom | 46-107 | 9 | yes | P3 x2, P4 x1, P5 x1 | same positions as `corner-s3-b` |
 
+### Many short rounds: probes created beside a patch corner
+
+For the push out to 1024 fp from a footprint (physics doc, "Nobody comes nearer", #898; `ClearancePushProfilerTest`). Each row names its `round`; the probes are removed after every round, so no walk is complete. push-rest: 5 probes a round, 14 loops (the ones below P0 start on the wrong side and are of no use). push-alone: one probe a round, 20 loops. push-placed: 3 probes a round created inside the 1024 fp, one loop: where SC2 puts them. The three -a files say "opponent alive" only because the recorder did not write the field yet; the profile removed it.
+
+| Recording | Base | Loops | Workers | Orders | Walks | Note |
+|---|---|---|---|---|---|---|
+| `push-alone-a` | bottom | 47-7008 | 1 (268) | yes | - | opponent alive; 267 breaks in the loops |
+| `push-placed-a` | bottom | 47-1853 | 3 (777) | no | - | opponent alive; 258 breaks in the loops |
+| `push-placed-b` | bottom | 47-3050 | 3 (1290) | no | - | 429 breaks in the loops |
+| `push-placed-c` | top | 47-6501 | 3 (2769) | no | - | 922 breaks in the loops |
+| `push-rest-a` | bottom | 47-1980 | 5 (482) | yes | - | opponent alive; 96 breaks in the loops |
+
 ### One worker, moved past an obstacle
 
 MOVE orders back and forth past a mineral patch or the nexus. No mining. Rows under `positions`.

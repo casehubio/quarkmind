@@ -47,6 +47,7 @@ class ArrivalDecisionTest {
             files = s.filter(p -> p.toString().endsWith(".json"))
                     .filter(p -> !SKIP.contains(p.getFileName().toString()))
                     .filter(p -> !p.getFileName().toString().startsWith("like-for-like-"))
+                    .filter(p -> !p.getFileName().toString().startsWith("push-"))   // probes beside a footprint, nobody mines
                     .sorted().toList();
         }
 

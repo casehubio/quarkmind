@@ -6,7 +6,7 @@ I am writing an emulator that must put a worker (Probe) where StarCraft II puts 
 
 The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What is missing is the rule that chooses the aim.**
 
-Today I use hand-made corner rules. They are exact on 4733 of 4739 recorded walks (2026-12-25; all walks of a worker alone on the map among them). The other 6, and why the rules are what they are, are what this is about.
+Today I use hand-made corner rules. They are exact on 4734 of 4739 recorded walks (2026-12-25; all walks of a worker alone on the map among them). The other 5, and why the rules are what they are, are what this is about.
 
 ## What I believe SC2 does
 
