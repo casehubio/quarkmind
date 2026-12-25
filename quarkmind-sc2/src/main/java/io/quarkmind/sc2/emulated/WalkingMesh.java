@@ -188,7 +188,7 @@ final class WalkingMesh {
      * SHIFT_FP along an edge that leaves the corner between its two sides: SC2's unit vector times SHIFT_FP, each part rounded up,
      * and moved out like a worker that ends too near when that is still less than SHIFT_FP. Recorded: (635.0, 1111.25) is walked
      * to as (635, 1112), (572.5, 1145.0) as (573, 1145), (1262.5, 210.3) as (1263, 211), and at 45 degrees (905, 905), which is
-     * 1279.9 long, as (906, 906). Open: workers that pass P2 from below, 27 of 27 runs, head for (1263, 210), see physics doc §0.
+     * 1279.9 long, as (906, 906). The rounding is the best of several ways tried, not proven: workers that pass P2 from below, 27 of 27 runs, head for (1263, 210), see physics doc §0.
      */
     static int[] fromTheCorner(int[] unit) {
         int[] p = ClearancePush.roundTheCorner((Math.abs(unit[0]) * SHIFT_FP + 4095) / 4096, (Math.abs(unit[1]) * SHIFT_FP + 4095) / 4096, SHIFT_FP);

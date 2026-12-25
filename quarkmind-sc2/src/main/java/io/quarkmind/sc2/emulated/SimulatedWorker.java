@@ -176,8 +176,8 @@ class SimulatedWorker {
     /** WAYPOINT_SHIFT at 45 degrees, by the rule for all corner points: 906, as in the eight walks it was first measured on. */
     static final int DIAGONAL_SHIFT_FP = WalkingMesh.fromTheCorner(VelocityBlend.normalise(4096, 4096))[0];
     /**
-     * Open: a worker that starts from rest this near to a corner point does not go there first. One recorded start shows it
-     * (corner-s2-a, 378 fp away); where the limit lies is not known. No rule for a moving worker.
+     * NOT an SC2 value, a guess that has to go: a worker that starts from rest this near to a corner point does not go there first.
+     * One recorded start shows such a skip (corner-s2-a, 271 fp away), and that walk is still wrong. No exact walk needs it (#898).
      */
     private static final long SKIPPED_FROM_REST_FP = 395;
 
@@ -199,11 +199,6 @@ class SimulatedWorker {
     private int[]      diagonalAfter;     // for waypoint i, beside a corner: the diagonal point of that corner, or NO_ROUTE
     private int        heading = NO_ROUTE;
     private boolean    secondTaken;       // the point after the last corner point, see nextRoundTheCorner
-    /**
-     * SC2 looks along its line again on every second loop after setting off: 1, 3, 5, ... (#895, rung 1j). On 13, 17 and 23 it
-     * turned away from a line that had come too close to a corner; on 12, 16 and 24 (twice) it walked on along one.
-     */
-    private int        loopsOnRoute;
     private boolean    legWasClear;       // when the worker began to steer for this point; a leg round one corner is not
     private int        routedTargetX, routedTargetY;
 
@@ -219,8 +214,8 @@ class SimulatedWorker {
     }
 
     /**
-     * The point to steer for. The route is chosen when the walk begins, and again when a second look finds the line no longer clear,
-     * see {@link #loopsOnRoute}.
+     * The point to steer for. The route is chosen when the walk begins, and again on any loop on which the line is no longer clear:
+     * rounded steps can bring it nearer to a corner. No recorded walk needs a limit to some of the loops (#898).
      */
     int[] computeAim(int posX, int posY) {
         int[] target = {targetXFp, targetYFp};
@@ -229,12 +224,7 @@ class SimulatedWorker {
             buildWaypoints();
         }
         int before = heading;
-        if (heading == NO_ROUTE) {
-            loopsOnRoute = 0;
-            heading      = chooseHeading(posX, posY);
-        } else if (++loopsOnRoute % 2 == 1 && legWasClear && !legIsClear(posX, posY)) {
-            heading = chooseHeading(posX, posY);
-        }
+        if (heading == NO_ROUTE || legWasClear && !legIsClear(posX, posY)) {heading = chooseHeading(posX, posY);}
         while (heading != STRAIGHT && done(waypointsFp[heading], posX, posY)) {
             boolean last = nextWaypoint[heading] == STRAIGHT && !secondTaken && townHall != null;
             secondTaken |= last;
@@ -270,7 +260,7 @@ class SimulatedWorker {
     private int chooseHeading(int posX, int posY) {
         secondTaken = false;
         // Choosing the route, SC2 measures the whole line to the target's centre: 555 of 556 recorded starts (#895, rung 1i).
-        if (clear(posX, posY, targetXFp, targetYFp) && (outlineChamferFp == 0 || clearToCentre(posX, posY) || openToTheNexus(posX, posY))) {return STRAIGHT;}
+        if (clearToCentre(posX, posY)) {return STRAIGHT;}
         int  best     = STRAIGHT;
         long bestCost = Long.MAX_VALUE;
         for (int i = 0; i < waypointsFp.length; i++) {
@@ -288,10 +278,10 @@ class SimulatedWorker {
     }
 
     /**
-     * Setting off home along a line that passes a corner of the nexus itself too close: SC2 still goes straight, unless the line
-     * to the nearest point of the nexus cuts a mesh edge between a patch's corner and the point on it. All 275 recorded starts of
-     * this kind follow it; it decides three of them, home from P3: {@code fill-unq-q26} and {@code fill-chain-d} pass P0 at 1210 fp
-     * and go round, {@code pick-p3-s1-bot1} at 1289 goes straight (#898).
+     * On the way home a corner point is let go when the line to the nearest point of the nexus cuts no mesh edge between a patch's
+     * corner and the point on it, see {@link #done}. That also decides a start whose line passes a corner of the nexus too close:
+     * the point is chosen and let go at once. Home from P3 {@code fill-unq-q26} and {@code fill-chain-d} pass P0 at 1210 fp and go
+     * round, {@code pick-p3-s1-bot1} at 1289 goes straight (#898).
      */
     private boolean openToTheNexus(int posX, int posY) {
         int[] e = nearestPointOfTheNexus(posX, posY);
