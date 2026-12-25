@@ -69,7 +69,7 @@ class RecordedWalkReplayTest {
                 2: 152 walks, 4674 loops, exact 4674, off by 1 fp 0, direction 0, braking 0, stop 0
                 3-5: 222 walks, 7041 loops, exact 7041, off by 1 fp 0, direction 0, braking 0, stop 0
                 6-12: 1368 walks, 43546 loops, exact 43535, off by 1 fp 0, direction 11, braking 0, stop 0
-                13+: 2912 walks, 91385 loops, exact 91329, off by 1 fp 6, direction 38, braking 12, stop 0""", String.join("\n", actual));
+                13+: 2912 walks, 91385 loops, exact 91336, off by 1 fp 3, direction 33, braking 13, stop 0""", String.join("\n", actual));
     }
 
     private static Verdict replay(RecordedWalks.Walk walk) {

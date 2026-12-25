@@ -126,8 +126,7 @@ final class WalkingMesh {
 
     /** An edge that ends before it is {@link #SHIFT_FP} away from the footprint has no point to steer for. */
     private static boolean beyondTheEnd(int[] p, int[] to) {
-        long px = p[0] - p[2], py = p[1] - p[3], ex = to[0] - p[2], ey = to[1] - p[3];
-        return px * px + py * py > ex * ex + ey * ey;
+        return Math.abs(p[0] - p[2]) > Math.abs(to[0] - p[2]) || Math.abs(p[1] - p[3]) > Math.abs(to[1] - p[3]);
     }
 
     /** Where obstacle and target share a side, the edge never gets away from the obstacle: nobody goes round it there. */
@@ -164,37 +163,53 @@ final class WalkingMesh {
     }
 
     /**
-     * The point on the mesh edge from a footprint's corner to {@code to} that lies {@link #SHIFT_FP} from the footprint. That is
-     * the distance from the corner, or from a side if the edge runs back along it. Recorded for corners and for upright and level
-     * sides; for the slanted sides of a nexus it is assumed.
+     * The point for the mesh edge from a footprint's corner to {@code to}, {@link #SHIFT_FP} from the footprint: that far along the
+     * edge, and when the edge runs back along a side, moved from there straight out until it is that far from the side. Recorded
+     * for corners and for upright and level sides. For the slanted sides of a nexus nothing is recorded; there the point is still
+     * taken on the edge itself.
      */
     static int[] pointOnEdge(int[][] footprint, int corner, int[] to) {
-        int[] c  = footprint[corner];
-        long  dx = to[0] - c[0], dy = to[1] - c[1];
+        int[] c    = footprint[corner];
+        long  dx   = to[0] - c[0], dy = to[1] - c[1];
+        int[] unit = VelocityBlend.normalise(dx, dy);
         for (int step : new int[]{1, footprint.length - 1}) {
             int[] n  = footprint[(corner + step) % footprint.length];
             long  sx = n[0] - c[0], sy = n[1] - c[1];
             if (dx * sx + dy * sy <= 0) {continue;}
-            if (sx == 0) {return new int[]{c[0] + Long.signum(dx) * SHIFT_FP, c[1] + (int) (dy * SHIFT_FP / Math.abs(dx))};}
-            if (sy == 0) {return new int[]{c[0] + (int) (dx * SHIFT_FP / Math.abs(dy)), c[1] + Long.signum(dy) * SHIFT_FP};}
+            if (sx == 0) {return new int[]{c[0] + Long.signum(dx) * SHIFT_FP, c[1] + unit[1] * SHIFT_FP / 4096};}
+            if (sy == 0) {return new int[]{c[0] + unit[0] * SHIFT_FP / 4096, c[1] + Long.signum(dy) * SHIFT_FP};}
             return along(c, dx, dy, Math.abs(dx * sy - dy * sx), sx * sx + sy * sy);
         }
-        return along(c, dx, dy, dx * dx + dy * dy, dx * dx + dy * dy);
+        int[] p = fromTheCorner(unit);
+        return new int[]{c[0] + p[0], c[1] + p[1]};
     }
 
-    /** The first fraction t of the edge, in 4096ths, at which t * reach / sqrt(lengthSq) is at least the shift. */
+    /**
+     * SHIFT_FP along an edge that leaves the corner between its two sides: SC2's unit vector times SHIFT_FP, each part rounded up,
+     * and moved out like a worker that ends too near when that is still less than SHIFT_FP. Recorded: (635.0, 1111.25) is walked
+     * to as (635, 1112), (572.5, 1145.0) as (573, 1145), (1262.5, 210.3) as (1263, 211), and at 45 degrees (905, 905), which is
+     * 1279.9 long, as (906, 906). Open: workers that pass P2 from below, 27 of 27 runs, head for (1263, 210), see physics doc §0.
+     */
+    static int[] fromTheCorner(int[] unit) {
+        int[] p = ClearancePush.roundTheCorner((Math.abs(unit[0]) * SHIFT_FP + 4095) / 4096, (Math.abs(unit[1]) * SHIFT_FP + 4095) / 4096, SHIFT_FP);
+        return new int[]{Integer.signum(unit[0]) * p[0], Integer.signum(unit[1]) * p[1]};
+    }
+
+    /** On an edge back along a slanted side, each part rounded up. Not recorded. */
     private static int[] along(int[] c, long dx, long dy, long reach, long lengthSq) {
-        double root = Math.sqrt((double) lengthSq);   // only a first guess; the two loops make it exact
-        long   t    = Math.max(1, (long) (SHIFT_FP * 4096.0 * root / reach));
-        while (t > 1 && farEnough(t - 1, reach, lengthSq)) {t--;}
-        while (!farEnough(t, reach, lengthSq)) {t++;}
-        // A half is rounded away from the corner: 39 recorded runs round P1 and P2, up to 40 steps long, fit (1263,211) and not
-        // (1263,210). Open: 6 runs of 11 or 12 steps, workers sent on in mid-walk, fit 210.
-        return new int[]{c[0] + (int) ((dx * t + Long.signum(dx) * 2048L) / 4096), c[1] + (int) ((dy * t + Long.signum(dy) * 2048L) / 4096)};
+        return new int[]{c[0] + Long.signum(dx) * roundedUp(Math.abs(dx), reach, lengthSq), c[1] + Long.signum(dy) * roundedUp(Math.abs(dy), reach, lengthSq)};
     }
 
-    private static boolean farEnough(long t, long reach, long lengthSq) {
-        BigInteger have = BigInteger.valueOf(t).multiply(BigInteger.valueOf(reach)), need = BigInteger.valueOf((long) SHIFT_FP * 4096);
+    /** The first whole number that is at least part * SHIFT_FP * sqrt(lengthSq) / reach. */
+    private static int roundedUp(long part, long reach, long lengthSq) {
+        int v = (int) (part * SHIFT_FP * Math.sqrt((double) lengthSq) / reach);   // only a first guess; the two loops make it exact
+        while (v > 0 && farEnough(v - 1, part, reach, lengthSq)) {v--;}
+        while (!farEnough(v, part, reach, lengthSq)) {v++;}
+        return v;
+    }
+
+    private static boolean farEnough(long v, long part, long reach, long lengthSq) {
+        BigInteger have = BigInteger.valueOf(v).multiply(BigInteger.valueOf(reach)), need = BigInteger.valueOf(part * SHIFT_FP);
         return have.multiply(have).compareTo(need.multiply(need).multiply(BigInteger.valueOf(lengthSq))) >= 0;
     }
 
