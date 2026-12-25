@@ -164,11 +164,18 @@ public class EmulatedGame {
     }
 
 
-    private static final double MINERAL_PATCH_SEARCH_RADIUS = 12.0;
+    private static final int MINERAL_PATCH_SEARCH_RADIUS_FP = SC2Fixed.fromString("12");
 
     List<Resource> findNearbyMineralPatches(Point2d townHallPos) {
+        int thxFp = SC2Fixed.fromFloat(townHallPos.x());
+        int thyFp = SC2Fixed.fromFloat(townHallPos.y());
         return mineralPatchResources.stream()
-                                    .filter(r -> r.position().distanceTo(townHallPos) <= MINERAL_PATCH_SEARCH_RADIUS)
+                                    .filter(r -> {
+                                        int dxFp = SC2Fixed.fromFloat(r.position().x()) - thxFp;
+                                        int dyFp = SC2Fixed.fromFloat(r.position().y()) - thyFp;
+                                        int dFp = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
+                                        return dFp <= MINERAL_PATCH_SEARCH_RADIUS_FP;
+                                    })
                                     .toList();
     }
 
@@ -397,13 +404,17 @@ public class EmulatedGame {
 
         // Buildings as static collision targets
         for (Building b : friendly.buildings()) {
-            SC2Data.Footprint fp           = SC2Data.buildingFootprint(b.type());
-            double            circumradius = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight());
+            SC2Data.Footprint fp  = SC2Data.buildingFootprint(b.type());
+            int hwFp              = SC2Fixed.fromString(String.valueOf(fp.halfWidth()));
+            int hhFp              = SC2Fixed.fromString(String.valueOf(fp.halfHeight()));
+            double circumradius   = SC2Fixed.toDouble(SC2Math.sqrt(SC2Fixed.mul(hwFp, hwFp) + SC2Fixed.mul(hhFp, hhFp)));
             bodies.add(new StaticBody("bldg-" + b.tag(), b.position(), circumradius));
         }
         for (Building b : enemy.buildings()) {
-            SC2Data.Footprint fp           = SC2Data.buildingFootprint(b.type());
-            double            circumradius = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight());
+            SC2Data.Footprint fp  = SC2Data.buildingFootprint(b.type());
+            int hwFp              = SC2Fixed.fromString(String.valueOf(fp.halfWidth()));
+            int hhFp              = SC2Fixed.fromString(String.valueOf(fp.halfHeight()));
+            double circumradius   = SC2Fixed.toDouble(SC2Math.sqrt(SC2Fixed.mul(hwFp, hwFp) + SC2Fixed.mul(hhFp, hhFp)));
             bodies.add(new StaticBody("bldg-" + b.tag(), b.position(), circumradius));
         }
 
@@ -935,7 +946,9 @@ public class EmulatedGame {
             Point2d unitSpawnPos;
             if (unitSpawnBldg != null) {
                 SC2Data.Footprint fp = SC2Data.buildingFootprint(unitSpawnBldg.type());
-                double clearance = Math.sqrt(fp.halfWidth() * fp.halfWidth() + fp.halfHeight() * fp.halfHeight())
+                int hwFp = SC2Fixed.fromString(String.valueOf(fp.halfWidth()));
+                int hhFp = SC2Fixed.fromString(String.valueOf(fp.halfHeight()));
+                double clearance = SC2Fixed.toDouble(SC2Math.sqrt(SC2Fixed.mul(hwFp, hwFp) + SC2Fixed.mul(hhFp, hhFp)))
                                    + SC2Data.unitCollisionRadius(unitType) + 0.5;
                 unitSpawnPos = new Point2d(
                     (float) (unitSpawnBldg.position().x() + clearance),
@@ -1059,17 +1072,19 @@ public class EmulatedGame {
     }
 
     private Optional<String> findNearestProductionBuilding(BuildingType type, Point2d addonPos, String excludeTag, PlayerState state) {
-        String bestTag  = null;
-        double bestDist = Double.MAX_VALUE;
+        String bestTag    = null;
+        int    bestDistFp = Integer.MAX_VALUE;
+        int    addonXFp   = SC2Fixed.fromFloat(addonPos.x());
+        int    addonYFp   = SC2Fixed.fromFloat(addonPos.y());
         for (Building b : state.buildings()) {
             if (b.tag().equals(excludeTag)) {continue;}
             if (b.type() != type || !b.isComplete()) {continue;}
-            double dx   = b.position().x() - addonPos.x();
-            double dy   = b.position().y() - addonPos.y();
-            double dist = dx * dx + dy * dy;
-            if (dist < bestDist) {
-                bestDist = dist;
-                bestTag  = b.tag();
+            int dxFp   = SC2Fixed.fromFloat(b.position().x()) - addonXFp;
+            int dyFp   = SC2Fixed.fromFloat(b.position().y()) - addonYFp;
+            int distFp = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
+            if (distFp < bestDistFp) {
+                bestDistFp = distFp;
+                bestTag    = b.tag();
             }
         }
         return Optional.ofNullable(bestTag);
@@ -1177,27 +1192,30 @@ public class EmulatedGame {
      */
     private Point2d blinkRetreatTarget(Unit unit, PlayerState opponents) {
         Unit nearest = opponents.units().stream()
-            .min(Comparator.comparingDouble(e -> distance(unit.position(), e.position())))
-            .orElse(null);
-        if (nearest == null) return unit.position();
-        double dx = unit.position().x() - nearest.position().x();
-        double dy = unit.position().y() - nearest.position().y();
-        double len = Math.sqrt(dx * dx + dy * dy);
-        if (len < 0.001) return unit.position();
-        float step = SC2Data.blinkRange(unit.type());
+                                .min(Comparator.comparingDouble(e -> distance(unit.position(), e.position())))
+                                .orElse(null);
+        if (nearest == null) {return unit.position();}
+        int dxFp  = SC2Fixed.fromFloat(unit.position().x()) - SC2Fixed.fromFloat(nearest.position().x());
+        int dyFp  = SC2Fixed.fromFloat(unit.position().y()) - SC2Fixed.fromFloat(nearest.position().y());
+        int lenFp = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
+        if (lenFp < 4) {return unit.position();}
+        double dx        = SC2Fixed.toDouble(dxFp);
+        double dy        = SC2Fixed.toDouble(dyFp);
+        float  step      = SC2Data.blinkRange(unit.type());
         double baseAngle = Math.atan2(dy, dx);
-        // Try direct direction first, then sweep ±45° increments if wall
         for (int i = 0; i <= 4; i++) {
             for (int sign : new int[]{1, -1}) {
                 double angle = baseAngle + sign * i * Math.PI / 4;
                 Point2d candidate = new Point2d(
-                    (float)(unit.position().x() + Math.cos(angle) * step),
-                    (float)(unit.position().y() + Math.sin(angle) * step));
-                if (terrainGrid == null || terrainGrid.isWalkable((int) candidate.x(), (int) candidate.y())) return candidate;
-                if (i == 0) break; // only one attempt for direct direction
+                        (float) (unit.position().x() + Math.cos(angle) * step),
+                        (float) (unit.position().y() + Math.sin(angle) * step));
+                if (terrainGrid == null || terrainGrid.isWalkable((int) candidate.x(), (int) candidate.y())) {
+                    return candidate;
+                }
+                if (i == 0) {break;}
             }
         }
-        return unit.position(); // all directions blocked — stay put
+        return unit.position();
     }
 
     private void executeBlink(String tag, PlayerState state, PhysicsState physics) {
@@ -1652,7 +1670,9 @@ public class EmulatedGame {
                         shieldsLeft, u.maxShields(), 0, 0);
     }
 
-    /** Package-private for testing — linear interpolation toward target. */
+    /**
+     * Package-private for testing — linear interpolation toward target.
+     */
     static Point2d stepToward(Point2d from, Point2d to, double speed) {
         double dx = to.x() - from.x();
         double dy = to.y() - from.y();
@@ -1681,9 +1701,15 @@ public class EmulatedGame {
         return px >= minX && px <= maxX && py >= minY && py <= maxY;
     }
 
+
+    static int distanceFp(Point2d a, Point2d b) {
+        int dxFp = SC2Fixed.fromFloat(a.x()) - SC2Fixed.fromFloat(b.x());
+        int dyFp = SC2Fixed.fromFloat(a.y()) - SC2Fixed.fromFloat(b.y());
+        return SC2Math.dist(dxFp, dyFp);
+    }
+
     static double distance(Point2d a, Point2d b) {
-        double dx = a.x() - b.x(), dy = a.y() - b.y();
-        return Math.sqrt(dx * dx + dy * dy);
+        return SC2Fixed.toDouble(distanceFp(a, b));
     }
 
     public GameState snapshot() {
@@ -1774,27 +1800,34 @@ public class EmulatedGame {
         return countWorkersPerBase(model, buildings, units);
     }
 
-    /** Assigns each worker to its nearest complete town hall by squared distance. */
+    /**
+     * Assigns each worker to its nearest complete town hall by squared distance.
+     */
     static int[] countWorkersPerBase(final RaceModel model,
                                      final List<Building> buildings,
                                      final List<Unit> units) {
-        final java.util.Set<BuildingType> townHalls = model.townHallTypes();
-        final UnitType workerType = model.workerType();
+        final java.util.Set<BuildingType> townHalls  = model.townHallTypes();
+        final UnitType                    workerType = model.workerType();
         final List<Building> bases = buildings.stream()
-            .filter(b -> townHalls.contains(b.type()) && b.isComplete())
-            .toList();
-        if (bases.isEmpty()) return new int[0];
+                                              .filter(b -> townHalls.contains(b.type()) && b.isComplete())
+                                              .toList();
+        if (bases.isEmpty()) {return new int[0];}
 
         final int[] counts = new int[bases.size()];
         for (final Unit u : units) {
-            if (u.type() != workerType) continue;
-            int nearest = 0;
-            double minDistSq = Double.MAX_VALUE;
+            if (u.type() != workerType) {continue;}
+            int nearest   = 0;
+            int minDistFp = Integer.MAX_VALUE;
+            int uxFp      = SC2Fixed.fromFloat(u.position().x());
+            int uyFp      = SC2Fixed.fromFloat(u.position().y());
             for (int i = 0; i < bases.size(); i++) {
-                final double dx = u.position().x() - bases.get(i).position().x();
-                final double dy = u.position().y() - bases.get(i).position().y();
-                final double dSq = dx * dx + dy * dy;
-                if (dSq < minDistSq) { minDistSq = dSq; nearest = i; }
+                int dxFp = uxFp - SC2Fixed.fromFloat(bases.get(i).position().x());
+                int dyFp = uyFp - SC2Fixed.fromFloat(bases.get(i).position().y());
+                int dFp  = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
+                if (dFp < minDistFp) {
+                    minDistFp = dFp;
+                    nearest   = i;
+                }
             }
             counts[nearest]++;
         }
@@ -1805,23 +1838,28 @@ public class EmulatedGame {
             final Race race, final GameState state) {
         final RaceModel model = switch (race) {
             case PROTOSS -> PROTOSS_WORKER_MODEL;
-            case TERRAN  -> TERRAN_WORKER_MODEL;
-            case ZERG    -> ZERG_WORKER_MODEL;
+            case TERRAN -> TERRAN_WORKER_MODEL;
+            case ZERG -> ZERG_WORKER_MODEL;
         };
         final UnitType workerType = model.workerType();
         final List<Building> gasBuildings = state.myBuildings().stream()
-            .filter(b -> SC2Data.isGasBuilding(b.type()) && b.isComplete())
-            .toList();
-        final java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+                                                 .filter(b -> SC2Data.isGasBuilding(b.type()) && b.isComplete())
+                                                 .toList();
+        final int                            twoTilesFp = SC2Fixed.fromString("2");
+        final java.util.Map<String, Integer> counts     = new java.util.HashMap<>();
         for (final Unit u : state.myUnits()) {
-            if (u.type() != workerType) continue;
-            Building nearest = null;
-            double nearestDist = Double.MAX_VALUE;
+            if (u.type() != workerType) {continue;}
+            Building nearest       = null;
+            int      nearestDistFp = Integer.MAX_VALUE;
+            int      uxFp          = SC2Fixed.fromFloat(u.position().x());
+            int      uyFp          = SC2Fixed.fromFloat(u.position().y());
             for (final Building b : gasBuildings) {
-                double d = u.position().distanceTo(b.position());
-                if (d < 2.0 && d < nearestDist) {
-                    nearestDist = d;
-                    nearest = b;
+                int dxFp = uxFp - SC2Fixed.fromFloat(b.position().x());
+                int dyFp = uyFp - SC2Fixed.fromFloat(b.position().y());
+                int dFp  = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
+                if (dFp < twoTilesFp && dFp < nearestDistFp) {
+                    nearestDistFp = dFp;
+                    nearest       = b;
                 }
             }
             if (nearest != null) {
@@ -1969,8 +2007,12 @@ public class EmulatedGame {
 
     private Point2d workerRallySpawnPos(Point2d nexusPos) {
         Point2d mineralCentroid = workerSimulation.mineralCentroidForBase(nexusPos);
-        if (mineralCentroid == null) return nexusPos;
-        return WorkerSimulation.edgePoint(nexusPos, mineralCentroid, WorkerSimulation.TOWN_HALL_RADIUS);
+        if (mineralCentroid == null) {return nexusPos;}
+        int[] result = WorkerSimulation.edgePointFp(
+                SC2Fixed.fromFloat(nexusPos.x()), SC2Fixed.fromFloat(nexusPos.y()),
+                SC2Fixed.fromFloat(mineralCentroid.x()), SC2Fixed.fromFloat(mineralCentroid.y()),
+                WorkerSimulation.TOWN_HALL_RADIUS_FP);
+        return new Point2d(SC2Fixed.toFloat(result[0]), SC2Fixed.toFloat(result[1]));
     }
 
     public void injectWorkerAtBase(Point2d basePosition) {

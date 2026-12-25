@@ -24,6 +24,8 @@ class SimulatedWorker {
     static double GAS_HARVEST_DURATION_LOOPS;
     static double GAS_APPROACH_DOCKING_LOOPS;
     static double GAS_ENTRY_SPEED_FRACTION;
+    /** Distance in fp at which a worker goes into the gas building, from entrySpeedFraction, speed and deceleration in config. */
+    static int    GAS_ENTRY_DIST_FP;
 
 
     static void setGasHarvestDurationLoops(double loops) {
@@ -43,6 +45,7 @@ class SimulatedWorker {
     }
 
     static double ARRIVAL_THRESHOLD;
+    static int    ARRIVAL_THRESHOLD_FP;
     static final double MAX_SPEED         = io.quarkmind.domain.SC2Data.unitSpeed(io.quarkmind.domain.UnitType.PROBE);
     static double ACCELERATION           ;
     static double DECELERATION           ;
@@ -111,6 +114,10 @@ class SimulatedWorker {
         ACCEL_STEP_FP = SC2Fixed.div(SC2Fixed.fromString(String.valueOf(config.worker().acceleration())), SC2Fixed.fromString(glpsStr));
         DECEL_STEP_FP = ACCEL_STEP_FP;
         MAX_SPEED_FP  = SC2Fixed.fromString(String.valueOf(config.worker().speed()));
+
+        ARRIVAL_THRESHOLD_FP = SC2Fixed.fromString(String.valueOf(config.worker().arrivalThreshold()));
+        int gasEntrySpeedFp  = SC2Fixed.mul(SC2Fixed.fromString(String.valueOf(config.gas().entrySpeedFraction())), MAX_SPEED_FP);
+        GAS_ENTRY_DIST_FP    = SC2Fixed.div(SC2Fixed.mul(gasEntrySpeedFp, gasEntrySpeedFp), 2 * SC2Fixed.fromString(String.valueOf(config.worker().deceleration())));
 
         WorkerSimulation.configureGeometry(config);
     }

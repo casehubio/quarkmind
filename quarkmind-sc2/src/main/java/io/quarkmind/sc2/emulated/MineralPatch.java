@@ -15,6 +15,8 @@ class MineralPatch {
     static final float  FAR_PATCH_DISTANCE     = 7.5f;
 
     final   Point2d position;
+    final   int     posXFp;
+    final   int     posYFp;
     final   int     baseIndex;
     private double  remainingMinerals;
     static final int MAX_MINERS = 1;
@@ -28,6 +30,8 @@ class MineralPatch {
 
     MineralPatch(Point2d position, int baseIndex, double initialMinerals, boolean rich) {
         this.position          = position;
+        this.posXFp            = SC2Fixed.fromFloat(position.x());
+        this.posYFp            = SC2Fixed.fromFloat(position.y());
         this.baseIndex         = baseIndex;
         this.remainingMinerals = initialMinerals;
         this.rich              = rich;
@@ -58,8 +62,12 @@ class MineralPatch {
 
 
     static void computeApproachDocking(List<MineralPatch> patches, Point2d basePos) {
+        int baseXFp = SC2Fixed.fromFloat(basePos.x());
+        int baseYFp = SC2Fixed.fromFloat(basePos.y());
         for (MineralPatch p : patches) {
-            p.distanceToBase       = p.position.distanceTo(basePos);
+            int dxFp = p.posXFp - baseXFp;
+            int dyFp = p.posYFp - baseYFp;
+            p.distanceToBase       = SC2Fixed.toDouble(SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp)));
             p.approachDockingLoops = SimulatedWorker.APPROACH_ANIMATION_LOOPS;
         }
     }

@@ -197,7 +197,7 @@ class ArrivalDecisionTest {
                             }
                         }
                         boolean rm = !Double.isNaN(lastHarv[j]) && (gl - lastHarv[j]) <= RECENTLY_MINED_THRESHOLD;
-                        pis[j] = new WorkerSimulation.PatchInfo(cen[j], false, wDock, hr, cl, tw, rm);
+                        pis[j] = new WorkerSimulation.PatchInfo(cen[j], SC2Fixed.fromFloat(cen[j].x()), SC2Fixed.fromFloat(cen[j].y()), false, wDock, hr, cl, tw, rm);
                     }
 
                     WS ws = curr.get(wt);

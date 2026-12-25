@@ -306,7 +306,8 @@ Written for models that are gone. Do not work from their text.
 | Issues | What to do |
 |---|---|
 | #884, #885, #886, #887, #889, #890, #892, #895 | Reached: one worker is exact, the outline replaced the circle. Close when the branch lands |
-| #880, #882, #893 | Look done: the tests they name pass, the worker walk is whole fp. Check, then close when the branch lands |
+| #880, #893 | Look done: the tests they name pass, the worker walk is whole fp. Check, then close when the branch lands |
+| #882 | Was marked done while its code sat on a branch of its own that never landed. Brought in on 2026-12-25: distances for choosing patches, bases, gas and builders are whole fp. Close when the branch lands. Army movement (`EmulatedGame.stepToward`) stays in `double`: #913 |
 | #874 | Superseded by #902 (rung 2) |
 | #848 | Answered and closed: with two or more at the patch the newcomer leaves |
 | #841, #845, #875, #877, #878 | Superseded by #903 (rung 3); its recordings decide |

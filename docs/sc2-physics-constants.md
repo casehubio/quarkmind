@@ -61,9 +61,11 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 | Source | What it gave us | Not looked at yet |
 |---|---|---|
-| **Blizzard's talk, GDC 2011**, "AI Navigation: It's Not a Solved Problem - Yet": https://gdcvault.com/play/1014514 (older notes of ours give https://www.gdcvault.com/play/1012369/) | Only through others: triangulation, A*, funnel; a unit stores the next two steps | The talk itself, never seen by us |
+| **Blizzard's talk, GDC 2011**, "AI Navigation: It's Not a Solved Problem - Yet": https://gdcvault.com/play/1014514 (older notes of ours give https://www.gdcvault.com/play/1012369/) | Heard on 2026-12-25 from the free video, by machine transcript, so single words may be wrong. See "What Blizzard said" below | The slides; how points are smoothed is not said |
 | Summaries: https://gamedev.stackexchange.com/questions/191954, https://howtorts.github.io/2014/01/06/pathing-literature-review.html, https://gamedev.net/forums/topic/648438-how-to-do-starcraft-2-pathfinding/ | The above | — |
-| **Demyen's thesis**, path finding on triangulations: [PDF](https://era.library.ualberta.ca/items/3075ea07-5eb5-44e9-b863-ae898bf00fe1/view/0b3f3ece-223f-4006-aeab-c497f5f8aa59/MR22249.pdf) | — | Comparison with our path finder |
+| **Triangulation A* (TA*)**, Demyen and Buro 2006: [thesis](https://era.library.ualberta.ca/items/3075ea07-5eb5-44e9-b863-ae898bf00fe1/view/0b3f3ece-223f-4006-aeab-c497f5f8aa59/MR22249.pdf), [source](https://skatgame.net/mburo/tastar-aiw.tgz) | Its co-author writes that SC2 uses [a variant of it](http://drops.dagstuhl.de/opus/volltexte/2013/4333/pdf/4.pdf) (section 2.4). Same mesh and funnel; it goes round corners in arcs, SC2 in straight pieces | Its search cost, to replace our "shortest corridor" |
+| **Kallmann**, dynamic constrained Delaunay: [PDF](https://infoscience.epfl.ch/record/100269/files/Kallmann_and_al_Geometric_Modeling_03.pdf) | Puts footprints in one by one. With four corners on one circle the cut depends on the order they go in | Does that give our one unexplained cut, nexus to P1? |
+| **Detour**: https://github.com/recastnavigation/recastnavigation (`DetourPathCorridor.cpp`) | Also leaves out points near the unit, but at 0.01, and it smooths forwards | — |
 | **jdxdev**, RTS path finding: https://www.jdxdev.com/blog/2021/07/06/rts-pathfinding-2-dynamic-navmesh-with-constrained-delaunay-triangles/ ([all posts](https://www.jdxdev.com/blog/author/jdtec/)) | Its way of moving corner points by the radius does not fit SC2 | — |
 | **Funnel**: http://digestingduck.blogspot.com/2010/03/simple-stupid-funnel-algorithm.html, https://gabdube.github.io/articles/navmesh_pathfinding/navmesh_pathfinding.html | The funnel | — |
 
@@ -74,6 +76,8 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 | **OpenBW**: https://github.com/OpenBW/openbw (`bwgame.h`, `util.h`); in Go: https://github.com/marianogappa/openbw-go | How speed and direction are kept; its multiply rounds down | Its path code: storing a path, taking the next point, searching again |
 | **Inside Brood War**: https://marianogappa.github.io/inside-brood-war/ | — | All of it, for path finding |
 | https://github.com/Cralex/starcraft-broodwar (Rust), https://makingcomputerdothings.com/brood-war-api-the-comprehensive-guide-unit-movement-and-worker-behavios/ | — | Both |
+
+*What Blizzard said (James Anhalt, GDC 2011, https://www.gdcvault.com/play/1014514, about minute 3 to 15 and 56).* Constrained Delaunay triangulation. Terrain goes in first, then the footprints of buildings; when a building dies the stored mesh is taken and all buildings are put in again. The target's footprint is marked as the goal for the search. Every corner is grown by the unit's radius, then the funnel runs. A unit stores only the next two steps of its path. Before any path finding there is one straight line test to the target. Units collide with the same mesh, in fixed point. This agrees with the path finder of #916. It does not say how points are smoothed or when the next point is taken. The other link, 1012369, is a different talk.
 
 Notes on what each source said about rounding: `docs/specs/issue-841-cached-vs-per-loop-direction/2026-12-22-direction-investigation-notes.md`. Sources for replay data (Spawning Tool, SC2EGSet, AI Arena): `quarkmind-sc2/replays/replay-index.md`.
 
