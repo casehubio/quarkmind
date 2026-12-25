@@ -168,8 +168,8 @@ class SimulatedWorker {
     /**
      * Rules for walking round neighbouring patches, measured on 13105 recorded SC2 walks (physics doc §0, rung 1e):
      * a straight line is walkable when it passes every footprint at a distance of more than {@link #PATH_CLEARANCE_FP};
-     * otherwise the worker steers for a point {@link #WAYPOINT_SHIFT_FP} beside or above a corner and drops it when it is nearer
-     * than the worker's last step was long.
+     * otherwise the worker steers for a point on an edge of the walking mesh, see {@link WalkingMesh}, until {@link #done} lets it
+     * go. {@link #WAYPOINT_SHIFT_FP}, straight beside or above a corner, is only used when no town hall is known.
      */
     static final int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25");
     static final int WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125");
@@ -219,7 +219,8 @@ class SimulatedWorker {
     }
 
     /**
-     * The point to steer for. The route is chosen once per walk and then followed.
+     * The point to steer for. The route is chosen when the walk begins, and again when a second look finds the line no longer clear,
+     * see {@link #loopsOnRoute}.
      */
     int[] computeAim(int posX, int posY) {
         int[] target = {targetXFp, targetYFp};
@@ -458,7 +459,7 @@ class SimulatedWorker {
         routedTargetY = targetYFp;
     }
 
-    /** Measured up to the edge of the target's own footprint. Used for letting go of a corner point and between corner points. */
+    /** Measured up to the edge of the target's own footprint. Used for the way from a corner point to the target when routes are compared. */
     private boolean clearToTarget(int x, int y) {
         int[] e = footprintEntry(x, y);
         return clear(x, y, e[0], e[1]);

@@ -74,7 +74,7 @@ Same pattern as #485 but for `ResearchIntent`. Tracker-derived upgrades hit econ
 
 ## The false floor lesson
 
-**Current state (#860): not 100%.** On 2026-12-13 the test gives 96.7% (3203 of 3314 units at 5 min) on 130 of 236 player runs. The other 106 runs fail and are skipped silently: 88 Zerg (the initial unit count no longer matches) and 18 where the NavMesh triangulation throws. In the runs that remain, SCVs are 96 short. The text below describes 2026-11-04, when all 236 runs passed.
+**Current state: not 100%, and the test is red.** Measured 2026-12-25: 97.8% (4934 of 5045 units at 5 min; the test asks for more than 99%) on 199 of 236 player runs. The other 37 runs stop because the NavMesh triangulation throws ("Unable to find a convex corner"); the test counts them and fails on them. Of the 111 missing units 96 are SCVs and 14 Probes. The 88 Zerg runs that were skipped until 2026-12-13 count again (#860). The text below describes 2026-11-04, when all 236 runs passed.
 
 Tracker-driven unit accuracy reached 100% (6807/6807 at 5min) in #492. The path there included a wrong turn worth documenting.
 

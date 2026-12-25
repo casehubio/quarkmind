@@ -117,7 +117,7 @@ replay-driven plugin evaluation.
 
 **What's missing:**
 - Matching SC2 worker behaviour, the main source of economy error (#896, `docs/sc2-worker-ladder.md`)
-- Replays the baseline skips: 106 of 236 player runs (#860)
+- Replays the baseline cannot run: 37 of 236 player runs, the NavMesh triangulation throws
 - Plugin evaluation layer (B): compare agent intents against human player decisions
 
 ---
