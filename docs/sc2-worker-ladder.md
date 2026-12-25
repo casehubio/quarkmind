@@ -15,15 +15,14 @@
   | With the physics engine | 1 | 3573 |
   | The whole game with both | 1 | 3573 |
 
-- **Rung 1m is closed (#897).** Economy measured again, nothing tuned: 6 workers now equal SC2 at tick 304, 8, 12 (Protoss), 16, 24 and 32 are a little nearer, gas with 6 workers is further off (+9.0%, was +3.0%). Physics doc, "Current Accuracy".
-- **Rung 1j (#898) is under way: 4 of 22 walks left, 60 loops.** The rules for going round corners were each switched off and tested: some rest on 1 to 4 walks, and one (395 fp) is a guess. Physics doc §0, "How well each rule for going round corners is supported". SC2's push out to 1024 fp from a footprint is exact and in the emulator: physics doc §0, "Nobody comes nearer". The way home goes by the mesh, and the exact limit at which a line is clear is known: physics doc §0, "Rule for walking round a neighbour patch". The branch `wip/895-way-home-mesh` is used up.
+- **Rung 1m is closed (#897).** Economy measured again, nothing tuned: 6 workers now equal SC2 at tick 304, 8, 12 (Protoss), 16, 24 and 32 are a little nearer, gas with 6 workers was further off (+9.0%, was +3.0%; now +4.0%). Physics doc, "Current Accuracy".
+- **Rung 1j (#898): 4 of 22 walks left, 60 loops; it waits for 1o.** The rules for going round corners were each switched off and tested: some rest on 1 to 4 walks, and one (395 fp) is a guess. Physics doc §0, "How well each rule for going round corners is supported". SC2's push out to 1024 fp from a footprint is exact and in the emulator: physics doc §0, "Nobody comes nearer". The way home goes by the mesh, and the exact limit at which a line is clear is known: physics doc §0, "Rule for walking round a neighbour patch". The branch `wip/895-way-home-mesh` is used up.
 - **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result.
 - **Open gaps that moved:** `DualRunCalibrationTest#mineralsInTheFirst40Ticks` has 29 of 40 ticks equal; 28 before rung 1j. On the other 11 the emulator is 5 or 10 minerals behind, never ahead. Cause not known. In the 12-worker recordings workers leave SC2's track early, probably because they go to other patches; not checked worker by worker.
 - **With many workers single numbers jump:** on the real base the mean walk with 36 workers went from 3.61 to 5.11 tiles with rung 1m (SC2 4.30, workers created at once), but one worker more or less moves it by up to 2 tiles, before and after. Averages: 33 to 39 workers 4.49 before and 4.73 now, 22 to 26 workers 4.46 and 4.31. The walks themselves changed by 0.2 tiles at most. Open for rung 2.
-- **Economy measured again 2026-12-25**, with 15 more walks exact and nothing tuned: at most 0.5% different from after rung 1m with a fixed number of workers, at most 20 minerals in the pinned games. After the push: 6 workers equal, 12 workers 5 minerals behind (was 40), 16 workers 25 further off. The gaps to SC2 stay: up to 4% at 4 to 12 workers, 7 to 31% above. Physics doc, "Current Accuracy".
+- **Economy at tick 304, measured again 2026-12-25** on `02181d7c`, nothing tuned: 6 workers equal, 12 workers (Protoss) 20 minerals behind (40 before rung 1j, 5 for some hours in between). The gaps to SC2 stay: up to 4% at 4 to 12 workers, 7 to 31% above. The two rules removed after that change no recorded walk; the totals were not measured once more. Physics doc, "Current Accuracy".
 - **SC2's mean walks at 16, 24 and 36 workers** (3.16, 3.95, 4.30 tiles) come from workers created at once, not from production as the physics doc said. That makes them no worse as a target: with the same start on both sides the behaviour must be the same. Today's comparison does not start the emulator from the recording; rungs 3 and 4 must.
-- **Economy totals after the last changes to corner points**, nothing tuned: 12 workers (Protoss) 20 minerals behind at tick 304, was 5; 36 workers and a MULE 15 nearer; the others the same or within 10.
-- **Next:** replace the separate corner rules by one path finder, a search over the mesh and a funnel, instead of adding a rule for each of the 4 walks. Then test it on walks it was not made from (rung 1k: from every patch to every other).
+- **Next: rung 1o (#916), in a session of its own.** Find the one rule by which SC2 goes round corners, to replace our ten small ones. Until then the small rules stay as they are, frozen: no new one, not even for the 4 open walks (decided 2026-12-25).
 - **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
 
 Update this section at the end of every session: score, exact walks before and after, next step.
@@ -44,7 +43,8 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1h | A line exactly 0.25 tiles from a corner | **Closed.** | — | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
-| 1j | Make the last 22 differing mineral walks exact | **Under way.** Open: 4 of 4739 walks, 60 loops | #898 | `RecordedWalkReplayTest` |
+| 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 of 4739 walks, 60 loops | #898 | `RecordedWalkReplayTest` |
+| 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | Not started, next. The small rules stay until then, frozen | #916 | `RecordedWalkReplayTest` |
 | 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Not started. Exact so far: from the nexus and from chosen tiles to each patch, and home | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
@@ -87,9 +87,14 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [ ] `like-for-like-24w-run6` to P1: 2 loops, 1 fp; steers for another point for two loops
 - [ ] `corner-s2-a`: 11 loops, up to 19 fp; goes by P2's upper left point from its third step
 - [ ] `corner-s1-a`: 46 loops; goes along a cliff edge, rung 9
-- [ ] One path finder gives the corner rules without being told them, the same on the way out and home
-- [ ] The guess of 395 fp is gone
 - [ ] `walk-differences.txt` is empty, or each line left has a written reason
+
+**1o — #916: Find SC2's one rule for walking round corners, to replace our ten small ones**
+
+- [ ] One rule, the same on the way out and on the way home, with no constant fitted to a recording
+- [ ] It gives every exact walk of today, loop by loop
+- [ ] It is right on walks it was not made from: patch to patch (1k)
+- [ ] The small rules and the guess of 395 fp are deleted, not kept beside it
 
 **1n — #899: Record the 138 recordings with a live opponent again, without one**
 
@@ -160,6 +165,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **7 — #907: Walk to any point on open ground exactly as SC2**
 
+- [ ] First #917: the NavMesh can be built for every building layout; today 37 of 236 replay runs crash there
 - [ ] Straight walks in 8 directions, from rest
 - [ ] A new order while walking
 - [ ] Turning back
@@ -254,6 +260,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 | The 138 recordings with a live opponent are made again, after the 22 differing walks | The same differences need not be explained twice |
 | `walk-differences.txt` may only get shorter; only a new recording may add a line | It is the measure of progress |
 | The emulator's own output is never the expected value | A green test must mean equal to SC2 |
+| The small corner rules are frozen until 1o has found the one rule behind them | They work on what is recorded, but some rest on 1 to 4 walks of one map; more of them would hide the mechanism |
 | Replaced models go to `docs/benchmarks/sc2-physics-history.md`, word for word | Nobody tries them again |
 
 ## Open questions
@@ -289,6 +296,7 @@ Not on the ladder. Nobody works on these while a rung is open.
 | Small test and config faults, old names in tests | #864, #872 |
 | Health and shields of 50 of 68 unit types are placeholders | #862 |
 | Economics plugin throws on every tick | #865 |
+| 37 of 236 replay runs crash in the NavMesh triangulation. Mining never uses the NavMesh; rung 7 is the first that does, so it is done just before | #917 |
 | Idle, scouting and building workers do not walk to where they are sent; they stand still. With the physics engine on they used to walk on to an old target (until 1m) | rung 7, #907 |
 
 ## Older issues
