@@ -37,6 +37,48 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 
 ---
 
+### External sources — check these before working a mechanism out
+
+**Standing rule: before working out from recordings how SC2 moves, turns, finds a path, pushes or rounds, look here first, and add what you find.** SC2's recordings decide; a source only gives ideas and names. The list was saved once on 2026-12-22, on a branch that never reached this one, and was found again on 2026-12-25.
+
+*StarCraft II: measured, reverse-engineered or official*
+
+| Source | What it gave us | Not looked at yet |
+|---|---|---|
+| **SC2 Math blog**: https://sc2math.wordpress.com ([SCV acceleration](https://sc2math.wordpress.com/2010/09/10/scv-acceleration/), [game tick](https://sc2math.wordpress.com/2010/09/05/game-tick/), [units](https://sc2math.wordpress.com/2010/08/27/units/)) | Top step 720 fp, 40 fp faster or slower per loop. Equal to the emulator | Its other posts |
+| **sc2-arcade-watcher**, file formats: https://github.com/sc2-arcade-watcher/sc2-file-format-docs | Has notes on ground movement and pathing | Those notes, for path finding |
+| **Simulating Starcraft**: https://walnut356.github.io/posts/simulating-starcraft-p1/ and [part 2](https://walnut356.github.io/posts/simulating-starcraft-p2/) | Fixed point with 12 fractional bits | Movement, if later parts exist |
+| **cis5603**, a clone measured through the API: https://github.com/liyihai-official/cis5603 (`docs/en/fixed-point.rst`, `sc2_pathing/sim/navmesh.py`) | Positions are multiples of 1/4096. Shortens each triangle edge along itself: right at the patches, wrong where an edge runs back along a side | — |
+| **SC2GameData**: https://github.com/SC2Mapster/SC2GameData (`UnitData.xml`, `FootprintData.xml`) | Footprint shapes, unit speeds, acceleration | Fields on path finding |
+| **Galaxy reference**: https://mapster.talv.space/galaxy/reference and https://mapster.talv.space/data/class_c_unit.html | `SquareRoot` and its fixed type; meaning of the unit fields | Pathing functions |
+| **SC2Mapster**: [square root thread](https://web.archive.org/web/20190720204110/https://www.sc2mapster.com/forums/general/general-chat/232596-starcraft-2-square-root-function-behaviour), [type Fixed](https://sc2mapster.fandom.com/wiki/Types/Fixed), [chat logs](https://infobot.rikers.org/%23sc2mapster/) | Script square root is exact, cut down to 1/4096 | — |
+| **SC2 editor guides**: https://s2editor-guides.readthedocs.io ([maths functions](https://s2editor-guides.readthedocs.io/New_Tutorials/03_Trigger_Editor/045_Math_Functions/)) | Rounding of script reals; does not apply to unit steps | — |
+| **Blizzard's API**: https://github.com/Blizzard/s2client-proto (`docs/protocol.md`), https://github.com/Blizzard/s2client-api, [PySC2 on randomness](https://github.com/google-deepmind/pysc2/blob/master/docs/environment.md#determinism-and-randomness) | Same seed, same game; positions are fixed point | — |
+| **TeamLiquid**: https://tl.net/forum/starcraft-2/258268-acceleration-and-deceleration | Timed trips, no formula | Other threads on path finding |
+| **Liquipedia**, speeds: https://liquipedia.net/starcraft2/Speed | For a rough check only | — |
+
+*Path finding*
+
+| Source | What it gave us | Not looked at yet |
+|---|---|---|
+| **Blizzard's talk, GDC 2011**, "AI Navigation: It's Not a Solved Problem - Yet": https://gdcvault.com/play/1014514 (older notes of ours give https://www.gdcvault.com/play/1012369/) | Only through others: triangulation, A*, funnel; a unit stores the next two steps | The talk itself, never seen by us |
+| Summaries: https://gamedev.stackexchange.com/questions/191954, https://howtorts.github.io/2014/01/06/pathing-literature-review.html, https://gamedev.net/forums/topic/648438-how-to-do-starcraft-2-pathfinding/ | The above | — |
+| **Demyen's thesis**, path finding on triangulations: [PDF](https://era.library.ualberta.ca/items/3075ea07-5eb5-44e9-b863-ae898bf00fe1/view/0b3f3ece-223f-4006-aeab-c497f5f8aa59/MR22249.pdf) | — | Comparison with our path finder |
+| **jdxdev**, RTS path finding: https://www.jdxdev.com/blog/2021/07/06/rts-pathfinding-2-dynamic-navmesh-with-constrained-delaunay-triangles/ ([all posts](https://www.jdxdev.com/blog/author/jdtec/)) | Its way of moving corner points by the radius does not fit SC2 | — |
+| **Funnel**: http://digestingduck.blogspot.com/2010/03/simple-stupid-funnel-algorithm.html, https://gabdube.github.io/articles/navmesh_pathfinding/navmesh_pathfinding.html | The funnel | — |
+
+*Brood War, the older engine. Ideas only: its step uses 256 directions and does not carry over*
+
+| Source | What it gave us | Not looked at yet |
+|---|---|---|
+| **OpenBW**: https://github.com/OpenBW/openbw (`bwgame.h`, `util.h`); in Go: https://github.com/marianogappa/openbw-go | How speed and direction are kept; its multiply rounds down | Its path code: storing a path, taking the next point, searching again |
+| **Inside Brood War**: https://marianogappa.github.io/inside-brood-war/ | — | All of it, for path finding |
+| https://github.com/Cralex/starcraft-broodwar (Rust), https://makingcomputerdothings.com/brood-war-api-the-comprehensive-guide-unit-movement-and-worker-behavios/ | — | Both |
+
+Notes on what each source said about rounding: `docs/specs/issue-841-cached-vs-per-loop-direction/2026-12-22-direction-investigation-notes.md`. Sources for replay data (Spawning Tool, SC2EGSet, AI Arena): `quarkmind-sc2/replays/replay-index.md`.
+
+---
+
 ### Walk Distance Accuracy (TorchesAIE)
 
 **One worker alone is exact:** SC2's position on every loop, to and from all 8 patches (rung 1i below). Walk distances are only a check on many workers at once. They say nothing about the route.
