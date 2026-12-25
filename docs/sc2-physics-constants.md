@@ -346,7 +346,7 @@ The earlier form (distance towards the target's centre against rounded speed * n
 
 Removed on the same day because no recorded walk needs them: looking along the line on every second loop only (now on every loop), and the separate nexus test when setting off home.
 
-What this means: the step, the braking, the stop at the outline and the push out hold for any worker anywhere. The choice of corner points does not yet: it is a set of observed effects, with different rules for the way out and the way home. SC2 has one path finder. The next aim is that one mechanism, a search over the mesh triangles and a funnel, which must give these effects without being told.
+What this means: the step, the braking, the stop at the outline and the push out hold for any worker anywhere. The choice of corner points does not yet: it is a set of observed effects, with different rules for the way out and the way home. SC2 has one path finder. Finding it is rung 1o (#916); a search over the mesh triangles and a funnel is the first candidate, and it must give these effects without being told. Until then the rules above are frozen.
 
 **Nobody comes nearer than 1024 fp to a footprint (settled 2026-12-25, `ClearancePush`).** When a step would end nearer than 1024 fp (0.25 tiles) to a footprint that is not the worker's target, SC2 pushes the worker out. Whole numbers only, no fitted constant:
 
