@@ -6,7 +6,7 @@ I am writing an emulator that must put a worker (Probe) where StarCraft II puts 
 
 The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What is missing is the rule that chooses the aim.**
 
-Today I use hand-made corner rules. They are exact on 4734 of 4739 recorded walks (2026-12-25; all walks of a worker alone on the map among them). The other 5, and why the rules are what they are, are what this is about.
+Today I use hand-made corner rules. They are exact on 4735 of 4739 recorded walks (2026-12-25; all walks of a worker alone on the map among them), but they are about ten separate rules, some needed by only 1 to 4 walks, and different on the way out and home. The other 4, and why the rules are what they are, are what this is about.
 
 ## What I believe SC2 does
 
@@ -32,6 +32,9 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 | P2 lower left (130, 161) | (0, -1280) | P1 (130, 160) | the only value, 15 walks |
 | P4 upper left (129, 165) | (-1280, 0) | along the lower side of P5 | the only value, 14 walks |
 | P7 upper left (130, 164) | (-1280, 0) | along the lower side of P4 | the only value, 8 walks, mirrored base |
+| P2 upper left (130, 162) | (-1280, -572) | the nexus | the only value that fits all 51 runs |
+| P2 lower left (130, 161) | (-1263, -211) from above, (-1263, -210) from below | the nexus | 170 of 177 and 27 of 27 runs |
+| P4 lower left (129, 164) | (-635, -1112) and (-1112, -635) | the two upper right corners of the nexus | 63 of 65 and 196 of 202 runs |
 | P0 upper right, on the way to P3 | (906, 906), not 905 | P3's far corner (127, 167) | exact |
 | Nexus right side, upper end (127, 160.5) | (1280, -210); y from -204 to -214 fits | P1 (130, 160) | walks A, B, C below |
 
@@ -42,7 +45,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
    *Still open:* at P2's lower left corner workers from below head for (1263, 210), workers from above for (1263, 211).
 2. **When SC2 goes on to the next point.** Found since, by measuring: it goes on when
    - the point is nearer than the last step was long (846 recorded switches, none against it), or
-   - it is the last point and the line to the target's centre is clear, the test of point 3; on the way home the nexus's own corners count too, or
+   - it is the last point and the line to the target's centre is clear, the test of point 3; on the way home the line to the centre must be clear of the patches, and the line to the nearest point of the nexus must not cut a mesh edge between a patch's corner and its point (76 let go, 232 held on, none against it), or
    - on the way out, it is the last point and nearer than 1024 fp (kept at 1040, let go at 977). Then comes the point on the next mesh edge round the same corner, one only, then the target.
 
    *Still open:* which single rule gives all three, and why only one more point. The three walks that showed it, offsets from the nexus corner:

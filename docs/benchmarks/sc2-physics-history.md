@@ -1093,3 +1093,19 @@ Inter-launch spread is 8–19% (SC2 randomises processing order per loop). Trip 
 | 4.5 | 36 | 4.13u | 2 | 220 | 4.16u | 4.10u | +20% |
 
 Production flow trains workers sequentially (~272 loops apart), so they fill close patches first and settle into staggered cycles. Debug bulk-spawn creates a simultaneous-arrival wave that forces a different patch distribution via dock collisions on the first loops. The divergence is largest at 4.5 w/p where contention dynamics dominate.
+
+---
+
+## Corner rules removed on 2026-12-25 (#898)
+
+Moved here from §0 of the physics doc. Each rule was switched off and all 4739 recorded walks were replayed: without these two every walk comes out the same.
+
+**1. Looking along the line on every second loop only.** Now the emulator looks on every loop. What the old text calls a dead end is wrong since the exact limit of a clear line is known (2026-12-24). The old text:
+
+- **The second look** (2026-12-23). A straight line creeps nearer to a corner while the worker walks, because steps are rounded. SC2 notices, but only on every second loop after setting off. It turned on steps 13 (`side-8w-p3`, `p3chain-q25-e`), 17 (`production-ramp-36w`, opponent alive) and 23 (`like-for-like-36w-run2`). It walked on along a line under 1024 on steps 12, 12, 16 and, close to the corner, 24 (`gate1-16w-p0`, `like-for-like-24w-run6`). *Dead end:* looking on every loop; it breaks `like-for-like-24w-run6`. The look applies only to a leg that was clear when it began: the short leg between two points of one corner never is.
+
+The row in the table "Settled rules and the tests that hold them":
+
+| 1j | On every second loop after setting off (1, 3, 5, ...) the worker looks along its line again. If it now comes within 1024 fp of a footprint, it chooses its route anew | Held | `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | `side-8w-p3`, `p3chain-q25-e`, `like-for-like-36w-run2`, `gate1-16w-p0`, `like-for-like-24w-run6` |
+
+**2. A separate test when setting off home.** When the line to the nexus's centre passed a corner of the nexus too close, `chooseHeading` asked whether the line to the nearest point of the nexus was open and then went straight. The rule for letting go asks the same on the same loop, so the result is the same without it.
