@@ -210,7 +210,7 @@ Not by these rules yet:
 - *Not known:* how the opponent does it. A building changing the walking mesh is likely, but not shown. With the opponent alive and the map revealed, six games on the top base against all three races showed nothing up to loop 1023, although it built in all of them. So it is also open whether revealing or killing is what cures it.
 - *Dead ends:* our own workers' places at departure, the worker's own history, a pylon of ours, an idle worker.
 
-**Where the routes stand (2026-12-25), and what not to try again.** One worker alone is exact to and from all 8 patches. So is every other recorded one-worker walk. Of all 4739 recorded walks 4733 are exact on every loop (149311 of 149384 loops). The other 6 are walks among several workers, rung 1j.
+**Where the routes stand (2026-12-25), and what not to try again.** One worker alone is exact to and from all 8 patches. So is every other recorded one-worker walk. Of all 4739 recorded walks 4734 are exact on every loop (149317 of 149384 loops). The other 5 are walks among several workers, rung 1j.
 
 **How SC2 takes one step (settled, `VelocityBlend`).** Whole numbers only, no fitted constant:
 
@@ -320,26 +320,27 @@ The earlier form (distance towards the target's centre against rounded speed * n
 - *Open:* a worker that stands still. The emulator skips a point within 395 fp then. One recorded start shows a skip (`corner-s2-a`, 378 fp); the limit is not known.
 - *Dead end:* letting a footprint block a line only when the line comes nearer than the worker already is. It changes no walk; the worker of `corner-s2-a` starts 1024.2 fp from the corner, not inside the clearance.
 
-**Nobody comes nearer than 1024 fp to a footprint (found 2026-12-25, not in the emulator yet).** When a step would end nearer than 1024 fp (0.25 tiles) to a footprint, SC2 pushes the worker out to that distance.
+**Nobody comes nearer than 1024 fp to a footprint (settled 2026-12-25, `ClearancePush`).** When a step would end nearer than 1024 fp (0.25 tiles) to a footprint that is not the worker's target, SC2 pushes the worker out. Whole numbers only, no fitted constant:
 
-- *Evidence:* of the 4081 recorded positions nearer than 1100 fp to a patch or the nexus (worker walking to another patch, third loop of its order or later), none is nearer than 1024. The lowest are exactly 1024.0.
-- *It explains* 9 of the 73 wrong loops: `pick-p6-s2-bot1` loop 32, `corner-s2-a` loops 1 and 2, `corner-s1-a` 12 and 13, `like-for-like-24w-run6` to P7 loops 13 and 22, to P1 loops 25 and 26. In each our step ends inside 1024 fp and SC2's at 1024.0 to 1024.7. The first of these walks has no other wrong loop. The others have, so the push alone does not close them.
-- *It matters most for workers sent on in mid-walk*, who cut corners. They are not among the 4739 walks, which begin at rest or at a drop. `profiler/clearance-pushes.py` finds 406 different pushes, each with the step's end without the push and SC2's end.
-- The next step starts from the pushed place, with the distance really covered as its speed (`pick-p6-s2-bot1` loop 33).
-- *Only the whole-fp end of our step counts* (three recordings made for this on 2026-12-25 with `ClearancePushProfilerTest`, bottom base). One probe at a time beside a patch corner gives 817 pushes with a known aim. 32 step ends were reached from more than one start, and SC2's end was the same every time. Four other probes in the same round change nothing.
-- *A probe created inside 1024 fp is pushed to the same place as one that walks there:* 180 of 180 (60 step ends at three corners, `push-placed-a`). So the push can be read for any point without walking.
-- *Beside a flat side* the push changes only the axis towards the patch: x becomes exactly 1024, the way along the side stays our cut step.
-- *Round a corner* swapping the two axes swaps the answer (114 of 114), and the three corners give the same answer. Pushes of up to 791 fp end within 2 fp of the exact place on each axis.
-- *Withdrawn:* this section said for a few hours that the start of the step counts too. That rested on one pair from the older recordings, starts (-62, -1197) and (-59, -1200) past P2. The new recordings contradict it; most likely the step end was computed with a wrong aim. That pair has not been explained yet.
-- *Open: the rounding round a corner.* SC2 ends 1024.0 to 1025.4 fp from the corner. What is known (5230 different step ends inside 1024 fp of a corner, `push-rest-a`, `push-alone-a`, `push-placed-a` to `-c`; `-c` holds nearly every y from 8 to 699 at the lengths 965, 980, 994 and 1010):
-  - The push is the position (seen from the corner) times a factor, not a direction times a distance. At length 965 the sideways gain is 0 for y = 8 to 31 and 1 from y = 32; at 994 it is 0 up to 63 (one exception, y = 45).
-  - The product loses low bits of the position, as in `VelocityBlend.timesInverse`: at length 994 all 716 ends are possible with "bit b of the 20.12 factor drops (16 - b) / 2 low bits of the position" and some factor.
-  - The factor does not follow from the length alone. (991, 78) and (993, 46) are equally far from the corner; the first gains (30, 2), which needs a factor of at least 128 / 4096, the second (30, 0), which needs less.
-  - Best rule so far, no fitted number: the smallest even factor (20.12) whose push ends outside 1024 fp, with the product above. Right in 4395 of 5230. With the dropped bits read from the data: 4596. **Neither is exact, so neither is in the emulator.**
-- *Dead ends for the rounding:* one push of (1025 - whole length) along the normalised direction, cut towards zero, is right in 121 of the 406; also with 1024 or 1026, rounded down or to nearest: worse. Several pushes one after the other (the whole, 3/4, 1/2 or 1/4 of what is missing, or fixed amounts) are right in at most 122 of 305, the pairs of the first search.
-- *More dead ends (2026-12-25), on the 263 different pushes round a corner point, where the aim is certain:* pushing the step's end before it is cut, with one cut of the whole displacement; push, cut, look again and repeat, measured from the start of the step (5376 combinations of rounding, at most 110 right); the pushed direction times one whole speed (only 150 have any speed that fits, which is little better than chance).
-- *Dead ends on the clean pushes:* repeated cut pushes of (a * gap + c), at least 2 fp each: at most 510 of 785 different step ends. One free step length for every whole gap: 319 of 347, but with a free number per gap that proves nothing.
-- *Dead ends on all 5230 ends* (right at best): factor (1025 - whole length) / length with the product above, repeated until outside 3975; the same with an unrounded length and a free radius 4071; with a length made from position times normal by the same lossy product 3984; every part cut to whole fp 3498, to half fp 3860; distance growing by 1 fp until outside 4423, with the dropped bits read from the data 4563.
+```
+(x, y) = where the cut step ends, seen from the nearest point of the footprint, both counted away from it
+beside a flat side:   the coordinate across the side becomes 1024, the one along it stays
+round a corner:
+  near = (x, y);  far = 2 * (x, y);  while far is inside 1024: far = 2 * far
+  repeat: mid = (near + far) >> 1    on each axis
+          mid outside (x*x + y*y >= 1024*1024): far = mid, otherwise near = mid
+  until mid is the point it would replace;   the worker ends at far
+the next step starts there, with the distance really covered as its velocity
+```
+
+- So SC2 searches by halving, in whole fp, and keeps the last place outside. It ends 1024.0 to 1025.4 fp from the corner.
+- *Evidence:* all 5230 recorded different step ends round a corner are exact, held in `ClearancePushTest` (`profiler/corner-pushes.txt`, from `push-rest-a`, `push-alone-a`, `push-placed-a` to `-c`; `ClearancePushProfilerTest`, bottom and top base). The deepest starts 233 fp from the corner. `near` stays the step's own end while `far` doubles: moving it along is wrong on 10 of the 28 ends deeper than 512 fp.
+- *On older recordings, not used to find the rule:* right on 409 of 499 different pushes with one possible aim. The aim is worked out by a script there; whether the other 90 have a wrong aim or show something else has not been checked.
+- Of the 4081 recorded positions nearer than 1100 fp to a patch or the nexus (worker walking to another patch, third loop of its order or later), none is nearer than 1024.
+- Only the whole-fp end of our step counts, not where the step began: 32 step ends were reached from more than one start, SC2's end was the same every time. A probe created inside 1024 fp goes to the same place as one that walks there (180 of 180). Other probes nearby change nothing.
+- *In the emulator* it made 6 of the then 73 wrong loops exact, with them the walk `pick-p6-s2-bot1`, and none wrong. It matters most for workers sent on in mid-walk, who cut corners.
+- *Not on record:* a step that ends inside a footprint, a push off the nexus, and two footprints at once. The emulator then does nothing, does nothing, and takes them one after the other.
+- *Dead ends:* every form of position times a factor or direction times a distance, with SC2's own multiply, once or repeated: at most 5077 of 5230 right. They came close because halving gives sums of 1/2, 1/4, 1/8 ... of the place.
 
 **The diagonal point (settled, rung 1i).** Where a neighbour's corner stands on the edge of the target patch there is one more point: 906 fp beside and 906 fp past the corner, inside the target.
 
@@ -425,8 +426,8 @@ python3 -m venv /tmp/mpsc2-env
 | | Exact | Of |
 |---|---|---|
 | One worker alone, patches | 8 | 8 |
-| Recorded walks among one or more workers | 4733 | 4739 |
-| Loops of these walks | 149311 | 149384 |
+| Recorded walks among one or more workers | 4734 | 4739 |
+| Loops of these walks | 149317 | 149384 |
 | Stay or leave at a taken dock | 3726 | 3807 |
 
 **Minerals, fixed number of workers, balance at tick 304** (playbooks `cal-mineral-*`; the first column is the name, the second the workers really there at the end):
@@ -434,19 +435,19 @@ python3 -m venv /tmp/mpsc2-env
 | Playbook | Workers | SC2 | EM | Difference | EM before |
 |---|---|---|---|---|---|
 | 4w | 4 | 1170 | 1165 | −0.4% | 1165 |
-| 6w | 6 | 1745 | 1750 | +0.3% | 1745 |
+| 6w | 6 | 1745 | 1745 | 0 | 1750 |
 | 8w | 8 | 2325 | 2270 | −2.4% | 2270 |
-| 10w | 10 | 2885 | 2855 | −1.0% | 2855 |
-| 12w Protoss | 12 | 3415 | 3375 | −1.2% | 3375 |
+| 10w | 10 | 2885 | 2865 | −0.7% | 2855 |
+| 12w Protoss | 12 | 3415 | 3410 | −0.1% | 3375 |
 | 12w Terran | 12 | 3415 | 3320 | −2.8% | 3320 |
 | 12w Zerg | 12 | 3460 | 3320 | −4.0% | 3320 |
-| 16w | 23 | 4265 | 3960 | −7.2% | 3960 |
-| 24w | 31 | 3990 | 3550 | −11.0% | 3565 |
-| 32w | 36 | 3715 | 3050 | −17.9% | 3060 |
-| 40w | 36 | 3710 | 2560 | −31.0% | 2555 |
-| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3545 | 2770 | −21.9% | 2760 |
+| 16w | 23 | 4265 | 3935 | −7.7% | 3960 |
+| 24w | 31 | 3990 | 3560 | −10.8% | 3550 |
+| 32w | 36 | 3715 | 3050 | −17.9% | 3050 |
+| 40w | 36 | 3710 | 2565 | −30.9% | 2560 |
+| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3545 | 2755 | −22.3% | 2770 |
 
-At the start of the game 25 of the first 40 ticks are equal, the others 5 or 10 off (12 workers, `DualRunCalibrationTest`). All 15 are open gaps. It was 28 until 2026-12-24 (ticks 24, 32 and 37, #898); the cause is not known.
+At the start of the game 27 of the first 40 ticks are equal, the others 5 to 15 off (12 workers, `DualRunCalibrationTest`). All 13 are open gaps, cause not known. It was 28 until 2026-12-24 and 25 before the push out to 1024 fp (#898), which moved ticks 9 and 14 five minerals further off.
 
 **Minerals and gas with SC2's own build times** (`pinned*` tests of `DualRunCalibrationTest`; last tick of the recording, 304 for one base, 449 for two):
 
@@ -461,19 +462,19 @@ Before: one base 3105, Protoss 2130 minerals and 1292 gas, Terran 6363, Zerg 378
 
 The two-base numbers say little about the worker walk. The second town hall of these recordings does not stand at a mineral line, and SC2 lists no worker mining there at the end. The emulator gives it every patch within 12 tiles: none for Protoss (it then makes up 8), 11 for Terran, 2 for Zerg. At the end it has 46 (Terran) and 49 (Zerg) of its workers mining there. Terran rose by 1291 with rung 1m, by the straight walk to these far patches instead of the NavMesh (§0, "Cliffs"); how the rise is made up was not traced. The Terran and Zerg runs also hardly mine gas. Rung 11.
 
-**Gas, fixed workers, at tick 304** (earlier versions of this document said 100 ticks, which was wrong): 3 workers SC2 552, EM 676 (+22.5%). 6 workers SC2 1204, EM 1312 (+9.0%; before #897 1240, +3.0%, the change is not traced: gas walks are rung 1l). SC2 itself gives 1044 or 1204 for 6 workers (five runs, #688).
+**Gas, fixed workers, at tick 304** (earlier versions of this document said 100 ticks, which was wrong): 3 workers SC2 552, EM 676 (+22.5%). 6 workers SC2 1204, EM 1252 (+4.0%; 1312 before the push out to 1024 fp, 1240 before #897; not traced: gas walks are rung 1l). SC2 itself gives 1044 or 1204 for 6 workers (five runs, #688).
 
 **Mean walk to the patch** (`WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE`, `-Pdiagnostic`):
 
 | w/p | Workers | EM | SC2 (§0) | Difference | Sent on | Spread at the end, P0 to P7 |
 |---|---|---|---|---|---|---|
-| 1.0 | 8 | 2.937u | 2.92u | +0.6% | 6 | [1,1,1,1,2,1,0,1] |
-| 1.5 | 12 | 2.887u | 2.96u | −2.5% | 11 | [2,1,2,1,2,1,1,2] |
-| 2.0 | 16 | 2.938u | 3.162u | −7.1% | 16 | [2,2,2,2,2,2,2,2] |
-| 3.0 | 24 | 4.312u | 3.948u | +9.2% | 765 | [4,4,4,3,4,2,2,1] |
-| 4.5 | 36 | 4.997u | 4.296u | +16.3% | 1111 | [6,6,6,3,6,3,3,3] |
+| 1.0 | 8 | 2.935u | 2.92u | +0.5% | 6 | [1,1,1,1,2,1,0,1] |
+| 1.5 | 12 | 2.886u | 2.96u | −2.5% | 11 | [2,1,2,1,2,1,1,2] |
+| 2.0 | 16 | 2.937u | 3.162u | −7.1% | 26 | [2,2,2,2,2,2,2,2] |
+| 3.0 | 24 | 4.356u | 3.948u | +10.3% | 761 | [3,4,4,3,4,1,3,2] |
+| 4.5 | 36 | 4.358u | 4.296u | +1.4% | 966 | [5,5,6,4,5,4,4,3] |
 
-The emulator also starts with all workers at once, all sent to one patch, but not yet from the places and the loop of the recordings, and its trips are counted from loop 2200 to 8800, SC2's from loop 46 to 1145 with the first trips. So this table is not a like-for-like comparison. The one that counts starts the emulator from the recording (§0, rungs 3 and 4).
+The emulator also starts with all workers at once, all sent to one patch, but not yet from the places and the loop of the recordings, and its trips are counted from loop 2200 to 8800, SC2's from loop 46 to 1145 with the first trips. So this table is not a like-for-like comparison, and with many workers its numbers jump: at 36 the mean fell from 4.997 to 4.358 with the push out to 1024 fp, which changes few steps. The one that counts starts the emulator from the recording (§0, rungs 3 and 4).
 
 At 24 workers the emulator sent a worker on (counted 2026-12-24, not again) during 61% of its trips (766 of 1257), SC2 during 14.1% (83 of 589, `like-for-like-24w` run 3 to 6). Its workers are mostly spread evenly, 3 on each patch, so an uneven spread is not the cause, as an earlier version of this section said. The cause is open: rungs 2 to 4.
 

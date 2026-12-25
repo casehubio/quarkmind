@@ -6,7 +6,7 @@
 
 ## Where we are (2026-12-25)
 
-- **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4739 recorded walks 4733 are exact, 4717 before rung 1j began.
+- **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4739 recorded walks 4734 are exact, 4717 before rung 1j began.
 
   | Exact loops of 3573 | Before rung 1m | Now |
   |---|---|---|
@@ -16,13 +16,13 @@
   | The whole game with both | 1 | 3573 |
 
 - **Rung 1m is closed (#897).** Economy measured again, nothing tuned: 6 workers now equal SC2 at tick 304, 8, 12 (Protoss), 16, 24 and 32 are a little nearer, gas with 6 workers is further off (+9.0%, was +3.0%). Physics doc, "Current Accuracy".
-- **Rung 1j (#898) is under way: 6 of 22 walks left, 73 loops.** The way home goes by the mesh, and the exact limit at which a line is clear is known: physics doc §0, "Rule for walking round a neighbour patch". The branch `wip/895-way-home-mesh` is used up.
+- **Rung 1j (#898) is under way: 5 of 22 walks left, 67 loops.** SC2's push out to 1024 fp from a footprint is exact and in the emulator: physics doc §0, "Nobody comes nearer". The way home goes by the mesh, and the exact limit at which a line is clear is known: physics doc §0, "Rule for walking round a neighbour patch". The branch `wip/895-way-home-mesh` is used up.
 - **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result.
-- **Open gaps that moved:** ticks 24, 32 and 37 of `DualRunCalibrationTest#mineralsInTheFirst40Ticks` are 5 minerals behind SC2 and were level before rung 1j: 25 of 40 ticks are equal, 28 before. Cause not known. In the 12-worker recordings workers leave SC2's track early, probably because they go to other patches; not checked worker by worker.
+- **Open gaps that moved:** `DualRunCalibrationTest#mineralsInTheFirst40Ticks` has 27 of 40 ticks equal; 28 before rung 1j, 25 before the push. Ticks 9 and 14 are now 5 minerals further off. Cause not known. In the 12-worker recordings workers leave SC2's track early, probably because they go to other patches; not checked worker by worker.
 - **With many workers single numbers jump:** on the real base the mean walk with 36 workers went from 3.61 to 5.11 tiles with rung 1m (SC2 4.30, workers created at once), but one worker more or less moves it by up to 2 tiles, before and after. Averages: 33 to 39 workers 4.49 before and 4.73 now, 22 to 26 workers 4.46 and 4.31. The walks themselves changed by 0.2 tiles at most. Open for rung 2.
-- **Economy measured again 2026-12-25**, with 15 more walks exact and nothing tuned: at most 0.5% different from after rung 1m with a fixed number of workers, at most 20 minerals in the pinned games. The gaps to SC2 stay: up to 4% at 4 to 12 workers, 7 to 31% above. Physics doc, "Current Accuracy".
+- **Economy measured again 2026-12-25**, with 15 more walks exact and nothing tuned: at most 0.5% different from after rung 1m with a fixed number of workers, at most 20 minerals in the pinned games. After the push: 6 workers equal, 12 workers 5 minerals behind (was 40), 16 workers 25 further off. The gaps to SC2 stay: up to 4% at 4 to 12 workers, 7 to 31% above. Physics doc, "Current Accuracy".
 - **SC2's mean walks at 16, 24 and 36 workers** (3.16, 3.95, 4.30 tiles) come from workers created at once, not from production as the physics doc said. That makes them no worse as a target: with the same start on both sides the behaviour must be the same. Today's comparison does not start the emulator from the recording; rungs 3 and 4 must.
-- **Next:** the 6 walks, see the use cases of 1j.
+- **Next:** the 5 walks, see the use cases of 1j.
 - **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
 
 Update this section at the end of every session: score, exact walks before and after, next step.
@@ -43,7 +43,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1h | A line exactly 0.25 tiles from a corner | **Closed.** | — | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
-| 1j | Make the last 22 differing mineral walks exact | **Under way.** Open: 6 of 4739 walks, 73 loops | #898 | `RecordedWalkReplayTest` |
+| 1j | Make the last 22 differing mineral walks exact | **Under way.** Open: 5 of 4739 walks, 67 loops | #898 | `RecordedWalkReplayTest` |
 | 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Not started. Exact so far: from the nexus and from chosen tiles to each patch, and home | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
@@ -78,9 +78,9 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 - [x] Way home by SC2's walking mesh, as the way out already is
 - [x] When SC2 lets go of a corner point early near the nexus (`rot-p0-q25`, `like-for-like-36w-run4`)
-- [ ] To P6: 9 walks, mostly one loop each. 8 are exact; left is `pick-p6-s2-bot1` (loop 32), which waits for the push below
+- [x] To P6: 9 walks, mostly one loop each
 - [x] Home from P3 with a clear line, SC2 goes round P0 all the same: `fill-unq-q26`, `fill-chain-d`
-- [ ] SC2 pushes a worker out to 1024 fp from a footprint: found, 9 of the 73 loops, and it depends only on where our step ends; its rounding round a corner is not found (physics doc §0, "Nobody comes nearer")
+- [x] SC2 pushes a worker out to 1024 fp from a footprint (`ClearancePushTest`, 5230 recorded ends)
 - [ ] `corner-s1-a`, `corner-s2-a`: loops that fit no point
 - [ ] `walk-differences.txt` is empty, or each line left has a written reason
 
