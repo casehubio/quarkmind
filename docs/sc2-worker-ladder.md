@@ -166,6 +166,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **7 — #907: Walk to any point on open ground exactly as SC2**
 
+- [ ] First #917: the NavMesh can be built for every building layout; today 37 of 236 replay runs crash there
 - [ ] Straight walks in 8 directions, from rest
 - [ ] A new order while walking
 - [ ] Turning back
@@ -296,6 +297,7 @@ Not on the ladder. Nobody works on these while a rung is open.
 | Small test and config faults, old names in tests | #864, #872 |
 | Health and shields of 50 of 68 unit types are placeholders | #862 |
 | Economics plugin throws on every tick | #865 |
+| 37 of 236 replay runs crash in the NavMesh triangulation. Mining never uses the NavMesh; rung 7 is the first that does, so it is done just before | #917 |
 | Idle, scouting and building workers do not walk to where they are sent; they stand still. With the physics engine on they used to walk on to an old target (until 1m) | rung 7, #907 |
 
 ## Older issues
