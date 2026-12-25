@@ -6,7 +6,7 @@
 
 ## Where we are (2026-12-25)
 
-- **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4739 recorded walks 4734 are exact, 4717 before rung 1j began.
+- **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4739 recorded walks 4735 are exact, 4717 before rung 1j began.
 
   | Exact loops of 3573 | Before rung 1m | Now |
   |---|---|---|
@@ -16,13 +16,14 @@
   | The whole game with both | 1 | 3573 |
 
 - **Rung 1m is closed (#897).** Economy measured again, nothing tuned: 6 workers now equal SC2 at tick 304, 8, 12 (Protoss), 16, 24 and 32 are a little nearer, gas with 6 workers is further off (+9.0%, was +3.0%). Physics doc, "Current Accuracy".
-- **Rung 1j (#898) is under way: 5 of 22 walks left, 67 loops.** SC2's push out to 1024 fp from a footprint is exact and in the emulator: physics doc §0, "Nobody comes nearer". The way home goes by the mesh, and the exact limit at which a line is clear is known: physics doc §0, "Rule for walking round a neighbour patch". The branch `wip/895-way-home-mesh` is used up.
+- **Rung 1j (#898) is under way: 4 of 22 walks left, 60 loops.** Letting go of a corner point on the way home is settled, and so is how corner points are computed, except at two corners: physics doc §0, "How the point is computed". SC2's push out to 1024 fp from a footprint is exact and in the emulator: physics doc §0, "Nobody comes nearer". The way home goes by the mesh, and the exact limit at which a line is clear is known: physics doc §0, "Rule for walking round a neighbour patch". The branch `wip/895-way-home-mesh` is used up.
 - **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result.
-- **Open gaps that moved:** `DualRunCalibrationTest#mineralsInTheFirst40Ticks` has 27 of 40 ticks equal; 28 before rung 1j, 25 before the push. Ticks 9 and 14 are now 5 minerals further off. Cause not known. In the 12-worker recordings workers leave SC2's track early, probably because they go to other patches; not checked worker by worker.
+- **Open gaps that moved:** `DualRunCalibrationTest#mineralsInTheFirst40Ticks` has 29 of 40 ticks equal; 28 before rung 1j. On the other 11 the emulator is 5 or 10 minerals behind, never ahead. Cause not known. In the 12-worker recordings workers leave SC2's track early, probably because they go to other patches; not checked worker by worker.
 - **With many workers single numbers jump:** on the real base the mean walk with 36 workers went from 3.61 to 5.11 tiles with rung 1m (SC2 4.30, workers created at once), but one worker more or less moves it by up to 2 tiles, before and after. Averages: 33 to 39 workers 4.49 before and 4.73 now, 22 to 26 workers 4.46 and 4.31. The walks themselves changed by 0.2 tiles at most. Open for rung 2.
 - **Economy measured again 2026-12-25**, with 15 more walks exact and nothing tuned: at most 0.5% different from after rung 1m with a fixed number of workers, at most 20 minerals in the pinned games. After the push: 6 workers equal, 12 workers 5 minerals behind (was 40), 16 workers 25 further off. The gaps to SC2 stay: up to 4% at 4 to 12 workers, 7 to 31% above. Physics doc, "Current Accuracy".
 - **SC2's mean walks at 16, 24 and 36 workers** (3.16, 3.95, 4.30 tiles) come from workers created at once, not from production as the physics doc said. That makes them no worse as a target: with the same start on both sides the behaviour must be the same. Today's comparison does not start the emulator from the recording; rungs 3 and 4 must.
-- **Next:** the 5 walks, see the use cases of 1j.
+- **Economy totals after the last changes to corner points**, nothing tuned: 12 workers (Protoss) 20 minerals behind at tick 304, was 5; 36 workers and a MULE 15 nearer; the others the same or within 10.
+- **Next:** the 4 walks. Three have an open question each, see "Open questions"; the fourth, `corner-s1-a`, goes along a cliff and needs rung 9.
 - **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
 
 Update this section at the end of every session: score, exact walks before and after, next step.
@@ -43,7 +44,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1h | A line exactly 0.25 tiles from a corner | **Closed.** | — | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
-| 1j | Make the last 22 differing mineral walks exact | **Under way.** Open: 5 of 4739 walks, 67 loops | #898 | `RecordedWalkReplayTest` |
+| 1j | Make the last 22 differing mineral walks exact | **Under way.** Open: 4 of 4739 walks, 60 loops | #898 | `RecordedWalkReplayTest` |
 | 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Not started. Exact so far: from the nexus and from chosen tiles to each patch, and home | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
@@ -81,7 +82,11 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [x] To P6: 9 walks, mostly one loop each
 - [x] Home from P3 with a clear line, SC2 goes round P0 all the same: `fill-unq-q26`, `fill-chain-d`
 - [x] SC2 pushes a worker out to 1024 fp from a footprint (`ClearancePushTest`, 5230 recorded ends)
-- [ ] `corner-s1-a`, `corner-s2-a`: loops that fit no point
+- [x] When SC2 lets go of a corner point on the way home (`like-for-like-16w-run2`)
+- [ ] `like-for-like-24w-run6` to P7: 1 loop, 1 fp; which way a corner point is rounded
+- [ ] `like-for-like-24w-run6` to P1: 2 loops, 1 fp; steers for another point for two loops
+- [ ] `corner-s2-a`: 11 loops, up to 19 fp; goes by P2's upper left point from its third step
+- [ ] `corner-s1-a`: 46 loops; goes along a cliff edge, rung 9
 - [ ] `walk-differences.txt` is empty, or each line left has a written reason
 
 **1n — #899: Record the 138 recordings with a live opponent again, without one**
@@ -256,12 +261,11 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 | Question | Rung |
 |---|---|
 | Why SC2 takes only one more point round the nexus corner, although two more mesh edges leave it; what it does between 977 and 1040 fp from a point | 1j |
-| How near the line may pass the nexus's own corner on the way home: we use the clearance of a patch, SC2 still held on at 1035 fp once. Letting go by the line to the nearest point of the nexus was tried and breaks another walk (physics doc §0) | 1j |
 | Why "first point first" holds on the way out (4 walks) and not on the way home (3 walks) | 1j |
-| When a standing worker skips a corner point (seen at 378 fp, we use 395) | 1j |
-| How SC2 rounds the push out to 1024 fp from a footprint: 406 recorded cases, no rule fits all | 1j |
-| Two loops of `like-for-like-16w-run2`, home from P2, fit no aim | 1j |
-| Why the diagonal point is 906 fp and not 905; which way the mesh is cut on another map | 1j, 9 |
+| When a standing worker skips a corner point (seen at 378 fp, we use 395), and why it goes by a third corner's point from its third step but not on its first (`corner-s2-a`) | 1j |
+| Why workers passing P2 from below head for (1263, 210) at its lower left corner and those from above for (1263, 211) | 1j |
+| Why `like-for-like-24w-run6` to P1 steers for P1's upper left point on steps 17 and 18 only | 1j |
+| Which way the mesh is cut on another map | 9 |
 | What decides at exactly 25 loops left; whether a fixed random seed repeats it (#857) | 2 |
 | Two leaves nobody can explain (#855); how long a mined patch is remembered (#854) | 2, 3 |
 | Whether the lock of 22 loops after a miner leaves exists at all | 2 |

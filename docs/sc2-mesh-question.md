@@ -33,20 +33,22 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 | P4 upper left (129, 165) | (-1280, 0) | along the lower side of P5 | the only value, 14 walks |
 | P7 upper left (130, 164) | (-1280, 0) | along the lower side of P4 | the only value, 8 walks, mirrored base |
 | P0 upper right, on the way to P3 | (906, 906), not 905 | P3's far corner (127, 167) | exact |
-| Nexus right side, upper end (127, 160.5) | (1280, -213) or up to 2 fp in x and 20 fp in y beside it | P1 (130, 160) | walks A, B, C below |
+| Nexus right side, upper end (127, 160.5) | (1280, -210); y from -204 to -214 fits | P1 (130, 160) | walks A, B, C below |
 
 ## What does not fit
 
-1. **The nexus corner.** Shortening the edge from (127, 160.5) to (130, 160) by 1280 along itself gives (1263, -210). SC2 does not use that. It uses (1280, -213): the same edge, but 1280 away from the nexus's *side*. At the patches both readings give the same point. Which rule gives both?
+1. **The nexus corner.** Found since, by measuring. An edge that leaves the corner between the two sides gives SC2's unit vector times 1280, rounded up and moved out until it is 1280 from the corner; that is also why the diagonal is 906. An edge that runs back along a side gives a point 1280 from that *side*, and along the side the unit vector's part, cut: (1280, -210) here, (-1280, -572) at P2's upper left corner.
+
+   *Still open:* at P2's lower left corner workers from below head for (1263, 210), workers from above for (1263, 211).
 2. **When SC2 goes on to the next point.** Found since, by measuring: it goes on when
    - the point is nearer than the last step was long (846 recorded switches, none against it), or
    - it is the last point and the line to the target's centre is clear, the test of point 3; on the way home the nexus's own corners count too, or
    - on the way out, it is the last point and nearer than 1024 fp (kept at 1040, let go at 977). Then comes the point on the next mesh edge round the same corner, one only, then the target.
 
    *Still open:* which single rule gives all three, and why only one more point. The three walks that showed it, offsets from the nexus corner:
-   - Walk B, order P0: steers for (1280, -213) up to loop 7. From loop 8, at (1172, -1184), it fits the edge from the same corner to P2 (130, 161), point (1263, 210). From loop 10, at (1220, -434), it goes straight for P0's centre.
-   - Walk A, the same start, order P3: keeps (1280, -213) up to loop 9, and at loop 10, at (1254, -439), changes to P0's upper right point.
-   - Walk C, starts further back, order P0: keeps (1280, -213) up to loop 14, changes at loop 15, at (1241, -980), and goes straight for P0 from loop 16.
+   - Walk B, order P0: steers for (1280, -210) up to loop 7. From loop 8, at (1172, -1184), it fits the edge from the same corner to P2 (130, 161), point (1263, 210). From loop 10, at (1220, -434), it goes straight for P0's centre.
+   - Walk A, the same start, order P3: keeps (1280, -210) up to loop 9, and at loop 10, at (1254, -439), changes to P0's upper right point.
+   - Walk C, starts further back, order P0: keeps (1280, -210) up to loop 14, changes at loop 15, at (1241, -980), and goes straight for P0 from loop 16.
    - Is this a new path search at certain moments, the "two steps" rule, or a test on crossing a triangle edge?
 3. **Going straight.** From the start a worker walks straight when its line to the target's *centre* passes every footprint at more than 1024 fp (0.25 tiles). That holds for 555 of 556 starts, and lines between 1024 and 1280 go straight as well. How does that fit with edges shortened by 1280?
 4. **Round the nexus (walks D and E).** On walk D the first aim lies on a line that passes the nexus corner (123.5, 46), in the coordinates of that walk, at 1266 fp, less than 1280. If the point is 1280 from the corner, it lies 21.2 degrees from the vertical. No mesh edge I know leaves the corner in that direction. On walk E, round the open side at corner (125.5, 51), it would be 2.9 to 3.0 degrees.
@@ -104,7 +106,7 @@ Walk E, move order to (485376, 198656), start (531456, 198656):
 
 ## Questions
 
-1. Which rule gives (1280, 0) at every patch corner, (906, 906) on the diagonal, and (1280, -213) at the nexus?
+1. Why is the point at P2's lower left corner (1263, 210) from below and (1263, 211) from above? (The rule for the points themselves is found, see 1 above.)
 2. When does SC2 move on to the next point?
 3. Which mesh corner or rule gives the first aim of walks D and E?
 4. Do you know a source that describes SC2's own handling of the radius in the funnel?
