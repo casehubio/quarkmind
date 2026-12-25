@@ -1,6 +1,6 @@
 # SC2 physics constants — replaced models and old results
 
-**Nothing in this file is current.** It holds the parts of `docs/sc2-physics-constants.md` that were replaced, moved here word for word on 2026-12-23 (#895; the document as of `271e2530`). What SC2 does and what the emulator does today is in that document. References such as "below", "above" or "§3" mean the old document. It exists so that nobody tries these models again, and so that the measurements in it are not lost.
+**Nothing in this file is current.** It holds the parts of `docs/sc2-physics-constants.md` that were replaced, moved here word for word on 2026-12-23 (#895; the document as of `6cd66571`). What SC2 does and what the emulator does today is in that document. References such as "below", "above" or "§3" mean the old document. It exists so that nobody tries these models again, and so that the measurements in it are not lost.
 
 | Part | Why it was replaced |
 |---|---|
@@ -1038,7 +1038,7 @@ Per-loop SC2 data reveals two distinct arrival mechanisms:
 | Rung | What | State (2026-12-23, #895) | Test |
 |---|---|---|---|
 | 1a | Stopping line: first loop inside the outline | **Closed.** SC2 workers miss it by as little as 4 fp and take another step; none stops outside | `LiveWorkerCycleTest` |
-| 1b | Deposit: land in one loop, first step out in the next | **Closed.** The EM did both in one loop since `d381aed8`, which hid a walk that was then one loop too long | `LiveWorkerCycleTest` |
+| 1b | Deposit: land in one loop, first step out in the next | **Closed.** The EM did both in one loop since `da4d3ea6`, which hid a walk that was then one loop too long | `LiveWorkerCycleTest` |
 | 1c | Whole cycles on P1 (straight, level) | **Closed.** 471 of 471 loops at SC2's exact position | `LiveWorkerCycleTest` |
 | 1d | Rounding of a single step | **Closed.** All 1884 leg steps and all 132476 different recorded steps that steer straight for their target are exact, and one worker is at SC2's exact position on every loop to and from all 8 patches. The loops still wrong in walks among several workers belong to 1j; the numbers are in `RecordedWalkReplayTest`. Near a corner point (P3) the worker turns at once, see the rule below | `VelocityBlendTest`, `RecordedLegReplayTest`, `LiveWorkerCycleTest`, `RecordedWalkReplayTest` |
 | 1e | Turning round a neighbour patch | **Closed for a lone worker.** Every recorded turn (P3, P6, out and back) falls on SC2's loop, P6 is at SC2's exact position on 429 of 429 loops and P3 has SC2's cycles. P4 and P5 go straight: their drift is rounding, not turning. Rule below | `RecordedLegReplayTest`, `LiveWorkerCycleTest` |

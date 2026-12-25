@@ -348,7 +348,7 @@ The earlier form (distance towards the target's centre against rounded speed * n
   - *Open:* workers that pass P2 from below head for (1263, 210) at its lower left corner, 27 of 27 runs on both bases. Workers from above head for (1263, 211), 170 of 177. The emulator uses 211 for both; that is the one wrong loop of `like-for-like-24w-run6` to P7. P5's lower left corner is as unclear: (820, 984) on the top base, (820, 983) for some runs on the bottom one.
   - *Dead ends:* rounding up the exact value (gives 636 where 635 is recorded), rounding to nearest, cutting, and one point with a fraction of an fp for all runs of an edge.
   - Nothing is recorded for the slanted sides of a nexus. `profiler/walking-mesh.py` still computes the points in the older way, up to 3 fp beside these.
-- The nexus is an obstacle on the way out, for a worker that starts beside it. In the emulator since `0c1de8b4`, see "The nexus on the way out" below.
+- The nexus is an obstacle on the way out, for a worker that starts beside it. In the emulator since `a3122f3c`, see "The nexus on the way out" below.
 - The footprint shapes are in SC2's data (`FootprintData.xml`, `Shape/Offsets`, SC2GameData): patch 2 x 1, nexus the octagon (+-1, +-2.5), (+-2.5, +-1). A free geyser is a square of 2 x 2 tiles, not 3 x 3. With a building on it, it is an octagon (+-0.75, +-1.5), (+-1.5, +-0.75).
 - **Checked with a real mesh** (`profiler/walking-mesh.py`: constrained Delaunay triangles between the footprint corners, whole numbers, nothing fitted). All edges in the table are in it. The mesh can be cut two ways at P4 between P7 and P5, and that is where SC2 differs between the bases.
 - The same script tries all mesh points on the walks that differ, on the loops round each difference. When 31 walks were open, 25 of them were explained on every one of these loops. Beside the nexus SC2 steers first for the edge to P1, then for the edge from the same corner to P2, then for the patch. In the other 6 some loops fit no point: `corner-s1-a`, `corner-s2-a`, `pick-p6-s2-bot1` (first walk), `like-for-like-16w-run2` home from P2, `like-for-like-24w-run6` to P1 and to P7. Of these six, four walks are still open: `corner-s1-a`, `corner-s2-a` and the two of `like-for-like-24w-run6`. (`aband-chain-q20b` to P6 was no difference: on its first loop SC2's order named P7, and the step heads for P7. In 6196 of 6199 recorded starts the first order is already the final one; in the other three the first step follows the first order. `RecordedWalks` reads it since 2026-12-25.) Many points were tried, so a match over one or two loops proves little; the long runs do.
@@ -532,7 +532,7 @@ python3 -m venv /tmp/mpsc2-env
 
 ## Current Accuracy
 
-**Measured on 2026-12-25**, on TorchesAIE terrain. The routes and the balances with a fixed number of workers are from `02181d7c`, 4 walks of rung 1j open; there "before" is after the push out to 1024 fp, earlier the same day. The mean walks are from `8da816bc` and were not measured again. Nothing was tuned. In the tables with a fixed number of workers and gas every number is the same with the physics engine off and on (`DualRunCalibrationTest#totalsAtTheLastTick`, `-Pdiagnostic`, prints both). The pinned runs and the walk distances were measured with the engine off. Elsewhere "before" is 2026-12-24 after rung 1m, `1cf5f8de`; between the two only the way round corners changed.
+**Measured on 2026-12-25**, on TorchesAIE terrain. The routes and the balances with a fixed number of workers are from `5194c552`, 4 walks of rung 1j open; there "before" is after the push out to 1024 fp, earlier the same day. The mean walks are from `172c01d6` and were not measured again. Nothing was tuned. In the tables with a fixed number of workers and gas every number is the same with the physics engine off and on (`DualRunCalibrationTest#totalsAtTheLastTick`, `-Pdiagnostic`, prints both). The pinned runs and the walk distances were measured with the engine off. Elsewhere "before" is 2026-12-24 after rung 1m, `e9e4476e`; between the two only the way round corners changed.
 
 **Route** (the measure that counts, `RecordedWalkReplayTest`, no terrain):
 
@@ -1293,7 +1293,7 @@ SC2 auto-mining experiments (all confirmed):
 |---|---|---|---|
 | `b59521a3` (2026-12-12) | top | 49 | Findings 1 to 4, all passes, loops 3466, 3492, 3494, 3640, 3927, 3973, 3991 (#855) |
 | `5fd6b05b` (2026-12-13) | bottom | 58 | "Dock-face variation", loops 3502, 3519, 3887, 3906 |
-| `ac316b74` (2026-12-23, today's file, no opponent) | bottom | 64 | `ArrivalDecisionTest`, `RecordedWalkReplayTest` |
+| `58250703` (2026-12-23, today's file, no opponent) | bottom | 64 | `ArrivalDecisionTest`, `RecordedWalkReplayTest` |
 
 `git show b59521a3:quarkmind-sc2/src/test/resources/profiler/sustained-order-16w-run1.json` prints one. The other recordings made again on 2026-12-23 are the six `like-for-like-*` run 1 and 2 and `order-trace-16w-dockface`.
 
