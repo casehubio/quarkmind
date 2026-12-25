@@ -763,6 +763,7 @@ class SimulatedWorker {
         int[] v = VelocityBlend.step(velXFp, velYFp, aimToX, aimToY, op);
         velXFp       = v[0];
         velYFp       = v[1];
+        pushOutOfClearance();
         currentSpeed = SC2Fixed.fromDouble(currentSpeedFromVelocity());
 
         // Waypoint arrival: if we'd overshoot the immediate target, snap to it
@@ -803,6 +804,19 @@ class SimulatedWorker {
         }
         return false;
     }
+
+    /**
+     * The step ends where SC2 pushes the worker to; the next step starts from there with the distance really covered.
+     */
+    private void pushOutOfClearance() {
+        if (neighbourBoxesFp == null) {return;}
+        for (int[] box : neighbourBoxesFp) {
+            int[] end = ClearancePush.outOf(posXFp + velXFp, posYFp + velYFp, box);
+            velXFp = end[0] - posXFp;
+            velYFp = end[1] - posYFp;
+        }
+    }
+
 
     /** Distance along the ray to the target centre until the worker is within outlineRadius of the footprint; 0 = docked. */
     int gapToOutlineFp(int dx, int dy) {
