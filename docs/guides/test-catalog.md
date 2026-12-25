@@ -64,6 +64,7 @@ The main tests by category (not exhaustive: about 480 test files exist) and how 
 - `ClearancePushTest` — SC2's push out to 1024 fp from a footprint against 5230 recorded ends (`profiler/corner-pushes.txt`), at all four corners (#898)
 - `profiler/clearance-pushes.py` (script) — every recorded step on which SC2 pushed a worker out to 1024 fp from a patch corner, with the step's end without the push (#898)
 - `profiler/walking-mesh.py` (script, needs numpy) — SC2's walking mesh rebuilt from the footprints: `--edges` lists its edges, without options it says which mesh points explain each walk in `walk-differences.txt`. It still computes the points in the older way, up to 3 fp beside `WalkingMesh`
+- `profiler/path-finder.py` (script, a few seconds, plain Python) — the one path finder for walking round corners against every recorded walk, outside the game code (#916). `--ablate` switches off or changes each of its parts, `near=1000` and the like change one
 - `PlaybookSC2RecorderTest` — `@Tag("sc2")`, excluded from default suite; drives real SC2 with a calibration playbook via `PlaybookSC2Adapter`, writes baseline JSON to `src/test/resources/calibration/`
 - `ArmyPositionDualRunTest` — runs army a-move playbooks in EmulatedGame, compares per-tick unit positions against recorded SC2 baselines; 8 unit types (Stalker, Zealot, Immortal, Marine, Marauder, Zergling, Roach, Ultralisk) with P95 ≤ 5.5 tile gate
 - Run offline calibration: `mvn test -pl quarkmind-sc2 -Dtest=DualRunCalibrationTest`

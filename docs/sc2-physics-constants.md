@@ -351,6 +351,42 @@ Not switched off in this test: letting go early when the way is open, and the cl
 
 What this means: the step, the braking, the stop at the outline and the push out are one rule each, without special cases (recorded for Probes on one map; SCV and Drone are rung 10). The choice of corner points is not like that yet: it is a set of observed effects, with different rules for the way out and the way home. SC2 very likely has one path finder. Finding it is rung 1o (#916); a search over the mesh triangles and a funnel is the first candidate, and it must give these effects without being told. Until then the rules above are frozen.
 
+**One path finder in place of the small rules (rung 1o, #916, found 2026-12-25; in a script, not yet in the game code).** `profiler/path-finder.py` replays all 4739 walks without any of the small rules above. It leaves the same 4 walks open as the game code, on 25 loops instead of 60, and loses no exact walk. It is the way games usually do it: a mesh, a funnel, smoothing by line of sight, and following the points.
+
+*The path*, one way for every search, out and home:
+
+1. Triangles between the corners of all footprints (constrained Delaunay). The target can be walked through.
+2. The shortest way through the triangles, pulled tight (funnel). Every edge is shortened by 1280 fp at a footprint's corner. On the way home the nexus' own corners shorten its sides too, so the place where it is entered can be a point of the path. The worker steers for the centre then, not for that place.
+3. Points nearer than 1024 fp are left out.
+4. From the end backwards, a point goes when its neighbours see each other (the clear line of rung 1e).
+
+*Walking*, on each loop the first that applies: the target is in sight, go there; the leg is blocked, search again; the last point is nearer than 1024 fp, search again; the point is nearer than the last step was long, take the next.
+
+| Small rule | Why it appears |
+|---|---|
+| First point first on the way out, the cheapest on the way home | Funnel and smoothing; there is no difference between out and home |
+| Diagonal points | Funnel. The point lies on an edge inside the target |
+| Letting go within 1024 fp, way out only | Only the *last* point is let go there. On the way home from P3 the entry into the nexus follows, so it is not the last |
+| One more point round the corner, only one | The new search leaves out points within 1024 fp; the third is 1010 fp away |
+| No second point when its edge ends at the target | Smoothing |
+| Looking again while walking | A blocked leg is searched again |
+| A point within 395 fp skipped from rest | Points within 1024 fp are left out |
+
+| Part switched off or changed | Walks that differ (4 with the rule) |
+|---|---|
+| Take the next point on arrival: never | 534 |
+| Entry into the nexus is no point | 240 |
+| No smoothing | 140 |
+| Smoothing from the front | 36 |
+| Never search again when a leg is blocked | 7 |
+| 1024 fp for near points: 1000 or 1060 | 6 or 8 |
+| Corner points rounded to nearest instead of up | 5 |
+
+- *Thin.* The rule was worked out on these same recordings, from one map. Walks from patch to patch (#900) are the test it has not had. "Left out within 1024 fp" rests on few walks.
+- *Read from the recordings, not derived:* how the mesh is cut between the nexus and P1 on the top base (1 walk needs it). Everywhere else one tie rule, upper left to lower right on the map, gives SC2's cuts, also at P4 on both bases.
+- *Still open:* `corner-s2-a` 1 loop by 1 fp, its very first step. `like-for-like-24w-run6` to P7 1 loop: SC2 keeps P2's lower left point at 1000.4 fp where the rule searches again. The same recording to P1, 2 loops as before. `corner-s1-a` 21 loops instead of 46; the script's mesh has no cliffs.
+- *Dead ends:* letting go when the line to the *nearest point* of the target is clear (right at P0, wrong at P6). Smoothing forwards. Smoothing before the near points are left out: the first step of `corner-s2-a` becomes right, the start home from P2 in `like-for-like-16w-run2` wrong. `normalise` with the edge taken the other way round, for the 210 or 211 at P2: it gives the same value.
+
 **Nobody comes nearer than 1024 fp to a footprint (settled 2026-12-25, `ClearancePush`).** When a step would end nearer than 1024 fp (0.25 tiles) to a footprint that is not the worker's target, SC2 pushes the worker out. Whole numbers only, no fitted constant:
 
 ```

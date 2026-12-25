@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""
+One path finder in place of the small rules for walking round corners (#916), outside the game code, checked against every
+recorded walk. On each loop it stands where SC2 stood, says what to steer for, takes SC2's step and compares, in whole fp.
+
+  python3 path-finder.py                    all walks: how many differ, and where
+  python3 path-finder.py near=1000 ...      the same with one part changed (see PARTS)
+  python3 path-finder.py --ablate           every part switched off or changed, one at a time
+
+The path (Net.route), one way for every search, on the way out and on the way home:
+  1. Triangles between the corners of all footprints. The target can be walked through, everything else not.
+  2. The shortest way through the triangles, pulled tight (funnel). Every edge is shortened by 1280 fp at a footprint's corner.
+     On the way home the nexus' own corners shorten its sides too.
+  3. Points nearer than 1024 fp are left out.
+  4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp.
+Walking (follow), on each loop the first of these that applies:
+  - the line to the target is clear: go there
+  - the line to the point steered for is blocked: search again
+  - it is the last point and nearer than 1024 fp: search again
+  - it is nearer than the last step was long: take the next one
+Coordinates are those of the top base; walks on the bottom base are mirrored, except where SC2's rounding depends on it.
+"""
+import collections, glob, heapq, itertools, json, math, multiprocessing as mp, os, re, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
+PARTS = dict(near=1024, smooth='back', research=1, arrive=1, entry=1, cut=1, rounding='up')
+ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060),
+          dict(entry=0), dict(cut=0), dict(rounding='nearest')]
+
+fp = lambda v: round(v * 4096)
+PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
+NEXUS = (124.5, 159.5)
+FRAME = [(95, 135), (158, 135), (158, 170), (120, 184), (113, 177), (95, 176)]   # coarse: where the ground ends, no cliffs
+NAMES = {4: ['SW', 'SE', 'NE', 'NW'], 8: ['Sw', 'Se', 'Es', 'En', 'Ne', 'Nw', 'Wn', 'Ws']}
+SHAPES = {'P%d' % i: [(x - 1, y - .5), (x + 1, y - .5), (x + 1, y + .5), (x - 1, y + .5)] for i, (x, y) in enumerate(PATCHES)}
+SHAPES['N'] = [(NEXUS[0] + a, NEXUS[1] + b) for a, b in ((-1, -2.5), (1, -2.5), (2.5, -1), (2.5, 1), (1, 2.5), (-1, 2.5), (-2.5, 1), (-2.5, -1))]
+for _i, (_x, _y) in enumerate([(121.5, 166.5), (131.5, 156.5)]):
+    SHAPES['G%d' % _i] = [(_x - 1, _y - 1), (_x + 1, _y - 1), (_x + 1, _y + 1), (_x - 1, _y + 1)]
+SHAPES = {k: [(fp(a), fp(b)) for a, b in v] for k, v in SHAPES.items()}
+CORNERS = collections.defaultdict(list)
+for _k, _v in SHAPES.items():
+    for _p, _n in zip(_v, NAMES[len(_v)]): CORNERS[_p].append(_k + _n)
+# SENT_TO: one-worker recordings that do not say where the worker was sent, as in RecordedWalks
+SENT_TO = {'debug-create-1w': 0, 'debug-create-1w-far': 7, 'debug-create-1w-mid': 6, 'mineral-1w-facing': 4, 'walk-crossing-patch-1w-p1': 6}
+
+sign = lambda v: (v > 0) - (v < 0)
+orient = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+cut = lambda a, b: abs(a) // b * sign(a)
+ring = lambda s: zip(s, s[1:] + s[:1])
+
+
+def on(a, b, p):
+    return orient(a, b, p) == 0 and min(a[0], b[0]) <= p[0] <= max(a[0], b[0]) and min(a[1], b[1]) <= p[1] <= max(a[1], b[1])
+
+
+def cross(a, b, c, d):
+    return sign(orient(a, b, c)) * sign(orient(a, b, d)) < 0 and sign(orient(c, d, a)) * sign(orient(c, d, b)) < 0
+
+
+# ---- SC2's step and push (VelocityBlend, ClearancePush) ----
+
+def inverse(n):
+    s = math.isqrt(n).bit_length() - 15
+    return s, math.isqrt((1 << (62 + 2 * s)) // n)
+
+
+def normalise(x, y):
+    n = x * x + y * y
+    if n == 0: return 0, 0
+    s, q = inverse(n)
+    out = []
+    for c in (x, y):
+        t, p = c >> s if s >= 0 else c << -s, 0
+        for b in range(18):
+            if q >> b & 1:
+                k = 0 if b > 16 else (16 - b) // 2
+                p += (t >> k) << (k + b)
+        out.append((p + (1 << 18)) >> 19)
+    return tuple(out)
+
+
+def length(x, y):
+    n = x * x + y * y
+    if n == 0: return 0
+    s, q = inverse(n)
+    return (n * q + (1 << (30 + s))) >> (31 + s)
+
+
+def step(v, to, op):
+    speed = max(40, min(720, length(*v) + op * 40))
+    d = normalise(*to)
+    if v == (0, 0) or length(*to) - speed <= 1536 and v[0] ** 2 + v[1] ** 2 >= 4096: u = d
+    else: u = (0, 0) if v[0] ** 2 + v[1] ** 2 < 4096 else normalise(*v)
+    w = normalise(16 * d[0] + 15 * u[0], 16 * d[1] + 15 * u[1])
+    return cut(w[0] * speed, 4096), cut(w[1] * speed, 4096)
+
+
+def moved_out(x, y, distance):
+    far = lambda x, y: x * x + y * y >= distance * distance
+    if far(x, y): return x, y
+    near, out = (x, y), (2 * x, 2 * y)
+    while not far(*out): out = (2 * out[0], 2 * out[1])
+    while True:
+        mid = (near[0] + out[0]) >> 1, (near[1] + out[1]) >> 1
+        if mid == (out if far(*mid) else near): return out
+        if far(*mid): out = mid
+        else: near = mid
+
+
+def pushed(p, box):
+    x0, x1, y0, y1 = box
+    dx, dy = 2 * p[0] - x0 - x1, 2 * p[1] - y0 - y1
+    ox, oy = max(0, x0 - p[0], p[0] - x1), max(0, y0 - p[1], p[1] - y1)
+    if (ox, oy) == (0, 0) or ox * ox + oy * oy >= CLEAR * CLEAR: return p
+    o = (0, CLEAR) if ox == 0 else (CLEAR, 0) if oy == 0 else moved_out(ox, oy, CLEAR)
+    return p[0] + sign(dx) * (o[0] - ox), p[1] + sign(dy) * (o[1] - oy)
+
+
+# ---- the mesh ----
+
+def triangles(bottom):
+    """Constrained Delaunay triangles, whole numbers. Four corners on one circle: cut from upper left to lower right on the map."""
+    q = 1024
+    shapes = [[(x // q, y // q) for x, y in v] for v in SHAPES.values()] + [[(4 * x, 4 * y) for x, y in FRAME]]
+    corners = sorted({p for s in shapes for p in s})
+    n, tilt = 10 ** 7, -1 if bottom else 1
+    lift = lambda p: n * (p[0] ** 2 + p[1] ** 2) + tilt * p[0] * p[1]
+    sides = set()
+    for s in shapes:
+        for a, b in ring(s):
+            t = [p for p in corners if on(a, b, p)]
+            sides |= set(zip(t, t[1:]))
+    see = {e for a, b in itertools.combinations(corners, 2) if (a, b) in sides or not (
+        any(cross(a, b, c, d) for c, d in sides) or any(p not in (a, b) and on(a, b, p) for p in corners)) for e in ((a, b), (b, a))}
+
+    def in_circle(a, b, c, d):
+        m = [(p[0] - d[0], p[1] - d[1], lift(p) - lift(d) - 2 * n * (d[0] * (p[0] - d[0]) + d[1] * (p[1] - d[1]))) for p in (a, b, c)]
+        v = (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+             + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+        return v if orient(a, b, c) > 0 else -v
+
+    def empty(a, b, c):
+        middle = (a[0] + b[0] + c[0], a[1] + b[1] + c[1])
+        for d in corners:
+            if d in (a, b, c) or in_circle(a, b, c, d) <= 0: continue
+            hidden = any((d, e) not in see for e in (a, b, c)) and any(
+                cross((3 * d[0], 3 * d[1]), middle, (3 * e[0], 3 * e[1]), (3 * f[0], 3 * f[1])) for e, f in sides)
+            if not hidden: return False
+        return True
+    found = [(a, b, c) if orient(a, b, c) > 0 else (a, c, b) for a in corners
+             for b, c in itertools.combinations([b for b in corners if b > a and (a, b) in see], 2)
+             if (b, c) in see and orient(a, b, c) and empty(a, b, c)]
+    found = [tuple((x * q, y * q) for x, y in t) for t in found]
+    if not bottom and PARTS['cut']:
+        # Read from the recordings, not derived: between nexus and P1 SC2 cuts this one the other way on the top base.
+        low, up, p1up, p1low = [(fp(x), fp(y)) for x, y in ((127, 158.5), (127, 160.5), (130, 160), (130, 159))]
+        found = [t for t in found if not set(t) <= {low, up, p1up, p1low}] + [(low, p1low, p1up), (low, p1up, up)]
+    return found
+
+
+def owner(t):
+    m = (sum(p[0] for p in t), sum(p[1] for p in t))
+    return next((k for k, s in SHAPES.items() if all(orient((3 * a[0], 3 * a[1]), (3 * b[0], 3 * b[1]), m) > 0 for a, b in ring(s))), None)
+
+
+def corner_point(shape, c, to):
+    """The end of the mesh edge from corner c, 1280 fp from the footprint (WalkingMesh#pointOnEdge)."""
+    i, dx, dy = shape.index(c), to[0] - c[0], to[1] - c[1]
+    u = normalise(dx, dy)
+    for k in (1, len(shape) - 1):
+        n = shape[(i + k) % len(shape)]
+        sx, sy = n[0] - c[0], n[1] - c[1]
+        if dx * sx + dy * sy <= 0: continue
+        if sx == 0: return c[0] + sign(dx) * RADIUS, c[1] + cut(u[1] * RADIUS, 4096)
+        if sy == 0: return c[0] + cut(u[0] * RADIUS, 4096), c[1] + sign(dy) * RADIUS
+        area = abs(dx * sy - dy * sx)
+        f = RADIUS * math.hypot(sx, sy) / area if area else RADIUS / math.hypot(dx, dy)   # slanted nexus side, not recorded
+        return c[0] + round(dx * f), c[1] + round(dy * f)
+    add = 4095 if PARTS['rounding'] == 'up' else 2048
+    x, y = moved_out((abs(u[0]) * RADIUS + add) // 4096, (abs(u[1]) * RADIUS + add) // 4096, RADIUS)
+    return c[0] + sign(u[0]) * x, c[1] + sign(u[1]) * y
+
+
+def funnel(start, gates, goal):
+    path, apex, left, right, li, ri, i, gates = [], start, start, start, -1, -1, 0, gates + ((goal, goal),)
+    while i < len(gates):
+        l, r = gates[i]
+        if right == apex or orient(apex, right, r) >= 0:
+            if right == apex or left == apex or orient(apex, left, r) < 0: right, ri = r, i
+            else:
+                path.append(left)
+                apex, i = left, li + 1
+                right, ri = apex, li
+                continue
+        if left == apex or orient(apex, left, l) <= 0:
+            if left == apex or right == apex or orient(apex, right, l) > 0: left, li = l, i
+            else:
+                path.append(right)
+                apex, i = right, ri + 1
+                left, li = apex, ri
+                continue
+        i += 1
+    return [p for p, _ in itertools.groupby(path)]
+
+
+# ---- a clear line (SimulatedWorker#cornerTooClose and #passesTooClose) ----
+
+def corner_near(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    along = (p[0] - a[0]) * dx + (p[1] - a[1]) * dy
+    if along <= 0 or along >= dx * dx + dy * dy: return False
+    u, side = normalise(dx, dy), 1 if orient(a, b, p) > 0 else -1
+    sx, sy = -side * (u[1] * CLEAR >> 12), side * (u[0] * CLEAR >> 12)
+    return side * orient((a[0] + sx, a[1] + sy), (b[0] + sx, b[1] + sy), p) <= 0
+
+
+def blocks(a, b, shape):
+    turns = {sign(orient(p, q, b)) for p, q in ring(shape)}
+    if not {1, -1} <= turns: return True
+    return any(corner_near(b, p, q) or math.dist(b, p) <= CLEAR or corner_near(p, a, b) or cross(a, b, p, q) for p, q in ring(shape))
+
+
+class Net:
+    """The mesh for one destination."""
+
+    def __init__(self, bottom, home, patch):
+        self.bottom, self.home = bottom, home
+        goal = 'N' if home else 'P%d' % patch
+        self.target = tuple(fp(v) for v in (NEXUS if home else PATCHES[patch]))
+        self.closed = [k for k in SHAPES if k != goal]
+        mirror = lambda s: [(x, MIRROR - y) for x, y in s][::-1] if bottom else s
+        self.walls = [mirror(SHAPES[k]) for k in self.closed if k[0] != 'G']   # no recorded line passes a geyser
+        cells = [(t, owner(t)) for t in triangles(bottom)]
+        cells = [(t, o) for t, o in cells if o is None or o == goal != 'N'] + ([(tuple(SHAPES['N']), 'N')] if home else [])
+        self.cells = [c for c, _ in cells]
+        edges = {e: i for i, c in enumerate(self.cells) for e in ring(c)}
+        self.next = collections.defaultdict(list)
+        for (a, b), i in edges.items():
+            if (b, a) not in edges: continue
+            right, left = self.end(a, b), self.end(b, a)
+            if (left[0] - right[0]) * (b[0] - a[0]) + (left[1] - right[1]) * (b[1] - a[1]) > 0:
+                self.next[i].append((edges[(b, a)], left, right))
+        self.goals = {i for i, c in enumerate(self.cells) if self.inside(c, self.target)}
+        self.known = {}
+
+    @staticmethod
+    def inside(cell, p): return all(orient(a, b, p) >= 0 for a, b in ring(cell))
+
+    def end(self, a, b):
+        own = ['N'] if self.home and PARTS['entry'] else []
+        return max([corner_point(SHAPES[k], a, b) for k in self.closed + own if a in SHAPES[k]], key=lambda p: math.dist(p, a), default=a)
+
+    def search(self, pos):
+        if pos in self.known: return self.known[pos]
+        count, best, found = itertools.count(), collections.Counter(), []
+        heap = [(0, next(count), i, (i,), ()) for i, c in enumerate(self.cells) if self.inside(c, pos)]
+        while heap:
+            _, _, i, seen, gates = heapq.heappop(heap)
+            if i in self.goals:
+                found = funnel(pos, gates, self.target)
+                break
+            best[i] += 1
+            if best[i] > 6: continue
+            for k, left, right in self.next[i]:
+                if k in seen: continue
+                g = gates + ((left, right),)
+                way = [pos] + funnel(pos, g, self.target) + [self.target]
+                heapq.heappush(heap, (sum(map(math.dist, way, way[1:])), next(count), k, seen + (k,), g))
+        self.known[pos] = found
+        return found
+
+    def clear(self, a, b):
+        if self.bottom: a, b = (a[0], MIRROR - a[1]), (b[0], MIRROR - b[1])
+        return not any(blocks(a, b, w) for w in self.walls)
+
+    def sees(self, a, b):
+        if not self.clear(a, b): return False
+        if b != self.target or not self.home or not PARTS['entry']: return True
+        for p, q in ring(SHAPES['N']):   # home: through a side of the nexus between its two shortened ends
+            if orient(p, q, a) < 0 and orient(a, b, p) * orient(a, b, q) <= 0:
+                return orient(a, b, corner_point(SHAPES['N'], p, q)) * orient(a, b, corner_point(SHAPES['N'], q, p)) <= 0
+        return True
+
+    def route(self, pos):
+        way = list(itertools.dropwhile(lambda p: math.dist(p, pos) < PARTS['near'], self.search(pos)))
+        if PARTS['smooth'] == 'none': return way
+        i = 0 if PARTS['smooth'] == 'forward' else len(way) - 1
+        while 0 <= i < len(way):
+            gone = self.sees(way[i - 1] if i else pos, way[i + 1] if i + 1 < len(way) else self.target)
+            if gone: way.pop(i)
+            if PARTS['smooth'] != 'forward': i -= 1
+            elif not gone: i += 1
+        return way
+
+    def aim(self, way):
+        """The point where the nexus is entered counts as a point of the path, but the worker steers for the centre."""
+        return self.target if not way or self.home and any(on(a, b, way[0]) for a, b in ring(SHAPES['N'])) else way[0]
+
+
+NETS = {}
+
+
+def net(bottom, home, patch):
+    key = bottom, home, -1 if home else patch
+    if key not in NETS: NETS[key] = Net(*key)
+    return NETS[key]
+
+
+# ---- the recordings ----
+
+Walk = collections.namedtuple('Walk', 'file tag loop bottom home patch first workers at')
+
+
+def moved(r, i): return r[i][1:3] != r[i - 1][1:3]
+
+
+def starts(r, i):
+    if r[i + 1][0] != r[i][0] + 1 or not moved(r, i + 1): return False
+    if i == 0: return rounded_length((r[1][1] - r[0][1], r[1][2] - r[0][2])) <= 40
+    return r[i][0] == r[i - 1][0] + 1 and (not moved(r, i) or r[i + 1][3] != r[i][3])
+
+
+def read(path):
+    """The walks of one file, as RecordedWalks#read finds them."""
+    with open(path) as f: root = json.load(f)
+    rows = root.get('observations') if isinstance(root, dict) else None
+    if not rows or 'carrying' not in rows[0] or 'tag' not in rows[0]: return []
+    file = re.sub(r'(-run1)?\.json$', '', os.path.basename(path))
+    bottom, on_map, workers = rows[len(rows) // 2]['y'] < 104, collections.Counter(), collections.defaultdict(list)
+    for o in rows:
+        on_map[o['gameLoop']] += 1
+        workers[o['tag']].append((o['gameLoop'], fp(o['x']), fp(o['y']), o['carrying'], o.get('orderTargetTag') or 0))
+    orders, patch_of = any(r[4] for w in workers.values() for r in w), {}
+    for tag, v in (root.get('patchPositions') or {}).items():
+        x, y = (v[0], v[1]) if isinstance(v, list) else (v['x'], v['y'])
+        if (x, 208 - y if bottom else y) in PATCHES: patch_of[int(tag)] = PATCHES.index((x, 208 - y if bottom else y))
+    if not orders and len(workers) > 1: return []
+    told = root.get('targetPatchIndex', SENT_TO.get(file, -1)) if not orders else -1
+    out = []
+    for tag, r in workers.items():
+        i, source = 0, -1
+        while i < len(r) - 1:
+            if not starts(r, i):
+                i += 1
+                continue
+            j, carrying, patch = i + 1, r[i + 1][3], -1
+            while j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1 and moved(r, j + 1) and r[j + 1][3] == carrying: j += 1
+            if j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1:
+                if carrying and not r[j + 1][3]: patch = source
+                elif not carrying:
+                    named = {q[4] for q in r[i + 1:j + 1][1:]}   # its order names one patch from the second loop on
+                    patch = told if not orders else patch_of.get(r[j][4], -1) if len(named) <= 1 else -1
+                    source = patch
+            first = patch if carrying or not orders else patch_of.get(r[i + 1][4], -1)
+            if patch >= 0 and first >= 0 and j - i >= 8:
+                out.append(Walk(file, tag, r[i][0], bottom, carrying, patch, first, max(on_map[q[0]] for q in r[i:j + 1]),
+                                tuple(q[1:3] for q in r[i:j + 1])))
+            i = j
+    return out
+
+
+def recorded_walks(pool):
+    files = sorted(p for p in glob.glob(os.path.join(HERE, '*.json')) if not os.path.basename(p).startswith('em-'))
+    found, different = sorted((w for ws in pool.map(read, files, chunksize=4) for w in ws), key=lambda w: (w.workers, w.file, w.tag, w.loop)), {}
+    for w in found: different.setdefault((w.bottom, w.home, w.patch, w.at), w)
+    return list(different.values())
+
+
+# ---- walking ----
+
+def follow(w):
+    """What the worker steers for on each loop, seen from SC2's own positions."""
+    at = [(x, MIRROR - y) if w.bottom else (x, y) for x, y in w.at]
+    n, way, aims = net(w.bottom, w.home, w.first), None, []
+    for i, pos in enumerate(at[:-1]):
+        if i == 1 and w.first != w.patch: n, way = net(w.bottom, w.home, w.patch), None   # sent on after one step
+        last_step = math.dist(pos, at[i - 1]) if i else 0
+        if way is None: way = n.route(pos)
+        elif way and n.sees(pos, n.target): way = []
+        elif PARTS['research'] and not n.clear(pos, n.aim(way)): way = n.route(pos)
+        elif way and n.aim(way) != n.target:
+            left = math.dist(pos, way[0])
+            if len(way) == 1 and left < PARTS['near']: way = n.route(pos)
+            elif PARTS['arrive'] and left < last_step: way = way[1:]
+        aims.append(n.aim(way))
+    return aims
+
+
+def rounded_length(v): return (math.isqrt(4 * v[0] ** 2 + 4 * v[1] ** 2) + 1) // 2
+
+
+def differences(w):
+    boxes = []
+    for i, (x, y) in enumerate(PATCHES):
+        y = 208 - y if w.bottom else y
+        if w.home or i != w.patch: boxes.append((fp(x - 1), fp(x + 1), fp(y - .5), fp(y + .5)))
+    out, v = [], (0, 0)
+    for i, (x, y) in enumerate(follow(w)):
+        p, q = w.at[i], w.at[i + 1]
+        now, before = rounded_length((q[0] - p[0], q[1] - p[1])), rounded_length(v)
+        op = -1 if before > 0 and now < min(before + 40, 720) - 20 else 1   # SC2's own choice; BrakeDecisionTest holds that rule
+        s = step(v, (x - p[0], (MIRROR - y if w.bottom else y) - p[1]), op)
+        e = p[0] + s[0], p[1] + s[1]
+        for b in boxes: e = pushed(e, b)
+        if e != q: out.append((i + 1, e[0] - q[0], e[1] - q[1]))
+        v = q[0] - p[0], q[1] - p[1]
+    return out
+
+
+def name(w, p):
+    if p == net(w.bottom, w.home, w.patch).target: return 'target'
+    c = min(CORNERS, key=lambda c: math.dist(c, p))
+    return '%s(%d,%d)' % ('/'.join(CORNERS[c]), p[0] - c[0], p[1] - c[1])
+
+
+def job(a):
+    walks, change = a
+    PARTS.update(change)
+    out = []
+    for w in walks:
+        d = differences(w)
+        if d: out.append((w.workers, w.file, w.loop, 'home from' if w.home else 'to', 'P%d' % w.patch, len(d), d[:4],
+                          ' > '.join(k for k, _ in itertools.groupby(name(w, p) for p in follow(w)))))
+    return out
+
+
+def main():
+    changes = [{}] + ABLATE if '--ablate' in sys.argv else [
+        {k: int(v) if v.isdigit() else v for k, v in (a.split('=') for a in sys.argv[1:])}]
+    n = max(2, mp.cpu_count() - 2)
+    with mp.Pool(n) as pool: walks = recorded_walks(pool)
+    print('%d walks, %d loops' % (len(walks), sum(len(w.at) - 1 for w in walks)))
+    with mp.Pool(n, maxtasksperchild=1) as pool:   # a fresh process for each job: PARTS and NETS belong to one change
+        found = pool.map(job, [(walks[k::n], c) for c in changes for k in range(n)], chunksize=1)
+    for i, c in enumerate(changes):
+        r = sorted(sum(found[i * n:(i + 1) * n], []))
+        print('%-24s %d walks differ, on %d loops' % (c or 'the rule', len(r), sum(x[5] for x in r)))
+        if len(changes) == 1 or not c:
+            for x in r[:25]: print('   %d on map, %s loop %d %s %s: %d wrong, first %s; %s' % x)
+
+
+if __name__ == '__main__': main()
