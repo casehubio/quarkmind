@@ -66,8 +66,6 @@ Replay paths are relative to `quarkmind-sc2/`. See [replay-index.md](../quarkmin
 
 Physics-based game simulation with a live Three.js visualizer. Units move, combat resolves with real damage tables, and the enemy AI runs full strategy selection and retreat logic — no real SC2 binary required.
 
-> **Known problem (#859):** workers do not mine in this mode, so minerals stay at 50.
-
 ```bash
 mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=emulated
 # Opens visualizer at http://localhost:8080/visualizer.html
@@ -84,7 +82,7 @@ pkill -f 'quarkus:dev' && sleep 2 && rm -f /tmp/quarkmind-emulated.log*
 
 ### Emulated SC2 server mode (no SC2 needed)
 
-The same simulation behind the real SC2 protocol: `EmulatedSC2Server` plays the part of the game process and the agent connects to it as it would to SC2. Workers do not mine here either (#859).
+The same simulation behind the real SC2 protocol: `EmulatedSC2Server` plays the part of the game process and the agent connects to it as it would to SC2.
 
 ```bash
 mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=emulated-sc2

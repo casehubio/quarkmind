@@ -1,5 +1,7 @@
 # Mineral Patch Geometry: Replay vs EM Seeded Distances — 2026-11-22
 
+> **Dated record (2026-11-22).** The made-up patches now stand at 7.0 and 7.5 (#651), and the economy numbers are from an older emulator. Run `MineralPatchGeometryDiagnosticTest` for current values.
+
 **Dataset:** Oracle (118 replays), 236 player runs, 236 bases
 **Seeded constants:** CLOSE_PATCH_DISTANCE=6.7, FAR_PATCH_DISTANCE=7.5
 

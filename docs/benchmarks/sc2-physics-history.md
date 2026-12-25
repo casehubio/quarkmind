@@ -8,6 +8,7 @@
 | Walk physics as described before the ladder (#852, #881, #885) | Edge targets, dock direction and the circle are gone from the walk; the step, the outline and the braking rule are exact now |
 | EM as built, and hard gates, before #895 | The rule for two or more workers is in the emulator since #879; the start and the assignment were replaced on rung 1f; the gates were looser than what holds today |
 | Count of walks with a wrong aim, before the mesh | A count from before the walking mesh; `profiler/walk-differences.txt` is the list now |
+| Walk distance baselines as described until 2026-12-25 (last part of this file) | The rows for 16, 24 and 36 workers were called production, but their workers were created at once |
 | Remaining fix path (2026-12-13 to 12-17) | Finished or taken over by the ladder |
 | Current Accuracy, as of 2026-12-17 | Measured before the exact walk; one explanation in it (uneven spread at 24 workers) did not hold |
 | §2 Worker movement as a trapezoid (#768, #831) | SC2 changes the speed by exactly 40 fp per loop and brakes by the outline, not by a stopping distance |
@@ -1058,3 +1059,37 @@ Per-loop SC2 data reveals two distinct arrival mechanisms:
 | 8 | Round obstacles: patches, geysers, the nexus, other buildings, several in a row | Waits for 7. On record: `mineral-obstacle-routing`, `nexus-obstacle-routing` (bottom base, 802 loops each) | — |
 | 9 | Round cliffs, down ramps, through narrow places | Waits for 8. Needs the walking mesh of the map | — |
 | 10 | How a live opponent changes our workers' paths | Open question, last: only when all of the above is right without an opponent and the economy matches. What is known: "A live opponent changes our recordings" below | — |
+
+---
+
+## Walk distance baselines as described until 2026-12-25
+
+Moved here word for word from §0 of the physics doc. Two things in it are wrong. The rows for 16, 24 and 36 workers are not production: the recordings (run 3 and later) hold workers created at once by debug command, so the two tables below count the same files with different filters. And the "unresolved" 3.64u over 23 trips was the top base of the *production* recordings `like-for-like-16w` run 2, as first made (`5fd6b05b`, table of that commit: 3.40u = 25 trips at 3.16u and 23 at 3.64u).
+
+**One worker alone is exact:** SC2's position on every loop, to and from all 8 patches (rung 1i below). Walk distances are only a check on many workers at once. They say nothing about the route.
+
+**SC2 walk distances (mean trip, deposit to pickup).** Like-for-like baselines (#850) with order targets, 2 launches each, filtered to loops with exactly the target worker count. Old `mineral-Nw` recordings had wrong worker counts at 2.0+ w/p and are superseded.
+
+| w/p | Workers | SC2 mean | Trips | Bottom base | Top base | Source |
+|---|---|---|---|---|---|---|
+| 1.0 | 8 | 2.92u | 73 | — | 2.92u | `mineral-8w-run1` (original) |
+| 1.5 | 12 | 2.96u | 107 | — | 2.96u | `mineral-12w-run1` (original) |
+| 2.0 | 16 | 3.162u | 238 | 3.110u (120) | 3.214u (118) | `like-for-like-16w` run3+run4, `extract-walk-distances.py` |
+| 3.0 | 24 | 3.948u | 589 | 3.916u (441) | 4.047u (148) | `like-for-like-24w` run3-6, `extract-walk-distances.py` |
+| 4.5 | 36 | 4.296u | 284 | 4.359u (142) | 4.234u (142) | `like-for-like-36w` run3+run4, `extract-walk-distances.py` |
+
+Inter-launch spread is 8–19% (SC2 randomises processing order per loop). Trip counts are low (271 valid loops per launch) because training overshoots despite `stop_at` — the Nexus queue produces 1–3 extra workers before the cap takes effect. More launches would narrow the confidence interval.
+
+**Provenance note (commit 63f7d9a4, corrected 2026-12-15):** The original 3.40u figure was introduced in commit 5fd6b05b (#850) with no derivation from the actual recordings. Re-extraction with `profiler/extract-walk-distances.py` (deposit→pickup walked distance, filtered to loops with exactly 16 workers) yields: run3 (bottom base) 120 trips at 3.110u, run4 (top base) 118 trips at 3.214u, trip-weighted combined 3.162u. The table above now uses these verified numbers. The legacy 3.64u (23 trips) figure is preserved alongside — it came from unpreserved extraction code (commit 63f7d9a4) whose trip definition was not recorded. The discrepancy between 23 trips at 3.64u and 238 trips at 3.162u is unresolved.
+
+**Old recordings superseded:** `mineral-16w-run1` had 23 probes (not 16), `mineral-24w-run1` had 28–30 (not 24), `mineral-36w-run1` was 206 loops (under two mining cycles). The old 3.48u/4.43u/3.39u targets are not comparable to the EM's 16/24/36 workers and should not be used.
+
+**Debug bulk-spawn cross-validation (#850).** Separate benchmark: debug_create exact N workers at the Nexus, kill enemies, HARVEST_GATHER to nearest patch, 1100 loops per launch. Workers arrive simultaneously at one patch and SC2 redistributes — a different initial condition from production flow, producing a different steady-state distribution. Not an EM calibration target (EM simulates production flow), but validates SC2's walk physics independently and stress-tests simultaneous-influx handling (#848).
+
+| w/p | Workers | Debug mean | Launches | Trips | Bottom | Top | vs Prod |
+|---|---|---|---|---|---|---|---|
+| 2.0 | 16 | 3.03u | 2 | 190 | 2.99u | 3.07u | -11% |
+| 3.0 | 24 | 3.91u | 4 | 465 | 3.73–4.18u | 4.01u | +7% |
+| 4.5 | 36 | 4.13u | 2 | 220 | 4.16u | 4.10u | +20% |
+
+Production flow trains workers sequentially (~272 loops apart), so they fill close patches first and settle into staggered cycles. Debug bulk-spawn creates a simultaneous-arrival wave that forces a different patch distribution via dock collisions on the first loops. The divergence is largest at 4.5 w/p where contention dynamics dominate.

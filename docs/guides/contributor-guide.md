@@ -244,7 +244,7 @@ Pre-positioned for `casehub-agency` migration.
 | `EmulatedGame` | Central physics simulation; `tick()` runs 22 game loops: worker simulation (income comes from worker deliveries), movement, combat, production |
 | `EmulatedEngine` | `SC2Engine` CDI bean for `%emulated` profile |
 | `WorkerSimulation` | Mining and gas for one player: patch choice, waiting, harvest, deposit. The rules SC2 follows and where this differs are in `docs/sc2-physics-constants.md` §0 |
-| `PhysicsEngine` | Continuous-space movement with collision for all units; switched on by `EmulatedEngine` and `EmulatedSC2Server`. **Workers do not mine on this path (#859)**; all accuracy figures come from tests with it off |
+| `PhysicsEngine` | Continuous-space movement with collision for army units; switched on by `EmulatedEngine` and `EmulatedSC2Server`. Workers are not part of it: they walk by `SimulatedWorker.moveOneLoop` and mine the same with the engine on or off (#897) |
 | `PlayerState` | Per-player mutable state: units, buildings, stagingArea, minerals, supply, pendingCompletions, buildingCompletionAtLoop |
 | `PlayerBehavior` | Interface: `tick(GameState, IntentQueue)` -- drives decisions for one player per tick |
 | `EnemyBehavior` | `implements PlayerBehavior`; owns production loop, tech-tree gating, attack launch, retreat, strategy switching |

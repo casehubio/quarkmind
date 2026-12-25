@@ -4,7 +4,7 @@
 
 **Goal.** Every worker stands where SC2 has it, on every loop, in whole 1/4096 tiles (fp), and decides as SC2 does. The economy follows from that. It is never tuned.
 
-## Where we are (2026-12-24)
+## Where we are (2026-12-25)
 
 - **Score: 8 of 8, now also in the real game.** One worker is exact on all 8 patches in every set-up. Of all 4739 recorded walks 4732 are exact, 4717 before rung 1j began.
 
@@ -19,8 +19,9 @@
 - **Rung 1j (#898) is under way: 7 of 22 walks left, 74 loops.** The way home goes by the mesh, and the exact limit at which a line is clear is known: physics doc §0, "Rule for walking round a neighbour patch". The branch `wip/895-way-home-mesh` is used up.
 - **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result.
 - **Open gaps that moved:** ticks 24, 32 and 37 of `DualRunCalibrationTest#mineralsInTheFirst40Ticks` are 5 minerals behind SC2 and were level before rung 1j: 25 of 40 ticks are equal, 28 before. Cause not known. In the 12-worker recordings workers leave SC2's track early, probably because they go to other patches; not checked worker by worker.
-- **With many workers single numbers jump:** on the real base the mean walk with 36 workers went from 3.61 to 5.11 tiles (SC2 3.43), but one worker more or less moves it by up to 2 tiles, before and after. Averages: 33 to 39 workers 4.49 before and 4.73 now, 22 to 26 workers 4.46 and 4.31. The walks themselves changed by 0.2 tiles at most. Open for rung 2.
-- **Not measured again since rung 1m:** the economy tables of the physics doc. Walks changed by a loop here and there, so single numbers may move.
+- **With many workers single numbers jump:** on the real base the mean walk with 36 workers went from 3.61 to 5.11 tiles with rung 1m (SC2 4.30, workers created at once), but one worker more or less moves it by up to 2 tiles, before and after. Averages: 33 to 39 workers 4.49 before and 4.73 now, 22 to 26 workers 4.46 and 4.31. The walks themselves changed by 0.2 tiles at most. Open for rung 2.
+- **Economy measured again 2026-12-25**, with 15 more walks exact and nothing tuned: at most 0.5% different from after rung 1m with a fixed number of workers, at most 20 minerals in the pinned games. The gaps to SC2 stay: up to 4% at 4 to 12 workers, 7 to 31% above. Physics doc, "Current Accuracy".
+- **SC2's mean walks at 16, 24 and 36 workers** (3.16, 3.95, 4.30 tiles) come from workers created at once, not from production as the physics doc said. That makes them no worse as a target: with the same start on both sides the behaviour must be the same. Today's comparison does not start the emulator from the recording; rungs 3 and 4 must.
 - **Next:** the 7 walks, see the use cases of 1j.
 - **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
 
@@ -116,6 +117,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **3 — #903: Share out 8, 12 and 16 workers over the patches exactly as SC2**
 
+- [ ] Start the emulator from the first loop of `like-for-like-16w` run 3 and 4 and compare loop by loop
 - [ ] Which patch a leaving worker takes, one leave at a time
 - [ ] Chains of two and more
 - [ ] `corner-s1-a` loop 98: goes against "the patch with the fewest workers"
@@ -124,10 +126,11 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **4 — #904: Match SC2 at 24 and 36 workers, where being sent on cascades**
 
-- [ ] Compare arrival by arrival with `like-for-like-24w` and `-36w`, first difference first
+- [ ] Start the emulator with the workers, places and order of `like-for-like-24w` run 3 to 6 and `-36w` run 3 and 4 on their first loop, and compare loop by loop, first difference first
+- [ ] Three launches from one start (24 workers, run 3 to 5) are equal for 27 loops only: find the decision in which SC2 differs from itself on loops 73 and 76
 - [ ] Share of trips sent on
 - [ ] Workers per patch: SC2 is uneven, for example [6,5,3,3,3,2,2] on 7 patches
-- [ ] Replace the disabled `walkDistanceDropsAtHighSaturation`
+- [ ] Replace the disabled `perTripPatchSelection_walkDistanceDropsAtHighSaturation`. It expects a shorter walk at 36 workers than at 24; that came from recordings since replaced
 
 **5 — #905: Several workers on gas: who goes in, who waits, where**
 
@@ -185,7 +188,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 **11 — #911: Economies match SC2 without tuning**
 
 - [ ] 4 to 40 workers, all three races, minerals and gas
-- [ ] Own build times, one base: 3700 against 3105 now
+- [ ] Own build times, one base: 3700 against 3090 now
 - [ ] Two bases, all three races. The second town hall of today's recordings does not stand at a mineral line: record them again at the real natural base
 - [ ] Exact worker counts written down for every playbook
 - [ ] Every limit in these tests replaced by equality
@@ -252,7 +255,7 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 | Question | Rung |
 |---|---|
 | Why SC2 takes only one more point round the nexus corner, although two more mesh edges leave it; what it does between 977 and 1040 fp from a point | 1j |
-| How near the line may pass the nexus's own corner on the way home: we use the clearance of a patch, SC2 still held on at 1035 fp once | 1j |
+| How near the line may pass the nexus's own corner on the way home: we use the clearance of a patch, SC2 still held on at 1035 fp once. Letting go by the line to the nearest point of the nexus was tried and breaks another walk (physics doc §0) | 1j |
 | Why "first point first" holds on the way out (4 walks) and not on the way home (3 walks) | 1j |
 | When a standing worker skips a corner point (seen at 378 fp, we use 395) | 1j |
 | Two loops of `like-for-like-16w-run2`, home from P2, fit no aim | 1j |
