@@ -88,7 +88,7 @@ Each plugin extends QuarkMind's `TaskDefinition` interface (`io.quarkmind.agency
 
 Four implementations:
 - `MockEngine` -- `SimulatedGame`-backed; clock owned by the engine
-- `EmulatedEngine` -- physics simulation with `EmulatedGame`. Workers do not mine on this path yet (#859)
+- `EmulatedEngine` -- physics simulation with `EmulatedGame`, workers mining included
 - `RealSC2Engine` -- `QuarkusSC2Transport` virtual-thread loop; clock owned by transport
 - `ReplayEngine` -- observe-only against `.SC2Replay` files
 

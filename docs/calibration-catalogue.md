@@ -4,7 +4,7 @@
 **Location:** `quarkmind-sc2/src/test/resources/calibration/`
 **Test:** `DualRunCalibrationTest` (plain JUnit, offline — no SC2 needed)
 
-Army recordings (`cal-army-*`) are used by `ArmyPositionDualRunTest`. `*-buildings.json` files are building-position sidecars, not recordings. Per-loop worker traces are separate, in `quarkmind-sc2/src/test/resources/profiler/` (index: `docs/sc2-recordings-index.md`) (`docs/sc2-physics-constants.md` §15b).
+Army recordings (`cal-army-*`) are used by `ArmyPositionDualRunTest`. `*-buildings.json` files are building-position sidecars, not recordings. Per-loop worker traces are separate, in `quarkmind-sc2/src/test/resources/profiler/` (index: `docs/sc2-recordings-index.md`).
 
 ---
 
@@ -136,4 +136,4 @@ Buildings go through the normal build lifecycle (`BuildIntent`) at a placeholder
 4. **Terran/Zerg worker cadence** — cadence variance may differ by worker unit
 5. **Mineral depletion** — playbook exists (900 ticks) but no SC2 recording
 6. **Gas saturation** — dual gas with training (more realistic than economy-only gas playbooks)
-7. **Matching mining baselines at 2.0, 3.0 and 4.5 workers per patch** — the existing profiler recordings have other worker counts and changing populations, so the contention rules cannot be checked against them (#850). Needed first.
+7. **Mining with 16, 24 and 36 workers from production, count constant** — the per-loop recordings with an exact count (`like-for-like-*` run 3 to 6, #850) have workers created at once; run 1 and 2 (playbooks `cal-mineral-fixed-16w`, `-24w`, `-36w`, `cal-mineral-saturated-24w`, `-36w`) hold the exact count for 271 loops only. Physics doc §0, "SC2 walk distances".

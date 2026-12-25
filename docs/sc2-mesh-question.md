@@ -6,14 +6,14 @@ I am writing an emulator that must put a worker (Probe) where StarCraft II puts 
 
 The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What is missing is the rule that chooses the aim.**
 
-Today I use hand-made corner rules. They are exact on 4708 of 4739 recorded walks (all one-worker walks among them). The other 31 are what this is about.
+Today I use hand-made corner rules. They are exact on 4732 of 4739 recorded walks (2026-12-25; all walks of a worker alone on the map among them). The other 7, and why the rules are what they are, are what this is about.
 
 ## What I believe SC2 does
 
 - The ground is a **constrained Delaunay triangulation** whose corners are the corners of all footprints. Blizzard said so in a GDC talk (James Anhalt, 2011, second-hand from a written summary): A* over the triangles, then a funnel, and **a unit stores only the next two steps of its path**.
 - Each triangle edge is shortened at a footprint corner by **1280 fp (0.3125 tiles, the Probe's inner radius)**, and the worker steers for the ends of the shortened edges.
 
-Rebuilt from the footprints alone, with nothing fitted, this mesh contains every corner point I had measured. For 25 of the 31 walks, every loop I looked at round the difference fits a point on a mesh edge.
+Rebuilt from the footprints alone, with nothing fitted, this mesh contains every corner point I had measured. Steering for the points on its edges, with the rules of point 2 below, made 24 of the 31 walks exact that differed when this text was first written.
 
 ## The ground (tiles, x to the right, y up)
 
@@ -38,7 +38,12 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 ## What does not fit
 
 1. **The nexus corner.** Shortening the edge from (127, 160.5) to (130, 160) by 1280 along itself gives (1263, -210). SC2 does not use that. It uses (1280, -213): the same edge, but 1280 away from the nexus's *side*. At the patches both readings give the same point. Which rule gives both?
-2. **When SC2 goes on to the next point.** Usually when it is within about 395 fp of a point (394 to 398 fit), but sometimes much earlier. Offsets from the nexus corner:
+2. **When SC2 goes on to the next point.** Found since, by measuring: it goes on when
+   - the point is nearer than the last step was long (846 recorded switches, none against it), or
+   - it is the last point and the line to the target's centre is clear, the test of point 3; on the way home the nexus's own corners count too, or
+   - on the way out, it is the last point and nearer than 1024 fp (kept at 1040, let go at 977). Then comes the point on the next mesh edge round the same corner, one only, then the target.
+
+   *Still open:* which single rule gives all three, and why only one more point. The three walks that showed it, offsets from the nexus corner:
    - Walk B, order P0: steers for (1280, -213) up to loop 7. From loop 8, at (1172, -1184), it fits the edge from the same corner to P2 (130, 161), point (1263, 210). From loop 10, at (1220, -434), it goes straight for P0's centre.
    - Walk A, the same start, order P3: keeps (1280, -213) up to loop 9, and at loop 10, at (1254, -439), changes to P0's upper right point.
    - Walk C, starts further back, order P0: keeps (1280, -213) up to loop 14, changes at loop 15, at (1241, -980), and goes straight for P0 from loop 16.

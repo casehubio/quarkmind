@@ -117,7 +117,7 @@ mvn test        # default suite; reports, benchmarks, SC2 recorders: docs/guides
 | Mode | Command | SC2 needed | Notes |
 |---|---|---|---|
 | Mock | `mvn quarkus:dev -pl quarkmind-sc2` | No | Hand-crafted simulation |
-| Emulated | add `-Dquarkus.profile=emulated` | No | Physics simulation and 3D visualizer. Workers do not mine in this mode yet (#859) |
+| Emulated | add `-Dquarkus.profile=emulated` | No | Physics simulation and 3D visualizer |
 | Emulated SC2 server | add `-Dquarkus.profile=emulated-sc2` | No | The same simulation behind the real SC2 protocol |
 | Replay | add `-Dquarkus.profile=replay` | No | Real replay data; intents recorded, not applied |
 | Real SC2 | add `-Dquarkus.profile=sc2` | Yes | Full closed loop via `QuarkusSC2Transport` |
