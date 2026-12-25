@@ -137,6 +137,17 @@ class WalkingMeshTest {
         assertEquals("[5002, 5002]", Arrays.toString(WalkingMesh.pointOnEdge(square, 2, new int[]{3 * T, 3 * T})));
     }
 
+    /**
+     * The upper left corner of P2, on the edge to P4's lower left one: 1280 fp along it is (572.43, 1144.87). The first eight steps
+     * of {@code like-for-like-16w-run2} home from P2 (loop 2755) head for (573, 1145): each part is rounded away from the corner.
+     */
+    @Test
+    void eachPartOfThePointIsRoundedAwayFromTheCorner() {
+        int[][] p2 = box(2, false), p4 = box(4, false);
+        int[]   p  = WalkingMesh.pointOnEdge(p2, 3, p4[0]);
+        assertEquals("(-573,1145)", "(" + (p[0] - p2[3][0]) + "," + (p[1] - p2[3][1]) + ")");
+    }
+
     /** An edge that leaves a corner along the footprint's own side: 1280 fp is measured from that side, not from the corner. */
     @Test
     void theDistanceIsMeasuredFromTheFootprint() {

@@ -182,19 +182,24 @@ final class WalkingMesh {
         return along(c, dx, dy, dx * dx + dy * dy, dx * dx + dy * dy);
     }
 
-    /** The first fraction t of the edge, in 4096ths, at which t * reach / sqrt(lengthSq) is at least the shift. */
+    /**
+     * Each part of the point is rounded up to a whole fp, away from the corner. Recorded: (572.43, 1144.87) is walked to as
+     * (573, 1145), (1262.57, 210.43) as (1263, 211) and (905.10, 905.10) as (906, 906).
+     */
     private static int[] along(int[] c, long dx, long dy, long reach, long lengthSq) {
-        double root = Math.sqrt((double) lengthSq);   // only a first guess; the two loops make it exact
-        long   t    = Math.max(1, (long) (SHIFT_FP * 4096.0 * root / reach));
-        while (t > 1 && farEnough(t - 1, reach, lengthSq)) {t--;}
-        while (!farEnough(t, reach, lengthSq)) {t++;}
-        // A half is rounded away from the corner: 39 recorded runs round P1 and P2, up to 40 steps long, fit (1263,211) and not
-        // (1263,210). Open: 6 runs of 11 or 12 steps, workers sent on in mid-walk, fit 210.
-        return new int[]{c[0] + (int) ((dx * t + Long.signum(dx) * 2048L) / 4096), c[1] + (int) ((dy * t + Long.signum(dy) * 2048L) / 4096)};
+        return new int[]{c[0] + Long.signum(dx) * roundedUp(Math.abs(dx), reach, lengthSq), c[1] + Long.signum(dy) * roundedUp(Math.abs(dy), reach, lengthSq)};
     }
 
-    private static boolean farEnough(long t, long reach, long lengthSq) {
-        BigInteger have = BigInteger.valueOf(t).multiply(BigInteger.valueOf(reach)), need = BigInteger.valueOf((long) SHIFT_FP * 4096);
+    /** The first whole number that is at least part * SHIFT_FP * sqrt(lengthSq) / reach. */
+    private static int roundedUp(long part, long reach, long lengthSq) {
+        int v = (int) (part * SHIFT_FP * Math.sqrt((double) lengthSq) / reach);   // only a first guess; the two loops make it exact
+        while (v > 0 && farEnough(v - 1, part, reach, lengthSq)) {v--;}
+        while (!farEnough(v, part, reach, lengthSq)) {v++;}
+        return v;
+    }
+
+    private static boolean farEnough(long v, long part, long reach, long lengthSq) {
+        BigInteger have = BigInteger.valueOf(v).multiply(BigInteger.valueOf(reach)), need = BigInteger.valueOf(part * SHIFT_FP);
         return have.multiply(have).compareTo(need.multiply(need).multiply(BigInteger.valueOf(lengthSq))) >= 0;
     }
 
