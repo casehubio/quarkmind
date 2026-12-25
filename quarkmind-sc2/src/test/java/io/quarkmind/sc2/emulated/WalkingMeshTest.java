@@ -138,6 +138,20 @@ class WalkingMeshTest {
     }
 
     /**
+     * The lower left corner of P4, on the edges to the two corners of the nexus: 1280 fp along them is (635.06, 1111.35) and
+     * (1111.35, 635.06). SC2 multiplies its own unit vector, (2032, 3556) in 4096ths, and rounds up: (635.0, 1111.25). Of the
+     * recorded runs of 8 and more steps toward these points 63 of 65 and 196 of 202 fit it on every step but the first two and the
+     * last, more than any other whole fp.
+     */
+    @Test
+    void thePointIsAMultipleOfTheUnitVector() {
+        int[][] p4 = box(4, false);
+        int     nx = RecordedWalks.NEXUS[0], ny = RecordedWalks.NEXUS[1];
+        int[]   a  = WalkingMesh.pointOnEdge(p4, 0, new int[]{nx + 5 * T / 2, ny + T}), b = WalkingMesh.pointOnEdge(p4, 0, new int[]{nx + T, ny + 5 * T / 2});
+        assertEquals("(-635,-1112) (-1112,-635)", "(" + (a[0] - p4[0][0]) + "," + (a[1] - p4[0][1]) + ") (" + (b[0] - p4[0][0]) + "," + (b[1] - p4[0][1]) + ")");
+    }
+
+    /**
      * The upper left corner of P2, on the edge to P4's lower left one: 1280 fp along it is (572.43, 1144.87). The first eight steps
      * of {@code like-for-like-16w-run2} home from P2 (loop 2755) head for (573, 1145): each part is rounded away from the corner.
      */

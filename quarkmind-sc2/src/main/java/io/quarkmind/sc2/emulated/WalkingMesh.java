@@ -169,28 +169,33 @@ final class WalkingMesh {
      * taken on the edge itself.
      */
     static int[] pointOnEdge(int[][] footprint, int corner, int[] to) {
-        int[] c  = footprint[corner];
-        long  dx = to[0] - c[0], dy = to[1] - c[1];
+        int[] c    = footprint[corner];
+        long  dx   = to[0] - c[0], dy = to[1] - c[1];
+        int[] unit = VelocityBlend.normalise(dx, dy);
         for (int step : new int[]{1, footprint.length - 1}) {
             int[] n  = footprint[(corner + step) % footprint.length];
             long  sx = n[0] - c[0], sy = n[1] - c[1];
             if (dx * sx + dy * sy <= 0) {continue;}
-            if (sx == 0) {return new int[]{c[0] + Long.signum(dx) * SHIFT_FP, c[1] + partOfShift(dy, dx)};}
-            if (sy == 0) {return new int[]{c[0] + partOfShift(dx, dy), c[1] + Long.signum(dy) * SHIFT_FP};}
+            if (sx == 0) {return new int[]{c[0] + Long.signum(dx) * SHIFT_FP, c[1] + unit[1] * SHIFT_FP / 4096};}
+            if (sy == 0) {return new int[]{c[0] + unit[0] * SHIFT_FP / 4096, c[1] + Long.signum(dy) * SHIFT_FP};}
             return along(c, dx, dy, Math.abs(dx * sy - dy * sx), sx * sx + sy * sy);
         }
-        return along(c, dx, dy, dx * dx + dy * dy, dx * dx + dy * dy);
-    }
-
-    /** {@code part} of an edge (part, other) when the edge is made SHIFT_FP long, cut to whole fp. */
-    private static int partOfShift(long part, long other) {
-        return Long.signum(part) * (int) VelocityBlend.isqrt(part * part * SHIFT_FP * SHIFT_FP / (part * part + other * other));
+        int[] p = fromTheCorner(unit);
+        return new int[]{c[0] + p[0], c[1] + p[1]};
     }
 
     /**
-     * Each part of the point is rounded up to a whole fp, away from the corner. Recorded: (572.43, 1144.87) is walked to as
-     * (573, 1145), (1262.57, 210.43) as (1263, 211) and (905.10, 905.10) as (906, 906).
+     * SHIFT_FP along an edge that leaves the corner between its two sides: SC2's unit vector times SHIFT_FP, each part rounded up,
+     * and moved out like a worker that ends too near when that is still less than SHIFT_FP. Recorded: (635.0, 1111.25) is walked
+     * to as (635, 1112), (572.5, 1145.0) as (573, 1145), (1262.5, 210.3) as (1263, 211), and at 45 degrees (905, 905), which is
+     * 1279.9 long, as (906, 906). Open: workers that pass P2 from below, 27 of 27 runs, head for (1263, 210), see physics doc §0.
      */
+    static int[] fromTheCorner(int[] unit) {
+        int[] p = ClearancePush.roundTheCorner((Math.abs(unit[0]) * SHIFT_FP + 4095) / 4096, (Math.abs(unit[1]) * SHIFT_FP + 4095) / 4096, SHIFT_FP);
+        return new int[]{Integer.signum(unit[0]) * p[0], Integer.signum(unit[1]) * p[1]};
+    }
+
+    /** On an edge back along a slanted side, each part rounded up. Not recorded. */
     private static int[] along(int[] c, long dx, long dy, long reach, long lengthSq) {
         return new int[]{c[0] + Long.signum(dx) * roundedUp(Math.abs(dx), reach, lengthSq), c[1] + Long.signum(dy) * roundedUp(Math.abs(dy), reach, lengthSq)};
     }

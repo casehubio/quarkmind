@@ -173,8 +173,8 @@ class SimulatedWorker {
      */
     static final int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25");
     static final int WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125");
-    /** WAYPOINT_SHIFT at 45 degrees is 905.1. Only 906, both ways, fits the eight walks it was measured on; why is unknown. */
-    static final int DIAGONAL_SHIFT_FP = 906;
+    /** WAYPOINT_SHIFT at 45 degrees, by the rule for all corner points: 906, as in the eight walks it was first measured on. */
+    static final int DIAGONAL_SHIFT_FP = WalkingMesh.fromTheCorner(VelocityBlend.normalise(4096, 4096))[0];
     /**
      * Open: a worker that starts from rest this near to a corner point does not go there first. One recorded start shows it
      * (corner-s2-a, 378 fp away); where the limit lies is not known. No rule for a moving worker.
