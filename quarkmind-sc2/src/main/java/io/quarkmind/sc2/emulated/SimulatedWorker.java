@@ -369,12 +369,15 @@ class SimulatedWorker {
         if (nextWaypoint[heading] != STRAIGHT) {return false;}
         // At the last corner before a patch SC2 lets go within 1024 fp of the point, also when the line is not clear yet: kept at
         // 1040 and more, let go at 977 and less. Not on the way home (kept down to 397) and not when another corner follows (574).
-        return outlineChamferFp == 0 && leftSq < (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP || clearToCentre(posX, posY);
+        if (outlineChamferFp == 0 && leftSq < (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP) {return true;}
+        // Early when the way is open, on the way home as when setting off: all 309 different recorded decisions with the patches
+        // clear follow it, 76 let go and 232 held on, one of them with a corner of the nexus 1035 fp from the line (#898).
+        return clear(posX, posY, targetXFp, targetYFp) && (outlineChamferFp == 0 || openToTheNexus(posX, posY));
     }
 
     /**
-     * Letting go of a corner point early: the whole line to the target's centre must be clear, on the way home also of the
-     * nexus's own corners. Without them 232 loops home from P3 are wrong.
+     * Setting off: the whole line to the target's centre is clear, on the way home also of the nexus's own corners. Then SC2 goes
+     * straight, also where {@link #openToTheNexus} says no: {@code like-for-like-36w-run3} home from P2, loop 671.
      */
     private boolean clearToCentre(int posX, int posY) {
         if (!clear(posX, posY, targetXFp, targetYFp)) {return false;}
