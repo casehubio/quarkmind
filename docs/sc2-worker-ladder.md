@@ -21,7 +21,7 @@
 - **Open gaps that moved:** ticks 24, 32 and 37 of `DualRunCalibrationTest#mineralsInTheFirst40Ticks` are 5 minerals behind SC2 and were level before rung 1j: 25 of 40 ticks are equal, 28 before. Cause not known. In the 12-worker recordings workers leave SC2's track early, probably because they go to other patches; not checked worker by worker.
 - **With many workers single numbers jump:** on the real base the mean walk with 36 workers went from 3.61 to 5.11 tiles with rung 1m (SC2 4.30, workers created at once), but one worker more or less moves it by up to 2 tiles, before and after. Averages: 33 to 39 workers 4.49 before and 4.73 now, 22 to 26 workers 4.46 and 4.31. The walks themselves changed by 0.2 tiles at most. Open for rung 2.
 - **Economy measured again 2026-12-25**, with 15 more walks exact and nothing tuned: at most 0.5% different from after rung 1m with a fixed number of workers, at most 20 minerals in the pinned games. The gaps to SC2 stay: up to 4% at 4 to 12 workers, 7 to 31% above. Physics doc, "Current Accuracy".
-- **SC2's mean walks at 16, 24 and 36 workers** (3.16, 3.95, 4.30 tiles) come from workers created at once, not from production as the physics doc said. For production there are only 18 to 30 trips per launch. Matters for rungs 3 and 4.
+- **SC2's mean walks at 16, 24 and 36 workers** (3.16, 3.95, 4.30 tiles) come from workers created at once, not from production as the physics doc said. That makes them no worse as a target: with the same start on both sides the behaviour must be the same. Today's comparison does not start the emulator from the recording; rungs 3 and 4 must.
 - **Next:** the 7 walks, see the use cases of 1j.
 - **Working branch:** `issue-841-cached-vs-per-loop-direction`, not merged.
 
@@ -117,6 +117,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **3 — #903: Share out 8, 12 and 16 workers over the patches exactly as SC2**
 
+- [ ] Start the emulator from the first loop of `like-for-like-16w` run 3 and 4 and compare loop by loop
 - [ ] Which patch a leaving worker takes, one leave at a time
 - [ ] Chains of two and more
 - [ ] `corner-s1-a` loop 98: goes against "the patch with the fewest workers"
@@ -125,7 +126,8 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **4 — #904: Match SC2 at 24 and 36 workers, where being sent on cascades**
 
-- [ ] Compare arrival by arrival with `like-for-like-24w` and `-36w`, first difference first
+- [ ] Start the emulator with the workers, places and order of `like-for-like-24w` run 3 to 6 and `-36w` run 3 and 4 on their first loop, and compare loop by loop, first difference first
+- [ ] Three launches from one start (24 workers, run 3 to 5) are equal for 27 loops only: find the decision in which SC2 differs from itself on loops 73 and 76
 - [ ] Share of trips sent on
 - [ ] Workers per patch: SC2 is uneven, for example [6,5,3,3,3,2,2] on 7 patches
 - [ ] Replace the disabled `perTripPatchSelection_walkDistanceDropsAtHighSaturation`. It expects a shorter walk at 36 workers than at 24; that came from recordings since replaced

@@ -52,7 +52,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 | 4.5 | 36 | 4.296u | 284 | 4.359u (142) | 4.234u (142) | created at once | `like-for-like-36w` run 3 and 4 |
 
 - **Created at once** means: all workers made by debug command on loop 44, all sent to the nearest patch on loop 46, recorded for 1100 loops, first trips included, opponent alive. Until 2026-12-25 this document called these three rows production, and compared them in a second table with the same recordings counted another way.
-- **Production** at 16, 24 and 36 workers is in run 1 and 2 of the same names (playbook, recorded again without an opponent on 2026-12-23). Only 271 loops of each have exactly that many workers, because the nexus still finishes 1 to 6 probes more. That is 18 to 30 trips per launch, too few for a target:
+- **Production** at 16, 24 and 36 workers is in run 1 and 2 of the same names (playbook, recorded again without an opponent on 2026-12-23). Only 271 loops of each have exactly that many workers, because the nexus still finishes 1 to 6 probes more. That is 18 to 30 trips per launch:
 
   | Workers | Bottom base | Top base | Together |
   |---|---|---|---|
@@ -60,6 +60,8 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
   | 24 | 3.37u (30) | 3.52u (27) | 3.44u |
   | 36 | 3.92u (18) | 3.20u (20) | 3.54u |
 
+- **How the workers came does not matter, only that both sides start the same** (decided 2026-12-25). Same workers, same places, same order on the same loop must give the same behaviour. The created-at-once recordings are full targets, and the better ones: the start is known to the fp and the count never changes. So start the emulator from the recording's first loop and compare loop by loop, not mean against mean.
+- **SC2 itself does not repeat for ever.** `like-for-like-24w` run 3, 4 and 5 start with all 24 workers at the same places to the fp. All three are equal for 27 loops (46 to 72). On loop 73 run 3 differs from the other two, on loop 76 run 4 from run 5. Which decision differs there is not traced yet. Up to that point the emulator must be equal; from there each decision is to be compared from SC2's own state just before it. That is also why the means of these three launches are 4.12u, 3.78u and 3.85u.
 - The 3.40u, 3.66u and 3.43u in older text and in some tests are the same count on the first production recordings, now replaced.
 - *Not settled:* the recount gives 2.922u over 71 trips at 8 workers (table: 73) and 2.975u over 106 at 12 (table: 2.96u over 107), and at 12 `WalkDistanceInstrumentationTest` compares with 2.99u.
 - Two launches of one kind differ by up to 9% (24 workers, bottom base, 3.78u to 4.12u).
@@ -450,7 +452,7 @@ The two-base numbers say little about the worker walk. The second town hall of t
 | 3.0 | 24 | 4.312u | 3.948u | +9.2% | 765 | [4,4,4,3,4,2,2,1] |
 | 4.5 | 36 | 4.997u | 4.296u | +16.3% | 1111 | [6,6,6,3,6,3,3,3] |
 
-The emulator also starts with all workers at once, all sent to one patch, so the created-at-once values of §0 are the nearer comparison at 16, 24 and 36. It is not like for like: its trips are counted from loop 2200 to 8800, SC2's from loop 46 to 1145 with the first trips.
+The emulator also starts with all workers at once, all sent to one patch, but not yet from the places and the loop of the recordings, and its trips are counted from loop 2200 to 8800, SC2's from loop 46 to 1145 with the first trips. So this table is not a like-for-like comparison. The one that counts starts the emulator from the recording (§0, rungs 3 and 4).
 
 At 24 workers the emulator sent a worker on (counted 2026-12-24, not again) during 61% of its trips (766 of 1257), SC2 during 14.1% (83 of 589, `like-for-like-24w` run 3 to 6). Its workers are mostly spread evenly, 3 on each patch, so an uneven spread is not the cause, as an earlier version of this section said. The cause is open: rungs 2 to 4.
 

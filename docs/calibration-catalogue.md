@@ -136,4 +136,3 @@ Buildings go through the normal build lifecycle (`BuildIntent`) at a placeholder
 4. **Terran/Zerg worker cadence** — cadence variance may differ by worker unit
 5. **Mineral depletion** — playbook exists (900 ticks) but no SC2 recording
 6. **Gas saturation** — dual gas with training (more realistic than economy-only gas playbooks)
-7. **Mining with 16, 24 and 36 workers from production, count constant** — the per-loop recordings with an exact count (`like-for-like-*` run 3 to 6, #850) have workers created at once; run 1 and 2 (playbooks `cal-mineral-fixed-16w`, `-24w`, `-36w`, `cal-mineral-saturated-24w`, `-36w`) hold the exact count for 271 loops only. Physics doc §0, "SC2 walk distances".
