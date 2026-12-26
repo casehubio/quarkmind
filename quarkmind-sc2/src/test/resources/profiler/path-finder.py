@@ -8,7 +8,7 @@ recorded walk. On each loop it stands where SC2 stood, says what to steer for, t
   python3 path-finder.py --ablate           every part switched off or changed, one at a time
 
 The path (Net.route), one way for every search, on the way out and on the way home:
-  1. Triangles between the corners of all footprints. The target can be walked through, everything else not.
+  1. Triangles between the corners of all footprints and of the ground's edge. The target can be walked through, everything else not.
   2. A* through the triangles, from edge to edge by the nearest point, then pulled tight (funnel). Every edge is shortened by 1280 fp
      at a footprint's corner and pushed off it; at the target's corners shortened too, but not pushed. So the place where the target
      is entered can be a point; the worker steers for the centre then.
@@ -25,14 +25,13 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, plain=1, cut=1, rounding='map')
+PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, plain=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
-          dict(entry=0), dict(plain=0), dict(cut=0), dict(rounding='away')]
+          dict(entry=0), dict(plain=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
 NEXUS = (124.5, 159.5)
-FRAME = [(95, 135), (158, 135), (158, 170), (120, 184), (113, 177), (95, 176)]   # coarse: where the ground ends, no cliffs
 NAMES = {4: ['SW', 'SE', 'NE', 'NW'], 8: ['Sw', 'Se', 'Es', 'En', 'Ne', 'Nw', 'Wn', 'Ws']}
 SHAPES = {'P%d' % i: [(x - 1, y - .5), (x + 1, y - .5), (x + 1, y + .5), (x - 1, y + .5)] for i, (x, y) in enumerate(PATCHES)}
 SHAPES['N'] = [(NEXUS[0] + a, NEXUS[1] + b) for a, b in ((-1, -2.5), (1, -2.5), (2.5, -1), (2.5, 1), (1, 2.5), (-1, 2.5), (-2.5, 1), (-2.5, -1))]
@@ -120,10 +119,37 @@ def pushed(p, box, far=CLEAR):
 
 # ---- the mesh ----
 
+def ground():
+    """The outline of the ground round the base in whole tiles, ground on the left, from the pathing grid SC2 gave us.
+    The ground is the same for both bases, mirrored."""
+    with open(os.path.join(HERE, '..', 'terrain', 'Torches AIE.pathgrid'), 'rb') as f: data = f.read()
+    width = int.from_bytes(data[:4], 'big')
+    walkable = lambda x, y: data[8 + (y * width + x >> 3)] & 0x80 >> (y * width + x & 7)
+    built = lambda x, y: any(s[0][0] <= fp(x + .5) <= s[1][0] and s[0][1] <= fp(y + .5) <= s[2][1] for k, s in SHAPES.items() if k != 'N') \
+        or abs(x + .5 - NEXUS[0]) < 2.5 and abs(y + .5 - NEXUS[1]) < 2.5
+    tiles, todo = set(), [(128, 155)]
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in tiles or not (100 <= x < 140 and 146 <= y < 176) or not (walkable(x, y) or built(x, y)): continue
+        tiles.add((x, y))
+        todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    sides = {}
+    for x, y in tiles:
+        for a, b, beyond in (((x, y), (x + 1, y), (x, y - 1)), ((x + 1, y), (x + 1, y + 1), (x + 1, y)),
+                             ((x + 1, y + 1), (x, y + 1), (x, y + 1)), ((x, y + 1), (x, y), (x - 1, y))):
+            if beyond not in tiles: sides[a] = b
+    line = [min(sides)]
+    while sides[line[-1]] != line[0]: line.append(sides[line[-1]])
+    assert len(line) == len(sides), 'the ground has more than one outline'
+    return [p for a, p, b in zip(line[-1:] + line, line, line[1:] + line[:1]) if orient(a, p, b)]
+
+
 def triangles(bottom):
-    """Constrained Delaunay triangles, whole numbers. Four corners on one circle: cut from upper left to lower right on the map."""
+    """Constrained Delaunay triangles, whole numbers, grown from edge to edge.
+    Four corners on one circle: cut from upper left to lower right on the map."""
     q = 1024
-    shapes = [[(x // q, y // q) for x, y in v] for v in SHAPES.values()] + [[(4 * x, 4 * y) for x, y in FRAME]]
+    outline = [(4 * x, 4 * y) for x, y in ground()]
+    shapes = [[(x // q, y // q) for x, y in v] for v in SHAPES.values()] + [outline]
     corners = sorted({p for s in shapes for p in s})
     n, tilt = 10 ** 7, -1 if bottom else 1
     lift = lambda p: n * (p[0] ** 2 + p[1] ** 2) + tilt * p[0] * p[1]
@@ -132,31 +158,30 @@ def triangles(bottom):
         for a, b in ring(s):
             t = [p for p in corners if on(a, b, p)]
             sides |= set(zip(t, t[1:]))
-    see = {e for a, b in itertools.combinations(corners, 2) if (a, b) in sides or not (
-        any(cross(a, b, c, d) for c, d in sides) or any(p not in (a, b) and on(a, b, p) for p in corners)) for e in ((a, b), (b, a))}
+    seen = {}
+
+    def sees(a, b):
+        e = min(a, b), max(a, b)
+        if e not in seen:
+            seen[e] = e in sides or not (any(cross(a, b, c, d) for c, d in sides) or any(p not in e and on(a, b, p) for p in corners))
+        return seen[e]
 
     def in_circle(a, b, c, d):
         m = [(p[0] - d[0], p[1] - d[1], lift(p) - lift(d) - 2 * n * (d[0] * (p[0] - d[0]) + d[1] * (p[1] - d[1]))) for p in (a, b, c)]
-        v = (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
-             + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
-        return v if orient(a, b, c) > 0 else -v
-
-    def empty(a, b, c):
-        middle = (a[0] + b[0] + c[0], a[1] + b[1] + c[1])
-        for d in corners:
-            if d in (a, b, c) or in_circle(a, b, c, d) <= 0: continue
-            hidden = any((d, e) not in see for e in (a, b, c)) and any(
-                cross((3 * d[0], 3 * d[1]), middle, (3 * e[0], 3 * e[1]), (3 * f[0], 3 * f[1])) for e, f in sides)
-            if not hidden: return False
-        return True
-    found = [(a, b, c) if orient(a, b, c) > 0 else (a, c, b) for a in corners
-             for b, c in itertools.combinations([b for b in corners if b > a and (a, b) in see], 2)
-             if (b, c) in see and orient(a, b, c) and empty(a, b, c)]
-    found = [tuple((x * q, y * q) for x, y in t) for t in found]
-    if not bottom and PARTS['cut']:
-        # Read from the recordings, not derived: between nexus and P1 SC2 cuts this one the other way on the top base.
-        low, up, p1up, p1low = [(fp(x), fp(y)) for x, y in ((127, 158.5), (127, 160.5), (130, 160), (130, 159))]
-        found = [t for t in found if not set(t) <= {low, up, p1up, p1low}] + [(low, p1low, p1up), (low, p1up, up)]
+        return (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+                + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])) > 0
+    found, done, todo = [], set(), [tuple(outline[:2])]
+    while todo:
+        a, b = todo.pop()
+        if (a, b) in done: continue
+        done.add((a, b))
+        best = None
+        for c in corners:
+            if orient(a, b, c) > 0 and (best is None or in_circle(a, b, best, c)) and sees(a, c) and sees(b, c): best = c
+        if best is None: continue   # beyond the outline
+        found.append(tuple((x * q, y * q) for x, y in (a, b, best)))
+        done |= {(b, best), (best, a)}
+        todo += [e for e in ((b, a), (best, b), (a, best)) if not any(on(c, d, e[0]) and on(c, d, e[1]) for c, d in ring(outline))]
     return found
 
 
