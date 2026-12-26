@@ -514,7 +514,7 @@ What this means: the step, the braking, the stop at the outline and the push out
     | P0 to P5 | upright | holds, 84 | 975 to 1013 |
     | P1 and P2 to P6 | upright | goes, 154 | 1540 to 1598 |
     | P1 to home | upright | goes, 102 | 2686 to 2695 |
-    | to P1, P2, P3, P4, P5, P7 | level | goes, 45 | 1950 to 2914 |
+    | to P0, P1, P2, P3, P4, P5, P7 | level | goes, 51 | 1950 to 2914 |
 
     So the entrance is a point of the path, and *only the last point is let go of on sight*. P2 to P3 (6 loops held, 2719 to 2726) follows from the same rule: P0's corner point comes after it. The special treatment of the nexus is gone from the script.
 
