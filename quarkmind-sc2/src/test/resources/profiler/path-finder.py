@@ -10,8 +10,8 @@ recorded walk. On each loop it stands where SC2 stood, says what to steer for, t
 The path (Net.route), one way for every search, on the way out and on the way home:
   1. Triangles between the corners of all footprints and of the ground's edge. The target can be walked through, everything else not.
   2. A* through the triangles, from edge to edge by the nearest point, then pulled tight (funnel). Every edge is shortened by 1280 fp
-     at a footprint's corner and pushed off it; at the target's corners shortened too, but not pushed. So the place where the target
-     is entered can be a point; the worker steers for the centre then.
+     at a footprint's corner, the target's too. So the place where the target is entered can be a point; the worker steers for the
+     centre then. Only the points of the finished path are pushed off the footprints that are in the way.
   3. Points nearer than 1024 fp are left out; not the one the worker is on its way to, unless it is the last.
   4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp.
 Walking (follow), on each loop the first of these that applies:
@@ -25,9 +25,9 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, plain=1, rounding='map')
+PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
-          dict(entry=0), dict(plain=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -190,9 +190,9 @@ def owner(t):
     return next((k for k, s in SHAPES.items() if all(orient((3 * a[0], 3 * a[1]), (3 * b[0], 3 * b[1]), m) > 0 for a, b in ring(s))), None)
 
 
-def corner_point(shape, c, to, left, bottom, push=True):
-    """The end of the mesh edge from corner c: 1280 fp along the edge, then pushed out to 1280 fp from the footprint, as a worker
-    is pushed out to 1024. SC2 takes the direction from the left end of the edge to the right one, as the worker crosses it, times
+def corner_point(shape, c, to, left, bottom):
+    """The end of the mesh edge from corner c, 1280 fp along the edge, and the same pushed out to 1280 fp from the footprint, as a
+    worker is pushed out to 1024. SC2 takes the direction from the left end of the edge to the right one, as the worker crosses it, times
     1280, and rounds down on the map's axes: left end plus that, right end minus that."""
     i, dx, dy = shape.index(c), to[0] - c[0], to[1] - c[1]
     s = 1 if left != bottom else -1   # walks on the bottom base are mirrored here, so left and right have changed places
@@ -204,9 +204,10 @@ def corner_point(shape, c, to, left, bottom, push=True):
     if sx and sy:   # slanted nexus side, not recorded
         area = abs(dx * sy - dy * sx)
         f = RADIUS * math.hypot(sx, sy) / area if area else RADIUS / math.hypot(dx, dy)
-        return c[0] + round(dx * f), c[1] + round(dy * f)
-    if not push: return c[0] + sign(dx) * ox, c[1] + sign(dy) * oy
-    return pushed((c[0] + sign(dx) * ox, c[1] + sign(dy) * oy), (min(c[0], n[0]), max(c[0], n[0]), min(c[1], n[1]), max(c[1], n[1])), RADIUS)
+        p = c[0] + round(dx * f), c[1] + round(dy * f)
+        return p, p
+    p = c[0] + sign(dx) * ox, c[1] + sign(dy) * oy
+    return p, pushed(p, (min(c[0], n[0]), max(c[0], n[0]), min(c[1], n[1]), max(c[1], n[1])), RADIUS)
 
 
 def nearest(p, a, b):
@@ -262,6 +263,7 @@ class Net:
         goal = 'N' if home else 'P%d' % patch
         self.target = tuple(fp(v) for v in (NEXUS if home else PATCHES[patch]))
         self.closed, self.goal = [k for k in SHAPES if k != goal], SHAPES[goal]
+        self.out = {}   # the end of a shortened edge, and where it lies once pushed off the footprint
         # where the target can be entered at the end of a side; the same for a nexus and a patch
         self.entries = {self.end(p, q, left) for a, b in ring(self.goal) for p, q in ((a, b), (b, a)) for left in (True, False)} if PARTS['entry'] else set()
         mirror = lambda s: [(x, MIRROR - y) for x, y in s][::-1] if bottom else s
@@ -284,9 +286,11 @@ class Net:
 
     def end(self, a, b, left):
         points = [corner_point(SHAPES[k], a, b, left, self.bottom) for k in self.closed if a in SHAPES[k]]
-        if a in self.goal and PARTS['entry'] and (PARTS['plain'] or (a, b) in ring(self.goal) or (b, a) in ring(self.goal)):
-            points.append(corner_point(self.goal, a, b, left, self.bottom, push=False))
-        return max(points, key=lambda p: math.dist(p, a), default=a)
+        if a in self.goal and PARTS['entry']: points.append(corner_point(self.goal, a, b, left, self.bottom)[:1] * 2)   # not in the way: no push
+        p, out = max(points, key=lambda z: math.dist(z[0], a), default=(a, a))
+        if not PARTS['late']: return out
+        self.out[p] = out
+        return p
 
     def search(self, pos):
         if pos in self.known: return self.known[pos]
@@ -304,7 +308,8 @@ class Net:
                 to = nearest(at, left, right)
                 far = gone + math.dist(at, to)
                 heapq.heappush(heap, (far + math.dist(to, self.target), next(count), k, gates + ((left, right),), to, far))
-        self.known[pos] = found = [p for p in found if p != self.target]
+        found = [self.out.get(p, p) for p in found if p != self.target]   # only now off the footprints
+        self.known[pos] = found = [p for p, _ in itertools.groupby(found)]
         return found
 
     def clear(self, a, b):
