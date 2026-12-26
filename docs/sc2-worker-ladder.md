@@ -23,7 +23,8 @@
 - **Economy at tick 304, measured again 2026-12-25** on `5194c552`, nothing tuned: 6 workers equal, 12 workers (Protoss) 20 minerals behind (40 before rung 1j, 5 for some hours in between). The gaps to SC2 stay: up to 4% at 4 to 12 workers, 7 to 31% above. The two rules removed after that change no recorded walk; the totals were not measured once more. Physics doc, "Current Accuracy".
 - **SC2's mean walks at 16, 24 and 36 workers** (3.16, 3.95, 4.30 tiles) come from workers created at once, not from production as the physics doc said. That makes them no worse as a target: with the same start on both sides the behaviour must be the same. Today's comparison does not start the emulator from the recording; rungs 3 and 4 must.
 - **Rung 1o (#916): one rule is found, in a script.** `profiler/path-finder.py`: mesh, funnel, smoothing by line of sight, following the points. Without any of the ten small rules it leaves the same 4 walks open, on 25 loops instead of 60. Physics doc §0, "One path finder in place of the small rules". The next steps are at the end of this list. Until then the small rules stay as they are, frozen: no new one, not even for the 4 open walks (decided 2026-12-25).
-- **Next (decided 2026-12-26):** first record walks from patch to patch in SC2 (user agreed), run `path-finder.py` on them unchanged, then move it into the game code. After #916 comes #918 (train times, saving for a Hatchery), before the rest of the ladder.
+- **The test on new walks failed (2026-12-26).** 224 recordings of one worker alone from every patch to every other, both bases (`p2p-*`). The unchanged script is wrong on 30 of 108 such walks from rest and on 840 of 3558 older walks on which SC2 sent a worker on. The game code is worse on both (41 and 1310). Walks from the nexus and normal mining stay exact. Physics doc §0, "First test on walks it was not made from".
+- **Next, to be decided:** repair the path finder on these walks, smallest case first, before it goes into the game code. `RecordedWalkReplayTest` is red until the 52 new open walks are listed in `walk-differences.txt`. After #916 comes #918 (train times, saving for a Hatchery), before the rest of the ladder.
 - **Working branch:** `issue-916-one-rule-round-corners`, cut from `main` on 2026-12-26. Everything before it is on `main`.
 
 Update this section at the end of every session: score, exact walks before and after, next step.
@@ -45,7 +46,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
 | 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 of 4744 walks, 60 loops | #898 | `RecordedWalkReplayTest` |
-| 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Found in a script, not yet in the game code.** 4 of 4744 walks open, 25 loops. The small rules stay until then, frozen | #916 | `RecordedWalkReplayTest` |
+| 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **The script is not yet right.** Exact on all but 4 walks from the nexus and home, wrong on about a quarter of the walks from patch to patch. The small rules stay until then, frozen | #916 | `RecordedWalkReplayTest` |
 | 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Not started. Exact so far: from the nexus and from chosen tiles to each patch, and home | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
@@ -94,7 +95,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 - [ ] One rule, the same on the way out and on the way home, with no constant fitted to a recording
 - [ ] It gives every exact walk of today, loop by loop
-- [ ] It is right on walks it was not made from: patch to patch (1k)
+- [ ] It is right on walks it was not made from: patch to patch (1k). Tested 2026-12-26: wrong on 30 of 108 from rest, 840 of 3558 sent on by SC2
 - [ ] The small rules and the guess of 395 fp are deleted, not kept beside it
 
 **1n — #899: Record the 138 recordings with a live opponent again, without one**
@@ -106,7 +107,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **1k — #900: Prove every mineral path: from every patch to every other, home from every side, from the spawn place**
 
-- [ ] List all paths and mark which are on record: 56 pairs of patches on each base
+- [x] List all paths and mark which are on record: 56 pairs of patches on each base. All are, since 2026-12-26 (`p2p-rest-*`, `p2p-sent-*`); P3 to P0 needs no walk
 - [ ] From each patch to every other one
 - [ ] Home from every side of a patch a worker can stand on
 - [ ] From the place where a new worker appears (SC2 on the top base: 126.6, 161.4) to each patch

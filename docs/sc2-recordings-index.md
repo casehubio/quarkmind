@@ -29,15 +29,15 @@ Every loop recorded, one destination throughout. In brackets: different start po
 
 | To | 1 | 2 | 3 to 5 | 6 to 12 | 13 or more |
 |---|---|---|---|---|---|
-| P0 | 11 (8) | 98 (28) | 169 (43) | 432 (130) | 539 (344) |
-| P1 | 10 (7) | 13 (13) | 46 (33) | 313 (134) | 487 (344) |
-| P2 | 5 (5) | 23 (22) | 138 (58) | 372 (155) | 496 (370) |
-| P3 | 7 (7) | 36 (32) | 118 (76) | 399 (137) | 611 (296) |
-| P4 | 19 (10) | 8 (8) | 191 (74) | 358 (154) | 570 (292) |
-| P5 | 4 (2) | 10 (10) | 140 (42) | 347 (131) | 527 (306) |
-| P6 | 7 (7) | 12 (12) | 36 (27) | 302 (123) | 564 (288) |
-| P7 | 8 (8) | 13 (13) | 113 (49) | 327 (153) | 543 (338) |
-| home | 73 (56) | 230 (143) | 959 (409) | 2488 (1043) | 5071 (3074) |
+| P0 | 52 (45) | 98 (28) | 169 (43) | 432 (130) | 539 (344) |
+| P1 | 56 (45) | 13 (13) | 46 (33) | 313 (134) | 487 (344) |
+| P2 | 55 (50) | 23 (22) | 138 (58) | 372 (155) | 496 (370) |
+| P3 | 49 (41) | 36 (32) | 118 (76) | 399 (137) | 611 (296) |
+| P4 | 61 (45) | 8 (8) | 191 (74) | 358 (154) | 570 (292) |
+| P5 | 46 (35) | 10 (10) | 140 (42) | 347 (131) | 527 (306) |
+| P6 | 49 (43) | 12 (12) | 36 (27) | 302 (123) | 564 (288) |
+| P7 | 48 (42) | 13 (13) | 113 (49) | 327 (153) | 543 (338) |
+| home | 393 (330) | 230 (143) | 959 (409) | 2488 (1043) | 5071 (3074) |
 
 Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 166.5), P4 (130, 164.5), P5 (129, 165.5), P6 (132, 160.5), P7 (131, 163.5). Nexus (124.5, 159.5). Bottom base: y becomes 208 - y.
 
@@ -47,7 +47,7 @@ Workers: the most on the map on one loop; in brackets the number of different on
 
 "Opponent alive": made before 2026-12-23, when the recorders did not kill the computer player out of sight, and running past loop 400. It starts to build at about loop 420, and from about loop 850 that can change how our workers walk (physics doc, rung 1j). To be recorded again. Shorter recordings end before it builds anything.
 
-Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 5566, wrong 0, uncertain 114. Uncertain walks are left out.
+Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 5922, wrong 0, uncertain 114. Uncertain walks are left out.
 
 `worker-legs-p0-p7.txt` holds the lone walks of `debug-create-1w-p0..p7` as steps per loop, for `RecordedLegReplayTest`.
 
@@ -74,6 +74,237 @@ One created probe, sent once to one patch, then left alone for whole mining cycl
 | `lone-s30-p4-b` | top | 46-195 | 1 | yes | P4 x1, home x1 |  |
 | `lone-s30-p4-c` | top | 46-195 | 1 | yes | P4 x1, home x1 | same positions as `lone-s30-p4-b` |
 | `lone-s30-p4-d` | bottom | 46-195 | 1 | yes | P4 x1, home x1 | same positions as `lone-s30-p4-a` |
+
+### One worker, from patch to patch
+
+p2p-KIND-pA-pB-base, one launch each (`PatchToPatchWalkProfilerTest`, #916). rest: created where a lone worker docks at patch A and sent to B. sent: walks from the nexus to A and is ordered to B on the loop it arrives at the dock; its order changes on the way, so that walk is not counted here as a complete one. It keeps its speed then, while a worker SC2 itself sends on starts again from rest.
+
+| Recording | Base | Loops | Workers | Orders | Walks | Note |
+|---|---|---|---|---|---|---|
+| `p2p-rest-p0-p1-bot` | bottom | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p0-p1-top` | top | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p0-p2-bot` | bottom | 46-295 | 1 | yes | P2 x2, home x2 |  |
+| `p2p-rest-p0-p2-top` | top | 46-295 | 1 | yes | P2 x2, home x2 |  |
+| `p2p-rest-p0-p3-bot` | bottom | 46-295 | 1 | yes | P3 x2, home x2 |  |
+| `p2p-rest-p0-p3-top` | top | 46-295 | 1 | yes | P3 x2, home x2 |  |
+| `p2p-rest-p0-p4-bot` | bottom | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p0-p4-top` | top | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p0-p5-bot` | bottom | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p0-p5-top` | top | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p0-p6-bot` | bottom | 46-295 | 1 | yes | P6 x2, home x1 |  |
+| `p2p-rest-p0-p6-top` | top | 46-295 | 1 | yes | P6 x2, home x1 |  |
+| `p2p-rest-p0-p7-bot` | bottom | 46-295 | 1 | yes | P7 x2, home x1 |  |
+| `p2p-rest-p0-p7-top` | top | 46-295 | 1 | yes | P7 x2, home x1 |  |
+| `p2p-rest-p1-p0-bot` | bottom | 46-295 | 1 | yes | P0 x2, home x2 |  |
+| `p2p-rest-p1-p0-top` | top | 46-295 | 1 | yes | P0 x2, home x2 |  |
+| `p2p-rest-p1-p2-bot` | bottom | 46-295 | 1 | yes | P2 x3, home x2 |  |
+| `p2p-rest-p1-p2-top` | top | 46-295 | 1 | yes | P2 x3, home x2 |  |
+| `p2p-rest-p1-p3-bot` | bottom | 46-295 | 1 | yes | P3 x2, home x1 |  |
+| `p2p-rest-p1-p3-top` | top | 46-295 | 1 | yes | P3 x2, home x1 |  |
+| `p2p-rest-p1-p4-bot` | bottom | 46-295 | 1 | yes | P4 x2, home x1 |  |
+| `p2p-rest-p1-p4-top` | top | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p1-p5-bot` | bottom | 46-295 | 1 | yes | P5 x2, home x1 |  |
+| `p2p-rest-p1-p5-top` | top | 46-295 | 1 | yes | P5 x2, home x1 |  |
+| `p2p-rest-p1-p6-bot` | bottom | 46-295 | 1 | yes | P6 x2, home x2 |  |
+| `p2p-rest-p1-p6-top` | top | 46-295 | 1 | yes | P6 x2, home x2 |  |
+| `p2p-rest-p1-p7-bot` | bottom | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p1-p7-top` | top | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p2-p0-bot` | bottom | 46-295 | 1 | yes | P0 x2, home x2 |  |
+| `p2p-rest-p2-p0-top` | top | 46-295 | 1 | yes | P0 x2, home x2 | same positions as `p2p-rest-p2-p0-bot` |
+| `p2p-rest-p2-p1-bot` | bottom | 46-295 | 1 | yes | P1 x3, home x2 |  |
+| `p2p-rest-p2-p1-top` | top | 46-295 | 1 | yes | P1 x3, home x2 |  |
+| `p2p-rest-p2-p3-bot` | bottom | 46-295 | 1 | yes | P3 x2, home x1 |  |
+| `p2p-rest-p2-p3-top` | top | 46-295 | 1 | yes | P3 x2, home x1 | same positions as `p2p-rest-p2-p3-bot` |
+| `p2p-rest-p2-p4-bot` | bottom | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p2-p4-top` | top | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p2-p5-bot` | bottom | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p2-p5-top` | top | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p2-p6-bot` | bottom | 46-295 | 1 | yes | P6 x2, home x2 |  |
+| `p2p-rest-p2-p6-top` | top | 46-295 | 1 | yes | P6 x2, home x2 | same positions as `p2p-rest-p2-p6-bot` |
+| `p2p-rest-p2-p7-bot` | bottom | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p2-p7-top` | top | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p3-p0-bot` | bottom | 46-295 | 1 | yes | P0 x2, home x2 |  |
+| `p2p-rest-p3-p0-top` | top | 46-295 | 1 | yes | P0 x2, home x2 |  |
+| `p2p-rest-p3-p1-bot` | bottom | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p3-p1-top` | top | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p3-p2-bot` | bottom | 46-295 | 1 | yes | P2 x2, home x2 |  |
+| `p2p-rest-p3-p2-top` | top | 46-295 | 1 | yes | P2 x2, home x2 |  |
+| `p2p-rest-p3-p4-bot` | bottom | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p3-p4-top` | top | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p3-p5-bot` | bottom | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p3-p5-top` | top | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p3-p6-bot` | bottom | 46-295 | 1 | yes | P6 x2, home x1 |  |
+| `p2p-rest-p3-p6-top` | top | 46-295 | 1 | yes | P6 x2, home x1 |  |
+| `p2p-rest-p3-p7-bot` | bottom | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p3-p7-top` | top | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p4-p0-bot` | bottom | 46-295 | 1 | yes | P0 x3, home x2 |  |
+| `p2p-rest-p4-p0-top` | top | 46-295 | 1 | yes | P0 x3, home x2 | same positions as `p2p-rest-p4-p0-bot` |
+| `p2p-rest-p4-p1-bot` | bottom | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p4-p1-top` | top | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p4-p2-bot` | bottom | 46-295 | 1 | yes | P2 x3, home x2 |  |
+| `p2p-rest-p4-p2-top` | top | 46-295 | 1 | yes | P2 x3, home x2 |  |
+| `p2p-rest-p4-p3-bot` | bottom | 46-295 | 1 | yes | P3 x2, home x2 |  |
+| `p2p-rest-p4-p3-top` | top | 46-295 | 1 | yes | P3 x2, home x2 |  |
+| `p2p-rest-p4-p5-bot` | bottom | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p4-p5-top` | top | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p4-p6-bot` | bottom | 46-295 | 1 | yes | P6 x2, home x2 |  |
+| `p2p-rest-p4-p6-top` | top | 46-295 | 1 | yes | P6 x2, home x1 |  |
+| `p2p-rest-p4-p7-bot` | bottom | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p4-p7-top` | top | 46-295 | 1 | yes | P7 x2, home x2 | same positions as `p2p-rest-p4-p7-bot` |
+| `p2p-rest-p5-p0-bot` | bottom | 46-295 | 1 | yes | P0 x3, home x2 |  |
+| `p2p-rest-p5-p0-top` | top | 46-295 | 1 | yes | P0 x3, home x2 |  |
+| `p2p-rest-p5-p1-bot` | bottom | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p5-p1-top` | top | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p5-p2-bot` | bottom | 46-295 | 1 | yes | P2 x2, home x2 |  |
+| `p2p-rest-p5-p2-top` | top | 46-295 | 1 | yes | P2 x2, home x2 |  |
+| `p2p-rest-p5-p3-bot` | bottom | 46-295 | 1 | yes | P3 x2, home x2 |  |
+| `p2p-rest-p5-p3-top` | top | 46-295 | 1 | yes | P3 x2, home x2 |  |
+| `p2p-rest-p5-p4-bot` | bottom | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p5-p4-top` | top | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p5-p6-bot` | bottom | 46-295 | 1 | yes | P6 x2, home x1 |  |
+| `p2p-rest-p5-p6-top` | top | 46-295 | 1 | yes | P6 x2, home x1 |  |
+| `p2p-rest-p5-p7-bot` | bottom | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p5-p7-top` | top | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p6-p0-bot` | bottom | 46-295 | 1 | yes | P0 x2, home x2 |  |
+| `p2p-rest-p6-p0-top` | top | 46-295 | 1 | yes | P0 x2, home x2 |  |
+| `p2p-rest-p6-p1-bot` | bottom | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p6-p1-top` | top | 46-295 | 1 | yes | P1 x2, home x2 |  |
+| `p2p-rest-p6-p2-bot` | bottom | 46-295 | 1 | yes | P2 x3, home x2 |  |
+| `p2p-rest-p6-p2-top` | top | 46-295 | 1 | yes | P2 x3, home x2 |  |
+| `p2p-rest-p6-p3-bot` | bottom | 46-295 | 1 | yes | P3 x2, home x1 |  |
+| `p2p-rest-p6-p3-top` | top | 46-295 | 1 | yes | P3 x2, home x1 |  |
+| `p2p-rest-p6-p4-bot` | bottom | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p6-p4-top` | top | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p6-p5-bot` | bottom | 46-295 | 1 | yes | P5 x2, home x1 |  |
+| `p2p-rest-p6-p5-top` | top | 46-295 | 1 | yes | P5 x2, home x1 |  |
+| `p2p-rest-p6-p7-bot` | bottom | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p6-p7-top` | top | 46-295 | 1 | yes | P7 x2, home x2 |  |
+| `p2p-rest-p7-p0-bot` | bottom | 46-295 | 1 | yes | P0 x2, home x2 |  |
+| `p2p-rest-p7-p0-top` | top | 46-295 | 1 | yes | P0 x2, home x2 |  |
+| `p2p-rest-p7-p1-bot` | bottom | 46-295 | 1 | yes | P1 x3, home x2 |  |
+| `p2p-rest-p7-p1-top` | top | 46-295 | 1 | yes | P1 x3, home x2 |  |
+| `p2p-rest-p7-p2-bot` | bottom | 46-295 | 1 | yes | P2 x3, home x2 |  |
+| `p2p-rest-p7-p2-top` | top | 46-295 | 1 | yes | P2 x3, home x2 |  |
+| `p2p-rest-p7-p3-bot` | bottom | 46-295 | 1 | yes | P3 x2, home x2 |  |
+| `p2p-rest-p7-p3-top` | top | 46-295 | 1 | yes | P3 x2, home x2 |  |
+| `p2p-rest-p7-p4-bot` | bottom | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p7-p4-top` | top | 46-295 | 1 | yes | P4 x2, home x2 |  |
+| `p2p-rest-p7-p5-bot` | bottom | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p7-p5-top` | top | 46-295 | 1 | yes | P5 x2, home x2 |  |
+| `p2p-rest-p7-p6-bot` | bottom | 46-295 | 1 | yes | P6 x2, home x1 |  |
+| `p2p-rest-p7-p6-top` | top | 46-295 | 1 | yes | P6 x2, home x1 |  |
+| `p2p-sent-p0-p1-bot` | bottom | 46-295 | 1 | yes | P1 x1, home x1 |  |
+| `p2p-sent-p0-p1-top` | top | 46-295 | 1 | yes | P1 x1, home x1 |  |
+| `p2p-sent-p0-p2-bot` | bottom | 46-295 | 1 | yes | P2 x1, home x1 |  |
+| `p2p-sent-p0-p2-top` | top | 46-295 | 1 | yes | P2 x1, home x1 |  |
+| `p2p-sent-p0-p3-bot` | bottom | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p0-p3-top` | top | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p0-p4-bot` | bottom | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p0-p4-top` | top | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p0-p5-bot` | bottom | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p0-p5-top` | top | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p0-p6-bot` | bottom | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p0-p6-top` | top | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p0-p7-bot` | bottom | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p0-p7-top` | top | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p1-p0-bot` | bottom | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p1-p0-top` | top | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p1-p2-bot` | bottom | 46-295 | 1 | yes | P2 x1, home x2 |  |
+| `p2p-sent-p1-p2-top` | top | 46-295 | 1 | yes | P2 x1, home x2 |  |
+| `p2p-sent-p1-p3-bot` | bottom | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p1-p3-top` | top | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p1-p4-bot` | bottom | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p1-p4-top` | top | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p1-p5-bot` | bottom | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p1-p5-top` | top | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p1-p6-bot` | bottom | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p1-p6-top` | top | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p1-p7-bot` | bottom | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p1-p7-top` | top | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p2-p0-bot` | bottom | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p2-p0-top` | top | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p2-p1-bot` | bottom | 46-295 | 1 | yes | P1 x1, home x2 |  |
+| `p2p-sent-p2-p1-top` | top | 46-295 | 1 | yes | P1 x1, home x2 |  |
+| `p2p-sent-p2-p3-bot` | bottom | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p2-p3-top` | top | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p2-p4-bot` | bottom | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p2-p4-top` | top | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p2-p5-bot` | bottom | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p2-p5-top` | top | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p2-p6-bot` | bottom | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p2-p6-top` | top | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p2-p7-bot` | bottom | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p2-p7-top` | top | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p3-p0-bot` | bottom | 46-295 | 1 | yes | P0 x1, P3 x1, home x2 |  |
+| `p2p-sent-p3-p0-top` | top | 46-295 | 1 | yes | P0 x1, P3 x1, home x2 |  |
+| `p2p-sent-p3-p1-bot` | bottom | 46-295 | 1 | yes | P1 x1, home x1 |  |
+| `p2p-sent-p3-p1-top` | top | 46-295 | 1 | yes | P1 x1, home x1 |  |
+| `p2p-sent-p3-p2-bot` | bottom | 46-295 | 1 | yes | P2 x1, home x1 |  |
+| `p2p-sent-p3-p2-top` | top | 46-295 | 1 | yes | P2 x1, home x1 |  |
+| `p2p-sent-p3-p4-bot` | bottom | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p3-p4-top` | top | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p3-p5-bot` | bottom | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p3-p5-top` | top | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p3-p6-bot` | bottom | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p3-p6-top` | top | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p3-p7-bot` | bottom | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p3-p7-top` | top | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p4-p0-bot` | bottom | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p4-p0-top` | top | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p4-p1-bot` | bottom | 46-295 | 1 | yes | P1 x1, home x1 |  |
+| `p2p-sent-p4-p1-top` | top | 46-295 | 1 | yes | P1 x1, home x1 |  |
+| `p2p-sent-p4-p2-bot` | bottom | 46-295 | 1 | yes | P2 x1, home x1 |  |
+| `p2p-sent-p4-p2-top` | top | 46-295 | 1 | yes | P2 x1, home x1 |  |
+| `p2p-sent-p4-p3-bot` | bottom | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p4-p3-top` | top | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p4-p5-bot` | bottom | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p4-p5-top` | top | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p4-p6-bot` | bottom | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p4-p6-top` | top | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p4-p7-bot` | bottom | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p4-p7-top` | top | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p5-p0-bot` | bottom | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p5-p0-top` | top | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p5-p1-bot` | bottom | 46-295 | 1 | yes | P1 x1, home x1 |  |
+| `p2p-sent-p5-p1-top` | top | 46-295 | 1 | yes | P1 x1, home x1 |  |
+| `p2p-sent-p5-p2-bot` | bottom | 46-295 | 1 | yes | P2 x1, home x1 |  |
+| `p2p-sent-p5-p2-top` | top | 46-295 | 1 | yes | P2 x1, home x1 |  |
+| `p2p-sent-p5-p3-bot` | bottom | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p5-p3-top` | top | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p5-p4-bot` | bottom | 46-295 | 1 | yes | P4 x1, home x2 |  |
+| `p2p-sent-p5-p4-top` | top | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p5-p6-bot` | bottom | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p5-p6-top` | top | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p5-p7-bot` | bottom | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p5-p7-top` | top | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p6-p0-bot` | bottom | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p6-p0-top` | top | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p6-p1-bot` | bottom | 46-295 | 1 | yes | P1 x1, home x2 |  |
+| `p2p-sent-p6-p1-top` | top | 46-295 | 1 | yes | P1 x1, home x2 |  |
+| `p2p-sent-p6-p2-bot` | bottom | 46-295 | 1 | yes | P2 x1, P6 x1, home x2 |  |
+| `p2p-sent-p6-p2-top` | top | 46-295 | 1 | yes | P2 x1, P6 x1, home x2 |  |
+| `p2p-sent-p6-p3-bot` | bottom | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p6-p3-top` | top | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p6-p4-bot` | bottom | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p6-p4-top` | top | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p6-p5-bot` | bottom | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p6-p5-top` | top | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p6-p7-bot` | bottom | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p6-p7-top` | top | 46-295 | 1 | yes | P7 x1, home x1 |  |
+| `p2p-sent-p7-p0-bot` | bottom | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p7-p0-top` | top | 46-295 | 1 | yes | P0 x1, home x1 |  |
+| `p2p-sent-p7-p1-bot` | bottom | 46-295 | 1 | yes | P1 x1, home x2 |  |
+| `p2p-sent-p7-p1-top` | top | 46-295 | 1 | yes | P1 x1, home x2 |  |
+| `p2p-sent-p7-p2-bot` | bottom | 46-295 | 1 | yes | P2 x1, home x2 |  |
+| `p2p-sent-p7-p2-top` | top | 46-295 | 1 | yes | P2 x1, home x2 |  |
+| `p2p-sent-p7-p3-bot` | bottom | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p7-p3-top` | top | 46-295 | 1 | yes | P3 x1, home x1 |  |
+| `p2p-sent-p7-p4-bot` | bottom | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p7-p4-top` | top | 46-295 | 1 | yes | P4 x1, home x1 |  |
+| `p2p-sent-p7-p5-bot` | bottom | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p7-p5-top` | top | 46-295 | 1 | yes | P5 x1, home x1 |  |
+| `p2p-sent-p7-p6-bot` | bottom | 46-295 | 1 | yes | P6 x1, home x1 |  |
+| `p2p-sent-p7-p6-top` | top | 46-295 | 1 | yes | P6 x1, home x1 |  |
 
 ### One worker, other single runs
 

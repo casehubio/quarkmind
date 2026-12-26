@@ -428,7 +428,22 @@ What this means: the step, the braking, the stop at the outline and the push out
 | 1024 fp for near points: 1000 or 1060 | 6 or 8 |
 | Corner points rounded to nearest instead of up | 5 |
 
-- *Thin.* The rule was worked out on these same recordings, from one map. Walks from patch to patch (#900) are the test it has not had. "Left out within 1024 fp" rests on few walks.
+- **First test on walks it was not made from (2026-12-26): not exact.** The script was not changed. "Wrong" means at least one loop differs from SC2 by 1 fp or more.
+
+  | Walks | Different walks | Wrong, script | Wrong, game code |
+  |---|---|---|---|
+  | `p2p-rest-*`: one worker alone, from the dock of patch A to patch B, from rest | 108 | 30 (247 loops) | 41 (609 loops) |
+  | The walks home in the same recordings | 217 | 5 | 11 |
+  | The later walks out from the nexus in them, and to patch A | 248 | 0 | 0 |
+  | `p2p-sent-*`: one worker alone, ordered on to B as it arrives at A, after its first step | 108 | 32 (223 loops) | 43 (572 loops) |
+  | Workers SC2 itself sends on at a taken dock, in the older recordings, after the first step | 3558 | 840 (3759 loops) | 1310 (9711 loops) |
+
+  - The last row was on record all along. Neither `path-finder.py` nor `RecordedWalkReplayTest` reads such walks, because their order changes on the way. `profiler/sent-on-walks.py` does. Without a live opponent the share is no better: 454 of 1323.
+  - So "4 of 4744 open" is true only of walks under one order: from the nexus to a patch, and home.
+  - A worker SC2 sends on starts again from rest at the dock. One that we order on in mid-walk keeps its speed and turns at once. In 352 of the 3558 no way of starting gives the first step, so its aim is wrong there too.
+  - *Seen, not explained.* From P0 to P5 SC2 walks up to the point below P0's lower right corner and takes the next point on arrival; the script lets go of it as soon as the target is in sight. From P7 to P6 SC2 steers for a point below P7's lower left corner that is not on the script's way. From P0 and P3 to P7 no mesh point of the script fits on many loops. 207 of the 840 are off by 1 fp only, mostly at points never needed before, so the rounding of points is wrong there.
+  - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
+- *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
 - *Read from the recordings, not derived:* how the mesh is cut between the nexus and P1 on the top base (1 walk needs it). Everywhere else one tie rule, upper left to lower right on the map, gives SC2's cuts, also at P4 on both bases.
 - *Still open:* `corner-s2-a` 1 loop by 1 fp, its very first step. `like-for-like-24w-run6` to P7 1 loop: SC2 keeps P2's lower left point at 1000.4 fp where the rule searches again. The same recording to P1, 2 loops as before. `corner-s1-a` 21 loops instead of 46; the script's mesh has no cliffs.
 - *Dead ends:* letting go when the line to the *nearest point* of the target is clear (right at P0, wrong at P6). Smoothing forwards. Smoothing before the near points are left out: the first step of `corner-s2-a` becomes right, the start home from P2 in `like-for-like-16w-run2` wrong. `normalise` with the edge taken the other way round, for the 210 or 211 at P2: it gives the same value.
