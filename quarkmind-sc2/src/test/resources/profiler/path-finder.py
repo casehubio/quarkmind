@@ -9,8 +9,9 @@ recorded walk. On each loop it stands where SC2 stood, says what to steer for, t
 
 The path (Net.route), one way for every search, on the way out and on the way home:
   1. Triangles between the corners of all footprints. The target can be walked through, everything else not.
-  2. The shortest way through the triangles, pulled tight (funnel). Every edge is shortened by 1280 fp at a footprint's corner.
-     The target's own sides are shortened too, so the place where it is entered can be a point; the worker steers for the centre then.
+  2. A* through the triangles, from edge to edge by the nearest point, then pulled tight (funnel). Every edge is shortened by 1280 fp
+     at a footprint's corner and pushed off it; at the target's corners shortened too, but not pushed. So the place where the target
+     is entered can be a point; the worker steers for the centre then.
   3. Points nearer than 1024 fp are left out; not the one the worker is on its way to, unless it is the last.
   4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp.
 Walking (follow), on each loop the first of these that applies:
@@ -24,9 +25,9 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, cut=1, rounding='map')
+PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, plain=1, cut=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
-          dict(entry=0), dict(cut=0), dict(rounding='away')]
+          dict(entry=0), dict(plain=0), dict(cut=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -164,7 +165,7 @@ def owner(t):
     return next((k for k, s in SHAPES.items() if all(orient((3 * a[0], 3 * a[1]), (3 * b[0], 3 * b[1]), m) > 0 for a, b in ring(s))), None)
 
 
-def corner_point(shape, c, to, left, bottom):
+def corner_point(shape, c, to, left, bottom, push=True):
     """The end of the mesh edge from corner c: 1280 fp along the edge, then pushed out to 1280 fp from the footprint, as a worker
     is pushed out to 1024. SC2 takes the direction from the left end of the edge to the right one, as the worker crosses it, times
     1280, and rounds down on the map's axes: left end plus that, right end minus that."""
@@ -179,7 +180,14 @@ def corner_point(shape, c, to, left, bottom):
         area = abs(dx * sy - dy * sx)
         f = RADIUS * math.hypot(sx, sy) / area if area else RADIUS / math.hypot(dx, dy)
         return c[0] + round(dx * f), c[1] + round(dy * f)
+    if not push: return c[0] + sign(dx) * ox, c[1] + sign(dy) * oy
     return pushed((c[0] + sign(dx) * ox, c[1] + sign(dy) * oy), (min(c[0], n[0]), max(c[0], n[0]), min(c[1], n[1]), max(c[1], n[1])), RADIUS)
+
+
+def nearest(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+    return a[0] + t * dx, a[1] + t * dy
 
 
 def funnel(start, gates, goal):
@@ -250,25 +258,27 @@ class Net:
     def inside(cell, p): return all(orient(a, b, p) >= 0 for a, b in ring(cell))
 
     def end(self, a, b, left):
-        shapes = [SHAPES[k] for k in self.closed] + ([self.goal] if PARTS['entry'] and ((a, b) in ring(self.goal) or (b, a) in ring(self.goal)) else [])
-        return max([corner_point(s, a, b, left, self.bottom) for s in shapes if a in s], key=lambda p: math.dist(p, a), default=a)
+        points = [corner_point(SHAPES[k], a, b, left, self.bottom) for k in self.closed if a in SHAPES[k]]
+        if a in self.goal and PARTS['entry'] and (PARTS['plain'] or (a, b) in ring(self.goal) or (b, a) in ring(self.goal)):
+            points.append(corner_point(self.goal, a, b, left, self.bottom, push=False))
+        return max(points, key=lambda p: math.dist(p, a), default=a)
 
     def search(self, pos):
         if pos in self.known: return self.known[pos]
-        count, best, found = itertools.count(), collections.Counter(), []
-        heap = [(0, next(count), i, (i,), ()) for i, c in enumerate(self.cells) if self.inside(c, pos)]
-        while heap:
-            _, _, i, seen, gates = heapq.heappop(heap)
+        count, found = itertools.count(), []
+        heap = [(0, next(count), i, (), pos, 0) for i, c in enumerate(self.cells) if self.inside(c, pos)]
+        reached = {h[2] for h in heap}
+        while heap:   # A*: to the nearest point of the next edge; the first way to reach a triangle counts
+            _, _, i, gates, at, gone = heapq.heappop(heap)
             if i in self.goals:
                 found = funnel(pos, gates, self.target)
                 break
-            best[i] += 1
-            if best[i] > 6: continue
             for k, left, right in self.next[i]:
-                if k in seen: continue
-                g = gates + ((left, right),)
-                way = [pos] + funnel(pos, g, self.target) + [self.target]
-                heapq.heappush(heap, (sum(map(math.dist, way, way[1:])), next(count), k, seen + (k,), g))
+                if k in reached: continue
+                reached.add(k)
+                to = nearest(at, left, right)
+                far = gone + math.dist(at, to)
+                heapq.heappush(heap, (far + math.dist(to, self.target), next(count), k, gates + ((left, right),), to, far))
         self.known[pos] = found = [p for p in found if p != self.target]
         return found
 

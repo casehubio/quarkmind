@@ -413,7 +413,7 @@ What this means: the step, the braking, the stop at the outline and the push out
 *The path*, one way for every search, out and home:
 
 1. Triangles between the corners of all footprints (constrained Delaunay). The target can be walked through.
-2. The shortest way through the triangles, pulled tight (funnel). Every edge is shortened by 1280 fp at a footprint's corner. The target's own sides are shortened too, for a nexus and a patch alike (patches since 2026-12-26, chunk D below), so the place where it is entered can be a point of the path. The worker steers for the centre then, not for that place.
+2. A\* through the triangles, pulled tight (funnel). It goes from edge to edge by the nearest point of the next (shortened) edge, adds the straight distance to the target, and the first way to reach a triangle counts (since 2026-12-26, chunk F below; before, the shortest way of all). Every edge is shortened by 1280 fp at a footprint's corner, and the point is pushed off that footprint; at the target's own corners it is shortened too, but not pushed. So the place where the target is entered can be a point of the path. The worker steers for the centre then, not for that place.
 3. Points nearer than 1024 fp are left out. Not the point the worker is on its way to, unless it is the last one before the target (added 2026-12-26, chunk A below).
 4. From the end backwards, a point goes when its neighbours see each other (the clear line of rung 1e).
 
@@ -526,7 +526,7 @@ What this means: the step, the braking, the stop at the outline and the push out
 
     71 walks became exact, 3 were lost, all from P5 to P0. 69 walks that were wrong before have more wrong loops now: P0 to P7 (39) and to P0 (30).
     *Open, P0's side.* P0's right side behaves as if it were shortened by about 223 fp at its lower end, not 1280: from P4 SC2 holds at 199 to 222 and goes at 224 to 231 (7 loops), and from P5 it goes at 942 to 1007. P3 stands directly on P0's upper side and on the upper end of that right side, so the mesh is probably cut differently there. Not explained; no number was put into the script.
-    *Found since (2026-12-26, chunk F, not in the script yet): the 223 fp are no shortening. SC2 goes in by another side.* Read off by trying every corner point on SC2's first leg:
+    *Found since (2026-12-26, chunk F): the 223 fp are no shortening. SC2 goes in by another side.* Read off by trying every corner point on SC2's first leg:
 
     | Way | SC2 steers for | Which is | Walks (of those where any corner point fits) |
     |---|---|---|---|
@@ -535,11 +535,26 @@ What this means: the step, the braking, the stop at the outline and the push out
     | P5 to P0 | P0's lower right corner + (-210, -1262) | 1280 along the mesh edge to the nexus' upper right corner | 12 of 17 |
 
     So (1) mesh edges that end at a corner of the *target* are shortened by 1280 too, but the point is not pushed away from the target; (2) SC2 enters P7 and P0 by the lower side, not by the side that stands against P4 or P3; (3) the last such point is not smoothed away.
-    With (1), (3) and all touching sides but P6's shut, 129 more walks are exact (P5 to P0 32, P0 to P7 23, P3 to P7 19, P5 to P7 16, P0 to P3 11, P7 to P0 10, P3 to P4 9, P4 to P0 7, P4 to P7 2), and 62 are lost, 55 of them P3 to P4. *Not adopted:* what makes SC2 choose the side is not known, and "all but P6" is a special case. Without the choice of side, (1) and (3) gain nothing.
+    With (1), (3) and all touching sides but P6's shut, 129 more walks are exact (P5 to P0 32, P0 to P7 23, P3 to P7 19, P5 to P7 16, P0 to P3 11, P7 to P0 10, P3 to P4 9, P4 to P0 7, P4 to P7 2), and 62 are lost, 55 of them P3 to P4. *Not adopted:* "all but P6" is a special case.
+    *Solved for P0 (2026-12-26): the side comes out of the search, no rule about sides is needed.* SC2 does not take the shortest way of all. An ordinary A\* fits: from the worker to the nearest point of the next edge, from there to the nearest point of the one after, plus the straight distance to the target; the first way to reach a triangle counts. Together with (1) it is in the script; each alone gains little (A\* 21 walks, (1) next to nothing).
+
+    | `path-finder.py` and `sent-on-walks.py` | Before | After |
+    |---|---|---|
+    | From rest, patch to patch (108) | 16 wrong, 249 loops | 14 wrong, 224 loops |
+    | Ordered on by us (108), after the first step | 17 wrong, 208 loops | 15 wrong, 192 loops |
+    | Sent on by SC2 (3558), after the first step | 564 wrong, 3592 loops | 513 wrong, 3326 loops |
+
+    62 walks became exact (P5 to P0 30, P4 and P7 to P0 11, to P6 14, others 7), 7 were lost: `sweep-rank-p7-top` 1645 and 2480 and `corner-s2-a` to P6, `sweep-c4-top` 3866 and `sweep-c4-bot` 3867 to P3, `sweep-rank-ghost-p3-top` 2880 and `sweep-rank-p3-bot` 1788 to P2. 35 walks that were wrong before have more wrong loops.
+    (3) is not in the script: with A\* it wins 6 more walks and loses 2 more, too little for a rule of its own. It belongs to P7, below.
+    *Open, P7.* A\* still goes in by P7's left side, SC2 by the lower one (P0, P3 and P5 to P7, 124 of the walks still wrong).
+    *A lead: the cut of the mesh between P2 and P7.* The four corners lie on one circle, so it can be cut either way. From P5 to P6, SC2 goes left round P2 on the bottom base and right on the top base from the same place. Each way is as long on one base as on the other; only the cut differs. From P4 to P6 the choice flips within 47 fp (top) and 71 fp (bottom) of starting place.
+    *P3 to P4:* SC2's path has one point, P5's lower left corner point, then the centre. The script puts in a second one, P5's corner + (905, -1280), at the edge to P4's corner.
     *Dead ends for the choice of side.* The pockets are the inner corners where two patches meet (P7's left side under P4, P0's right under P3, P5's lower side beside P4, P3's lower side beside P0).
     (a) "A side that stands against another footprint is shut": SC2 enters P6 by such a side, and P4 from P3 (55 walks).
     (b) Eleven ways of measuring a path (funnel, tight string, middles of edges or triangles, nearest points, number of triangles; to the centre or to the side): each picks the wrong side in 70 to 145 of 370 sampled walks.
-    (c) A fixed extra cost for a pocket: SC2 uses one where the open way is only 1150 fp longer (P1), and avoids one where it is 2784 (P7) and 5374 fp longer (P5).
+    (c) A fixed extra cost for a pocket. The first test mixed two kinds of side. Only sides whose end, a corner of the *target*, lies on a neighbour's side are ever avoided; for P0, P4 and P7 alone one limit fits (avoided up to 2784 fp, used from 2817), but for P6 the limit is another for each starting patch.
+    (d) Measuring from triangle centre to triangle centre, by the middles of the edges: right for P7, P2 and P0 when the cut between P2 and P7 is chosen for each target, 104 walks won, but 65 lost, P1 to P6 and P3's far side above all. There SC2 takes a way that is shorter in truth and half as long again or more by centres.
+    (e) The outer frame of the script's mesh: moving its corners in seven ways makes no walk right or wrong.
     *Dead end:* judging "last point nearer than 1024" on the path before smoothing as well. It makes 13 more walks exact but loses 4 past the nexus to P0 (`rot-p0-q25`, loop 9). The first test of shortened sides (1307 walks lost, above) was spoilt by a mistake in the script: a corner point of P0 lies exactly on P3's outline, and the script took it for the entrance.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
