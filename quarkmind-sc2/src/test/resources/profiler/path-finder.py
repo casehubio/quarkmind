@@ -24,9 +24,9 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, cut=1, rounding='up')
+PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, cut=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
-          dict(entry=0), dict(cut=0), dict(rounding='nearest')]
+          dict(entry=0), dict(cut=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -164,22 +164,26 @@ def owner(t):
     return next((k for k, s in SHAPES.items() if all(orient((3 * a[0], 3 * a[1]), (3 * b[0], 3 * b[1]), m) > 0 for a, b in ring(s))), None)
 
 
-def corner_point(shape, c, to):
-    """The end of the mesh edge from corner c, 1280 fp from the footprint (WalkingMesh#pointOnEdge)."""
+def corner_point(shape, c, to, left, bottom):
+    """The end of the mesh edge from corner c, 1280 fp from the footprint. SC2 takes the direction from the left end of the edge
+    to the right one, as the worker crosses it, times 1280, and rounds down on the map's axes: left end plus that, right end minus that."""
     i, dx, dy = shape.index(c), to[0] - c[0], to[1] - c[1]
-    u = normalise(dx, dy)
+    s = 1 if left != bottom else -1   # walks on the bottom base are mirrored here, so left and right have changed places
+    ux, uy = normalise(s * dx, -s * dy if bottom else s * dy)
+    ox, oy = abs(ux * RADIUS >> 12), abs(uy * RADIUS >> 12)
+    if PARTS['rounding'] == 'away': ox, oy = abs(ux) * RADIUS >> 12, abs(uy) * RADIUS >> 12
     for k in (1, len(shape) - 1):
         n = shape[(i + k) % len(shape)]
         sx, sy = n[0] - c[0], n[1] - c[1]
         if dx * sx + dy * sy <= 0: continue
-        if sx == 0: return c[0] + sign(dx) * RADIUS, c[1] + cut(u[1] * RADIUS, 4096)
-        if sy == 0: return c[0] + cut(u[0] * RADIUS, 4096), c[1] + sign(dy) * RADIUS
+        if sx == 0: return c[0] + sign(dx) * RADIUS, c[1] + sign(dy) * oy
+        if sy == 0: return c[0] + sign(dx) * ox, c[1] + sign(dy) * RADIUS
         area = abs(dx * sy - dy * sx)
         f = RADIUS * math.hypot(sx, sy) / area if area else RADIUS / math.hypot(dx, dy)   # slanted nexus side, not recorded
         return c[0] + round(dx * f), c[1] + round(dy * f)
-    add = 4095 if PARTS['rounding'] == 'up' else 2048
-    x, y = moved_out((abs(u[0]) * RADIUS + add) // 4096, (abs(u[1]) * RADIUS + add) // 4096, RADIUS)
-    return c[0] + sign(u[0]) * x, c[1] + sign(u[1]) * y
+    if PARTS['rounding'] == 'away': ox, oy = (abs(ux) * RADIUS + 4095) // 4096, (abs(uy) * RADIUS + 4095) // 4096
+    x, y = moved_out(ox, oy, RADIUS)
+    return c[0] + sign(dx) * x, c[1] + sign(dy) * y
 
 
 def funnel(start, gates, goal):
@@ -238,7 +242,7 @@ class Net:
         self.next = collections.defaultdict(list)
         for (a, b), i in edges.items():
             if (b, a) not in edges: continue
-            right, left = self.end(a, b), self.end(b, a)
+            right, left = self.end(a, b, False), self.end(b, a, True)
             if (left[0] - right[0]) * (b[0] - a[0]) + (left[1] - right[1]) * (b[1] - a[1]) > 0:
                 self.next[i].append((edges[(b, a)], left, right))
         self.goals = {i for i, c in enumerate(self.cells) if self.inside(c, self.target)}
@@ -247,9 +251,9 @@ class Net:
     @staticmethod
     def inside(cell, p): return all(orient(a, b, p) >= 0 for a, b in ring(cell))
 
-    def end(self, a, b):
+    def end(self, a, b, left):
         own = ['N'] if self.home and PARTS['entry'] else []
-        return max([corner_point(SHAPES[k], a, b) for k in self.closed + own if a in SHAPES[k]], key=lambda p: math.dist(p, a), default=a)
+        return max([corner_point(SHAPES[k], a, b, left, self.bottom) for k in self.closed + own if a in SHAPES[k]], key=lambda p: math.dist(p, a), default=a)
 
     def search(self, pos):
         if pos in self.known: return self.known[pos]
@@ -279,13 +283,14 @@ class Net:
         if b != self.target or not self.home or not PARTS['entry']: return True
         for p, q in ring(SHAPES['N']):   # home: through a side of the nexus between its two shortened ends
             if orient(p, q, a) < 0 and orient(a, b, p) * orient(a, b, q) <= 0:
-                return orient(a, b, corner_point(SHAPES['N'], p, q)) * orient(a, b, corner_point(SHAPES['N'], q, p)) <= 0
+                ends = corner_point(SHAPES['N'], p, q, True, self.bottom), corner_point(SHAPES['N'], q, p, False, self.bottom)
+                return orient(a, b, ends[0]) * orient(a, b, ends[1]) <= 0
         return True
 
     def route(self, pos, to=None):
         way = self.search(pos)
         if not PARTS['keep'] or not way or way[0] != to or self.aim(way[1:]) == self.target:
-            way = list(itertools.dropwhile(lambda p: math.dist(p, pos) < PARTS['near'], way))
+            way = list(itertools.dropwhile(lambda p: length(p[0] - pos[0], p[1] - pos[1]) < PARTS['near'], way))
         if PARTS['smooth'] == 'none': return way
         i = 0 if PARTS['smooth'] == 'forward' else len(way) - 1
         while 0 <= i < len(way):
@@ -383,7 +388,7 @@ def follow(w):
         elif PARTS['research'] and not n.clear(pos, n.aim(way)): way = n.route(pos, n.aim(way))
         elif way and n.aim(way) != n.target:
             left = math.dist(pos, way[0])
-            if len(way) == 1 and left < PARTS['near']: way = n.route(pos)
+            if len(way) == 1 and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']: way = n.route(pos)
             elif PARTS['arrive'] and left < last_step: way = way[1:]
         aims.append(n.aim(way))
     return aims
