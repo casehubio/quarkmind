@@ -112,7 +112,11 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [x] E: P5 to P0 (2 walks): exact since 2026-12-26, with A\* and target corners that are not pushed; 62 walks more exact, 7 lost
 - [x] F2: the target's own corners count when points are left out, and "target in sight, go" holds from the first loop: 8 walks won, 2 lost (physics doc §0, chunk F2)
 - [ ] F: P0, P3, P5 to P7 (6 walks): SC2 goes in by P7's lower side, the script by the left one. The points it steers for are known to the fp (physics doc §0, chunk F, with seven dead ends; the cut between P2 and P7 is not the cause). With that side closed and SC2's own cut at P2–P7, 124 walks are exact with F2, so the points are understood; only **why SC2 does not take the left side** is open. Not the measure of length: every one tried sends all 113 deciding walks in by the left side, so SC2's mesh must differ there (chunk F3); the order of creation does not close it either. Set aside
-- [ ] G: P4, P5 (top base) and P7 to P6 (4 walks): the same. **Next**
+- [ ] G: P4, P5 and P7 to P6. **Next.** Read off 2026-12-26: 94 walks wrong, on both bases
+  - [ ] G1: 42 walks: SC2 goes between P2 and P7, the script left of P2, never the other way about. 33 of them on the top base (P4 18, P5 10, P7 5), 9 on the bottom base (P4 3, P5 1, P7 5)
+  - [ ] G2: 18 walks: both go between P2 and P7, but differ on some loops (P4 bottom base 8, P7 10)
+  - [ ] G3: 10 walks: both go left of P2, mostly one loop wrong
+  - [ ] 24 walks of too few loops to tell the way (23 of 3 steps, 1 other): look at them again after G1
 - [ ] Then the 840 walks on which SC2 sent a worker on, counted again: 732 after A and B, 624 after C, 564 after D, 513 after E, 507 with the real edge of the ground, 466 after D2, 420 after H, 414 after F2
 
 **1n — #899: Record the 138 recordings with a live opponent again, without one**
