@@ -455,6 +455,16 @@ What this means: the step, the braking, the stop at the outline and the push out
   - *Dead ends of the repair (2026-12-26, two ideas):*
     1. *SC2 lets go once the path pulled afresh from where the worker stands is straight.* Wherever SC2 keeps the point, that path is indeed still bent. But it is bent as well on all the loops of the right column.
     2. *The sides of the target patch are shortened by 1280 fp like the nexus' sides on the way home, and the line must enter through the shortened side.* It makes 55 of the 59 wrong walks from P0 to P5 right (68 walks in all) and 1307 others wrong, 729 of them under one order, all on the way out; the way home is unchanged.
+  - *Chunk A, begun (2026-12-26, not solved).* From P6 to P3, P4, P5 and P7 the script searches again on loop 14 and leaves out P2SW(-1263,-211), 989 fp ahead, because it is nearer than 1024. SC2 keeps it. From P6 to P0, where it is the last point, SC2 lets go of it at that distance. Leaving out only the *last* point within 1024 fp removes the large error of loop 14 on all 8 walks, but it is not SC2's rule:
+
+    | Near point left out only if it is the last | Exact walks lost |
+    |---|---|
+    | at every search | 429 |
+    | at every search, tested after smoothing | 86 |
+    | only when searching again on the way | 308 |
+    | only when searching again, tested after smoothing | 80 |
+
+    Many of the walks lost start beside a corner and go wrong on loops 1 to 4. There SC2 does leave out a near point that is not the last.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
 - *Read from the recordings, not derived:* how the mesh is cut between the nexus and P1 on the top base (1 walk needs it). Everywhere else one tie rule, upper left to lower right on the map, gives SC2's cuts, also at P4 on both bases.
