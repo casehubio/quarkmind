@@ -35,8 +35,11 @@ NEXUS = (124.5, 159.5)
 NAMES = {4: ['SW', 'SE', 'NE', 'NW'], 8: ['Sw', 'Se', 'Es', 'En', 'Ne', 'Nw', 'Wn', 'Ws']}
 SHAPES = {'P%d' % i: [(x - 1, y - .5), (x + 1, y - .5), (x + 1, y + .5), (x - 1, y + .5)] for i, (x, y) in enumerate(PATCHES)}
 SHAPES['N'] = [(NEXUS[0] + a, NEXUS[1] + b) for a, b in ((-1, -2.5), (1, -2.5), (2.5, -1), (2.5, 1), (1, 2.5), (-1, 2.5), (-2.5, 1), (-2.5, -1))]
-for _i, (_x, _y) in enumerate([(121.5, 166.5), (131.5, 156.5)]):
-    SHAPES['G%d' % _i] = [(_x - 1, _y - 1), (_x + 1, _y - 1), (_x + 1, _y + 1), (_x - 1, _y + 1)]
+# FootprintGeyserRounded as in void.xml, which replaces the square of liberty.xml: a square of 2 x 2 with a slanted ear on each corner
+GEYSER = [(.5, -1), (.75, -1.25), (1.25, -.75), (1, -.5), (1, .5), (1.25, .75), (.75, 1.25), (.5, 1),
+          (-.5, 1), (-.75, 1.25), (-1.25, .75), (-1, .5), (-1, -.5), (-1.25, -.75), (-.75, -1.25), (-.5, -1)]
+NAMES[16] = ['.%d' % _i for _i in range(16)]
+for _i, (_x, _y) in enumerate([(121.5, 166.5), (131.5, 156.5)]): SHAPES['G%d' % _i] = [(_x + a, _y + b) for a, b in GEYSER]
 SHAPES = {k: [(fp(a), fp(b)) for a, b in v] for k, v in SHAPES.items()}
 CORNERS = collections.defaultdict(list)
 for _k, _v in SHAPES.items():
@@ -125,8 +128,7 @@ def ground():
     with open(os.path.join(HERE, '..', 'terrain', 'Torches AIE.pathgrid'), 'rb') as f: data = f.read()
     width = int.from_bytes(data[:4], 'big')
     walkable = lambda x, y: data[8 + (y * width + x >> 3)] & 0x80 >> (y * width + x & 7)
-    built = lambda x, y: any(s[0][0] <= fp(x + .5) <= s[1][0] and s[0][1] <= fp(y + .5) <= s[2][1] for k, s in SHAPES.items() if k != 'N') \
-        or abs(x + .5 - NEXUS[0]) < 2.5 and abs(y + .5 - NEXUS[1]) < 2.5
+    built = lambda x, y: any(all(min(c) <= fp(p + .5) <= max(c) for p, c in zip((x, y), zip(*s))) for s in SHAPES.values())
     tiles, todo = set(), [(128, 155)]
     while todo:
         x, y = todo.pop()
@@ -186,8 +188,10 @@ def triangles(bottom):
 
 
 def owner(t):
+    """The footprint a triangle belongs to: its middle lies inside, that is, an odd number of sides lies to the right of it."""
     m = (sum(p[0] for p in t), sum(p[1] for p in t))
-    return next((k for k, s in SHAPES.items() if all(orient((3 * a[0], 3 * a[1]), (3 * b[0], 3 * b[1]), m) > 0 for a, b in ring(s))), None)
+    right = lambda a, b: (3 * a[1] > m[1]) != (3 * b[1] > m[1]) and (orient((3 * a[0], 3 * a[1]), (3 * b[0], 3 * b[1]), m) > 0) == (b[1] > a[1])
+    return next((k for k, s in SHAPES.items() if sum(right(a, b) for a, b in ring(s)) % 2), None)
 
 
 def corner_point(shape, c, to, left, bottom):

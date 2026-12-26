@@ -19,7 +19,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 
 - Mineral patches, 2 wide and 1 high, centres: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 166.5), P4 (130, 164.5), P5 (129, 165.5), P6 (132, 160.5), P7 (131, 163.5)
 - Nexus, centre (124.5, 159.5), an octagon: (+-1, +-2.5) and (+-2.5, +-1)
-- Geysers, centres (121.5, 166.5) and (131.5, 156.5), squares of 2 x 2 for walking (from SC2's FootprintData.xml)
+- Geysers, centres (121.5, 166.5) and (131.5, 156.5), 16 corners each: (+-0.5, +-1), (+-0.75, +-1.25), (+-1.25, +-0.75), (+-1, +-0.5) (from SC2's FootprintData.xml, layer void; until 2026-12-26 this said squares of 2 x 2, the shape of the older layer liberty)
 - The patch or nexus a worker is sent to does not block it, but its corners are still corners of the mesh
 - There is a mirrored base, y becomes 208 - y
 
