@@ -10,11 +10,11 @@ recorded walk. On each loop it stands where SC2 stood, says what to steer for, t
 The path (Net.route), one way for every search, on the way out and on the way home:
   1. Triangles between the corners of all footprints. The target can be walked through, everything else not.
   2. The shortest way through the triangles, pulled tight (funnel). Every edge is shortened by 1280 fp at a footprint's corner.
-     On the way home the nexus' own corners shorten its sides too.
+     The target's own sides are shortened too, so the place where it is entered can be a point; the worker steers for the centre then.
   3. Points nearer than 1024 fp are left out; not the one the worker is on its way to, unless it is the last.
   4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp.
 Walking (follow), on each loop the first of these that applies:
-  - the line to the target is clear: go there
+  - it is on its way to the last point of the path (before step 4), and the line to the target is clear: go there
   - the line to the point steered for is blocked: search again
   - it is the last point and nearer than 1024 fp: search again
   - it is nearer than the last step was long: take the next one
@@ -228,7 +228,9 @@ class Net:
         self.bottom, self.home = bottom, home
         goal = 'N' if home else 'P%d' % patch
         self.target = tuple(fp(v) for v in (NEXUS if home else PATCHES[patch]))
-        self.closed = [k for k in SHAPES if k != goal]
+        self.closed, self.goal = [k for k in SHAPES if k != goal], SHAPES[goal]
+        # where the target can be entered at the end of a side; the same for a nexus and a patch
+        self.entries = {self.end(p, q, left) for a, b in ring(self.goal) for p, q in ((a, b), (b, a)) for left in (True, False)} if PARTS['entry'] else set()
         mirror = lambda s: [(x, MIRROR - y) for x, y in s][::-1] if bottom else s
         self.walls = [mirror(SHAPES[k]) for k in self.closed if k[0] != 'G']   # no recorded line passes a geyser
         cells = [(t, owner(t)) for t in triangles(bottom)]
@@ -248,8 +250,8 @@ class Net:
     def inside(cell, p): return all(orient(a, b, p) >= 0 for a, b in ring(cell))
 
     def end(self, a, b, left):
-        own = ['N'] if self.home and PARTS['entry'] else []
-        return max([corner_point(SHAPES[k], a, b, left, self.bottom) for k in self.closed + own if a in SHAPES[k]], key=lambda p: math.dist(p, a), default=a)
+        shapes = [SHAPES[k] for k in self.closed] + ([self.goal] if PARTS['entry'] and ((a, b) in ring(self.goal) or (b, a) in ring(self.goal)) else [])
+        return max([corner_point(s, a, b, left, self.bottom) for s in shapes if a in s], key=lambda p: math.dist(p, a), default=a)
 
     def search(self, pos):
         if pos in self.known: return self.known[pos]
@@ -267,38 +269,31 @@ class Net:
                 g = gates + ((left, right),)
                 way = [pos] + funnel(pos, g, self.target) + [self.target]
                 heapq.heappush(heap, (sum(map(math.dist, way, way[1:])), next(count), k, seen + (k,), g))
-        self.known[pos] = found
+        self.known[pos] = found = [p for p in found if p != self.target]
         return found
 
     def clear(self, a, b):
         if self.bottom: a, b = (a[0], MIRROR - a[1]), (b[0], MIRROR - b[1])
         return not any(blocks(a, b, w) for w in self.walls)
 
-    def sees(self, a, b):
-        if not self.clear(a, b): return False
-        if b != self.target or not self.home or not PARTS['entry']: return True
-        for p, q in ring(SHAPES['N']):   # home: through a side of the nexus between its two shortened ends
-            if orient(p, q, a) < 0 and orient(a, b, p) * orient(a, b, q) <= 0:
-                ends = corner_point(SHAPES['N'], p, q, True, self.bottom), corner_point(SHAPES['N'], q, p, False, self.bottom)
-                return orient(a, b, ends[0]) * orient(a, b, ends[1]) <= 0
-        return True
-
     def route(self, pos, to=None):
+        """The points still to be passed, and the last point of the path before smoothing."""
         way = self.search(pos)
-        if not PARTS['keep'] or not way or way[0] != to or self.aim(way[1:]) == self.target:
+        last = way[-1] if way else None
+        if not PARTS['keep'] or not way or way[0] != to or to == last:
             way = list(itertools.dropwhile(lambda p: length(p[0] - pos[0], p[1] - pos[1]) < PARTS['near'], way))
-        if PARTS['smooth'] == 'none': return way
+        if PARTS['smooth'] == 'none': return way, last
         i = 0 if PARTS['smooth'] == 'forward' else len(way) - 1
         while 0 <= i < len(way):
-            gone = self.sees(way[i - 1] if i else pos, way[i + 1] if i + 1 < len(way) else self.target)
+            gone = way[i] not in self.entries and self.clear(way[i - 1] if i else pos, way[i + 1] if i + 1 < len(way) else self.target)
             if gone: way.pop(i)
             if PARTS['smooth'] != 'forward': i -= 1
             elif not gone: i += 1
-        return way
+        return way, last
 
     def aim(self, way):
-        """The point where the nexus is entered counts as a point of the path, but the worker steers for the centre."""
-        return self.target if not way or self.home and any(on(a, b, way[0]) for a, b in ring(SHAPES['N'])) else way[0]
+        """The place where the target is entered counts as a point of the path, but the worker steers for the centre."""
+        return self.target if not way or way[0] in self.entries else way[0]
 
 
 NETS = {}
@@ -375,16 +370,16 @@ def recorded_walks(pool):
 def follow(w):
     """What the worker steers for on each loop, seen from SC2's own positions."""
     at = [(x, MIRROR - y) if w.bottom else (x, y) for x, y in w.at]
-    n, way, aims = net(w.bottom, w.home, w.first), None, []
+    n, way, last, aims = net(w.bottom, w.home, w.first), None, None, []
     for i, pos in enumerate(at[:-1]):
         if i == 1 and w.first != w.patch: n, way = net(w.bottom, w.home, w.patch), None   # sent on after one step
         last_step = math.dist(pos, at[i - 1]) if i else 0
-        if way is None: way = n.route(pos)
-        elif way and n.sees(pos, n.target): way = []
-        elif PARTS['research'] and not n.clear(pos, n.aim(way)): way = n.route(pos, n.aim(way))
+        if way is None: way, last = n.route(pos)
+        elif way and way[0] == last and n.clear(pos, n.target): way = []
+        elif PARTS['research'] and not n.clear(pos, n.aim(way)): way, last = n.route(pos, n.aim(way))
         elif way and n.aim(way) != n.target:
             left = math.dist(pos, way[0])
-            if len(way) == 1 and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']: way = n.route(pos)
+            if len(way) == 1 and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']: way, last = n.route(pos)
             elif PARTS['arrive'] and left < last_step: way = way[1:]
         aims.append(n.aim(way))
     return aims

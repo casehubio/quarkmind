@@ -413,11 +413,11 @@ What this means: the step, the braking, the stop at the outline and the push out
 *The path*, one way for every search, out and home:
 
 1. Triangles between the corners of all footprints (constrained Delaunay). The target can be walked through.
-2. The shortest way through the triangles, pulled tight (funnel). Every edge is shortened by 1280 fp at a footprint's corner. On the way home the nexus' own corners shorten its sides too, so the place where it is entered can be a point of the path. The worker steers for the centre then, not for that place.
+2. The shortest way through the triangles, pulled tight (funnel). Every edge is shortened by 1280 fp at a footprint's corner. The target's own sides are shortened too, for a nexus and a patch alike (patches since 2026-12-26, chunk D below), so the place where it is entered can be a point of the path. The worker steers for the centre then, not for that place.
 3. Points nearer than 1024 fp are left out. Not the point the worker is on its way to, unless it is the last one before the target (added 2026-12-26, chunk A below).
 4. From the end backwards, a point goes when its neighbours see each other (the clear line of rung 1e).
 
-*Walking*, on each loop the first that applies: the target is in sight, go there; the leg is blocked, search again; the last point is nearer than 1024 fp, search again; the point is nearer than the last step was long, take the next.
+*Walking*, on each loop the first that applies: the worker is on its way to the last point of the path as it was before smoothing, and the target is in sight, go there; the leg is blocked, search again; the last point is nearer than 1024 fp, search again; the point is nearer than the last step was long, take the next.
 
 | Small rule | Why it appears |
 |---|---|
@@ -505,6 +505,28 @@ What this means: the step, the braking, the stop at the outline and the push out
     | Sent on by SC2 (3558), after the first step | 732 wrong, 3478 loops | 624 wrong, 3301 loops |
 
     114 walks became exact, 45 more have fewer wrong loops, none is lost. P0 to P3 and P2 to P6 are exact. `RecordedWalkReplayTest` lets the emulator choose the speed itself, but it reads the braking *state* before each loop the same old way: check that when the path finder moves into the game code. P3 to P4 is something else: on loop 19 SC2 already steers for the target while the script steers for a point on an edge to the target patch itself. That belongs to chunk D.
+  - *Chunk D, the sides of the target (2026-12-26): one rule for nexus and patch.* While a corner point is ahead and the line to the target's centre is clear, SC2 holds on to the point when that line enters the target less than 1280 fp from the end of a side, and goes when it is more. Loops, before arrival:
+
+    | Way | Side | SC2 | Line enters, from the side's end |
+    |---|---|---|---|
+    | P0 to home | level | holds, 291 | 737 to 814 |
+    | P2 to home | slanted | holds, 10 | 1017 to 1092 |
+    | P0 to P5 | upright | holds, 84 | 975 to 1013 |
+    | P1 and P2 to P6 | upright | goes, 154 | 1540 to 1598 |
+    | P1 to home | upright | goes, 102 | 2686 to 2695 |
+    | to P1, P2, P3, P4, P5, P7 | level | goes, 45 | 1950 to 2914 |
+
+    So the entrance is a point of the path, and *only the last point is let go of on sight*. P2 to P3 (6 loops held, 2719 to 2726) follows from the same rule: P0's corner point comes after it. The special treatment of the nexus is gone from the script.
+
+    | `path-finder.py` and `sent-on-walks.py` | Before | After |
+    |---|---|---|
+    | From rest, patch to patch (108) | 18 wrong, 215 loops | 16 wrong, 249 loops |
+    | Ordered on by us (108), after the first step | 21 wrong, 202 loops | 17 wrong, 208 loops |
+    | Sent on by SC2 (3558), after the first step | 624 wrong, 3301 loops | 564 wrong, 3592 loops |
+
+    71 walks became exact, 3 were lost, all from P5 to P0. 69 walks that were wrong before have more wrong loops now: P0 to P7 (39) and to P0 (30).
+    *Open, P0's side.* P0's right side behaves as if it were shortened by about 223 fp at its lower end, not 1280: from P4 SC2 holds at 199 to 222 and goes at 224 to 231 (7 loops), and from P5 it goes at 942 to 1007. P3 stands directly on P0's upper side and on the upper end of that right side, so the mesh is probably cut differently there. Not explained; no number was put into the script.
+    *Dead end:* judging "last point nearer than 1024" on the path before smoothing as well. It makes 13 more walks exact but loses 4 past the nexus to P0 (`rot-p0-q25`, loop 9). The first test of shortened sides (1307 walks lost, above) was spoilt by a mistake in the script: a corner point of P0 lies exactly on P3's outline, and the script took it for the entrance.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
 - *Read from the recordings, not derived:* how the mesh is cut between the nexus and P1 on the top base (1 walk needs it). Everywhere else one tie rule, upper left to lower right on the map, gives SC2's cuts, also at P4 on both bases.
