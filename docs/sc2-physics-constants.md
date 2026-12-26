@@ -526,6 +526,20 @@ What this means: the step, the braking, the stop at the outline and the push out
 
     71 walks became exact, 3 were lost, all from P5 to P0. 69 walks that were wrong before have more wrong loops now: P0 to P7 (39) and to P0 (30).
     *Open, P0's side.* P0's right side behaves as if it were shortened by about 223 fp at its lower end, not 1280: from P4 SC2 holds at 199 to 222 and goes at 224 to 231 (7 loops), and from P5 it goes at 942 to 1007. P3 stands directly on P0's upper side and on the upper end of that right side, so the mesh is probably cut differently there. Not explained; no number was put into the script.
+    *Found since (2026-12-26, chunk F, not in the script yet): the 223 fp are no shortening. SC2 goes in by another side.* Read off by trying every corner point on SC2's first leg:
+
+    | Way | SC2 steers for | Which is | Walks (of those where any corner point fits) |
+    |---|---|---|---|
+    | P0 to P7 | P7's lower left corner + (1145, -573) | 1280 along the mesh edge to P2's upper right corner | 39 of 40 |
+    | P3 to P7 | P7's lower left corner + (0, -1280) | 1280 along the mesh edge to P2's upper left corner | 13 of 13 |
+    | P5 to P0 | P0's lower right corner + (-210, -1262) | 1280 along the mesh edge to the nexus' upper right corner | 12 of 17 |
+
+    So (1) mesh edges that end at a corner of the *target* are shortened by 1280 too, but the point is not pushed away from the target; (2) SC2 enters P7 and P0 by the lower side, not by the side that stands against P4 or P3; (3) the last such point is not smoothed away.
+    With (1), (3) and all touching sides but P6's shut, 129 more walks are exact (P5 to P0 32, P0 to P7 23, P3 to P7 19, P5 to P7 16, P0 to P3 11, P7 to P0 10, P3 to P4 9, P4 to P0 7, P4 to P7 2), and 62 are lost, 55 of them P3 to P4. *Not adopted:* what makes SC2 choose the side is not known, and "all but P6" is a special case. Without the choice of side, (1) and (3) gain nothing.
+    *Dead ends for the choice of side.* The pockets are the inner corners where two patches meet (P7's left side under P4, P0's right under P3, P5's lower side beside P4, P3's lower side beside P0).
+    (a) "A side that stands against another footprint is shut": SC2 enters P6 by such a side, and P4 from P3 (55 walks).
+    (b) Eleven ways of measuring a path (funnel, tight string, middles of edges or triangles, nearest points, number of triangles; to the centre or to the side): each picks the wrong side in 70 to 145 of 370 sampled walks.
+    (c) A fixed extra cost for a pocket: SC2 uses one where the open way is only 1150 fp longer (P1), and avoids one where it is 2784 (P7) and 5374 fp longer (P5).
     *Dead end:* judging "last point nearer than 1024" on the path before smoothing as well. It makes 13 more walks exact but loses 4 past the nexus to P0 (`rot-p0-q25`, loop 9). The first test of shortened sides (1307 walks lost, above) was spoilt by a mistake in the script: a corner point of P0 lies exactly on P3's outline, and the script took it for the entrance.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.

@@ -25,7 +25,7 @@
 - **Rung 1o (#916): one rule is found, in a script.** `profiler/path-finder.py`: mesh, funnel, smoothing by line of sight, following the points. Without any of the ten small rules it leaves the same 4 walks open, on 25 loops instead of 60. Physics doc §0, "One path finder in place of the small rules". The next steps are at the end of this list. Until then the small rules stay as they are, frozen: no new one, not even for the 4 open walks (decided 2026-12-25).
 - **The test on new walks failed (2026-12-26).** 224 recordings of one worker alone from every patch to every other, both bases (`p2p-*`). The unchanged script is wrong on 30 of 108 such walks from rest and on 840 of 3558 older walks on which SC2 sent a worker on. The game code is worse on both (41 and 1310). Walks from the nexus and normal mining stay exact. Physics doc §0, "First test on walks it was not made from".
 - **Repair begun (2026-12-26), stopped after two failed ideas.** Both were about when SC2 lets go of the last point before the target. Neither script nor game code was changed. Physics doc §0, "Dead ends of the repair".
-- **Next:** the repair in small chunks, listed under 1o further down. Chunks A to D are solved but for P6 to P4, P3 to P4 and P0's right side; next is that side together with F, the ways to P7. The path finder goes into the game code only once it is repaired. `RecordedWalkReplayTest` is red until the 52 new open walks are listed in `walk-differences.txt`. After #916 comes #918 (train times, saving for a Hatchery), before the rest of the ladder.
+- **Next:** the repair in small chunks, listed under 1o further down. Chunks A to D are solved but for P6 to P4, P3 to P4 and P0's right side; P0's right side and the ways to P7 (F) have one cause, found but not solved: which side of the target SC2 goes in by. The path finder goes into the game code only once it is repaired. `RecordedWalkReplayTest` is red until the 52 new open walks are listed in `walk-differences.txt`. After #916 comes #918 (train times, saving for a Hatchery), before the rest of the ladder.
 - **Working branch:** `issue-916-one-rule-round-corners`, cut from `main` on 2026-12-26. Everything before it is on `main`.
 
 Update this section at the end of every session: score, exact walks before and after, next step.
@@ -106,8 +106,8 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [x] C: P0 to P3 and P2 to P6 (4 walks): exact since 2026-12-26. The script took a step shortened by a push for braking. 114 walks became exact, none was lost
 - [x] D: the sides of the target. P0 to P5 exact since 2026-12-26: one rule for the sides of nexus and patch, 71 walks more exact, 3 lost (P5 to P0)
 - [ ] D2: P3 to P4 (2 walks, loop 19: the script lets go too late), and P0's right side, below P3 (P4 and P5 to P0)
-- [ ] E: P5 to P0 (2 walks): was the first two loops, ten loops since D; the same side of P0 as in D2
-- [ ] F: P0, P3, P5 to P7 (6 walks): SC2 takes another way from the first loop on
+- [ ] E: P5 to P0 (2 walks): was the first two loops, ten loops since D; same cause as F
+- [ ] F: P0, P3, P5 to P7 (6 walks), and P4, P5, P7 to P0: SC2 goes in by the target's lower side, not by the side that stands against another patch. The points it steers for are known to the fp (physics doc §0, chunk F). Open: how it chooses the side; shutting such sides, eleven measures of length and a fixed extra cost are dead ends
 - [ ] G: P4, P5 (top base) and P7 to P6 (4 walks): the same
 - [ ] Then the 840 walks on which SC2 sent a worker on, counted again: 732 after A and B, 624 after C, 564 after D
 
