@@ -578,6 +578,20 @@ What this means: the step, the braking, the stop at the outline and the push out
 
     61 walks won: P1 to P6 21, P1 to the other patches 19, P0 to P3 14, P3 to P4 4, P3 to P5, P6 and P7 1 each. 13 lost, all of 4 positions. By 1 fp: `sweep-rank-ghost-p3-top` 1546, 3366, 3606, 4700, 5186, 5426, `sweep-rank-p3-top` 695, 1060, 1665. By more: `sweep-rank-p3-top` 3485, `sweep-rank-p3-bot` 938 and 3489, `sweep-c3-top` 1716.
     *Open: how SC2 cuts the mesh where more than four corners lie on one circle.* The 9 walks lost by 1 fp are all on the top base, from P3. The script has an edge there from P0's upper left corner to the geyser's (122.5, 167); SC2 does not. On the bottom base our tie rule leaves that edge out, and the walks from the same places are right. Five corners lie on that circle: P0's and the geyser's (122.75, 165.75), (122.5, 166), (122.5, 167), (122.75, 167.25).
+    *Chunk I (2026-12-26): SC2's own cuts, read from the walks.* Each place was cut the other way, one at a time, and the walks counted. Names as on the top base; the script's tie rule is a guess and is right only in part:
+
+    | Place | SC2, top base | SC2, bottom base | Script right on | Walks that show it |
+    |---|---|---|---|---|
+    | P2–P7, on the way to P6 | P2NW–P7SE | P2NW–P7SE | bottom | from P2, P4, P5, P7 |
+    | P2–P7, on the way to P2 | P7SW–P2NE | P7SW–P2NE | top | 3 on each base, from P5 |
+    | P1–P2–P6, on the way to P6 | P1NW–P6NW | P1NW–P6NW | bottom | all but those from P1 |
+    | Inside P6, on the way to P6 | P6SW–P2SE | P6NW–P1NE | neither | 23 better, none worse; 12 better, none worse |
+    | Inside P4, on the way to P4 | P4NW–P7NW | P4SW–P5SE | both | 5 and 4 lost if turned |
+    | P0 and geyser, from P3 | an edge between the geyser's (122.75, 165.75) and (122.75, 167.25), or none from P0 to (122.5, 167) | the same | bottom | 9 lost in chunk H |
+
+    *A lead, not a rule yet:* inside the target, the cut goes to the corner of the neighbour that was created first. It fits all four cases (P4 with P7 and P5, P6 with P2 and P1, on both bases), which can still be chance (1 in 16). The unit numbers give the order of creation, the same in 554 recordings: top base P3 P2 P4 P1 P6 P7 P5 P0, bottom base P3 P1 P0 P4 P5 P2 P6 P7. A mesh that is built corner by corner, and keeps an edge when four corners lie on one circle, behaves like that. But one order of corners for all places does not work: on the top base the places inside P6 and beside it need different ones.
+    *It is not the main cause.* With SC2's cuts at P2–P7, P1–P2–P6 and inside P6: 12 walks won, 5 lost. No cut changes a single walk to P7.
+    *Dead ends:* one cut rule for both bases, lower left to upper right (12 won, 11 lost, 5 of them whole walks to P4 that were exact) or upper left to lower right (4 won, 20 lost); the target patch as one open area, as the nexus is (4 won, 43 lost).
     *Open, P0 to P3 (24 walks):* which side of P0 SC2 goes round. On the top base it goes right from starts as far left as x = -5077 from P0's centre, on the bottom base only to about -4207; the script changes over at about -3600 on both.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
