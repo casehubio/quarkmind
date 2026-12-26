@@ -596,6 +596,20 @@ What this means: the step, the braking, the stop at the outline and the push out
     *Where it counts most is behind another fault.* The script enters P7 by the left side, against P4. With that side closed by hand, and the cut at P2–P7 as SC2 has it (chunk I), the same rule makes 124 walks exact and loses the same 2: 458 to 336 walks, 3645 to 1920 wrong loops; P0 to P7 55 of 57, P3 to P7 23 of 29, P5 to P7 20 of 37. Without the cut it is 61. Neither is in the script: a closed side for one patch is no rule.
     *Closed sides are not the rule.* P4's left side against P5 has the same shape as P7's against P4, only moved, and SC2 walks through it: closed, 289 walks are lost. P6: 582 lost. P3: 15 won and 35 lost, all from P0, so it depends on where the worker starts. P1, P2, P5 and P4's right side: no walk decides.
     *Dead ends:* leaving out from the start forwards (55 of 57 from P0 to P7, but 158 other walks lost); counting the target's corners while walking too (761 lost); requiring the line to cross every shortened edge of the mesh (923 lost); another measure of length in A\* (through the middles of the edges, the centres of the triangles, towards the target, the path pulled tight, each with the first or the best way to a triangle): none makes SC2's side of P7 the shorter one. The length of the tight path up to the edge is a little better elsewhere (20 won, 6 lost, P0 to P3 and to P6), not adopted.
+    *Chunk F3 (2026-12-26): P7's side against P4's and P3's; two ideas, both failed.* 464 walks decide between a side that stands against a neighbour and the way round it (P7 113, P3 52, P4 299). For each the script's length of both ways was compared at the place where the walk starts; the number is how much longer the way round is, in fp:
+
+    | Target, from | SC2 goes round | SC2 takes the side |
+    |---|---|---|
+    | P7, from P0, P3, P4, P5, both bases | always, up to 2545 | never seen |
+    | P3, from P0, top base | up to 2127 | from 2446 |
+    | P3, from P0, bottom base | up to 664 | from 1120 |
+    | P4, from P3, top base | 716 to 1956 (10 walks, round P5) | from 4615 |
+    | P4, from P0 and P5, both bases | never seen | from 2600 |
+    | P4, from a place that is no patch | never seen | from 1594 |
+
+    So it is no fixed surcharge (1594 takes the side, 2545 does not). The way out of P0 to P3 turns over at different places on the two bases, where only the cuts of the mesh differ.
+    *Dead ends:* searching from the target to the worker (181 of the 464 wrong, 138 now); measures that depend on the triangles (middles of the unshortened edges, centres of the triangles, Demyen's largest lower bound; first or best way, with and without the distance to the target): 153 to 482 walks lost. They do put P0 to P3 right on the top base (10 walks), not on the bottom base.
+    *What it tells.* Every measure tried, in F2 and here, sends all 113 walks to P7 in by the side. P7 is therefore probably not a question of length: SC2's mesh there must differ from ours, at a place where P4's does not. Differences known: P4's centre lies on an edge of the mesh, P7's inside a triangle; P7 was created after the neighbour it stands against, P4 before. P0 to P3 is a question of its own.
     *Open, P0 to P3 (24 walks):* which side of P0 SC2 goes round. On the top base it goes right from starts as far left as x = -5077 from P0's centre, on the bottom base only to about -4207; the script changes over at about -3600 on both.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
