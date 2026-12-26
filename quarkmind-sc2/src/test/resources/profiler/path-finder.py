@@ -11,7 +11,7 @@ The path (Net.route), one way for every search, on the way out and on the way ho
   1. Triangles between the corners of all footprints. The target can be walked through, everything else not.
   2. The shortest way through the triangles, pulled tight (funnel). Every edge is shortened by 1280 fp at a footprint's corner.
      On the way home the nexus' own corners shorten its sides too.
-  3. Points nearer than 1024 fp are left out.
+  3. Points nearer than 1024 fp are left out; not the one the worker is on its way to, unless it is the last.
   4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp.
 Walking (follow), on each loop the first of these that applies:
   - the line to the target is clear: go there
@@ -24,8 +24,8 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, smooth='back', research=1, arrive=1, entry=1, cut=1, rounding='up')
-ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060),
+PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, cut=1, rounding='up')
+ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
           dict(entry=0), dict(cut=0), dict(rounding='nearest')]
 
 fp = lambda v: round(v * 4096)
@@ -282,8 +282,10 @@ class Net:
                 return orient(a, b, corner_point(SHAPES['N'], p, q)) * orient(a, b, corner_point(SHAPES['N'], q, p)) <= 0
         return True
 
-    def route(self, pos):
-        way = list(itertools.dropwhile(lambda p: math.dist(p, pos) < PARTS['near'], self.search(pos)))
+    def route(self, pos, to=None):
+        way = self.search(pos)
+        if not PARTS['keep'] or not way or way[0] != to or self.aim(way[1:]) == self.target:
+            way = list(itertools.dropwhile(lambda p: math.dist(p, pos) < PARTS['near'], way))
         if PARTS['smooth'] == 'none': return way
         i = 0 if PARTS['smooth'] == 'forward' else len(way) - 1
         while 0 <= i < len(way):
@@ -378,7 +380,7 @@ def follow(w):
         last_step = math.dist(pos, at[i - 1]) if i else 0
         if way is None: way = n.route(pos)
         elif way and n.sees(pos, n.target): way = []
-        elif PARTS['research'] and not n.clear(pos, n.aim(way)): way = n.route(pos)
+        elif PARTS['research'] and not n.clear(pos, n.aim(way)): way = n.route(pos, n.aim(way))
         elif way and n.aim(way) != n.target:
             left = math.dist(pos, way[0])
             if len(way) == 1 and left < PARTS['near']: way = n.route(pos)

@@ -403,7 +403,7 @@ What this means: the step, the braking, the stop at the outline and the push out
 
 1. Triangles between the corners of all footprints (constrained Delaunay). The target can be walked through.
 2. The shortest way through the triangles, pulled tight (funnel). Every edge is shortened by 1280 fp at a footprint's corner. On the way home the nexus' own corners shorten its sides too, so the place where it is entered can be a point of the path. The worker steers for the centre then, not for that place.
-3. Points nearer than 1024 fp are left out.
+3. Points nearer than 1024 fp are left out. Not the point the worker is on its way to, unless it is the last one before the target (added 2026-12-26, chunk A below).
 4. From the end backwards, a point goes when its neighbours see each other (the clear line of rung 1e).
 
 *Walking*, on each loop the first that applies: the target is in sight, go there; the leg is blocked, search again; the last point is nearer than 1024 fp, search again; the point is nearer than the last step was long, take the next.
@@ -455,7 +455,7 @@ What this means: the step, the braking, the stop at the outline and the push out
   - *Dead ends of the repair (2026-12-26, two ideas):*
     1. *SC2 lets go once the path pulled afresh from where the worker stands is straight.* Wherever SC2 keeps the point, that path is indeed still bent. But it is bent as well on all the loops of the right column.
     2. *The sides of the target patch are shortened by 1280 fp like the nexus' sides on the way home, and the line must enter through the shortened side.* It makes 55 of the 59 wrong walks from P0 to P5 right (68 walks in all) and 1307 others wrong, 729 of them under one order, all on the way out; the way home is unchanged.
-  - *Chunk A, begun (2026-12-26, not solved).* From P6 to P3, P4, P5 and P7 the script searches again on loop 14 and leaves out P2SW(-1263,-211), 989 fp ahead, because it is nearer than 1024. SC2 keeps it. From P6 to P0, where it is the last point, SC2 lets go of it at that distance. Leaving out only the *last* point within 1024 fp removes the large error of loop 14 on all 8 walks, but it is not SC2's rule:
+  - *Chunk A, the wrong point is solved (2026-12-26); 1 fp is left, chunk B.* From P6 to P3, P4, P5 and P7 the script searches again on loop 14 and leaves out P2SW(-1263,-211), 989 fp ahead, because it is nearer than 1024. SC2 keeps it. From P6 to P0, where it is the last point, SC2 lets go of it at that distance. Leaving out only the *last* point within 1024 fp removes the large error of loop 14 on all 8 walks, but it is not SC2's rule:
 
     | Near point left out only if it is the last | Exact walks lost |
     |---|---|
@@ -464,7 +464,15 @@ What this means: the step, the braking, the stop at the outline and the push out
     | only when searching again on the way | 308 |
     | only when searching again, tested after smoothing | 80 |
 
-    Many of the walks lost start beside a corner and go wrong on loops 1 to 4. There SC2 does leave out a near point that is not the last.
+    Many of the walks lost start beside a corner and go wrong on loops 1 to 4. There SC2 does leave out a near point that is not the last. The difference is whether the worker is already on its way to that point. When SC2 searches again and the path still begins with the point the worker steers for, it keeps it; "last" is judged on the path before smoothing. Never searching again instead loses 3 to 56 exact walks: P0NE to P3 (`side-8w-p3`, loop 14) takes up a new corner point on the way.
+
+    | `path-finder.py` and `sent-on-walks.py` | Before | After |
+    |---|---|---|
+    | From rest, patch to patch (108) | 30 wrong, 247 loops | 27 wrong, 230 loops |
+    | Ordered on by us (108), after the first step | 32 wrong, 223 loops | 32 wrong, 213 loops |
+    | Sent on by SC2 (3558), after the first step | 840 wrong, 3759 loops | 836 wrong, 3690 loops |
+
+    7 walks became exact and 51 more have fewer wrong loops; none has more. `path-finder.py keep=0` switches it off.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
 - *Read from the recordings, not derived:* how the mesh is cut between the nexus and P1 on the top base (1 walk needs it). Everywhere else one tie rule, upper left to lower right on the map, gives SC2's cuts, also at P4 on both bases.
