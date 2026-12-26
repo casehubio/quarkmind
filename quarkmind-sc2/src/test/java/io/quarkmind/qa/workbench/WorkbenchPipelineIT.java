@@ -294,7 +294,7 @@ class WorkbenchPipelineIT {
             System.out.printf("[DIAG] LLM worker did not complete within 30s — check Claude CLI / Vertex config%n");
             throw new AssertionError("Commentary LLM worker did not produce an event within 30s. " +
                                      "Moments were detected, trigger was built, but the engine worker (Claude CLI via Vertex) " +
-                                     "did not complete. Check: claude CLI auth, CLAUDE_CODE_USE_VERTEX, ANTHROPIC_VERTEX_PROJECT_ID");
+                                     "did not complete. Check quarkmind-sc2/agent-config.yaml and the Google sign-in, see docs/guides/consumer-guide.md");
         } finally {
             ws.sendClose(WebSocket.NORMAL_CLOSURE, "done").join();
         }

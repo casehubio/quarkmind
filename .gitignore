@@ -68,4 +68,4 @@ proj
 __pycache__/
 
 # Names your own Google Cloud project; see docs/guides/consumer-guide.md, Claude for commentary and coaching
-agent-config.yaml
+agent-config*.yaml

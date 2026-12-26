@@ -8,6 +8,7 @@ import io.quarkmind.domain.Race;
 import io.quarkmind.domain.SC2Data;
 import io.quarkmind.sc2.emulated.EmulatedGame;
 import io.quarkmind.sc2.emulated.RaceModelFactory;
+import org.jboss.logging.Logger;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 
 public class SC2PlaybookRunner {
+
+    private static final Logger LOG = Logger.getLogger(SC2PlaybookRunner.class);
 
     private final SC2DeliveryHandler handler;
     private final EmulatedGame game;
@@ -93,6 +96,10 @@ public class SC2PlaybookRunner {
                         if (outcome.success()) {fired[i] = true;}
                     } else {
                         fired[i] = true;
+                        if (!outcome.success() && !step.loop()) {
+                            LOG.warnf("[PLAYBOOK] %s refused at tick %d and not tried again: %s",
+                                      step.action(), tick, outcome.error());
+                        }
                     }
                 }
             }

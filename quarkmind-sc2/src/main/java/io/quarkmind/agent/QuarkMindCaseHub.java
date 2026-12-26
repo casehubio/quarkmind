@@ -332,7 +332,7 @@ public class QuarkMindCaseHub extends CaseHub {
                              List<Worker> workers) {
         if (chatModelInstance == null || !chatModelInstance.isResolvable()) {
             log.warn("[CASEHUB] No ChatModel bean available — advisory workers omitted. "
-                    + "Configure an LLM provider (e.g. quarkus-langchain4j-anthropic) to enable advisory.");
+                    + "Set up Claude in agent-config.yaml (docs/guides/consumer-guide.md) to enable advisory.");
             return 0;
         }
         if (advisorRegistrar == null) {
@@ -426,7 +426,7 @@ public class QuarkMindCaseHub extends CaseHub {
         }
         if (chatModelInstance == null || !chatModelInstance.isResolvable()) {
             log.warn("[CASEHUB] No ChatModel bean available — commentary workers omitted. "
-                    + "Configure an LLM provider (e.g. quarkus-langchain4j-anthropic) to enable commentary.");
+                    + "Set up Claude in agent-config.yaml (docs/guides/consumer-guide.md) to enable commentary.");
             return 0;
         }
         if (advisorRegistrar == null) {

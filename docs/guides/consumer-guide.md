@@ -242,7 +242,11 @@ Sign in once with `gcloud auth application-default login`. No API key is needed.
 - `defaults.backend` and `casehub.platform.agent.default-backend` must name the same backend.
 - `~/.casehub/agent-config.yaml` is read too. The project's file wins, per vendor as a whole and not per line.
 
-Without the file the app starts, but no commentary or coaching comes.
+Without the file the app starts and reports its Claude workers as ready, but every call fails.
+
+Commentary also has a switch, `quarkmind.commentary.enabled`. It is on in the `replay` profile only.
+
+With the file in place, the integration tests (`mvn verify -DskipITs=false`) make real calls that cost money (#921).
 
 ## What It Does NOT Do
 
