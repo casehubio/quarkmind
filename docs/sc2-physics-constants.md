@@ -464,7 +464,7 @@ What this means: the step, the braking, the stop at the outline and the push out
     | only when searching again on the way | 308 |
     | only when searching again, tested after smoothing | 80 |
 
-    Many of the walks lost start beside a corner and go wrong on loops 1 to 4. There SC2 does leave out a near point that is not the last. The difference is whether the worker is already on its way to that point. When SC2 searches again and the path still begins with the point the worker steers for, it keeps it; "last" is judged on the path before smoothing. Never searching again instead loses 3 to 56 exact walks: P0NE to P3 (`side-8w-p3`, loop 14) takes up a new corner point on the way.
+    Many of the walks lost start beside a corner and go wrong on loops 1 to 4. There SC2 does leave out a near point that is not the last. The difference is whether the worker is already on its way to that point. When SC2 searches again and the path still begins with the point the worker steers for, it keeps it; "last" is judged on the path before smoothing. Never searching again instead loses 3 to 56 exact walks: from the nexus to P3 (`side-8w-p3`, loop 14) SC2 does take up a new corner point on the way.
 
     | `path-finder.py` and `sent-on-walks.py` | Before | After |
     |---|---|---|
