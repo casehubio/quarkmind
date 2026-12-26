@@ -442,6 +442,19 @@ What this means: the step, the braking, the stop at the outline and the push out
   - So "4 of 4744 open" is true only of walks under one order: from the nexus to a patch, and home.
   - A worker SC2 sends on starts again from rest at the dock. One that we order on in mid-walk keeps its speed and turns at once. In 352 of the 3558 no way of starting gives the first step, so its aim is wrong there too.
   - *Seen, not explained.* From P0 to P5 SC2 walks up to the point below P0's lower right corner and takes the next point on arrival; the script lets go of it as soon as the target is in sight. From P7 to P6 SC2 steers for a point below P7's lower left corner that is not on the script's way. From P0 and P3 to P7 no mesh point of the script fits on many loops. 207 of the 840 are off by 1 fp only, mostly at points never needed before, so the rounding of points is wrong there.
+  - **When SC2 lets go of the last point although the target is in sight (2026-12-26, measured, not explained).** Counted over all 8978 walks, only loops on which SC2's step fits the point or the target and not both, before arrival at the point. "Goes for the target" is the first such loop after one that fits the point:
+
+    | Way | SC2 keeps the point | SC2 goes for the target |
+    |---|---|---|
+    | P0SE(-210,-1280) to P5 | 83 loops, 54 walks | 1 loop, at 511 fp with a step of 511: arrival |
+    | P2SW(-1263,-211) to P3 | 3 loops, 3 walks | 0 |
+    | P4SW(-635,-1112) to P0 | 5 loops, 4 walks | 2 loops, 2 walks |
+    | the 12 other ways where it is seen | 0 | 306 loops |
+
+    P4SW to P0 is the smallest contradiction: same point, same target. SC2 lets go at (-43,-1131) and (-3,-1124) from the corner (`side-7w-p4`, `like-for-like-24w-run3`) and keeps the point at (19,-1262), (49,-1219), (51,-1233), (156,-1253) and (446,-1359).
+  - *Dead ends of the repair (2026-12-26, two ideas):*
+    1. *SC2 lets go once the path pulled afresh from where the worker stands is straight.* Wherever SC2 keeps the point, that path is indeed still bent. But it is bent as well on all the loops of the right column.
+    2. *The sides of the target patch are shortened by 1280 fp like the nexus' sides on the way home, and the line must enter through the shortened side.* It makes 55 of the 59 wrong walks from P0 to P5 right (68 walks in all) and 1307 others wrong, 729 of them under one order, all on the way out; the way home is unchanged.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
 - *Read from the recordings, not derived:* how the mesh is cut between the nexus and P1 on the top base (1 walk needs it). Everywhere else one tie rule, upper left to lower right on the map, gives SC2's cuts, also at P4 on both bases.
