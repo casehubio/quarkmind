@@ -108,12 +108,12 @@ def moved_out(x, y, distance):
         else: near = mid
 
 
-def pushed(p, box):
+def pushed(p, box, far=CLEAR):
     x0, x1, y0, y1 = box
     dx, dy = 2 * p[0] - x0 - x1, 2 * p[1] - y0 - y1
     ox, oy = max(0, x0 - p[0], p[0] - x1), max(0, y0 - p[1], p[1] - y1)
-    if (ox, oy) == (0, 0) or ox * ox + oy * oy >= CLEAR * CLEAR: return p
-    o = (0, CLEAR) if ox == 0 else (CLEAR, 0) if oy == 0 else moved_out(ox, oy, CLEAR)
+    if (ox, oy) == (0, 0) or ox * ox + oy * oy >= far * far: return p
+    o = (0, far) if ox == 0 else (far, 0) if oy == 0 else moved_out(ox, oy, far)
     return p[0] + sign(dx) * (o[0] - ox), p[1] + sign(dy) * (o[1] - oy)
 
 
@@ -165,25 +165,21 @@ def owner(t):
 
 
 def corner_point(shape, c, to, left, bottom):
-    """The end of the mesh edge from corner c, 1280 fp from the footprint. SC2 takes the direction from the left end of the edge
-    to the right one, as the worker crosses it, times 1280, and rounds down on the map's axes: left end plus that, right end minus that."""
+    """The end of the mesh edge from corner c: 1280 fp along the edge, then pushed out to 1280 fp from the footprint, as a worker
+    is pushed out to 1024. SC2 takes the direction from the left end of the edge to the right one, as the worker crosses it, times
+    1280, and rounds down on the map's axes: left end plus that, right end minus that."""
     i, dx, dy = shape.index(c), to[0] - c[0], to[1] - c[1]
     s = 1 if left != bottom else -1   # walks on the bottom base are mirrored here, so left and right have changed places
-    ux, uy = normalise(s * dx, -s * dy if bottom else s * dy)
-    ox, oy = abs(ux * RADIUS >> 12), abs(uy * RADIUS >> 12)
-    if PARTS['rounding'] == 'away': ox, oy = abs(ux) * RADIUS >> 12, abs(uy) * RADIUS >> 12
-    for k in (1, len(shape) - 1):
-        n = shape[(i + k) % len(shape)]
-        sx, sy = n[0] - c[0], n[1] - c[1]
-        if dx * sx + dy * sy <= 0: continue
-        if sx == 0: return c[0] + sign(dx) * RADIUS, c[1] + sign(dy) * oy
-        if sy == 0: return c[0] + sign(dx) * ox, c[1] + sign(dy) * RADIUS
+    along = normalise(s * dx, -s * dy if bottom else s * dy)
+    ox, oy = [abs(u * RADIUS >> 12) if PARTS['rounding'] == 'map' else (abs(u) * RADIUS + 4095) // 4096 for u in along]
+    # the nearest part of the footprint: the side the edge runs back along, or else the corner itself
+    n = next((n for n in (shape[(i + 1) % len(shape)], shape[i - 1]) if dx * (n[0] - c[0]) + dy * (n[1] - c[1]) > 0), c)
+    sx, sy = n[0] - c[0], n[1] - c[1]
+    if sx and sy:   # slanted nexus side, not recorded
         area = abs(dx * sy - dy * sx)
-        f = RADIUS * math.hypot(sx, sy) / area if area else RADIUS / math.hypot(dx, dy)   # slanted nexus side, not recorded
+        f = RADIUS * math.hypot(sx, sy) / area if area else RADIUS / math.hypot(dx, dy)
         return c[0] + round(dx * f), c[1] + round(dy * f)
-    if PARTS['rounding'] == 'away': ox, oy = (abs(ux) * RADIUS + 4095) // 4096, (abs(uy) * RADIUS + 4095) // 4096
-    x, y = moved_out(ox, oy, RADIUS)
-    return c[0] + sign(dx) * x, c[1] + sign(dy) * y
+    return pushed((c[0] + sign(dx) * ox, c[1] + sign(dy) * oy), (min(c[0], n[0]), max(c[0], n[0]), min(c[1], n[1]), max(c[1], n[1])), RADIUS)
 
 
 def funnel(start, gates, goal):

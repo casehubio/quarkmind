@@ -352,7 +352,7 @@ The earlier form (distance towards the target's centre against rounded speed * n
   | P2 upper left to P4, top base | (-573, 1145) | (-572, 1146), 143 of 143 |
   | P0 lower right to the nexus | (-211, -1280) on the top base, 729 of 729 | (-210, 1280) on the bottom base, 741 of 741 |
 
-  This is one rule for both kinds of edge below, and it explains the points that were open there. Lengths compared with 1024 fp are SC2's whole-number lengths.
+  This is one rule for both kinds of edge below, and it explains the points that were open there. After rounding, the point is pushed out until it is 1280 fp from the footprint: *the same push that keeps a worker 1024 fp away* (`ClearancePush`), only farther. The two kinds of edge need no code of their own (2026-12-26: no loop of 8978 walks changes). Only the slanted sides of a nexus do; nothing is recorded there. Lengths compared with 1024 fp are SC2's whole-number lengths.
 - **The older way (2026-12-25, `WalkingMesh#pointOnEdge`; the rounding was the best of several ways tried, not proven).** SC2's unit vector of the edge, in 4096ths, times 1280.
   - *The edge leaves between the two sides:* each part is rounded up, away from the corner. If that is still nearer than 1280 fp, the point is moved out by the same search as a worker that ends too near. Recorded: (635.0, 1111.25) as (635, 1112), (572.5, 1145.0) as (573, 1145), (1262.5, 210.3) as (1263, 211), and at 45 degrees (905, 905) as (906, 906).
   - *The edge runs back along an upright or level side:* 1280 across the side, and along it the unit vector's part, cut. P2's upper left corner on the edge to the nexus gives (-1280, -572), not (-1280, -640): only -572 to -566 fits 17 steps of `corner-s2-a` and `like-for-like-24w-run6`, and all 51 recorded runs toward the point fit -572.
@@ -494,7 +494,7 @@ What this means: the step, the braking, the stop at the outline and the push out
     | Ordered on by us (108), after the first step | 32 wrong, 213 loops | 23 wrong, 204 loops |
     | Sent on by SC2 (3558), after the first step | 836 wrong, 3690 loops | 732 wrong, 3478 loops |
 
-    122 walks became exact and 35 more have fewer wrong loops; one is lost by one loop (`like-for-like-36w-run4` to P7, loop 15: SC2 lets go of the last point at 1024.2 fp). "At most 1024" for the last point and "less than 1024" at the start would keep it, but one walk each is too little for two different limits. `path-finder.py rounding=away` brings the older way back.
+    122 walks became exact and 35 more have fewer wrong loops; one is lost by one loop (`like-for-like-36w-run4` to P7, loop 15: SC2 lets go of the last point at 1024.2 fp). "At most 1024" for the last point and "less than 1024" at the start would keep it, but one walk each is too little for two different limits. `path-finder.py rounding=away` rounds both parts away from the corner instead: 36 of 5312 walks differ, on 270 loops, against 29 on 255.
     *Left:* 123 walks are off by 1 fp only. Towards P7's upper left point (-1280, 0) about loops 18 to 21, 52 loops; towards points on edges to geysers (P0, P1, P3), where the shape of the free geyser may be wrong; towards P4's lower left point at the start.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
