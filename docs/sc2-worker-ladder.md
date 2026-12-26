@@ -110,9 +110,10 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [ ] I: how SC2 cuts the mesh where four or more corners lie on one circle: SC2's cuts are read off at six places (physics doc §0, chunk I). Lead: the neighbour created first. Worth about 20 walks, none of them to P7. Set aside
 - [ ] D3: when SC2 searches again: past P7 to P4 it stays with its corner point although the line to it is blocked (13 walks, 9 of them lost in D2). Seven ways tried, all dead ends (physics doc §0, chunk D2)
 - [x] E: P5 to P0 (2 walks): exact since 2026-12-26, with A\* and target corners that are not pushed; 62 walks more exact, 7 lost
-- [ ] F: P0, P3, P5 to P7 (6 walks): SC2 goes in by P7's lower side, the script by the left one. The points it steers for are known to the fp (physics doc §0, chunk F, with seven dead ends; the cut between P2 and P7 is not the cause). Set aside
+- [x] F2: the target's own corners count when points are left out, and "target in sight, go" holds from the first loop: 8 walks won, 2 lost (physics doc §0, chunk F2)
+- [ ] F: P0, P3, P5 to P7 (6 walks): SC2 goes in by P7's lower side, the script by the left one. The points it steers for are known to the fp (physics doc §0, chunk F, with seven dead ends; the cut between P2 and P7 is not the cause). With that side closed and SC2's own cut at P2–P7, 124 walks are exact with F2, so the points are understood; only **why SC2 does not take the left side** is open. Not the measure of length (six tried)
 - [ ] G: P4, P5 (top base) and P7 to P6 (4 walks): the same
-- [ ] Then the 840 walks on which SC2 sent a worker on, counted again: 732 after A and B, 624 after C, 564 after D, 513 after E, 507 with the real edge of the ground, 466 after D2, 420 after H
+- [ ] Then the 840 walks on which SC2 sent a worker on, counted again: 732 after A and B, 624 after C, 564 after D, 513 after E, 507 with the real edge of the ground, 466 after D2, 420 after H, 414 after F2
 
 **1n — #899: Record the 138 recordings with a live opponent again, without one**
 

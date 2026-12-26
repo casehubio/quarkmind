@@ -13,8 +13,9 @@ The path (Net.route), one way for every search, on the way out and on the way ho
      at a footprint's corner, the target's too. So the place where the target is entered can be a point; the worker steers for the
      centre then. Only the points of the finished path are pushed off the footprints that are in the way.
   3. Points nearer than 1024 fp are left out; not the one the worker is on its way to, unless it is the last.
-  4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp.
-Walking (follow), on each loop the first of these that applies:
+  4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp,
+     and the target's corners too.
+Walking (follow), on each loop, the first one included, the first of these that applies:
   - it is on its way to the last point of the path (before step 4), and the line to the target is clear: go there
   - the line to the point steered for is blocked: search again
   - it is the last point and nearer than 1024 fp: search again
@@ -25,9 +26,9 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, rounding='map')
+PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
-          dict(entry=0), dict(late=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(own=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -329,11 +330,16 @@ class Net:
         if PARTS['smooth'] == 'none': return way, last
         i = 0 if PARTS['smooth'] == 'forward' else len(way) - 1
         while 0 <= i < len(way):
-            gone = way[i] not in self.entries and self.clear(way[i - 1] if i else pos, way[i + 1] if i + 1 < len(way) else self.target)
+            gone = way[i] not in self.entries and self.sees(way[i - 1] if i else pos, way[i + 1] if i + 1 < len(way) else self.target)
             if gone: way.pop(i)
             if PARTS['smooth'] != 'forward': i -= 1
             elif not gone: i += 1
-        return way, last
+        return [] if PARTS['own'] and way and way[0] == last and self.clear(pos, self.target) else way, last
+
+    def sees(self, a, b):
+        """As clear, but the target's own corners count as well."""
+        own = PARTS['own'] and b == self.target and a != b and any(math.dist(nearest(c, a, b), c) < CLEAR for c in self.goal)
+        return not own and self.clear(a, b)
 
     def aim(self, way):
         """The place where the target is entered counts as a point of the path, but the worker steers for the centre."""
