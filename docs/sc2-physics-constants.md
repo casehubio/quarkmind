@@ -611,6 +611,18 @@ What this means: the step, the braking, the stop at the outline and the push out
     *Dead ends:* searching from the target to the worker (181 of the 464 wrong, 138 now); measures that depend on the triangles (middles of the unshortened edges, centres of the triangles, Demyen's largest lower bound; first or best way, with and without the distance to the target): 153 to 482 walks lost. They do put P0 to P3 right on the top base (10 walks), not on the bottom base.
     *What it tells.* Every measure tried, in F2 and here, sends all 113 walks to P7 in by the side. P7 is therefore probably not a question of length: SC2's mesh there must differ from ours, at a place where P4's does not. Differences known: P4's centre lies on an edge of the mesh, P7's inside a triangle; P7 was created after the neighbour it stands against, P4 before. P0 to P3 is a question of its own.
     *Dead end, the order of creation (2026-12-26):* the mesh built corner by corner in the order in which SC2 made the patches, an edge that is there stays when four corners lie on one circle. 144 variants: every order of the four corners of a patch, the target as created, first or last, geysers and nexus before or after. The best gives 8 of the 12 cuts read off in chunk I. P7's left side is an open edge in all 144: around it there is only one Delaunay triangulation, so no order can close it. The lead of chunk I holds inside the targets only.
+    *Chunk G1 (2026-12-26): to P6 between P2 and P7, or left of P2 and in by the gap at P1.* SC2's way was read off by forcing the script down each way in turn; 369 of 446 walks on which the worker was sent on, or went from patch to patch, fit one way better. The number is how much longer the way between P2 and P7 is, in fp, by the script's measure:
+
+    | From, base | The script's cuts: SC2 goes between | goes left | SC2's cuts (chunk I): between | left |
+    |---|---|---|---|---|
+    | P4, top | up to 2218, one 2443 | from 2349 | up to 1384, one 1608 | from 1515 |
+    | P4, bottom | up to 836 | from 945 | up to 520 | from 629 |
+    | P5, top | up to 3804 | from 3804 | up to 2970 | from 2970 |
+    | P5, bottom | one of 1363 | from 1363 | one of 1046 | from 1046 |
+
+    So the choice is a comparison of two lengths, with one clean tipping point per start patch and base. The script's own is 0: it goes left too often, mostly on the top base.
+    *SC2's cuts explain about half.* 47 walks go the wrong way in the script. With the cut inside P6 as SC2 has it 33 (8 walks to P6 won, none lost), with all three of chunk I 29 (12 won, 2 lost). On the bottom base 2 to 3 are left. On the top base 26 to 27, of them P4 16 and P5 5. Not in the script: the cuts are read off place by place, the rule behind them is not known.
+    *Dead ends:* another measure of length together with SC2's cuts (path pulled tight: 28 go the wrong way, not 29; middles of the edges 59; whole path tight 41); any other cut on the top base: with SC2's three in place each remaining place was turned, one at a time, on both bases (673 variants). None brings the top base below 26. What makes the way left of P2 dearer on the top base by another 870 fp or so is open.
     *Open, P0 to P3 (24 walks):* which side of P0 SC2 goes round. On the top base it goes right from starts as far left as x = -5077 from P0's centre, on the bottom base only to about -4207; the script changes over at about -3600 on both.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
