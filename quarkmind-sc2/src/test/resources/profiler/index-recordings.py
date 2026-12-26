@@ -31,6 +31,10 @@ FAMILIES = [
     (r'(debug-create-1w|lone)', 'One worker, one patch',
      'One created probe, sent once to one patch, then left alone for whole mining cycles. p0..p7 cover every patch. The '
      'base for walking, rounding, braking, aim, stopping and deposit. `far` goes to P7, `mid` to P6. lone: from a chosen start tile.'),
+    (r'p2p-', 'One worker, from patch to patch',
+     'p2p-KIND-pA-pB-base, one launch each (`PatchToPatchWalkProfilerTest`, #916). rest: created where a lone worker docks at patch A and sent to B. sent: '
+     'walks from the nexus to A and is ordered to B on the loop it arrives at the dock; its order changes on the way, so that walk is not counted here as a '
+     'complete one. It keeps its speed then, while a worker SC2 itself sends on starts again from rest.'),
     (r'(gate1-1w|walk-crossing|mineral-1w)', 'One worker, other single runs',
      'gate1-1w: P0 with order targets. walk-crossing: does a probe go round a neighbour patch. mineral-1w-facing: with facing.'),
     (r'corner-', 'Several workers at chosen starts, each to its own patch',
