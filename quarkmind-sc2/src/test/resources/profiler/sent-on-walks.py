@@ -67,10 +67,9 @@ def judge(s):
     ways = {'from rest': lambda to: pf.step((0, 0), to, 1), 'speed and direction kept': lambda to: pf.step(s.velocity, to, 1), 'speed kept, turned at once': turned}
     first, wrong = [k for k, take in ways.items() if off(0, take) == (0, 0)], []
     for i in range(1, len(aims)):
-        v = w.at[i][0] - w.at[i - 1][0], w.at[i][1] - w.at[i - 1][1]
-        now, before = pf.rounded_length((w.at[i + 1][0] - w.at[i][0], w.at[i + 1][1] - w.at[i][1])), pf.rounded_length(v)
-        d = off(i, lambda to: pf.step(v, to, -1 if before > 0 and now < min(before + 40, 720) - 20 else 1))
-        if d != (0, 0): wrong.append((i + 1, *d))
+        (px, py), p, q, (x, y) = w.at[i - 1], w.at[i], w.at[i + 1], aims[i]
+        e = pf.next_place(p, (p[0] - px, p[1] - py), (x - p[0], (pf.MIRROR - y if w.bottom else y) - p[1]), q, boxes)
+        if e != q: wrong.append((i + 1, e[0] - q[0], e[1] - q[1]))
     return s, first, wrong, ' > '.join(k for k, _ in itertools.groupby(pf.name(w, p) for p in aims))
 
 

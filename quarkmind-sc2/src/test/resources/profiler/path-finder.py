@@ -393,6 +393,18 @@ def follow(w):
 def rounded_length(v): return (math.isqrt(4 * v[0] ** 2 + 4 * v[1] ** 2) + 1) // 2
 
 
+def next_place(p, v, to, q, boxes):
+    """Where a worker at p with step v ends when it steers for p + to. Whether SC2 went faster or braked is read from the length of
+    its step to q (BrakeDecisionTest holds that rule); compared after the push, which can shorten a step as much as braking does."""
+    ends, now = [], rounded_length((q[0] - p[0], q[1] - p[1]))
+    for op in (1, -1):
+        s = step(v, to, op)
+        e = p[0] + s[0], p[1] + s[1]
+        for b in boxes: e = pushed(e, b)
+        ends.append(e)
+    return min(ends, key=lambda e: abs(rounded_length((e[0] - p[0], e[1] - p[1])) - now))
+
+
 def differences(w):
     boxes = []
     for i, (x, y) in enumerate(PATCHES):
@@ -401,11 +413,7 @@ def differences(w):
     out, v = [], (0, 0)
     for i, (x, y) in enumerate(follow(w)):
         p, q = w.at[i], w.at[i + 1]
-        now, before = rounded_length((q[0] - p[0], q[1] - p[1])), rounded_length(v)
-        op = -1 if before > 0 and now < min(before + 40, 720) - 20 else 1   # SC2's own choice; BrakeDecisionTest holds that rule
-        s = step(v, (x - p[0], (MIRROR - y if w.bottom else y) - p[1]), op)
-        e = p[0] + s[0], p[1] + s[1]
-        for b in boxes: e = pushed(e, b)
+        e = next_place(p, v, (x - p[0], (MIRROR - y if w.bottom else y) - p[1]), q, boxes)
         if e != q: out.append((i + 1, e[0] - q[0], e[1] - q[1]))
         v = q[0] - p[0], q[1] - p[1]
     return out

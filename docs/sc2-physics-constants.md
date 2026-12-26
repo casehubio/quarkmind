@@ -494,8 +494,17 @@ What this means: the step, the braking, the stop at the outline and the push out
     | Ordered on by us (108), after the first step | 32 wrong, 213 loops | 23 wrong, 204 loops |
     | Sent on by SC2 (3558), after the first step | 836 wrong, 3690 loops | 732 wrong, 3478 loops |
 
-    122 walks became exact and 35 more have fewer wrong loops; one is lost by one loop (`like-for-like-36w-run4` to P7, loop 15: SC2 lets go of the last point at 1024.2 fp). "At most 1024" for the last point and "less than 1024" at the start would keep it, but one walk each is too little for two different limits. `path-finder.py rounding=away` rounds both parts away from the corner instead: 36 of 5312 walks differ, on 270 loops, against 29 on 255.
+    122 walks became exact and 35 more have fewer wrong loops; one is lost by one loop (`like-for-like-36w-run4` to P7, loop 15: SC2 lets go of the last point at 1024.2 fp). "At most 1024" for the last point and "less than 1024" at the start would keep it, but one walk each is too little for two different limits. `path-finder.py rounding=away` rounds both parts away from the corner instead: 36 of 5312 walks differ, on 270 loops, against 29 on 255 (counted before chunk C).
     *Left:* 123 walks are off by 1 fp only. Towards P7's upper left point (-1280, 0) about loops 18 to 21, 52 loops; towards points on edges to geysers (P0, P1, P3), where the shape of the free geyser may be wrong; towards P4's lower left point at the start.
+  - *Chunk C, one loop wrong (2026-12-26): our reading of the recording was wrong, not the path.* Both scripts read from the length of SC2's step whether it went faster or braked. A push off a corner shortens a step too (P0 to P3, loop 15: 546, then 543), and that was taken for braking. `next_place` now compares the lengths after the push.
+
+    | `path-finder.py` and `sent-on-walks.py` | Before | After |
+    |---|---|---|
+    | From rest, patch to patch (108) | 22 wrong, 219 loops | 18 wrong, 215 loops |
+    | Ordered on by us (108), after the first step | 23 wrong, 204 loops | 21 wrong, 202 loops |
+    | Sent on by SC2 (3558), after the first step | 732 wrong, 3478 loops | 624 wrong, 3301 loops |
+
+    114 walks became exact, 45 more have fewer wrong loops, none is lost. P0 to P3 and P2 to P6 are exact. `RecordedWalkReplayTest` lets the emulator choose the speed itself, but it reads the braking *state* before each loop the same old way: check that when the path finder moves into the game code. P3 to P4 is something else: on loop 19 SC2 already steers for the target while the script steers for a point on an edge to the target patch itself. That belongs to chunk D.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
 - *Read from the recordings, not derived:* how the mesh is cut between the nexus and P1 on the top base (1 walk needs it). Everywhere else one tie rule, upper left to lower right on the map, gives SC2's cuts, also at P4 on both bases.

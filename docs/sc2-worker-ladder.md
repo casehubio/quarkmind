@@ -25,7 +25,7 @@
 - **Rung 1o (#916): one rule is found, in a script.** `profiler/path-finder.py`: mesh, funnel, smoothing by line of sight, following the points. Without any of the ten small rules it leaves the same 4 walks open, on 25 loops instead of 60. Physics doc §0, "One path finder in place of the small rules". The next steps are at the end of this list. Until then the small rules stay as they are, frozen: no new one, not even for the 4 open walks (decided 2026-12-25).
 - **The test on new walks failed (2026-12-26).** 224 recordings of one worker alone from every patch to every other, both bases (`p2p-*`). The unchanged script is wrong on 30 of 108 such walks from rest and on 840 of 3558 older walks on which SC2 sent a worker on. The game code is worse on both (41 and 1310). Walks from the nexus and normal mining stay exact. Physics doc §0, "First test on walks it was not made from".
 - **Repair begun (2026-12-26), stopped after two failed ideas.** Both were about when SC2 lets go of the last point before the target. Neither script nor game code was changed. Physics doc §0, "Dead ends of the repair".
-- **Next:** the repair in small chunks, listed under 1o further down. Chunks A and B are solved but for P6 to P4; C is next. The path finder goes into the game code only once it is repaired. `RecordedWalkReplayTest` is red until the 52 new open walks are listed in `walk-differences.txt`. After #916 comes #918 (train times, saving for a Hatchery), before the rest of the ladder.
+- **Next:** the repair in small chunks, listed under 1o further down. Chunks A, B and C are solved but for P6 to P4; D is next: how SC2 treats the sides of the target patch. The path finder goes into the game code only once it is repaired. `RecordedWalkReplayTest` is red until the 52 new open walks are listed in `walk-differences.txt`. After #916 comes #918 (train times, saving for a Hatchery), before the rest of the ladder.
 - **Working branch:** `issue-916-one-rule-round-corners`, cut from `main` on 2026-12-26. Everything before it is on `main`.
 
 Update this section at the end of every session: score, exact walks before and after, next step.
@@ -103,12 +103,12 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 - [x] A: P6 to P3, P4, P5, P7 (8 walks): on loop 14 the script dropped the point P2SW(-1263,-211) 989 fp ahead, SC2 keeps it. Solved 2026-12-26: a new search keeps the point the worker is on its way to. 6 walks are exact with chunk B; P6 to P4 is off by 1 fp on one or two loops
 - [x] B: 1 fp. P6 to P0 and P1 to P7, top base, three walks of chunk A and one loop of P3 to P4. Solved 2026-12-26: SC2 rounds a corner point down on the map's axes, from the left to the right end of the edge. 122 walks became exact, 104 of them net among those SC2 sent on
-- [ ] C: P0 to P3, P2 to P6, P3 to P4 (6 walks): one or two single loops. P0 to P3 went from two to one with chunk A
-- [ ] D: P0 to P5 (2 walks): on loop 14 the script lets go of the point one loop early
+- [x] C: P0 to P3 and P2 to P6 (4 walks): exact since 2026-12-26. The script took a step shortened by a push for braking. 114 walks became exact, none was lost
+- [ ] D: the sides of the target patch. P0 to P5 (2 walks): on loop 14 the script lets go of the point one loop early. P3 to P4 (2 walks, from chunk C): on loop 19 it lets go too late
 - [ ] E: P5 to P0 (2 walks): the first two loops
 - [ ] F: P0, P3, P5 to P7 (6 walks): SC2 takes another way from the first loop on
 - [ ] G: P4, P5 (top base) and P7 to P6 (4 walks): the same
-- [ ] Then the 840 walks on which SC2 sent a worker on, counted again: 732 after A and B, 123 of all walks by 1 fp only
+- [ ] Then the 840 walks on which SC2 sent a worker on, counted again: 732 after A and B, 624 after C
 
 **1n — #899: Record the 138 recordings with a live opponent again, without one**
 
