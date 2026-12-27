@@ -23,15 +23,16 @@ Walking (follow), on each loop:
   - it is the last point, not just taken, and nearer than 1024 fp: search again
 The step (next_place): pushed off the footprints. No push, but longer than the top step, 720 fp, if only by rounding: cut back to 720
 (unit vector times 720, rounded down on the map's axes). Made longer than that by the push: half of it, pushed off again.
+The next step starts from 720 at most, also when SC2's last one was longer.
 Coordinates are those of the top base; walks on the bottom base are mirrored, except where SC2's rounding depends on it.
 """
 import collections, glob, heapq, itertools, json, math, multiprocessing as mp, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, rounding='map')
+PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, cap=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='back'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0), dict(chain=0),
-          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(cap=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -95,7 +96,7 @@ def length(x, y):
 
 
 def step(v, to, op):
-    speed = max(40, min(720, length(*v) + op * 40))
+    speed = max(40, min(720, (min(720, length(*v)) if PARTS['cap'] else length(*v)) + op * 40))
     d = normalise(*to)
     if v == (0, 0) or length(*to) - speed <= 1536 and v[0] ** 2 + v[1] ** 2 >= 4096: u = d
     else: u = (0, 0) if v[0] ** 2 + v[1] ** 2 < 4096 else normalise(*v)
