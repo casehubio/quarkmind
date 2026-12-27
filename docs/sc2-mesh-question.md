@@ -4,16 +4,21 @@
 
 I am writing an emulator that must put a worker (Probe) where StarCraft II puts it, on every game loop, to the last digit. SC2 positions are whole multiples of 1/4096 tile ("fp" below: 4096 fp = 1 tile). No tolerance and no fitted constants: a rule counts only if it gives SC2's position exactly.
 
-The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What is missing is the rule that chooses the aim.**
+The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What was missing is the rule that chooses the aim.** Most of it is found now (2026-12-27): a constrained Delaunay mesh, an ordinary A\*, a funnel, and leaving out points by line of sight. What is left are the questions at the end.
 
-Today I use hand-made corner rules. They are exact on 4740 of 4744 recorded walks (2026-12-25; all walks of a worker alone on the map among them), but they are about ten separate rules, some needed by only 1 to 4 walks, and different on the way out and home. The other 4, and why the rules are what they are, are what this is about.
+As a script this is exact on every loop of 8576 of 8978 different recorded walks, 5198 of 5204 between the main building and the minerals. The 402 others are nearly all from one mineral patch to another.
 
 ## What I believe SC2 does
 
 - The ground is a **constrained Delaunay triangulation** whose corners are the corners of all footprints. Blizzard said so in a GDC talk (James Anhalt, 2011, second-hand from a written summary): A* over the triangles, then a funnel, and **a unit stores only the next two steps of its path**.
 - Each triangle edge is shortened at a footprint corner by **1280 fp (0.3125 tiles, the Probe's inner radius)**, and the worker steers for the ends of the shortened edges.
 
-Rebuilt from the footprints alone, with nothing fitted, this mesh contains every corner point I had measured. Steering for the points on its edges, with the rules of point 2 below, made 24 of the 31 walks exact that differed when this text was first written. One more was a mistake in reading the recording.
+Rebuilt from the footprints alone, with nothing fitted, this mesh contains every corner point I had measured. The rules that work, in whole fp:
+
+1. A\* goes from edge to edge by the nearest point of the next shortened edge and adds the straight distance to the target's centre; the first way to reach a triangle counts.
+2. The path is pulled tight (funnel). Then each point is pushed out until it is 1280 fp from the footprints.
+3. Points nearer than 1024 fp are left out, and from the end backwards every point whose neighbours see each other (line farther than 1024 fp from every footprint, the target's own corners included).
+4. The worker keeps a point until it is nearer than its last step was long. Only the last one is let go earlier: when the target is in sight, or nearer than 1024 fp. When the line to a point is blocked, the path is searched again.
 
 ## The ground (tiles, x to the right, y up)
 
@@ -40,27 +45,26 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 
 ## What does not fit
 
-1. **The nexus corner.** Found since, by measuring. An edge that leaves the corner between the two sides gives SC2's unit vector times 1280, rounded up and moved out until it is 1280 from the corner; that is also why the diagonal is 906. An edge that runs back along a side gives a point 1280 from that *side*, and along the side the unit vector's part, cut: (1280, -210) here, (-1280, -572) at P2's upper left corner.
+1. **SC2 never enters P7 by its left side.** That side stands partly against P4. From P0, P3, P4 and P5 every measure of length I tried makes the way in by the left side the shorter one, up to 2545 fp; SC2 goes round to the lower side, 113 walks of 113 on both bases. P4's left side stands against P5 in the same way, only moved, and there SC2 does go in (from ways round that are 1594 fp longer and more). Around P7's left side there is only one Delaunay triangulation, so the order in which the mesh is built cannot close it. Known differences: P4's centre lies on an edge of the mesh, P7's inside a triangle; P7 was created after its neighbour, P4 before.
+2. **Ties.** Where four or more corners lie on one circle the mesh can be cut either way. SC2's cuts, read off from the walks (corners as on the base above, NW = upper left):
 
-   *Still open:* at P2's lower left corner workers from below head for (1263, 210), workers from above for (1263, 211).
-2. **When SC2 goes on to the next point.** Found since, by measuring: it goes on when
-   - the point is nearer than the last step was long (846 recorded switches, none against it), or
-   - it is the last point and the line to the target's centre is clear, the test of point 3; on the way home the line to the centre must be clear of the patches, and the line to the nearest point of the nexus must not cut a mesh edge between a patch's corner and its point (76 let go, 232 held on, none against it), or
-   - on the way out, it is the last point and nearer than 1024 fp (kept at 1040, let go at 977). Then comes the point on the next mesh edge round the same corner, one only, then the target.
+   | Place | This base | Mirrored base |
+   |---|---|---|
+   | P2 and P7, walking to P6 | P2NW–P7SE | the same |
+   | P2 and P7, walking to P2 | P7SW–P2NE | the same |
+   | P1, P2, P6, walking to P6 | P1NW–P6NW | the same |
+   | inside P6, walking to P6 | P6SW–P2SE | P6NW–P1NE |
+   | inside P4, walking to P4 | P4NW–P7NW | P4SW–P5SE |
 
-   *Still open:* which single rule gives all three, and why only one more point. The three walks that showed it, offsets from the nexus corner:
-   - Walk B, order P0: steers for (1280, -210) up to loop 7. From loop 8, at (1172, -1184), it fits the edge from the same corner to P2 (130, 161), point (1263, 210). From loop 10, at (1220, -434), it goes straight for P0's centre.
-   - Walk A, the same start, order P3: keeps (1280, -210) up to loop 9, and at loop 10, at (1254, -439), changes to P0's upper right point.
-   - Walk C, starts further back, order P0: keeps (1280, -210) up to loop 14, changes at loop 15, at (1241, -980), and goes straight for P0 from loop 16.
-   - Is this a new path search at certain moments, the "two steps" rule, or a test on crossing a triangle edge?
-3. **Going straight.** From the start a worker walks straight when its line to the target's *centre* passes every footprint at more than 1024 fp (0.25 tiles). That holds for 555 of 556 starts, and lines between 1024 and 1280 go straight as well. How does that fit with edges shortened by 1280?
-4. **Round the nexus (walks D and E).** On walk D the first aim lies on a line that passes the nexus corner (123.5, 46), in the coordinates of that walk, at 1266 fp, less than 1280. If the point is 1280 from the corner, it lies 21.2 degrees from the vertical. No mesh edge I know leaves the corner in that direction. On walk E, round the open side at corner (125.5, 51), it would be 2.9 to 3.0 degrees.
-5. **A tie.** Where four corners lie on one circle the square can be cut either way. At P4, between P7 and P5, the cut runs from upper left to lower right in game coordinates on both bases. What decides it?
+   So the cut between P2 and P7 depends on the target. No order of building the mesh out of 144 gives all of them, and no fixed diagonal does.
+3. **A step that is too long.** The push that keeps a worker 1024 fp away from a footprint can make a step longer than the top speed of 720 fp. Then SC2 does one of two things, both exact in whole fp: it cuts the step back to 720 along its direction (20 loops), or takes the middle between start and pushed end (57 loops). Starts nearer than 1025.7 fp to the corner are all halved, starts from 1033.5 fp on are all cut; between them both occur.
+4. **Round the main building (walks D and E), move orders to a point.** On walk D the first aim lies on a line that passes the corner (123.5, 46), in the coordinates of that walk, at 1266 fp, less than 1280. If the point is 1280 from the corner, it lies 21.2 degrees from the vertical. No mesh edge I know leaves the corner in that direction. On walk E, round the open side at corner (125.5, 51), it would be 2.9 to 3.0 degrees. Not looked at again since the rules above were found.
 
 ## What I tried
 
 - Expanding each corner by the radius at right angles to the average of the two neighbouring edges of the tunnel (jdxdev, "RTS Pathfinding 3"): gives (1276, -106) at P0, where SC2 has exactly (1280, 0).
-- Shortening every edge along itself (Mononen's funnel with shortened edges): right at every patch, wrong at the nexus.
+- Shortening every edge along itself (Mononen's funnel with shortened edges) and stopping there: right where an edge leaves between the two sides of a corner, wrong where it runs back along a side. With the push out to 1280 fp afterwards it is right everywhere.
+- For the way into P7: eleven measures of length, searching from the target, a surcharge for such sides, closing them all (289 walks to P4 lost), Demyen's lower bound, the order of building.
 - Eight points round each corner: wrong at P2, where nine starts would take a point SC2 does not use.
 - Other workers do not seem to matter: of 1377 starting places recorded more than once, only 12 gave two different walks, and those had another cause.
 
@@ -88,7 +92,7 @@ result = (p + 2^18) >> 19        the same for y
 
 ## Raw positions, one per game loop, in fp
 
-Walks A to C are on the base described above and start from rest beside the nexus.
+These five walks go round the corner of the main building. The rules above give A, B and C exactly; D and E go to a point on open ground and have not been tried with them. Walks A to C are on the base described above and start from rest beside the nexus.
 
 Walk A, order harvest P3:
 521216,654814 521220,654853 521228,654931 521240,655048 521256,655205 521276,655401 521300,655636 521330,655910 521364,656224 521403,656577 521446,656969 521430,657402 521379,657872 521305,658379 521216,658923 521115,659505 521005,660126 520887,660786 520761,661484 520632,662192 520503,662900 520374,663608 520245,664316 520116,665024
@@ -109,9 +113,10 @@ Walk E, move order to (485376, 198656), start (531456, 198656):
 
 ## Questions
 
-1. Why is the point at P2's lower left corner (1263, 210) from below and (1263, 211) from above? (The rule for the points themselves is found, see 1 above.)
-2. When does SC2 move on to the next point?
-3. Which mesh corner or rule gives the first aim of walks D and E?
-4. Do you know a source that describes SC2's own handling of the radius in the funnel?
+1. What can make a path finder refuse the side of P7 that stands against P4, but not the one of P4 that stands against P5?
+2. Which rule cuts the mesh where corners lie on one circle, if the cut at one place depends on where the unit is going?
+3. When would an engine halve a step that is too long, and when cut it back to the top speed?
+4. Which mesh corner gives the first aim of walks D and E?
+5. Do you know a source that describes SC2's own handling of the radius in the funnel?
 
 Please say clearly what you know and what you are guessing.

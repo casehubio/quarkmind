@@ -303,7 +303,7 @@ E1–E6 complete; calibration of the worker economy against real SC2 is in progr
 
 ## Next Steps
 
-- **Calibration queue** — #840 and the issues after it; order and reasons in `HANDOFF.md`
+- **Calibration queue** — #840 and the issues after it; order and reasons in `docs/sc2-worker-ladder.md`
 - **LangChain4j experimental StrategyTask** — LLM-guided strategy as a fifth R&D integration (Phase 4+, Ollama local model); deferred until core emulation is stable
 - **Intent dispatch quality** — no guard against dead unit tags or incomplete buildings; bot commands whatever tag the plugin supplies
 - **#143 Multi-base mining** — ✅ resolved: per-base worker assignment in `ReplayValidationHarness`. The income function it used has since been replaced by `WorkerSimulation`

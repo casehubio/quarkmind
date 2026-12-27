@@ -5,7 +5,7 @@ Run it after every change, before the commit. A change that loses an exact walk 
 
   python3 compare-walks.py                the working copy against HEAD
   python3 compare-walks.py main           against another commit
-  python3 compare-walks.py --ways         no comparison: the walks that are wrong now, sorted by way
+  python3 compare-walks.py --ways         no comparison: the walks that are wrong now, by way and by the point they steer for
   python3 compare-walks.py --way P4 P5    those of one way, one line each ("P-1" is a start at no patch, "home" the way home)
   python3 compare-walks.py stay=0         the script with a part switched off against the script (PARTS in path-finder.py)
 
@@ -36,6 +36,7 @@ def older(ref):
     m.__file__ = FILE
     sys.modules[m.__name__] = m
     exec(compile(text, FILE, 'exec'), m.__dict__)
+    if not all(hasattr(m, k) for k in ('next_place', 'kept_off')): sys.exit('%s: that path-finder.py is too old to compare, e7bd43a6 (2026-12-27) is the first that works' % ref)
     return m
 
 
@@ -104,6 +105,19 @@ def by_way(found):
                                                    sum(max(max(abs(x), abs(y)) for _, x, y in r) <= 2 for _, r in g), sum(len(c.walk.at) <= 4 for c, _ in g)))
 
 
+def by_point(found):
+    """By the point the script steers for on the first wrong loop: walks with one fault mostly share it, whatever their way."""
+    points = collections.defaultdict(list)
+    for c, r in zip(CASES, found):
+        if r: points[now.name(c.walk, now.follow(c.walk)[r[0][0] - 1])].append((c, r))
+    print('   %-18s %5s %8s %10s %6s %6s   %s' % ('steers for', 'walks', 'to 2 fp', 'one loop', 'later', 'start', 'ways; "one loop": more than 2 fp, "later" and "start": more loops, first wrong after or within loop 3'))
+    for k, g in sorted(points.items(), key=lambda x: -len(x[1])):
+        n = collections.Counter('small' if max(max(abs(x), abs(y)) for _, x, y in r) <= 2 else 'one' if len(r) == 1 else 'start' if r[0][0] <= 3 else 'later' for _, r in g)
+        alone = [c.walk.file for c, _ in g if c.walk.workers == 1]
+        print('   %-18s %5d %8d %10d %6d %6d   %s%s' % (k, len(g), n['small'], n['one'], n['later'], n['start'],
+              ', '.join('%s %d' % x for x in collections.Counter(way(c) for c, _ in g).most_common()), '; alone: ' + ', '.join(alone[:3]) if alone else ''))
+
+
 def main():
     args = sys.argv[1:]
     fork = mp.get_context('fork')
@@ -120,7 +134,9 @@ def main():
     for n in names:
         print(n)
         score(found[n])
-    if args and args[0] == '--ways': return by_way(found['now'])
+    if args and args[0] == '--ways':
+        by_way(found['now'])
+        return by_point(found['now'])
     if args and args[0] == '--way':
         for c, r in zip(CASES, found['now']):
             if r and (way(c) == '%s to %s' % tuple(args[1:3]) if len(args) > 2 else ('home' in way(c)) == (args[1] == 'home') and args[1] in way(c)): print('  ', line(c, r))

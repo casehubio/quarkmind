@@ -77,7 +77,7 @@ One created probe, sent once to one patch, then left alone for whole mining cycl
 
 ### One worker, from patch to patch
 
-p2p-KIND-pA-pB-base, one launch each (`PatchToPatchWalkProfilerTest`, #916). rest: created where a lone worker docks at patch A and sent to B. sent: walks from the nexus to A and is ordered to B on the loop it arrives at the dock; its order changes on the way, so that walk is not counted here as a complete one. It keeps its speed then, while a worker SC2 itself sends on starts again from rest.
+p2p-KIND-pA-pB-base, one launch each (`PatchToPatchWalkProfilerTest`, #916). rest: created where a lone worker docks at patch A and sent to B. sent: walks from the nexus to A and is ordered to B on the loop it arrives at the dock; its order changes on the way, so that walk is not counted here as a complete one. It keeps its speed then, while a worker SC2 itself sends on at a dock starts again from rest.
 
 | Recording | Base | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|

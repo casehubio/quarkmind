@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-path-finder.py, unchanged, on walks whose order changes on the way: from the dock of patch A on to patch B (#916). Neither
+The rules of path-finder.py on walks whose order changes on the way: from the dock of patch A on to patch B (#916). Neither
 path-finder.py nor RecordedWalkReplayTest reads these walks; both want one order throughout.
 
   python3 sent-on-walks.py                all recordings; N=40 lists more of the wrong walks (default 25)
@@ -8,7 +8,8 @@ path-finder.py nor RecordedWalkReplayTest reads these walks; both want one order
 
 The path is searched from the last position under the old order. The first step is judged on its own, three ways: from rest, with
 the old speed and direction, with the old speed but turned at once. The loops after it are judged as in path-finder.py.
-  SC2's own: another worker is at the dock, SC2 sends this one on. It starts again from rest.
+  SC2's own: another worker is at the dock, SC2 sends this one on. It starts again from rest. (Three were sent on before they
+             reached a dock; they keep their speed. compare-walks.py knows that.)
   ours:      p2p-sent-*, one worker alone, ordered on by us on the loop it arrives. It keeps its speed and turns at once.
 """
 import collections, glob, importlib.util, itertools, json, multiprocessing as mp, os, sys, time
