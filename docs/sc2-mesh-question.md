@@ -50,13 +50,12 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 
    | Place | This base | Mirrored base |
    |---|---|---|
-   | P2 and P7, walking to P6 | P2NW–P7SE | the same |
-   | P2 and P7, walking to P2 | P7SW–P2NE | the same |
+   | P2 and P7 | P7SW–P2NE | the same |
    | P1, P2, P6, walking to P6 | P1NW–P6NW | the same |
    | inside P6, walking to P6 | P6SW–P2SE | P6NW–P1NE |
    | inside P4, walking to P4 | P4NW–P7NW | P4SW–P5SE |
 
-   So the cut between P2 and P7 depends on the target. No order of building the mesh out of 144 gives all of them, and no fixed diagonal does.
+   The cuts at P6 are read off from the way SC2 takes, not from a point it steers for, so they are less sure. No order of building the mesh out of 144 gives all of them, and no fixed diagonal does.
 3. **A step that is too long.** The push that keeps a worker 1024 fp away from a footprint can make a step longer than the top speed of 720 fp. (A step that is longer by rounding alone, without a push, is always cut back, 74 loops.) After a push SC2 does one of two things, both exact in whole fp: it cuts the step back to 720 along its direction (20 loops), or takes the middle between start and pushed end (57 loops). Starts nearer than 1025.7 fp to the corner are all halved, starts from 1033.5 fp on are all cut; between them both occur.
 4. **Round the main building (walks D and E), move orders to a point.** On walk D the first aim lies on a line that passes the corner (123.5, 46), in the coordinates of that walk, at 1266 fp, less than 1280. If the point is 1280 from the corner, it lies 21.2 degrees from the vertical. No mesh edge I know leaves the corner in that direction. On walk E, round the open side at corner (125.5, 51), it would be 2.9 to 3.0 degrees. Not looked at again since the rules above were found.
 
@@ -115,7 +114,7 @@ Walk E, move order to (485376, 198656), start (531456, 198656):
 ## Questions
 
 1. What can make a path finder refuse the side of P7 that stands against P4, but not the one of P4 that stands against P5?
-2. Which rule cuts the mesh where corners lie on one circle, if the cut at one place depends on where the unit is going?
+2. Which rule cuts the mesh where corners lie on one circle, if neither a fixed diagonal nor the order of building fits?
 3. When would an engine halve a step that is too long, and when cut it back to the top speed?
 4. Which mesh corner gives the first aim of walks D and E?
 5. Do you know a source that describes SC2's own handling of the radius in the funnel?

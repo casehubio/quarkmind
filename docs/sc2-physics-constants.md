@@ -692,12 +692,14 @@ With (1), (3) and all touching sides but P6's shut, 129 more walks are exact (P5
 
 | Place | SC2, top base | SC2, bottom base | Script right on | Walks that show it |
 |---|---|---|---|---|
-| P2–P7, on the way to P6 | P2NW–P7SE | P2NW–P7SE | bottom | from P2, P4, P5, P7 |
+| P2–P7, on the way to P6 (wrong, see below) | P2NW–P7SE | P2NW–P7SE | bottom | from P2, P4, P5, P7 |
 | P2–P7, on the way to P2 | P7SW–P2NE | P7SW–P2NE | top | 3 on each base, from P5 |
 | P1–P2–P6, on the way to P6 | P1NW–P6NW | P1NW–P6NW | bottom | all but those from P1 |
 | Inside P6, on the way to P6 | P6SW–P2SE | P6NW–P1NE | neither | 23 better, none worse; 12 better, none worse |
 | Inside P4, on the way to P4 | P4NW–P7NW | P4SW–P5SE | both | 5 and 4 lost if turned |
 | P0 and geyser, from P3 | an edge between the geyser's (122.75, 165.75) and (122.75, 167.25), or none from P0 to (122.5, 167) | the same | bottom | 9 lost in chunk H |
+
+*Corrected 2026-12-27:* this table was read off from walks won and lost, and a cut changes the way the search takes as well as the points. By the points alone the cut between P2 and P7 is P7SW–P2NE on both bases, whatever the target (chunk F). Direct evidence by a point also exists inside P4 (P4NW–P7NW on the top base, 5 walks; P4SW–P5SE on the bottom one, 4 walks). The other rows were not checked again by the points.
 
 *A lead, not a rule yet:* inside the target, the cut goes to the corner of the neighbour that was created first. It fits all four cases (P4 with P7 and P5, P6 with P2 and P1, on both bases), which can still be chance (1 in 16). The unit numbers give the order of creation, the same in 554 recordings: top base P3 P2 P4 P1 P6 P7 P5 P0, bottom base P3 P1 P0 P4 P5 P2 P6 P7. A mesh that is built corner by corner, and keeps an edge when four corners lie on one circle, behaves like that. But one order of corners for all places does not work: on the top base the places inside P6 and beside it need different ones.
 
@@ -750,6 +752,13 @@ So it is no fixed surcharge (1594 takes the side, 2545 does not). The way out of
 So chunk F is two causes and nothing else, 119 walks. The cut SC2 has here is the *mirror image* on the two bases, not the same direction on the map as the script's tie rule ("upper left to lower right") has it: on the bottom base the rule is wrong at this place.
 
 P7 is the only target like this. Shutting every side that touches a neighbour, one target at a time, wins nothing at P0, P4 and P5 and loses 19, 398 and 255 walks; at P3 it wins 4 and loses 647, at P6 28 and 602. So "a side against a neighbour is shut" stays a dead end, and shutting P7's alone would be a special case.
+
+*The cut between P2 and P7 does not depend on the target (2026-12-27).* Counted by the points SC2 steers for that exist with one cut only, where the script is wrong and steering for the target does not explain the step. The points of P7's lower left to P2's upper right corner, P7SW+(1145, -573): 312 loops in 27 walks to P7 on the top base, 539 loops in 46 walks on the bottom one. The points of the other cut: 4 loops in 3 walks. What chunk I read as the other cut "on the way to P6" is not a point but the way: with the one cut the search goes left round P2, with the other right. So those walks belong to the choice of way (G1).
+
+*Two more dead ends, on the clean path (2026-12-27):*
+
+- *A corner of the target that lies on the side of a patch made earlier is left out of the mesh, and the triangle that then lies across the target's side is shut.* It tells P7 from P4 and wins 67 walks, but only for the target: done for every footprint it loses 870 walks and more. Its support is P7 alone (59 won). At P0, which has the same pocket, the one walk that can tell goes in by the side (`like-for-like-24w-run2` 4541, 27 workers, 19 loops). Leaving out the corners without shutting anything wins 8 walks to P6 and loses `sweep-rank-p2-bot` 525.
+- *Ties cut along the same diagonal on both bases, mirrored,* instead of the same direction on the map: 9 walks won, 29 lost on the bottom base. 25 of the 29 are lost because the search takes another way, 4 (to P4: `lone-s30-p4-a`, `corner-s3-b`, `fill-unq-w1-d`, `fill-unq-w1-e`, all 46) by a point: inside P4 the bases really differ.
 
 ##### Chunk G1, open: to P6 between P2 and P7, or left of P2
 

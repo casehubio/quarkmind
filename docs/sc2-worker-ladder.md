@@ -6,7 +6,7 @@
 
 ## Where we are (2026-12-27)
 
-**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. Next: **chunk F** again, 122 walks to P7, taken off "set aside" on 2026-12-27 because its ideas were tested while the path still held points that are left out now (list under 1o).
+**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. Next: **chunk R**, P1 to P6. Chunk F is set aside again after two more failed ideas (list under 1o).
 
 | Path finder, walks with at least one wrong loop | All | First test, 2026-12-26 | Now |
 |---|---|---|---|
@@ -106,7 +106,6 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | What is wrong | Start with |
 |---|---|---|---|---|
-| [ ] | **F** P0, P3, P5 and P4 to P7 | 122 | Two causes, counted anew on the clean path (2026-12-27): SC2 never goes in by P7's left side, and between P2 and P7 it cuts the mesh from P7's lower left to P2's upper right corner on both bases. With both by hand 119 walks come right and none is lost. Why P7's side is shut and no other target's is the open question; no measure of length gives it | the walks from rest to P7 |
 | [ ] | **R** P1 to P6 | 9, three steps long | 3 by 1 fp, 6 from the first step on, all at P1's own corners | `sweep-c2-bot` 6655 |
 | [ ] | **K** P3 to P4 | 15, all on the top base | from the first step on, at P5's lower left corner. One base only: probably the cut of the mesh (I) | `sweep-map-p3-p4-top` 12341 |
 | [ ] | **S** Out of P3 at its own upper left corner | 5 | from the first step on, 3 steps long | `sweep-rank-p3-bot` 938 |
@@ -115,8 +114,9 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | Why it stands still |
 |---|---|---|---|
-| [ ] | **I** How SC2 cuts the mesh where four or more corners lie on one circle | 3: P3 past P0 to P2 and P6. Decides half of G1 as well, perhaps K | SC2's cuts are read off at six places, the rule behind them is not known. 144 orders of building tried |
-| [ ] | **G1** P4, P5, P7 to P6: between P2 and P7, or left of P2 | 65, 23 of them only three steps long: too few to tell the way | SC2 compares two lengths, with one clean tipping point for each start and base. Needs I |
+| [ ] | **F** P0, P3, P5 and P4 to P7 | 122 | Two causes: SC2 never goes in by P7's left side, and between P2 and P7 it cuts the mesh from P7's lower left to P2's upper right corner on both bases, whatever the target. With both by hand 119 walks come right and none is lost. Two more ideas failed on the clean path (2026-12-27). Why P7's side is shut and P4's and P0's are not is not known |
+| [ ] | **I** How SC2 cuts the mesh where four or more corners lie on one circle | 3: P3 past P0 to P2 and P6. Decides half of G1 as well, perhaps K | The rule is not known: 144 orders of building and both fixed diagonals failed. The cuts in the log were read off from walks won and lost, which mixes the cut with the choice of way; read them again by the points |
+| [ ] | **G1** P4, P5, P7 to P6: between P2 and P7, or left of P2 | 65, 23 of them only three steps long: too few to tell the way | SC2 compares two lengths, with one clean tipping point for each start and base. The other cut seen at P2 and P7 "on the way to P6" was really this choice. Needs the length SC2 compares |
 | [ ] | **P0 to P3** | 24 | which side of P0; the tipping point differs between the bases. Needs I |
 | [ ] | **G2c** Cut back to 720 fp or halved | 9: P5 to P6 4, P7 to P6 4, P7 to P1 1, one loop each | both results are exact, when SC2 does which is not known. The start of the unpushed step decides it without an exception, but gives no number |
 | [ ] | **P** P4's lower left points, let go of early | 12: to P0 8 (P4 5, P7 3), to P1 4 (P4 3, P5 1); two walks P5 to P2 look alike | SC2 lets go within about 1220 fp of P4, though the point is not the last, and keeps P2's point at 1024 fp. What differs is not known |
