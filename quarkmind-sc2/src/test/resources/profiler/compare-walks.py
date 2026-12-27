@@ -12,7 +12,7 @@ Run it after every change, before the commit. A change that loses an exact walk 
 
 The walks are those of path-finder.py (one order throughout) and of sent-on-walks.py (sent on to another patch). SC2's own positions
 are put in on every loop, so one wrong loop does not spoil the next. A walk is wrong when one loop differs by 1 fp or more.
-11 of the 8978 walks are counted twice, 2 of them wrong: 9 are read both as one order and as sent on, 2 are in two recordings.
+11 of the 8978 walks are counted twice, 1 of them wrong: 9 are read both as one order and as sent on, 2 are in two recordings.
 First step of a worker sent on: from rest at the dock it was sent to first; with the speed it had when we sent it on, or when SC2
 did so before it reached that dock.
 """

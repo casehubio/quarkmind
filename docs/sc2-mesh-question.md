@@ -6,7 +6,7 @@ I am writing an emulator that must put a worker (Probe) where StarCraft II puts 
 
 The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What was missing is the rule that chooses the aim.** Most of it is found now (2026-12-27): a constrained Delaunay mesh, an ordinary A\*, a funnel, and leaving out points by line of sight. What is left are the questions at the end.
 
-As a script this is exact on every loop of 8576 of 8978 different recorded walks, 5198 of 5204 between the main building and the minerals. The 402 others are nearly all from one mineral patch to another.
+As a script this is exact on every loop of 8608 of 8978 different recorded walks, 5202 of 5204 between the main building and the minerals. The 370 others are nearly all from one mineral patch to another.
 
 ## What I believe SC2 does
 
@@ -18,7 +18,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 1. A\* goes from edge to edge by the nearest point of the next shortened edge and adds the straight distance to the target's centre; the first way to reach a triangle counts. The target's own edges are shortened too, so the place where the target is entered can be a point of the path. The worker steers for the centre then, not for that place.
 2. The path is pulled tight (funnel). Each point is 1280 fp along its edge, rounded down on the axes of the map (not away from the corner: it gives 210 on one base where the mirrored one has 211), and is then pushed out until it is 1280 fp from the footprints.
 3. Points nearer than 1024 fp are left out (not the one the worker is already on its way to, unless it is the last), and from the end backwards every point whose neighbours see each other (line farther than 1024 fp from every footprint, the target's own corners included).
-4. The worker keeps a point until it is nearer than its last step was long. Only the last one is let go earlier: when the target is in sight, or nearer than 1024 fp. When the line to a point is blocked, the path is searched again.
+4. The worker keeps a point until it is nearer than its last step was long; then it takes the next one, for one loop also when the target is in sight already. Only the last one is let go earlier: when the target is in sight, or nearer than 1024 fp. When the line to a point is blocked, the path is searched again.
 
 ## The ground (tiles, x to the right, y up)
 
@@ -57,7 +57,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
    | inside P4, walking to P4 | P4NW–P7NW | P4SW–P5SE |
 
    So the cut between P2 and P7 depends on the target. No order of building the mesh out of 144 gives all of them, and no fixed diagonal does.
-3. **A step that is too long.** The push that keeps a worker 1024 fp away from a footprint can make a step longer than the top speed of 720 fp. Then SC2 does one of two things, both exact in whole fp: it cuts the step back to 720 along its direction (20 loops), or takes the middle between start and pushed end (57 loops). Starts nearer than 1025.7 fp to the corner are all halved, starts from 1033.5 fp on are all cut; between them both occur.
+3. **A step that is too long.** The push that keeps a worker 1024 fp away from a footprint can make a step longer than the top speed of 720 fp. (A step that is longer by rounding alone, without a push, is always cut back, 74 loops.) After a push SC2 does one of two things, both exact in whole fp: it cuts the step back to 720 along its direction (20 loops), or takes the middle between start and pushed end (57 loops). Starts nearer than 1025.7 fp to the corner are all halved, starts from 1033.5 fp on are all cut; between them both occur.
 4. **Round the main building (walks D and E), move orders to a point.** On walk D the first aim lies on a line that passes the corner (123.5, 46), in the coordinates of that walk, at 1266 fp, less than 1280. If the point is 1280 from the corner, it lies 21.2 degrees from the vertical. No mesh edge I know leaves the corner in that direction. On walk E, round the open side at corner (125.5, 51), it would be 2.9 to 3.0 degrees. Not looked at again since the rules above were found.
 
 ## What I tried
@@ -78,6 +78,7 @@ d = normalise(aim - position)
 u = d                 from rest, or when length(aim - position) - speed <= 1536
     normalise(v)      otherwise
 v = cut(normalise(16*d + 15*u) * speed / 4096)
+if x*x + y*y of v > 720*720:   v = normalise(v) * 720 >> 12       (5, 720) becomes (4, 720)
 position = position + v
 ```
 

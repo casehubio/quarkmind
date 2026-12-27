@@ -6,17 +6,17 @@
 
 ## Where we are (2026-12-27)
 
-**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. Next: **chunk L**, 21 walks that are off by about 1 fp at one and the same point (list under 1o).
+**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. Next: **chunk O**, 14 walks that change from the last point to the target one loop too early or too late (list under 1o).
 
 | Path finder, walks with at least one wrong loop | All | First test, 2026-12-26 | Now |
 |---|---|---|---|
-| One order throughout: nexus to patch, and home | 5204 | 9 | 6 |
-| `p2p-rest-*`: one worker alone, patch to patch, from rest | 108 | 30 | 12 |
+| One order throughout: nexus to patch, and home | 5204 | 9 | 2 |
+| `p2p-rest-*`: one worker alone, patch to patch, from rest | 108 | 30 | 10 |
 | `p2p-sent-*`: the same, ordered on as it arrives | 108 | 32 | 13 |
-| Sent on by SC2 itself | 3558 | 840 | 371 |
-| **All** | **8978** | | **402, on 3359 loops** |
+| Sent on by SC2 itself | 3558 | 840 | 345 |
+| **All** | **8978** | | **370, on 3279 loops** |
 
-The first test left out the first step of a worker sent on; counted that way the last line but one is 367 now. `profiler/compare-walks.py --ways` prints the table of today, sorted by way and by corner point. 11 of the 8978 walks are counted twice, 2 of them wrong.
+The first test left out the first step of a worker sent on; counted that way the last line but one is 341 now. `profiler/compare-walks.py --ways` prints the table of today, sorted by way and by corner point. 11 of the 8978 walks are counted twice, 1 of them wrong.
 
 - **Game code:** one worker is exact on all 8 patches in every set-up (physics doc §0, "In which set-ups the walk is exact"). Of all 5312 recorded walks under one order 5256 are exact. The other 56 are listed in `walk-differences.txt`: 4 walks among several workers (rung 1j), and 52 of one worker that came with the recordings from patch to patch (41 to a patch, 11 home). They wait for the path finder.
 - **The small rules are frozen** until the path finder takes over: no new one, not even for the 4 open walks. Some rest on 1 to 4 walks, one (395 fp) is a guess (physics doc §0, "Corner points and the ten small rules").
@@ -42,7 +42,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
 | 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 walks, 60 loops. The 52 lines `p2p-*` belong to 1o | #898 | `RecordedWalkReplayTest` |
-| 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Being worked on.** The script is right on 8576 of 8978 walks: all but 6 from the nexus and home, about nine tenths from patch to patch | #916 | `RecordedWalkReplayTest` |
+| 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Being worked on.** The script is right on 8608 of 8978 walks: all but 2 from the nexus and home, about nine tenths from patch to patch | #916 | `RecordedWalkReplayTest` |
 | 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Recorded; compared under 1o. The spawn place is missing | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
@@ -88,8 +88,8 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 |---|---|---|
 | `like-for-like-24w-run6` to P7 | 1 loop, 1 fp | exact |
 | `corner-s2-a` | 11 loops, up to 19 fp | exact |
-| `like-for-like-24w-run6` to P1, loop 784 | 2 loops, 1 fp | 2 loops, 1 fp: chunk M |
-| `corner-s1-a` | 46 loops | 22 loops, along a cliff edge: rung 9 |
+| `like-for-like-24w-run6` to P1, loop 784 | 2 loops, 1 fp | exact since chunk L |
+| `corner-s1-a` | 46 loops | 23 loops, along a cliff edge: rung 9 |
 
 - [ ] `walk-differences.txt` is empty, or each line left has a written reason
 
@@ -102,13 +102,10 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 *How a chunk goes.* One point, one fault, few walks. (1) List its walks: `compare-walks.py --way P6 P4`. (2) Check our own reading of the recording first: chunks C and G3 were nothing else. (3) Take the worker that is alone, find what SC2 steers for on the wrong loop, then see whether the other walks say the same on both bases. (4) One idea, `compare-walks.py`, name every walk lost, commit. (5) After two failed ideas write them into the log in the physics doc and take the next chunk.
 
-*Open, in working order.* The walks are sorted by the corner point the script steers for on the first wrong loop, because walks with one fault share it whatever their way. Four points hold 278 of the 402. First come small faults that many walks share and a worker alone shows: most likely a detail is missing there, not an idea. That is a judgement; when a chunk turns out to need a new idea, move it to "set aside".
+*Open, in working order.* The walks are sorted by the corner point the script steers for on the first wrong loop, because walks with one fault share it whatever their way. Three points hold 249 of the 370. First come small faults that many walks share and a worker alone shows: most likely a detail is missing there, not an idea. That is a judgement; when a chunk turns out to need a new idea, move it to "set aside".
 
 | | Chunk | Walks | What is wrong | Start with |
 |---|---|---|---|---|
-| [ ] | **L** P7's upper left point (-1280, 0), to P4 | 21: P6 13, P1 7, P7 1 | 1 fp, both bases, mostly 1 too much in x: on one or two loops in 16 walks, on six in a row (18 to 23) in 5 of the 7 from P1 | `p2p-rest-p6-p4-top` and `-bot`, alone |
-| [ ] | **M** P2's lower left point (-1263, -211), the small ones | 9: P4 to P1 5, P5 to P6 2, `like-for-like-24w-run6` 784 (counted twice, as a start and as sent on) | up to 2 fp; the walks to P1 start wrong like those of L, 1 too much in x on loops 18 and 19: perhaps one fault. Holds one of the 4 walks open in the game code | `like-for-like-16w-run2` 2804 |
-| [ ] | **N** Home from P6 | 4 | two with one loop at the end, two with 2 and 4 loops at P2's upper left point. All alone, and 4 of the 6 left under one order | `p2p-rest-p7-p6-bot` 132 |
 | [ ] | **O** One loop too early or too late | 14: to P3 10 (P6 4, P1 3, P2 3), P5 to P7 2, two others | mostly one loop, 10 to 35 fp, as the worker changes from the last point to the target | `side-8w-p6` 88 |
 | [ ] | **J1** P4's lower left point (-1112, -635), one loop | 17: P4 to P5 12, P4 to P1 3, P7 to P5 2 | one loop, about loop 12, 40 to 110 fp | `pick-p4-s1-bot1` 73 |
 | [ ] | **J2** the same point, the rest | 30: P4 and P7 to P5 29 | 6 by up to 2 fp, 21 from the first step on | `p2p-sent-p4-p5-bot` and `-top`, alone |
@@ -128,14 +125,15 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 | [ ] | **P0 to P3** | 24 | which side of P0; the tipping point differs between the bases. Needs I |
 | [ ] | **G2c** Cut back to 720 fp or halved | 4: P5 to P6, bottom base, one loop each | both results are exact, when SC2 does which is not known |
 
-The other 21 of the 402 are single walks or pairs; take them last.
+The other 23 of the 370 are single walks or pairs; take them last. Three of them are what L and M left (1 fp each), one is what N left (`p2p-rest-p5-p6-top` 141, alone, one loop; a lead is in the log).
 
-*Done:* A, B, C, D, E, D2, H, F2, G2b, D3, G2a, G3, and the real edge of the ground. What each found and lost: table at the head of the log, physics doc §0, "How the path finder was repaired".
+*Done:* A, B, C, D, E, D2, H, F2, G2b, D3, G2a, G3, L, M, N, and the real edge of the ground. What each found and lost: table at the head of the log, physics doc §0, "How the path finder was repaired".
 
 *Into the game code (step 3, not begun; when the chunks in working order are done or have moved to "set aside").* `SC2Fixed` only, in package `io.quarkmind.sc2.emulated`:
 
 - [ ] `WalkingMesh`: the triangles up to the real edge of the ground, the geyser's real shape, A\* and the funnel, the points pushed off afterwards and rounded down on the map's axes
 - [ ] `SimulatedWorker`: the four rules for following the points, in place of the ten small ones; also for a worker sent on in mid-walk, which keeps its speed
+- [ ] `VelocityBlend`: a step longer than 720 fp by rounding alone is cut back to 720 (chunk L). It has nothing to do with corners, so it can go in before the rest
 - [ ] `ClearancePush`: off one side after the other (G2b); a pushed step longer than 720 fp is halved or cut back (G2a, G2c). `outOf` still pushes off the whole box
 - [ ] `RecordedWalkReplayTest` reads whether SC2 braked from the length of the step; a push shortens it too (chunk C)
 - [ ] No new line in `walk-differences.txt`; `OneWorkerEverySetUpTest`, `GameStartTest` and `break-rules.py` run as well
@@ -150,7 +148,7 @@ The other 21 of the 402 are single walks or pairs; take them last.
 **1k — #900: Prove every mineral path: from every patch to every other, home from every side, from the spawn place**
 
 - [x] List all paths and mark which are on record: 56 pairs of patches on each base. All are, since 2026-12-26 (`p2p-rest-*`, `p2p-sent-*`); P3 to P0 needs no walk
-- [ ] From each patch to every other one: 25 of 216 walks of a lone worker are still wrong in the path finder (1o), 84 in the game code
+- [ ] From each patch to every other one: 23 of 216 walks of a lone worker are still wrong in the path finder (1o), 84 in the game code
 - [ ] Home from every side of a patch a worker can stand on
 - [ ] From the place where a new worker appears (SC2 on the top base: 126.6, 161.4) to each patch
 - [ ] Record what is missing, one worker alone, then compare
@@ -287,7 +285,7 @@ The other 21 of the 402 are single walks or pairs; take them last.
 - The ladder decides what is worked on. New findings go under "Found on the way" below, or get a rung and an issue of their own, and wait their turn; tests, tooling and documents are part of a rung, not work in their place. A session starts by naming its rung and ends by giving the number of exact routes before and after.
 - When an idea for a rung fails, write it under "dead ends" in the physics doc and go back to the smallest recording. After two failed ideas stop and say so.
 - **Smallest fault first.** Sort what is wrong by the place it happens, not by where the worker goes, and begin with the fault that is smallest, shared by most walks and shown by a worker alone. Large faults often hide a second one behind them (P7's lower side was found behind the wrong way in).
-- **Doubt our own reading before SC2.** Three of the thirteen repairs of the path finder were no rule of SC2: a push taken for braking (114 walks), an old layer of the data (61), a worker that was already moving (3).
+- **Doubt our own reading before SC2.** Three of the first thirteen repairs of the path finder were no rule of SC2: a push taken for braking (114 walks), an old layer of the data (61), a worker that was already moving (3). Doubt the name of a chunk too: L was called a wrong point and was a wrong step. List what the wrong loops have in common, speed as well as place.
 - One change at a time: one rung, one test that fails first, everything that already worked still green, commit, then the next.
 - Look in `docs/sc2-recordings-index.md` first: the walk may already be on record. After recording, regenerate it.
 - One trial per launch, enemies killed, both bases. SC2 remembers earlier trials within a launch.
@@ -322,7 +320,7 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 | Why SC2 never goes in by P7's left side, although it does so at P4 (chunks F, F3) | 1o |
 | How SC2 cuts the mesh where four or more corners lie on one circle (chunk I); it decides part of the ways to P6, P3 and P4 | 1o |
 | When SC2 cuts a pushed step back to 720 fp and when it halves it (chunk G2c) | 1o |
-| Why `like-for-like-24w-run6` to P1 steers for P1's upper left point on steps 17 and 18 only | 1o, chunk M |
+| Whether a worker steers for the place where it enters the nexus as long as the centre is out of sight: one loop on record (chunk N) | 1o |
 | Which way the mesh is cut on another map | 9 |
 | What decides at exactly 25 loops left; whether a fixed random seed repeats it (#857) | 2 |
 | Two leaves nobody can explain (#855); how long a mined patch is remembered (#854) | 2, 3 |
