@@ -15,9 +15,9 @@ As a script this is exact on every loop of 8576 of 8978 different recorded walks
 
 Rebuilt from the footprints alone, with nothing fitted, this mesh contains every corner point I had measured. The rules that work, in whole fp:
 
-1. A\* goes from edge to edge by the nearest point of the next shortened edge and adds the straight distance to the target's centre; the first way to reach a triangle counts.
-2. The path is pulled tight (funnel). Then each point is pushed out until it is 1280 fp from the footprints.
-3. Points nearer than 1024 fp are left out, and from the end backwards every point whose neighbours see each other (line farther than 1024 fp from every footprint, the target's own corners included).
+1. A\* goes from edge to edge by the nearest point of the next shortened edge and adds the straight distance to the target's centre; the first way to reach a triangle counts. The target's own edges are shortened too, so the place where the target is entered can be a point of the path. The worker steers for the centre then, not for that place.
+2. The path is pulled tight (funnel). Each point is 1280 fp along its edge, rounded down on the axes of the map (not away from the corner: it gives 210 on one base where the mirrored one has 211), and is then pushed out until it is 1280 fp from the footprints.
+3. Points nearer than 1024 fp are left out (not the one the worker is already on its way to, unless it is the last), and from the end backwards every point whose neighbours see each other (line farther than 1024 fp from every footprint, the target's own corners included).
 4. The worker keeps a point until it is nearer than its last step was long. Only the last one is let go earlier: when the target is in sight, or nearer than 1024 fp. When the line to a point is blocked, the path is searched again.
 
 ## The ground (tiles, x to the right, y up)

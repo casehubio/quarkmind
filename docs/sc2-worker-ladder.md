@@ -16,7 +16,7 @@
 | Sent on by SC2 itself | 3558 | 840 | 371 |
 | **All** | **8978** | | **402, on 3359 loops** |
 
-The first test left out the first step of a worker sent on; counted that way the last line but one is 367 now. `profiler/compare-walks.py --ways` prints the table of today, sorted by way and by corner point.
+The first test left out the first step of a worker sent on; counted that way the last line but one is 367 now. `profiler/compare-walks.py --ways` prints the table of today, sorted by way and by corner point. 11 of the 8978 walks are counted twice, 2 of them wrong.
 
 - **Game code:** one worker is exact on all 8 patches in every set-up (physics doc §0, "In which set-ups the walk is exact"). Of the 4744 walks on record by 2026-12-25, 4740 are exact. The recordings from patch to patch, made since, add 52 open walks. `RecordedWalkReplayTest` is red until these are listed in `walk-differences.txt`; asked, not decided.
 - **The small rules are frozen** until the path finder takes over: no new one, not even for the 4 open walks. Some rest on 1 to 4 walks, one (395 fp) is a guess (physics doc §0, "Corner points and the ten small rules").
@@ -106,8 +106,8 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | What is wrong | Start with |
 |---|---|---|---|---|
-| [ ] | **L** P7's upper left point (-1280, 0), to P4 | 21: P6 13, P1 7, P7 1 | 1 fp on one or two loops, about loops 18 to 22, both bases, mostly 1 too much in x | `p2p-rest-p6-p4-top` and `-bot`, alone |
-| [ ] | **M** P2's lower left point (-1263, -211), the small ones | 9: P4 to P1 5, P5 to P6 2, `like-for-like-24w-run6` 784 (counted twice, as a start and as sent on) | up to 2 fp. Holds one of the 4 walks open in the game code | `like-for-like-16w-run2` 2804 |
+| [ ] | **L** P7's upper left point (-1280, 0), to P4 | 21: P6 13, P1 7, P7 1 | 1 fp, both bases, mostly 1 too much in x: on one or two loops in 16 walks, on six in a row (18 to 23) in 5 of the 7 from P1 | `p2p-rest-p6-p4-top` and `-bot`, alone |
+| [ ] | **M** P2's lower left point (-1263, -211), the small ones | 9: P4 to P1 5, P5 to P6 2, `like-for-like-24w-run6` 784 (counted twice, as a start and as sent on) | up to 2 fp; the walks to P1 start wrong like those of L, 1 too much in x on loops 18 and 19: perhaps one fault. Holds one of the 4 walks open in the game code | `like-for-like-16w-run2` 2804 |
 | [ ] | **N** Home from P6 | 4 | two with one loop at the end, two with 2 and 4 loops at P2's upper left point. All alone, and 4 of the 6 left under one order | `p2p-rest-p7-p6-bot` 132 |
 | [ ] | **O** One loop too early or too late | 14: to P3 10 (P6 4, P1 3, P2 3), P5 to P7 2, two others | mostly one loop, 10 to 35 fp, as the worker changes from the last point to the target | `side-8w-p6` 88 |
 | [ ] | **J1** P4's lower left point (-1112, -635), one loop | 17: P4 to P5 12, P4 to P1 3, P7 to P5 2 | one loop, about loop 12, 40 to 110 fp | `pick-p4-s1-bot1` 73 |
@@ -122,7 +122,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | Why it stands still |
 |---|---|---|---|
-| [ ] | **F** P0, P3, P5 and P4 to P7 | 127 | SC2 never goes in by P7's left side. With that side closed by hand most of them are exact, so the points are understood; no measure of length closes it. The largest single gain left |
+| [ ] | **F** P0, P3, P5 and P4 to P7 | 127 | SC2 never goes in by P7's left side. With that side closed by hand and the mesh cut between P2 and P7 as SC2 has it, 124 walks came right, so the points are understood; no measure of length closes it. The largest single gain left |
 | [ ] | **I** How SC2 cuts the mesh where four or more corners lie on one circle | 12: P3 past P0 to P1, P2, P6. Decides half of G1 as well, perhaps K | SC2's cuts are read off at six places, the rule behind them is not known. 144 orders of building tried |
 | [ ] | **G1** P4, P5, P7 to P6: between P2 and P7, or left of P2 | 65, 23 of them only three steps long: too few to tell the way | SC2 compares two lengths, with one clean tipping point for each start and base. Needs I |
 | [ ] | **P0 to P3** | 24 | which side of P0; the tipping point differs between the bases. Needs I |

@@ -4,13 +4,15 @@ What a change of path-finder.py wins and loses: every recorded walk, with the sc
 Run it after every change, before the commit. A change that loses an exact walk has to name it.
 
   python3 compare-walks.py                the working copy against HEAD
-  python3 compare-walks.py main           against another commit
+  python3 compare-walks.py e7bd43a6       against another commit, that one or later
   python3 compare-walks.py --ways         no comparison: the walks that are wrong now, by way and by the point they steer for
-  python3 compare-walks.py --way P4 P5    those of one way, one line each ("P-1" is a start at no patch, "home" the way home)
-  python3 compare-walks.py stay=0         the script with a part switched off against the script (PARTS in path-finder.py)
+  python3 compare-walks.py --way P4 P5    those of one way, one line each; --way home P6 for the way home from there
+  python3 compare-walks.py stay=0         the script with a part switched off against the script (PARTS in path-finder.py);
+                                          with --ways or --way: the walks that are wrong then
 
 The walks are those of path-finder.py (one order throughout) and of sent-on-walks.py (sent on to another patch). SC2's own positions
 are put in on every loop, so one wrong loop does not spoil the next. A walk is wrong when one loop differs by 1 fp or more.
+11 of the 8978 walks are counted twice, 2 of them wrong: 9 are read both as one order and as sent on, 2 are in two recordings.
 First step of a worker sent on: from rest at the dock it was sent to first; with the speed it had when we sent it on, or when SC2
 did so before it reached that dock.
 """
@@ -122,12 +124,15 @@ def main():
     args = sys.argv[1:]
     fork = mp.get_context('fork')
     with fork.Pool(max(2, mp.cpu_count() - 2)) as pool: CASES.extend(map(start, cases(pool)))
-    parts = [a for a in args if '=' in a]
-    if args and args[0] in ('--ways', '--way'): names = ['now']
+    if args[:1] == ['--way'] and len([a for a in args if '=' not in a]) != 3: sys.exit('--way P4 P5 or --way home P6')
+    parts, args = [a for a in args if '=' in a], [a for a in args if '=' not in a]
+    if args and args[0] in ('--ways', '--way'):
+        names = ['now']
+        now.PARTS.update(now.changed(parts))
     elif parts:
         FINDERS['before'], names = older('HEAD'), ['before', 'now']
         with open(FILE) as f: exec(compile(f.read(), FILE, 'exec'), FINDERS['before'].__dict__)   # the working copy twice, one of them changed
-        for a in parts: now.PARTS[a.split('=')[0]] = int(a.split('=')[1]) if a.split('=')[1].isdigit() else a.split('=')[1]
+        now.PARTS.update(now.changed(parts))
     else: FINDERS['before'], names = older(args[0] if args else 'HEAD'), ['before', 'now']
     with fork.Pool(max(2, mp.cpu_count() - 2)) as pool:
         found = {n: pool.map(judge, [(n, i) for i in range(len(CASES))], chunksize=40) for n in names}
@@ -139,7 +144,7 @@ def main():
         return by_point(found['now'])
     if args and args[0] == '--way':
         for c, r in zip(CASES, found['now']):
-            if r and (way(c) == '%s to %s' % tuple(args[1:3]) if len(args) > 2 else ('home' in way(c)) == (args[1] == 'home') and args[1] in way(c)): print('  ', line(c, r))
+            if r and way(c) == ('home from %s' if args[1] == 'home' else args[1] + ' to %s') % args[2]: print('  ', line(c, r))
         return
     b, a = found['before'], found['now']
     won, lost = [i for i in range(len(CASES)) if b[i] and not a[i]], [i for i in range(len(CASES)) if a[i] and not b[i]]
@@ -149,6 +154,7 @@ def main():
     print('   won:', ', '.join('%s %d' % x for x in collections.Counter(way(CASES[i]) for i in won).most_common()) or '-')
     for i in lost: print('   LOST', line(CASES[i], a[i]))
     for i in worse[:20]: print('   worse', line(CASES[i], a[i]))
+    if len(worse) > 20: print('   and %d more that are worse' % (len(worse) - 20))
 
 
 if __name__ == '__main__': main()

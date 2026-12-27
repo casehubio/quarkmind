@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 One path finder in place of the small rules for walking round corners (#916), outside the game code, checked against every
-recorded walk. On each loop it stands where SC2 stood, says what to steer for, takes SC2's step and compares, in whole fp.
+recorded walk under one order (walks sent on to another patch: sent-on-walks.py, compare-walks.py). On each loop it stands where SC2 stood, says what to steer for, takes SC2's step and compares, in whole fp.
 
   python3 path-finder.py                    all walks: how many differ, and where
   python3 path-finder.py near=1000 ...      the same with one part changed (see PARTS)
@@ -23,7 +23,7 @@ Walking (follow), on each loop, the first one included, the first of these that 
 The step (next_place): pushed off the footprints; if that makes it longer than the top step, 720 fp, half of it, pushed off again.
 Coordinates are those of the top base; walks on the bottom base are mirrored, except where SC2's rounding depends on it.
 """
-import collections, glob, heapq, itertools, json, math, multiprocessing as mp, os, re, sys, time
+import collections, glob, heapq, itertools, json, math, multiprocessing as mp, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
@@ -501,9 +501,15 @@ def job(a):
     return out
 
 
+def changed(args):
+    """The parts named as part=value. A name that is not in PARTS would look like a change without effect."""
+    out = {k: int(v) if v.isdigit() else v for k, v in (a.split('=') for a in args)}
+    if set(out) - set(PARTS): sys.exit('no such part: %s. There are: %s' % (', '.join(set(out) - set(PARTS)), ', '.join(PARTS)))
+    return out
+
+
 def main():
-    changes = [{}] + ABLATE if '--ablate' in sys.argv else [
-        {k: int(v) if v.isdigit() else v for k, v in (a.split('=') for a in sys.argv[1:])}]
+    changes = [{}] + ABLATE if '--ablate' in sys.argv else [changed(sys.argv[1:])]
     n = max(2, mp.cpu_count() - 2)
     with mp.Pool(n) as pool: walks = recorded_walks(pool)
     print('%d walks, %d loops' % (len(walks), sum(len(w.at) - 1 for w in walks)))

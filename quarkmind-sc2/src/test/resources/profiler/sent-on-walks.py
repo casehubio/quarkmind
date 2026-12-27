@@ -12,7 +12,7 @@ the old speed and direction, with the old speed but turned at once. The loops af
              reached a dock; they keep their speed. compare-walks.py knows that.)
   ours:      p2p-sent-*, one worker alone, ordered on by us on the loop it arrives. It keeps its speed and turns at once.
 """
-import collections, glob, importlib.util, itertools, json, multiprocessing as mp, os, sys, time
+import collections, glob, importlib.util, itertools, json, multiprocessing as mp, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location('path_finder', os.path.join(HERE, 'path-finder.py'))

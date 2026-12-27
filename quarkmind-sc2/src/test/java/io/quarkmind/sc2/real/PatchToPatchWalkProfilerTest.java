@@ -122,9 +122,14 @@ class PatchToPatchWalkProfilerTest {
         transport.botRaceStr             = "PROTOSS";
         transport.connectRetryCount      = 240;
         transport.connectRetryIntervalMs = 500;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        try {
+            transport.connect();
+            transport.createGame();
+            transport.joinGame();
+        } catch (RuntimeException e) {
+            transport.shutdown();   // else the next launch finds this SC2 on the port and cannot stop it
+            throw e;
+        }
 
         List<Map<String, Object>> rows    = new ArrayList<>();
         Map<Long, float[]>        patches = new LinkedHashMap<>();

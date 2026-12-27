@@ -421,7 +421,7 @@ What this means: the step, the braking, the stop at the outline and the push out
 *The path*, one way for every search, out and home:
 
 1. Triangles between the corners of all footprints and of the ground's edge (constrained Delaunay). The edge comes from the pathing grid SC2 gave us, in whole tiles (since 2026-12-26; before, a coarse frame drawn by hand). The target can be walked through.
-2. A\* through the triangles, pulled tight (funnel). It goes from edge to edge by the nearest point of the next (shortened) edge, adds the straight distance to the target, and the first way to reach a triangle counts (since 2026-12-26, chunk F below; before, the shortest way of all). Every edge is shortened by 1280 fp at a footprint's corner, the target's too. So the place where the target is entered can be a point of the path. The worker steers for the centre then, not for that place. Only the points of the finished path are pushed off the footprints in the way, to 1280 fp (since 2026-12-26, chunk D2 below; before, the ends of the edges were pushed first and the path pulled tight round them).
+2. A\* through the triangles, pulled tight (funnel). It goes from edge to edge by the nearest point of the next (shortened) edge, adds the straight distance to the target, and the first way to reach a triangle counts (since 2026-12-26, chunk E below; before, the shortest way of all). Every edge is shortened by 1280 fp at a footprint's corner, the target's too. So the place where the target is entered can be a point of the path. The worker steers for the centre then, not for that place. Only the points of the finished path are pushed off the footprints in the way, to 1280 fp (since 2026-12-26, chunk D2 below; before, the ends of the edges were pushed first and the path pulled tight round them).
 3. Points nearer than 1024 fp are left out. Not the point the worker is on its way to, unless it is the last one before the target (added 2026-12-26, chunk A below).
 4. From the end backwards, a point goes when its neighbours see each other (the clear line of rung 1e). The line must pass the target's own corners at 1024 fp too (since 2026-12-26, chunk F2).
 
@@ -461,7 +461,7 @@ In short: only the *last* point is let go of early; every other one is kept unti
 | Never halve a step (`half=0`) | 18 | 241 |
 | The target's own corners do not count (`own=0`); push off the whole footprint at once (`sides=0`) | 18 | 238 |
 
-The last three rows hardly show here. They rest on the walks SC2 sent on, which this count does not hold: 13 won and none lost by `stay`, 15 and none by `half`, 8 and 2 by `own`, 19 and none by `sides`.
+The last three rows hardly show here. They rest on the walks SC2 sent on, which this count does not hold. Exact walks lost without the part, of all 8978 (`compare-walks.py stay=0` and so on, 2026-12-27): `stay` 25, `sides` 22, `half` 15, `own` 8 (and 2 won).
 
 *What limits it.*
 
@@ -747,7 +747,7 @@ So the choice is a comparison of two lengths, with one clean tipping point per s
 
 ##### Chunk G2 and G2b: two faults on the way to P6
 
-*Chunk G2 (2026-12-27): two faults, not one.* (a) From loop 26 on, past P2's upper right corner, SC2 stays with its corner point P2NE(1280,-905) until it arrives, though the line to it is blocked by that corner; the script searches again and takes the next point 2 or 3 loops early. That is D3, below P7. (b) On loops 11 and 12, held at P7's left side: the push goes side by side ("Nobody comes nearer", above). Solved: in the script (part `sides`) 452 walks wrong before, 433 now, 19 won, none lost.
+*Chunk G2 (2026-12-27): two faults, not one.* (a) From loop 26 on, past P2's upper right corner, SC2 stays with its corner point P2NE(1280,-905) until it arrives, though the line to it is blocked by that corner; the script searches again and takes the next point 2 or 3 loops early. That is chunk D3, next. (b) On loops 11 and 12, held at P7's left side: the push goes side by side ("Nobody comes nearer", below the log). Solved: in the script (part `sides`) 452 walks wrong before, 433 now, 19 won, none lost.
 
 ##### Chunk D3: a point that is not the last is let go of on arrival
 
