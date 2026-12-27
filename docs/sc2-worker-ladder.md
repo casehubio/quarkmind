@@ -18,7 +18,7 @@
 
 The first test left out the first step of a worker sent on; counted that way the last line but one is 367 now. `profiler/compare-walks.py --ways` prints the table of today, sorted by way and by corner point. 11 of the 8978 walks are counted twice, 2 of them wrong.
 
-- **Game code:** one worker is exact on all 8 patches in every set-up (physics doc §0, "In which set-ups the walk is exact"). Of the 4744 walks on record by 2026-12-25, 4740 are exact. The recordings from patch to patch, made since, add 52 open walks. `RecordedWalkReplayTest` is red until these are listed in `walk-differences.txt`; asked, not decided.
+- **Game code:** one worker is exact on all 8 patches in every set-up (physics doc §0, "In which set-ups the walk is exact"). Of all 5312 recorded walks under one order 5256 are exact. The other 56 are listed in `walk-differences.txt`: 4 walks among several workers (rung 1j), and 52 of one worker that came with the recordings from patch to patch (41 to a patch, 11 home). They wait for the path finder.
 - **The small rules are frozen** until the path finder takes over: no new one, not even for the 4 open walks. Some rest on 1 to 4 walks, one (395 fp) is a guess (physics doc §0, "Corner points and the ten small rules").
 - **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result. After #916 comes #918 (train times, saving for a Hatchery), then the rest of the ladder.
 - **Working branch:** `issue-916-one-rule-round-corners`, cut from `main` on 2026-12-26. Everything before it is on `main`.
@@ -41,7 +41,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1h | A line exactly 0.25 tiles from a corner | **Closed.** | — | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
-| 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 of 4744 walks, 60 loops | #898 | `RecordedWalkReplayTest` |
+| 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 walks, 60 loops. The 52 lines `p2p-*` belong to 1o | #898 | `RecordedWalkReplayTest` |
 | 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Being worked on.** The script is right on 8576 of 8978 walks: all but 6 from the nexus and home, about nine tenths from patch to patch | #916 | `RecordedWalkReplayTest` |
 | 1n | Record the 138 recordings with a live opponent again, without one | Not started | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Recorded; compared under 1o. The spawn place is missing | #900 | `RecordedWalkReplayTest` |
@@ -356,9 +356,9 @@ Written for models that are gone. Do not work from their text. State looked up o
 
 | Issues | What to do |
 |---|---|
-| #884, #885, #886, #887, #889, #890, #892, #895 | Reached: one worker is exact, the outline replaced the circle. Can be closed |
+| #884, #885, #886, #887, #889, #890, #892, #895 | Reached: one worker is exact, the outline replaced the circle. Closed on 2026-12-27, evidence in each issue |
 | #880 | Looks done: the tests it names passed on 2026-12-25. Check, then close (#893 is closed) |
-| #882 | Was marked done while its code sat on a branch of its own that never landed. Brought in on 2026-12-25: distances for choosing patches, bases, gas and builders are whole fp. Can be closed. Army movement (`EmulatedGame.stepToward`) stays in `double`: #913 |
+| #882 | Was marked done while its code sat on a branch of its own that never landed. Brought in on 2026-12-25: distances for choosing patches, bases, gas and builders are whole fp. Closed on 2026-12-27. Army movement (`EmulatedGame.stepToward`) stays in `double`: #913 |
 | #874 | Superseded by #902 (rung 2) |
 | #841, #845, #875, #877, #878 | Superseded by #903 (rung 3); its recordings decide |
 | #844, #847, #879 | Superseded by #904 (rung 4). The premise of #847 was disproved |

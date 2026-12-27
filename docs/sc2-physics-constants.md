@@ -256,7 +256,7 @@ Not by these rules yet:
 - *Not known:* how the opponent does it. A building changing the walking mesh is likely, but not shown. With the opponent alive and the map revealed, six games on the top base against all three races showed nothing up to loop 1023, although it built in all of them. So it is also open whether revealing or killing is what cures it.
 - *Dead ends:* our own workers' places at departure, the worker's own history, a pylon of ours, an idle worker.
 
-**Where the routes stand (2026-12-25), and what not to try again.** One worker alone is exact to and from all 8 patches. So is every other recorded one-worker walk. Of all 4744 recorded walks 4740 are exact on every loop (149449 of 149509 loops). The other 4 are walks among several workers, rung 1j.
+**Where the routes stand (2026-12-27), and what not to try again.** One worker that mines is exact to and from all 8 patches. Of all 5312 recorded walks under one order 5256 are exact on every loop (166877 of 167640 loops). Of the other 56, 4 are walks among several workers (rung 1j) and 52 are walks of one worker in the recordings from patch to patch: 41 to a patch, 11 home. The path finder is to replace the rules that fail there (rung 1o).
 
 **How SC2 takes one step (settled, `VelocityBlend`).** Whole numbers only, no fitted constant:
 
@@ -903,8 +903,8 @@ python3 -m venv /tmp/mpsc2-env
 | | Exact | Of |
 |---|---|---|
 | One worker alone, patches | 8 | 8 |
-| Recorded walks among one or more workers | 4740 | 4744 |
-| Loops of these walks | 149449 | 149509 |
+| Recorded walks under one order (2026-12-27; before the recordings from patch to patch 4740 of 4744) | 5256 | 5312 |
+| Loops of these walks | 166877 | 167640 |
 | Stay or leave at a taken dock | 3726 | 3807 |
 
 **Minerals, fixed number of workers, balance at tick 304** (playbooks `cal-mineral-*`; the first column is the name, the second the workers really there at the end):
