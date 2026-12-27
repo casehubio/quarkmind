@@ -14,7 +14,7 @@ The path (Net.route), one way for every search, on the way out and on the way ho
      centre then. Only the points of the finished path are pushed off the footprints that are in the way.
   3. Points nearer than 1024 fp to the worker, or to the point before, are left out; not the one the worker is on its way to, unless
      it is the last. "The last point" is the last one after this step.
-  4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp,
+  4. From the worker on, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp,
      and the target's corners too.
 Walking (follow), on each loop:
   - the point steered for is nearer than the last step was long: the worker is there, take the next one
@@ -29,8 +29,8 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, chain=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, rounding='map')
-ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0), dict(chain=0),
+PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, rounding='map')
+ABLATE = [dict(smooth='none'), dict(smooth='back'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0), dict(chain=0),
           dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
