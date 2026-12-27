@@ -15,11 +15,11 @@ The path (Net.route), one way for every search, on the way out and on the way ho
   3. Points nearer than 1024 fp are left out; not the one the worker is on its way to, unless it is the last.
   4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp,
      and the target's corners too.
-Walking (follow), on each loop, the first one included, the first of these that applies:
-  - it is on its way to the last point of the path (before step 4), and the line to the target is clear: go there
-  - the line to the point steered for is blocked: search again, unless that gives the same way, only without this point
-  - it is the last point and nearer than 1024 fp: search again
-  - it is nearer than the last step was long: take the next one
+Walking (follow), on each loop:
+  - the point steered for is nearer than the last step was long: the worker is there, take the next one
+  - if not, it is the last point of the path (before step 4), and the line to the target is clear: go there
+  - the line to what it steers for now is blocked: search again, unless that gives the same way, only without this point
+  - it is the last point, not just taken, and nearer than 1024 fp: search again
 The step (next_place): pushed off the footprints. No push, but longer than the top step, 720 fp, if only by rounding: cut back to 720
 (unit vector times 720, rounded down on the map's axes). Made longer than that by the push: half of it, pushed off again.
 Coordinates are those of the top base; walks on the bottom base are mirrored, except where SC2's rounding depends on it.
@@ -443,12 +443,13 @@ def follow(w):
         if i == 1 and w.first != w.patch: n, way = net(w.bottom, w.home, w.patch), None   # sent on after one step
         last_step = math.dist(pos, at[i - 1]) if i else 0
         if way is None: way, last = n.route(pos)
-        elif way and way[0] == last and n.clear(pos, n.target): way = []
-        elif PARTS['research'] and not n.clear(pos, n.aim(way)) and not n.same_way(pos, way): way, last = n.route(pos, n.aim(way))
-        elif way and n.aim(way) != n.target:
-            left = math.dist(pos, way[0])
-            if len(way) == 1 and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']: way, last = n.route(pos)
-            elif PARTS['arrive'] and left < last_step: way = way[1:]
+        else:
+            there = PARTS['arrive'] and n.aim(way) != n.target and math.dist(pos, way[0]) < last_step
+            if there: way = way[1:]   # the next point first, also when the target is in sight already
+            elif way and way[0] == last and n.clear(pos, n.target): way = []
+            if PARTS['research'] and not n.clear(pos, n.aim(way)) and not n.same_way(pos, way): way, last = n.route(pos, n.aim(way))
+            elif not there and len(way) == 1 and n.aim(way) != n.target and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']:
+                way, last = n.route(pos)
         aims.append(n.aim(way))
     return aims
 
