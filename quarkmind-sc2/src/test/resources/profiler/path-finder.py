@@ -20,16 +20,17 @@ Walking (follow), on each loop, the first one included, the first of these that 
   - the line to the point steered for is blocked: search again, unless that gives the same way, only without this point
   - it is the last point and nearer than 1024 fp: search again
   - it is nearer than the last step was long: take the next one
-The step (next_place): pushed off the footprints; if that makes it longer than the top step, 720 fp, half of it, pushed off again.
+The step (next_place): pushed off the footprints. No push, but longer than the top step, 720 fp, if only by rounding: cut back to 720
+(unit vector times 720, rounded down on the map's axes). Made longer than that by the push: half of it, pushed off again.
 Coordinates are those of the top base; walks on the bottom base are mirrored, except where SC2's rounding depends on it.
 """
 import collections, glob, heapq, itertools, json, math, multiprocessing as mp, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, rounding='map')
+PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
-          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -455,15 +456,23 @@ def follow(w):
 def rounded_length(v): return (math.isqrt(4 * v[0] ** 2 + 4 * v[1] ** 2) + 1) // 2
 
 
+def cut_back(x, y):
+    """A step longer than 720 fp, if only because its longer part was rounded to 720, as (5, 720) is: SC2 makes it 720 long."""
+    if x * x + y * y <= 720 * 720: return x, y
+    return tuple(u * 720 >> 12 for u in normalise(x, y))
+
+
 def next_place(p, v, to, q, boxes):
     """Where a worker at p with step v ends when it steers for p + to. Whether SC2 went faster or braked is read from the length of
     its step to q (BrakeDecisionTest holds that rule); compared after the push, which can shorten a step as much as braking does."""
     ends, now = [], rounded_length((q[0] - p[0], q[1] - p[1]))
     for op in (1, -1):
         s = step(v, to, op)
-        e = p[0] + s[0], p[1] + s[1]
+        e = own = p[0] + s[0], p[1] + s[1]
         for b in boxes: e = kept_off(e, b)
-        if PARTS['half'] and rounded_length((e[0] - p[0], e[1] - p[1])) > 720:   # the push made it longer than the top step: half of it
+        if e == own:   # not pushed
+            if PARTS['cut']: e = tuple(a + b for a, b in zip(p, cut_back(*s)))
+        elif PARTS['half'] and rounded_length((e[0] - p[0], e[1] - p[1])) > 720:   # the push made it longer than the top step: half of it
             e = p[0] + (e[0] - p[0]) // 2, p[1] + (e[1] - p[1]) // 2
             for b in boxes: e = kept_off(e, b)
         ends.append(e)
