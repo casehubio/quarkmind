@@ -58,7 +58,7 @@ def judge(s):
         p, q, (x, y) = w.at[i], w.at[i + 1], aims[i]
         dx, dy = take((x - p[0], (pf.MIRROR - y if w.bottom else y) - p[1]))
         e = p[0] + dx, p[1] + dy
-        for b in boxes: e = pf.pushed(e, b)
+        for b in boxes: e = pf.kept_off(e, b)
         return e[0] - q[0], e[1] - q[1]
 
     def turned(to):

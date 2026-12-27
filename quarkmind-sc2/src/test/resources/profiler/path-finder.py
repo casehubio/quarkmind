@@ -26,9 +26,9 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, rounding='map')
+PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, sides=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
-          dict(entry=0), dict(late=0), dict(own=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -119,6 +119,16 @@ def pushed(p, box, far=CLEAR):
     if (ox, oy) == (0, 0) or ox * ox + oy * oy >= far * far: return p
     o = (0, far) if ox == 0 else (far, 0) if oy == 0 else moved_out(ox, oy, far)
     return p[0] + sign(dx) * (o[0] - ox), p[1] + sign(dy) * (o[1] - oy)
+
+
+def kept_off(p, box):
+    """A worker's place after the push: off one side after the other, once round the footprint on the map, bottom, right, top, left.
+    A side pushes along its length and at the corner it shares with the next one, not at the one it shares with the side before."""
+    x0, x1, y0, y1 = box
+    if not PARTS['sides'] or x0 < p[0] < x1 and y0 < p[1] < y1: return pushed(p, box)
+    for side, before in (((x0, x1, y0, y0), p[0] < x0), ((x1, x1, y0, y1), p[1] < y0), ((x0, x1, y1, y1), p[0] > x1), ((x0, x0, y0, y1), p[1] > y1)):
+        if not before: p = pushed(p, side)
+    return p
 
 
 # ---- the mesh ----
@@ -445,7 +455,7 @@ def next_place(p, v, to, q, boxes):
     for op in (1, -1):
         s = step(v, to, op)
         e = p[0] + s[0], p[1] + s[1]
-        for b in boxes: e = pushed(e, b)
+        for b in boxes: e = kept_off(e, b)
         ends.append(e)
     return min(ends, key=lambda e: abs(rounded_length((e[0] - p[0], e[1] - p[1])) - now))
 

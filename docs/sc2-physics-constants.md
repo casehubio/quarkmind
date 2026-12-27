@@ -623,6 +623,7 @@ What this means: the step, the braking, the stop at the outline and the push out
     So the choice is a comparison of two lengths, with one clean tipping point per start patch and base. The script's own is 0: it goes left too often, mostly on the top base.
     *SC2's cuts explain about half.* 47 walks go the wrong way in the script. With the cut inside P6 as SC2 has it 33 (8 walks to P6 won, none lost), with all three of chunk I 29 (12 won, 2 lost). On the bottom base 2 to 3 are left. On the top base 26 to 27, of them P4 16 and P5 5. Not in the script: the cuts are read off place by place, the rule behind them is not known.
     *Dead ends:* another measure of length together with SC2's cuts (path pulled tight: 28 go the wrong way, not 29; middles of the edges 59; whole path tight 41); any other cut on the top base: with SC2's three in place each remaining place was turned, one at a time, on both bases (673 variants). None brings the top base below 26. What makes the way left of P2 dearer on the top base by another 870 fp or so is open.
+    *Chunk G2 (2026-12-27): two faults, not one.* (a) From loop 26 on, past P2's upper right corner, SC2 stays with its corner point P2NE(1280,-905) until it arrives, though the line to it is blocked by that corner; the script searches again and takes the next point 2 or 3 loops early. That is D3, below P7. (b) On loops 11 and 12, held at P7's left side: the push goes side by side ("Nobody comes nearer", above). Solved: in the script (part `sides`) 452 walks wrong before, 433 now, 19 won, none lost.
     *Open, P0 to P3 (24 walks):* which side of P0 SC2 goes round. On the top base it goes right from starts as far left as x = -5077 from P0's centre, on the bottom base only to about -4207; the script changes over at about -3600 on both.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
@@ -643,6 +644,17 @@ round a corner:
 the next step starts there, with the distance really covered as its velocity
 ```
 
+- **It pushes off one side after the other (found 2026-12-27, chunk G2b; in the script, not yet in `ClearancePush`).** The sides are taken once round the footprint as it lies on the map: bottom, right, top, left. Each side pushes along its own length and at the corner it shares with the *next* side, not at the one it shares with the side before. So every corner is handled once, as above; but a worker beside a side and nearer than 1024 fp to its corner can be pushed off that corner first and off the side afterwards, and then loses a few fp along the side:
+
+  | Corner on the map | Beside the left or right side | Beside the top or bottom side |
+  |---|---|---|
+  | Upper left | corner first (25 loops) | side only (13) |
+  | Lower left | side only (19) | side only (5), corner first (1) |
+  | Lower right | corner first (4) | not on record |
+  | Upper right | side only (4) | not on record |
+
+  It is the same on both bases when the map's own axes are used, which is why it looked like a difference between bases. Example, `corner-s3-b` 86, loop 11: 876 fp off the side and 265 from P7's corner, SC2 is 31 fp behind the plain push, the rule gives 31. 19 walks exact, none lost. *Not checked apart:* the placed probes (`push-placed-*`) do not hold the place that was asked for. Order: 24 orders with both corners at each side win up to 21 and lose at least 5; of six orders with one corner each this one leaves the fewest wrong loops. Only "top or bottom before left, bottom before right" is really shown.
+  A corner point of the mesh is pushed off one side only, the one its edge runs back along: P7's lower left corner + (-1280, 905), not 906.
 - So SC2 searches by halving, in whole fp, and keeps the last place outside. It ends 1024.0 to 1025.4 fp from the corner.
 - *Evidence:* all 5230 recorded different step ends round a corner are exact, held in `ClearancePushTest` (`profiler/corner-pushes.txt`, from `push-rest-a`, `push-alone-a`, `push-placed-a` to `-c`; `ClearancePushProfilerTest`, bottom and top base). The deepest starts 233 fp from the corner. `near` stays the step's own end while `far` doubles: moving it along is wrong on 10 of the 28 ends deeper than 512 fp.
 - *On older recordings, not used to find the rule:* right on 409 of 499 different pushes with one possible aim. The aim is worked out by a script there; whether the other 90 have a wrong aim or show something else has not been checked.
