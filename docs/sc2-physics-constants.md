@@ -408,16 +408,27 @@ Not switched off in this test: letting go early when the way is open, and the cl
 
 What this means: the step, the braking, the stop at the outline and the push out are one rule each, without special cases (recorded for Probes on one map; SCV and Drone are rung 10). The choice of corner points is not like that yet: it is a set of observed effects, with different rules for the way out and the way home. SC2 very likely has one path finder. Finding it is rung 1o (#916); a search over the mesh triangles and a funnel is the first candidate, and it must give these effects without being told. Until then the rules above are frozen.
 
-**One path finder in place of the small rules (rung 1o, #916, found 2026-12-25; in a script, not yet in the game code).** `profiler/path-finder.py` replays all 4744 walks without any of the small rules above. It leaves the same 4 walks open as the game code, on 25 loops instead of 60, and loses no exact walk. It is the way games usually do it: a mesh, a funnel, smoothing by line of sight, and following the points.
+**One path finder in place of the small rules (rung 1o, #916, found 2026-12-25; in a script, not yet in the game code).** `profiler/path-finder.py` replays every recorded walk without any of the small rules above. It is the way games usually do it: a mesh, a funnel, smoothing by line of sight, and following the points.
+
+*State on 2026-12-27:* right on all but 6 of the 5204 walks under one order (nexus to patch, and home), wrong on 392 of the 3774 walks from patch to patch (the first step of a worker sent on is not counted). What is open, by way: `docs/sc2-worker-ladder.md`, "Where we are". This part says how the rule stands now; the chunks below it say how each part was found, with the dead ends, and hold the counts of their day.
 
 *The path*, one way for every search, out and home:
 
 1. Triangles between the corners of all footprints and of the ground's edge (constrained Delaunay). The edge comes from the pathing grid SC2 gave us, in whole tiles (since 2026-12-26; before, a coarse frame drawn by hand). The target can be walked through.
 2. A\* through the triangles, pulled tight (funnel). It goes from edge to edge by the nearest point of the next (shortened) edge, adds the straight distance to the target, and the first way to reach a triangle counts (since 2026-12-26, chunk F below; before, the shortest way of all). Every edge is shortened by 1280 fp at a footprint's corner, the target's too. So the place where the target is entered can be a point of the path. The worker steers for the centre then, not for that place. Only the points of the finished path are pushed off the footprints in the way, to 1280 fp (since 2026-12-26, chunk D2 below; before, the ends of the edges were pushed first and the path pulled tight round them).
 3. Points nearer than 1024 fp are left out. Not the point the worker is on its way to, unless it is the last one before the target (added 2026-12-26, chunk A below).
-4. From the end backwards, a point goes when its neighbours see each other (the clear line of rung 1e).
+4. From the end backwards, a point goes when its neighbours see each other (the clear line of rung 1e). The line must pass the target's own corners at 1024 fp too (since 2026-12-26, chunk F2).
 
-*Walking*, on each loop the first that applies: the worker is on its way to the last point of the path as it was before smoothing, and the target is in sight, go there; the leg is blocked, search again; the last point is nearer than 1024 fp, search again; the point is nearer than the last step was long, take the next.
+*Walking*, on each loop, the first one included, the first that applies:
+
+1. The worker is on its way to the last point of the path as it was before smoothing, and the target is in sight: go there.
+2. The line to the point is blocked: search again. If the new path only leaves this point out, stay on the old one (since 2026-12-27, chunk D3).
+3. The last point is nearer than 1024 fp: search again.
+4. The point is nearer than the last step was long: take the next.
+
+In short: only the *last* point is let go of early; every other one is kept until the worker arrives.
+
+*The step.* Blend, speed and braking as settled above. Then the worker is pushed off every footprint in its way, one side after the other (chunk G2b, "Nobody comes nearer" below). If that makes the step longer than the top step of 720 fp, SC2 halves it or cuts it back to 720, and pushes once more (since 2026-12-27, chunks G2a and G2c; when it does which is open, the script always halves).
 
 | Small rule | Why it appears |
 |---|---|
@@ -429,17 +440,22 @@ What this means: the step, the braking, the stop at the outline and the push out
 | Looking again while walking | A blocked leg is searched again |
 | A point within 395 fp skipped from rest | Points within 1024 fp are left out |
 
-| Part switched off or changed | Walks that differ (4 with the rule) |
-|---|---|
-| Take the next point on arrival: never | 534 |
-| Entry into the nexus is no point | 240 |
-| No smoothing | 140 |
-| Smoothing from the front | 36 |
-| Never search again when a leg is blocked | 7 |
-| 1024 fp for near points: 1000 or 1060 | 6 or 8 |
-| Corner points rounded to nearest instead of up | 5 |
+| Part switched off or changed (`--ablate`, 2026-12-27, 5312 walks) | Walks that differ (18 with the rule) | Wrong loops (238) |
+|---|---|---|
+| No smoothing (`smooth=none`) | 675 | 10890 |
+| Take the next point on arrival: never (`arrive=0`) | 624 | 9577 |
+| Entry into the nexus is no point (`entry=0`) | 274 | 813 |
+| Smoothing from the front (`smooth=forward`) | 52 | 1250 |
+| 1024 fp for near points: 1000 or 1060 | 23 or 28 | 243 or 248 |
+| Points rounded away from the corner, not on the map's axes (`rounding=away`) | 27 | 253 |
+| Never search again when the line is blocked (`research=0`) | 24 | 361 |
+| Points pushed off before the path is pulled tight (`late=0`) | 21 | 264 |
+| The point the worker is on its way to is left out when near (`keep=0`) | 20 | 241 |
+| Search again even if only this point is left out (`stay=0`) | 18 | 247 |
+| Never halve a step (`half=0`) | 18 | 241 |
+| The target's own corners do not count (`own=0`); push off the whole footprint at once (`sides=0`) | 18 | 238 |
 
-(Counts of 2026-12-25. Since 2026-12-26 the script has two more parts, `keep` and `rounding=map`, and 3 of these 4744 walks differ, on 24 loops. `--ablate` gives the present counts, over 5312 walks.)
+The last three rows hardly show here. They rest on the walks SC2 sent on, which this count does not hold: 13 won and none lost by `stay`, 15 and none by `half`, 8 and 2 by `own`, 19 and none by `sides`.
 
 - **First test on walks it was not made from (2026-12-26): not exact.** The script was not changed. "Wrong" means at least one loop differs from SC2 by 1 fp or more.
 
@@ -453,7 +469,7 @@ What this means: the step, the braking, the stop at the outline and the push out
 
   - The last row was on record all along. Neither `path-finder.py` nor `RecordedWalkReplayTest` reads such walks, because their order changes on the way. `profiler/sent-on-walks.py` does. Without a live opponent the share is no better: 454 of 1323.
   - So "4 of 4744 open" is true only of walks under one order: from the nexus to a patch, and home.
-  - A worker SC2 sends on starts again from rest at the dock. One that we order on in mid-walk keeps its speed and turns at once. In 352 of the 3558 no way of starting gives the first step, so its aim is wrong there too.
+  - A worker SC2 sends on at a dock starts again from rest. (Three were sent on in mid-walk and kept their speed: chunk G3 below.) One that we order on in mid-walk keeps its speed and turns at once. In 352 of the 3558 no way of starting gives the first step, so its aim is wrong there too.
   - *Seen, not explained.* From P0 to P5 SC2 walks up to the point below P0's lower right corner and takes the next point on arrival; the script lets go of it as soon as the target is in sight. From P7 to P6 SC2 steers for a point below P7's lower left corner that is not on the script's way. From P0 and P3 to P7 no mesh point of the script fits on many loops. 207 of the 840 are off by 1 fp only, mostly at points never needed before, so the rounding of points is wrong there.
   - **When SC2 lets go of the last point although the target is in sight (2026-12-26, measured, not explained).** Counted over all 8978 walks, only loops on which SC2's step fits the point or the target and not both, before arrival at the point. "Goes for the target" is the first such loop after one that fits the point:
 
@@ -638,9 +654,10 @@ What this means: the step, the braking, the stop at the outline and the push out
     *In the script:* always half. Always cutting loses 15 walks and wins 4. With the choice read off the recording 401 walks would be wrong instead of 405, so the open question is worth 4 walks (P5 to P6, bottom base).
     *Dead ends:* halving the speed before the step (3 of 57); working back from the push to the step's own end (200 to 500 places fit each loop); cutting again until the step is short enough (SC2 stops after one cut).
     *Open, P0 to P3 (24 walks):* which side of P0 SC2 goes round. On the top base it goes right from starts as far left as x = -5077 from P0's centre, on the bottom base only to about -4207; the script changes over at about -3600 on both.
+  - *Chunk G3 (2026-12-27): three wrong first steps were our reading.* In `aband-chain-q12` 162, `aband-chain-q20` 162 and `aband-chain-q20b` 158 a worker leaves the nexus towards one patch, takes one step of 40 fp, and is then sent to P6 by SC2 while it moves. The check let it start from rest, so 39 fp were missing. With the speed it had, all three first steps are exact. Of the 3558 walks SC2 sent on these are the only ones that begin with a step of 79 fp. So SC2 itself can send a worker on in mid-walk; it keeps its speed then, as after our own order.
   - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
-- *Thin.* The rule was worked out on recordings from one map. "Left out within 1024 fp" rests on few walks.
-- *Where four corners lie on one circle*, one tie rule, upper left to lower right on the map, gives SC2's cuts, also at P4 on both bases. `fix-p0-q25-a` 46 seemed to speak against it, between the nexus and P1 on the top base, but it is exact without a cut set by hand since chunk D2.
+- *Thin.* The rule was worked out on recordings from one map.
+- *Where four or more corners lie on one circle*, the script's tie rule, upper left to lower right on the map, is a guess and right only in part: chunk I above lists SC2's own cuts at six places. The rule behind them is not known. `fix-p0-q25-a` 46, between the nexus and P1 on the top base, seemed to speak against it; it is exact since chunk D2.
 - *Still open:* (`corner-s2-a` 46 and `like-for-like-24w-run6` to P7 are exact since 2026-12-26.) `like-for-like-24w-run6` to P1, 2 loops as before. `corner-s1-a` 22 loops instead of 46 (21 with the coarse frame), so the missing cliffs were not the cause.
 - *Dead ends:* letting go when the line to the *nearest point* of the target is clear (right at P0, wrong at P6). Smoothing forwards. Smoothing before the near points are left out: the first step of `corner-s2-a` becomes right, the start home from P2 in `like-for-like-16w-run2` wrong. `normalise` with the edge taken the other way round, for the 210 or 211 at P2: it gives the same value.
 
