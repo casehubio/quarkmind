@@ -70,6 +70,9 @@ documentation_index:
 - topic: What is calibrated, against which data, with which numbers
   document: docs/calibration-catalogue.md
   section: whole document
+- topic: Ideas for the walking path that failed, with numbers — **look an idea up here before trying it**
+  document: docs/sc2-physics-constants.md
+  section: §0 What does not work
 - topic: Which SC2 per-loop recordings exist, what each holds, how to look up single walks — read before recording more
   document: docs/sc2-recordings-index.md
   section: whole document

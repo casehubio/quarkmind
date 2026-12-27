@@ -100,7 +100,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [ ] It is right on walks it was not made from: patch to patch (1k)
 - [ ] The small rules and the guess of 395 fp are deleted, not kept beside it
 
-*How a chunk goes.* One point, one fault, few walks. (1) List its walks: `compare-walks.py --way P6 P4`. (2) Check our own reading of the recording first: chunks C and G3 were nothing else. (3) Take the worker that is alone, find what SC2 steers for on the wrong loop, then see whether the other walks say the same on both bases. (4) One idea, `compare-walks.py`, name every walk lost, commit. (5) After two failed ideas write them into the log in the physics doc and take the next chunk.
+*How a chunk goes.* One point, one fault, few walks. (1) List its walks: `compare-walks.py --way P6 P4`. (2) Check our own reading of the recording first: chunks C and G3 were nothing else. (3) Take the worker that is alone, find what SC2 steers for on the wrong loop, then see whether the other walks say the same on both bases. (4) Before an idea is tried: look it up in "What does not work" (physics doc §0) and say which row it is closest to and what is different. (5) One idea, `compare-walks.py`, name every walk lost, commit. A failed one becomes a row there in the same commit. (6) After two failed ideas take the next chunk.
 
 *Open, in working order.* The walks are sorted by the corner point the script steers for on the first wrong loop, because walks with one fault share it whatever their way. Two points, P4's (-635, -1112) and P2's (-1263, -211), hold 193 of the 289; nearly all of these are set aside (F, G1). First come small faults that many walks share and a worker alone shows: most likely a detail is missing there, not an idea. That is a judgement; when a chunk turns out to need a new idea, move it to "set aside".
 
@@ -110,7 +110,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 | [ ] | **K** P3 to P4 | 15, all on the top base | from the first step on, at P5's lower left corner. One base only: probably the cut of the mesh (I) | `sweep-map-p3-p4-top` 12341 |
 | [ ] | **S** Out of P3 at its own upper left corner | 5 | from the first step on, 3 steps long | `sweep-rank-p3-bot` 938 |
 
-*Set aside: needs a new idea first.* Read the log before trying anything here; each has at least two failed ideas.
+*Set aside: needs a new idea first.* New means: not in "What does not work" (physics doc §0). Each has at least two failed ideas there.
 
 | | Chunk | Walks | Why it stands still |
 |---|---|---|---|
@@ -279,7 +279,7 @@ The other 25 of the 289 are single walks or pairs; take them last. Four are what
 - No limit or "close to" in a test unless it has a valid reason, written on that line. Where the emulator is not equal to SC2 the test asks for equality and is `@Disabled` with SC2's value, the emulator's value and the reason. Never put the emulator's own output in as the expected value to get a green test. Not done yet for the 233 limits in `limits-left.txt`.
 - Whatever is found goes into a test in the same commit: SC2's recording, the same situation in the emulator, equal output. Then a row in the table "Settled rules and the tests that hold them" (physics doc §0). A finding that only a script has seen is not settled.
 - The ladder decides what is worked on. New findings go under "Found on the way" below, or get a rung and an issue of their own, and wait their turn; tests, tooling and documents are part of a rung, not work in their place. A session starts by naming its rung and ends by giving the number of exact routes before and after.
-- When an idea for a rung fails, write it under "dead ends" in the physics doc and go back to the smallest recording. After two failed ideas stop and say so.
+- When an idea for a rung fails, write it under "dead ends" in the physics doc (rung 1o: a row in "What does not work") and go back to the smallest recording. After two failed ideas stop and say so.
 - **Smallest fault first.** Sort what is wrong by the place it happens, not by where the worker goes, and begin with the fault that is smallest, shared by most walks and shown by a worker alone. Large faults often hide a second one behind them (P7's lower side was found behind the wrong way in).
 - **Doubt our own reading before SC2.** Three of the first thirteen repairs of the path finder were no rule of SC2: a push taken for braking (114 walks), an old layer of the data (61), a worker that was already moving (3). Doubt the name of a chunk too: L was called a wrong point and was a wrong step. List what the wrong loops have in common, speed as well as place.
 - One change at a time: one rung, one test that fails first, everything that already worked still green, commit, then the next.
@@ -328,7 +328,7 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 
 Answered by the path finder and no longer asked: first point first, only one more point round the nexus corner, 210 or 211 at P2, the limits of 395 fp and of 977 to 1040 fp (table in physics doc §0, "One path finder in place of the small rules").
 
-What failed already: "dead ends" in physics doc §0, for rung 1o in the log of the repair. Read them before trying an idea.
+What failed already: for rung 1o the table "What does not work" in physics doc §0, for the settled rules "dead ends" beside each rule. Read them before trying an idea.
 
 ## Found on the way
 
