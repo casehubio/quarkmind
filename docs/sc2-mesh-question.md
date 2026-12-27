@@ -73,7 +73,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 All whole numbers. `normalise` returns length 4096, `cut` rounds towards zero.
 
 ```
-speed = clamp(length(v) + 40, or - 40 when braking; 40 .. 720)
+speed = clamp(min(length(v), 720) + 40, or - 40 when braking; 40 .. 720)
 d = normalise(aim - position)
 u = d                 from rest, or when length(aim - position) - speed <= 1536
     normalise(v)      otherwise

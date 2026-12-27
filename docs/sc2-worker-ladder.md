@@ -6,7 +6,7 @@
 
 ## Where we are (2026-12-27)
 
-**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. Next: **chunk P**, 12 walks on which SC2 lets go of P4's lower left point early although it is not the last one (list under 1o).
+**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. Next: **chunk F** again, 122 walks to P7, taken off "set aside" on 2026-12-27 because its ideas were tested while the path still held points that are left out now (list under 1o).
 
 | Path finder, walks with at least one wrong loop | All | First test, 2026-12-26 | Now |
 |---|---|---|---|
@@ -14,7 +14,7 @@
 | `p2p-rest-*`: one worker alone, patch to patch, from rest | 108 | 30 | 10 |
 | `p2p-sent-*`: the same, ordered on as it arrives | 108 | 32 | 11 |
 | Sent on by SC2 itself | 3558 | 840 | 266 |
-| **All** | **8978** | | **289, on 2894 loops** |
+| **All** | **8978** | | **289, on 2876 loops** |
 
 The first test left out the first step of a worker sent on; counted that way the last line but one is 264 now. `profiler/compare-walks.py --ways` prints the table of today, sorted by way and by corner point. 11 of the 8978 walks are counted twice, 1 of them wrong.
 
@@ -106,8 +106,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | What is wrong | Start with |
 |---|---|---|---|---|
-| [ ] | **P** P4's lower left points, let go of early | 12: to P0 8 (P4 5, P7 3), to P1 4 (P4 3, P5 1) | SC2 lets go of the point 625 to 1210 fp before it, though it is not the last, and steers for the next one; other walks past the same place keep it to the end (P7 to P0 at 671 to 803 fp). "When SC2 lets go of the last point" in the log has the smallest contradiction. Two walks P5 to P2 look alike (`like-for-like-24w-run4` 783, `like-for-like-24w` 4722) | `side-7w-p4` 79 |
-| [ ] | **Q** P2's upper right point (1280, -905) | 8: to P6 7, P6 to P7 1 | 4 small, 4 larger, late in the walk; beside G2a and D3, which are solved | `like-for-like-24w-run3` 793 |
+| [ ] | **F** P0, P3, P5 and P4 to P7 | 122 | SC2 never goes in by P7's left side. With that side closed by hand and the mesh cut between P2 and P7 as SC2 has it, 124 walks came right, so the points are understood; no measure of length closes it. The largest single gain left. Tried again since chunk O (2026-12-27): repeat the ideas in the log first, on the clean path | the walks from rest to P7 |
 | [ ] | **R** P1 to P6 | 9, three steps long | 3 by 1 fp, 6 from the first step on, all at P1's own corners | `sweep-c2-bot` 6655 |
 | [ ] | **K** P3 to P4 | 15, all on the top base | from the first step on, at P5's lower left corner. One base only: probably the cut of the mesh (I) | `sweep-map-p3-p4-top` 12341 |
 | [ ] | **S** Out of P3 at its own upper left corner | 5 | from the first step on, 3 steps long | `sweep-rank-p3-bot` 938 |
@@ -116,21 +115,21 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | Why it stands still |
 |---|---|---|---|
-| [ ] | **F** P0, P3, P5 and P4 to P7 | 122 | SC2 never goes in by P7's left side. With that side closed by hand and the mesh cut between P2 and P7 as SC2 has it, 124 walks came right, so the points are understood; no measure of length closes it. The largest single gain left |
 | [ ] | **I** How SC2 cuts the mesh where four or more corners lie on one circle | 3: P3 past P0 to P2 and P6. Decides half of G1 as well, perhaps K | SC2's cuts are read off at six places, the rule behind them is not known. 144 orders of building tried |
 | [ ] | **G1** P4, P5, P7 to P6: between P2 and P7, or left of P2 | 65, 23 of them only three steps long: too few to tell the way | SC2 compares two lengths, with one clean tipping point for each start and base. Needs I |
 | [ ] | **P0 to P3** | 24 | which side of P0; the tipping point differs between the bases. Needs I |
-| [ ] | **G2c** Cut back to 720 fp or halved | 4: P5 to P6, bottom base, one loop each | both results are exact, when SC2 does which is not known |
+| [ ] | **G2c** Cut back to 720 fp or halved | 9: P5 to P6 4, P7 to P6 4, P7 to P1 1, one loop each | both results are exact, when SC2 does which is not known. The start of the unpushed step decides it without an exception, but gives no number |
+| [ ] | **P** P4's lower left points, let go of early | 12: to P0 8 (P4 5, P7 3), to P1 4 (P4 3, P5 1); two walks P5 to P2 look alike | SC2 lets go within about 1220 fp of P4, though the point is not the last, and keeps P2's point at 1024 fp. What differs is not known |
 
-The other 22 of the 289 are single walks or pairs; take them last. Two of them are what L left (1 fp each), one is what N left (`p2p-rest-p5-p6-top` 141, alone, one loop; a lead is in the log).
+The other 25 of the 289 are single walks or pairs; take them last. Four are what is left of chunk Q, 1 fp each at P2's upper right corner, two are what L left (1 fp each), one is what N left (`p2p-rest-p5-p6-top` 141, alone, one loop; a lead is in the log).
 
-*Done:* A, B, C, D, E, D2, H, F2, G2b, D3, G2a, G3, L, M, N, O, J1, J2, and the real edge of the ground. What each found and lost: table at the head of the log, physics doc §0, "How the path finder was repaired".
+*Done:* A, B, C, D, E, D2, H, F2, G2b, D3, G2a, G3, L, M, N, O, J1, J2, Q (it was G2c), and the real edge of the ground. What each found and lost: table at the head of the log, physics doc §0, "How the path finder was repaired".
 
 *Into the game code (step 3, not begun; when the chunks in working order are done or have moved to "set aside").* `SC2Fixed` only, in package `io.quarkmind.sc2.emulated`:
 
 - [ ] `WalkingMesh`: the triangles up to the real edge of the ground, the geyser's real shape, A\* and the funnel, the points pushed off afterwards and rounded down on the map's axes
 - [ ] `SimulatedWorker`: the four rules for following the points, in place of the ten small ones; also for a worker sent on in mid-walk, which keeps its speed
-- [ ] `VelocityBlend`: a step longer than 720 fp by rounding alone is cut back to 720 (chunk L). It has nothing to do with corners, so it can go in before the rest
+- [ ] `VelocityBlend`: a step longer than 720 fp by rounding alone is cut back to 720 (chunk L), and the next step starts from 720 at most (G2c). It has nothing to do with corners, so it can go in before the rest
 - [ ] `ClearancePush`: off one side after the other (G2b); a pushed step longer than 720 fp is halved or cut back (G2a, G2c). `outOf` still pushes off the whole box
 - [ ] `RecordedWalkReplayTest` reads whether SC2 braked from the length of the step; a push shortens it too (chunk C)
 - [ ] No new line in `walk-differences.txt`; `OneWorkerEverySetUpTest`, `GameStartTest` and `break-rules.py` run as well
