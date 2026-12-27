@@ -17,7 +17,7 @@ The path (Net.route), one way for every search, on the way out and on the way ho
      and the target's corners too.
 Walking (follow), on each loop, the first one included, the first of these that applies:
   - it is on its way to the last point of the path (before step 4), and the line to the target is clear: go there
-  - the line to the point steered for is blocked: search again
+  - the line to the point steered for is blocked: search again, unless that gives the same way, only without this point
   - it is the last point and nearer than 1024 fp: search again
   - it is nearer than the last step was long: take the next one
 Coordinates are those of the top base; walks on the bottom base are mirrored, except where SC2's rounding depends on it.
@@ -26,9 +26,9 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, sides=1, rounding='map')
+PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
-          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -333,7 +333,7 @@ class Net:
 
     def route(self, pos, to=None):
         """The points still to be passed, and the last point of the path before smoothing."""
-        way = self.search(pos)
+        way = list(self.search(pos))   # a copy: points are taken out below
         last = way[-1] if way else None
         if not PARTS['keep'] or not way or way[0] != to or to == last:
             way = list(itertools.dropwhile(lambda p: length(p[0] - pos[0], p[1] - pos[1]) < PARTS['near'], way))
@@ -350,6 +350,12 @@ class Net:
         """As clear, but the target's own corners count as well."""
         own = PARTS['own'] and b == self.target and a != b and any(math.dist(nearest(c, a, b), c) < CLEAR for c in self.goal)
         return not own and self.clear(a, b)
+
+    def same_way(self, pos, way):
+        """Does a new search only leave out points that are still to come? Then the worker stays on its path: a point that is not the
+        last is let go of on arrival, not before."""
+        new, _ = self.route(pos, self.aim(way))
+        return PARTS['stay'] and new and new[0] in way[1:]
 
     def aim(self, way):
         """The place where the target is entered counts as a point of the path, but the worker steers for the centre."""
@@ -436,7 +442,7 @@ def follow(w):
         last_step = math.dist(pos, at[i - 1]) if i else 0
         if way is None: way, last = n.route(pos)
         elif way and way[0] == last and n.clear(pos, n.target): way = []
-        elif PARTS['research'] and not n.clear(pos, n.aim(way)): way, last = n.route(pos, n.aim(way))
+        elif PARTS['research'] and not n.clear(pos, n.aim(way)) and not n.same_way(pos, way): way, last = n.route(pos, n.aim(way))
         elif way and n.aim(way) != n.target:
             left = math.dist(pos, way[0])
             if len(way) == 1 and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']: way, last = n.route(pos)
