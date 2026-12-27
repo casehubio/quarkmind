@@ -12,7 +12,8 @@ The path (Net.route), one way for every search, on the way out and on the way ho
   2. A* through the triangles, from edge to edge by the nearest point, then pulled tight (funnel). Every edge is shortened by 1280 fp
      at a footprint's corner, the target's too. So the place where the target is entered can be a point; the worker steers for the
      centre then. Only the points of the finished path are pushed off the footprints that are in the way.
-  3. Points nearer than 1024 fp are left out; not the one the worker is on its way to, unless it is the last.
+  3. Points nearer than 1024 fp to the worker, or to the point before, are left out; not the one the worker is on its way to, unless
+     it is the last. "The last point" is the last one after this step.
   4. From the end backwards, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp,
      and the target's corners too.
 Walking (follow), on each loop:
@@ -28,8 +29,8 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, rounding='map')
-ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0),
+PARTS = dict(near=1024, keep=1, chain=1, smooth='back', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, rounding='map')
+ABLATE = [dict(smooth='none'), dict(smooth='forward'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0), dict(chain=0),
           dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
@@ -336,9 +337,17 @@ class Net:
     def route(self, pos, to=None):
         """The points still to be passed, and the last point of the path before smoothing."""
         way = list(self.search(pos))   # a copy: points are taken out below
+        near = lambda p, q: length(p[0] - q[0], p[1] - q[1]) < PARTS['near']
+
+        def thin(way):
+            out = way[:1]
+            for p in way[1:]:
+                if not PARTS['chain'] or not near(p, out[-1]): out.append(p)
+            return out
+        if not PARTS['keep'] or not way or way[0] != to or len(thin(way)) == 1:
+            way = list(itertools.dropwhile(lambda p: near(p, pos), way))
+        way = thin(way)
         last = way[-1] if way else None
-        if not PARTS['keep'] or not way or way[0] != to or to == last:
-            way = list(itertools.dropwhile(lambda p: length(p[0] - pos[0], p[1] - pos[1]) < PARTS['near'], way))
         if PARTS['smooth'] == 'none': return way, last
         i = 0 if PARTS['smooth'] == 'forward' else len(way) - 1
         while 0 <= i < len(way):
@@ -448,7 +457,7 @@ def follow(w):
             if there: way = way[1:]   # the next point first, also when the target is in sight already
             elif way and way[0] == last and n.clear(pos, n.target): way = []
             if PARTS['research'] and not n.clear(pos, n.aim(way)) and not n.same_way(pos, way): way, last = n.route(pos, n.aim(way))
-            elif not there and len(way) == 1 and n.aim(way) != n.target and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']:
+            elif not there and way and way[0] == last and n.aim(way) != n.target and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']:
                 way, last = n.route(pos)
         aims.append(n.aim(way))
     return aims
