@@ -738,6 +738,19 @@ So it is no fixed surcharge (1594 takes the side, 2545 does not). The way out of
 
 *Dead end, the order of creation (2026-12-26):* the mesh built corner by corner in the order in which SC2 made the patches, an edge that is there stays when four corners lie on one circle. 144 variants: every order of the four corners of a patch, the target as created, first or last, geysers and nexus before or after. The best gives 8 of the 12 cuts read off in chunk I. P7's left side is an open edge in all 144: around it there is only one Delaunay triangulation, so no order can close it. The lead of chunk I holds inside the targets only.
 
+*Counted again on the clean path (2026-12-27, after chunk O).* 126 walks to P7 are wrong, 54 on the top base, 72 on the bottom one. Two things done by hand, neither in the script:
+
+| By hand | Still wrong: top | bottom | Lost |
+|---|---|---|---|
+| Nothing | 54 | 72 | – |
+| Only the cut between P2 and P7 turned | 54 | 72 | 0 |
+| P7's left side shut, the script's cuts | 4 | 63 | 0 |
+| P7's left side shut, the cut from P7's lower left to P2's upper right corner on both bases | 4 | 3 | 0 |
+
+So chunk F is two causes and nothing else, 119 walks. The cut SC2 has here is the *mirror image* on the two bases, not the same direction on the map as the script's tie rule ("upper left to lower right") has it: on the bottom base the rule is wrong at this place.
+
+P7 is the only target like this. Shutting every side that touches a neighbour, one target at a time, wins nothing at P0, P4 and P5 and loses 19, 398 and 255 walks; at P3 it wins 4 and loses 647, at P6 28 and 602. So "a side against a neighbour is shut" stays a dead end, and shutting P7's alone would be a special case.
+
 ##### Chunk G1, open: to P6 between P2 and P7, or left of P2
 
 *Chunk G1 (2026-12-26): to P6 between P2 and P7, or left of P2 and in by the gap at P1.* SC2's way was read off by forcing the script down each way in turn; 369 of 446 walks on which the worker was sent on, or went from patch to patch, fit one way better. The number is how much longer the way between P2 and P7 is, in fp, by the script's measure:

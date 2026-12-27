@@ -106,7 +106,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | What is wrong | Start with |
 |---|---|---|---|---|
-| [ ] | **F** P0, P3, P5 and P4 to P7 | 122 | SC2 never goes in by P7's left side. With that side closed by hand and the mesh cut between P2 and P7 as SC2 has it, 124 walks came right, so the points are understood; no measure of length closes it. The largest single gain left. Tried again since chunk O (2026-12-27): repeat the ideas in the log first, on the clean path | the walks from rest to P7 |
+| [ ] | **F** P0, P3, P5 and P4 to P7 | 122 | Two causes, counted anew on the clean path (2026-12-27): SC2 never goes in by P7's left side, and between P2 and P7 it cuts the mesh from P7's lower left to P2's upper right corner on both bases. With both by hand 119 walks come right and none is lost. Why P7's side is shut and no other target's is the open question; no measure of length gives it | the walks from rest to P7 |
 | [ ] | **R** P1 to P6 | 9, three steps long | 3 by 1 fp, 6 from the first step on, all at P1's own corners | `sweep-c2-bot` 6655 |
 | [ ] | **K** P3 to P4 | 15, all on the top base | from the first step on, at P5's lower left corner. One base only: probably the cut of the mesh (I) | `sweep-map-p3-p4-top` 12341 |
 | [ ] | **S** Out of P3 at its own upper left corner | 5 | from the first step on, 3 steps long | `sweep-rank-p3-bot` 938 |
