@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import java.io.IOException;
 import java.util.List;
 
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"opponentRemoved", "enemySeen", "enemyKilled"})
 public record WorkerCadenceBaseline(
         String playbook,
         String race,

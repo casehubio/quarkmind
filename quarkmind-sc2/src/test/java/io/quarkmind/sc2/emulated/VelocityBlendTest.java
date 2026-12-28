@@ -147,7 +147,7 @@ class VelocityBlendTest {
     /** P2 17.0° — BLIND validation, 100% one-step in Python harness. */
     @Test
     void p2_blind_17deg() throws Exception {
-        RecordingResult r = loadAndRun("debug-create-1w-p2-run1.json");
+        RecordingResult r = loadAndRun("noenemy/one-worker-p2-top-a-run1.json", 2);
         System.out.printf("P2 (17.0°): one-step %d/%d, free-run %d/%d%n",
                 r.oneStepMatch, r.steps, r.freeRunMatch, r.steps);
         assertEquals(r.steps, r.oneStepMatch,
@@ -157,7 +157,7 @@ class VelocityBlendTest {
     /** P1 0.3° — BLIND, 28/28 one-step. */
     @Test
     void p1_blind_03deg() throws Exception {
-        RecordingResult r = loadAndRun("debug-create-1w-p1-run1.json");
+        RecordingResult r = loadAndRun("noenemy/one-worker-p1-top-a-run1.json", 1);
         System.out.printf("P1 (0.3°): one-step %d/%d, free-run %d/%d%n",
                 r.oneStepMatch, r.steps, r.freeRunMatch, r.steps);
         assertEquals("28 of 28", r.oneStepMatch + " of " + r.steps);
@@ -231,7 +231,7 @@ class VelocityBlendTest {
     /** P7 -31.6° — BLIND, 34/34 one-step. */
     @Test
     void p7_blind_neg32deg() throws Exception {
-        RecordingResult r = loadAndRun("debug-create-1w-p7-run1.json");
+        RecordingResult r = loadAndRun("noenemy/one-worker-p7-bot-a-run1.json", 7);
         System.out.printf("P7 (-31.6°): one-step %d/%d, free-run %d/%d%n",
                 r.oneStepMatch, r.steps, r.freeRunMatch, r.steps);
         assertEquals("34 of 34", r.oneStepMatch + " of " + r.steps);
@@ -240,7 +240,7 @@ class VelocityBlendTest {
     /** P4 bottom base — independent recording, 33/33 one-step. */
     @Test
     void p4_bottomBase_neg42deg() throws Exception {
-        RecordingResult r = loadAndRun("debug-create-1w-p4-run1.json");
+        RecordingResult r = loadAndRun("noenemy/one-worker-p4-bot-a-run1.json", 4);
         System.out.printf("P4-bottom (-42.3°): one-step %d/%d, free-run %d/%d%n",
                 r.oneStepMatch, r.steps, r.freeRunMatch, r.steps);
         assertEquals("33 of 33", r.oneStepMatch + " of " + r.steps);
@@ -250,10 +250,9 @@ class VelocityBlendTest {
 
     record RecordingResult(int steps, int oneStepMatch, int freeRunMatch) {}
 
-    private RecordingResult loadAndRun(String filename) throws Exception {
+    private RecordingResult loadAndRun(String filename, int targetIdx) throws Exception {
         JsonNode root = MAPPER.readTree(PROFILER_DIR.resolve(filename).toFile());
-        int targetIdx = root.get("targetPatchIndex").asInt();
-        JsonNode thNode = root.get("thPositions").elements().next();
+        JsonNode thNode = root.get("thPosition");
         float thX = (float) thNode.get(0).asDouble(), thY = (float) thNode.get(1).asDouble();
 
         // Find nearby patches sorted by distance
@@ -270,7 +269,8 @@ class VelocityBlendTest {
         int targetY = Math.round(patches.get(targetIdx)[1] * 4096);
 
         // Extract deltas: start = last carrying position
-        JsonNode obs = root.get("observations");
+        var obs = MAPPER.createArrayNode();   // from loop 344 on the lone worker walks the same way on every round
+        for (JsonNode row : root.get("observations")) {if (row.get("gameLoop").asInt() >= 344) {obs.add(row);}}
         List<int[]> positions = new ArrayList<>();
         int depositIdx = -1;
         for (int i = 1; i < obs.size(); i++) {

@@ -29,11 +29,11 @@ Recordings without an enemy only. Every loop recorded, one destination throughou
 
 | To | 1 | 2 | 3 to 5 | 6 to 12 | 13 or more |
 |---|---|---|---|---|---|
-| P0 | 57 (50) | 37 (11) | 139 (25) | 841 (147) | 504 (250) |
+| P0 | 61 (54) | 91 (64) | 147 (32) | 841 (147) | 504 (250) |
 | P1 | 62 (51) | 1 (1) | 19 (19) | 583 (148) | 445 (276) |
 | P2 | 66 (58) | 4 (4) | 35 (35) | 584 (154) | 433 (255) |
 | P3 | 56 (48) | 6 (6) | 28 (19) | 639 (147) | 520 (243) |
-| P4 | 56 (47) | 2 (2) | 41 (26) | 562 (164) | 470 (193) |
+| P4 | 72 (63) | 49 (47) | 43 (28) | 562 (164) | 470 (193) |
 | P5 | 56 (44) | - | 32 (21) | 549 (145) | 459 (227) |
 | P6 | 56 (50) | 6 (6) | 19 (16) | 522 (130) | 470 (195) |
 | P7 | 54 (48) | - | 30 (24) | 489 (119) | 454 (263) |
@@ -45,7 +45,7 @@ Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 1
 
 Workers: the most on the map on one loop; in brackets the number of different ones when that is more. Walks: complete ones, by destination. Orders: SC2's own target patch is recorded. "Same positions": another launch in which every worker was at the same place on every loop; its walks are counted once in the table above. Do not count it as more evidence. A name that ends in top or bot stands for all launches of that set-up on that base (`-a-run1.json`, `-b-run1.json` and so on); its loops and walks are those of all of them. "Part at loop N": the first loop on which two of the launches differ, whoever is where. "Equal": they never do.
 
-Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 11384, wrong 0, uncertain 66. Uncertain walks are left out.
+Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 11515, wrong 0, uncertain 66. Uncertain walks are left out.
 
 `worker-legs-p0-p7.txt` holds the lone walks of `debug-create-1w-p0..p7` as steps per loop, for `RecordedLegReplayTest`.
 
@@ -304,6 +304,93 @@ p2p-KIND-pA-pB-base, one launch each (`PatchToPatchWalkProfilerTest`, #916). res
 | `p2p-sent-p7-p5-top` | top | 1 | 46-295 | 1 | yes | P5 x1, home x1 |  |
 | `p2p-sent-p7-p6-bot` | bottom | 1 | 46-295 | 1 | yes | P6 x1, home x1 |  |
 | `p2p-sent-p7-p6-top` | top | 1 | 46-295 | 1 | yes | P6 x1, home x1 |  |
+
+### From the right side of P3 to P0 and to P4
+
+p3-right-NN-base, NN = 00 to 39: 40 starts from P3's lower right corner up its right side (#916). One or two probes, one to P0 and one to P4, each sent once. For which side of P0 SC2 goes in by, and where it changes from below P5 to over it.
+
+| Recording | Base | Launches | Loops | Workers | Orders | Walks | Note |
+|---|---|---|---|---|---|---|---|
+| `p3-right-00-bot` | bottom | 1 | 46-107 | 3 | yes | P0 x2 |  |
+| `p3-right-00-top` | top | 1 | 46-107 | 3 | yes | P0 x2 |  |
+| `p3-right-01-bot` | bottom | 1 | 46-107 | 3 | yes | P0 x2, P4 x1 |  |
+| `p3-right-01-top` | top | 1 | 46-107 | 3 | yes | P0 x2, P4 x1 |  |
+| `p3-right-02-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-02-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-03-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-03-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-04-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-04-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-05-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-05-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-06-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-06-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-07-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-07-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-08-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-08-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-09-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-09-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-10-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-10-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-11-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-11-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-12-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x1 |  |
+| `p3-right-12-top` | top | 1 | 46-107 | 2 | yes | P0 x1 |  |
+| `p3-right-13-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-13-top` | top | 1 | 46-107 | 2 | yes | P0 x2 |  |
+| `p3-right-14-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x1 |  |
+| `p3-right-14-top` | top | 1 | 46-107 | 2 | yes | P0 x1 |  |
+| `p3-right-15-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x1, P4 x1 |  |
+| `p3-right-15-top` | top | 1 | 46-107 | 2 | yes | P0 x1, P4 x1 |  |
+| `p3-right-16-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x1, P4 x1 |  |
+| `p3-right-16-top` | top | 1 | 46-107 | 2 | yes | P0 x1, P4 x1 |  |
+| `p3-right-17-bot` | bottom | 1 | 46-107 | 2 | yes | P0 x1, P4 x1 |  |
+| `p3-right-17-top` | top | 1 | 46-107 | 2 | yes | P0 x1, P4 x1 |  |
+| `p3-right-18-bot` | bottom | 1 | 46-107 | 1 | yes | P0 x1 |  |
+| `p3-right-18-top` | top | 1 | 46-107 | 1 | yes | P0 x1 |  |
+| `p3-right-19-bot` | bottom | 1 | 46-107 | 1 | yes | P0 x1 |  |
+| `p3-right-19-top` | top | 1 | 46-107 | 1 | yes | P0 x1 |  |
+| `p3-right-20-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-20-top` | top | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-21-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-21-top` | top | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-22-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-22-top` | top | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-23-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-23-top` | top | 1 | 46-107 | 2 | yes | P4 x1 |  |
+| `p3-right-24-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-24-top` | top | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-25-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-25-top` | top | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-26-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-26-top` | top | 1 | 46-107 | 2 | yes | P4 x1 |  |
+| `p3-right-27-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-27-top` | top | 1 | 46-107 | 2 | yes | P4 x1 |  |
+| `p3-right-28-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-28-top` | top | 1 | 46-107 | 2 | yes | P4 x1 |  |
+| `p3-right-29-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-29-top` | top | 1 | 46-107 | 2 | yes | P4 x1 |  |
+| `p3-right-30-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-30-top` | top | 1 | 46-107 | 2 | yes | P4 x1 |  |
+| `p3-right-31-bot` | bottom | 1 | 46-107 | 2 | yes | P4 x2 |  |
+| `p3-right-31-top` | top | 1 | 46-107 | 2 | yes | P4 x1 |  |
+| `p3-right-32-bot` | bottom | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-32-top` | top | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-33-bot` | bottom | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-33-top` | top | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-34-bot` | bottom | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-34-top` | top | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-35-bot` | bottom | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-35-top` | top | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-36-bot` | bottom | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-36-top` | top | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-37-bot` | bottom | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-37-top` | top | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-38-bot` | bottom | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-38-top` | top | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-39-bot` | bottom | 1 | 46-107 | 1 | yes | P4 x1 |  |
+| `p3-right-39-top` | top | 1 | 46-107 | 1 | yes | P4 x1 |  |
 
 ### Several workers at chosen starts, each to its own patch
 

@@ -152,7 +152,7 @@ Not by these rules yet:
 **When a worker's patch changes**
 
 - A worker always walks to the patch its order targets. Nothing is checked before it sets out and nothing changes mid-walk.
-- Its target can change only on arrival at that patch's dock, and only if another worker is already there: 5546 of 5546 changes. The new target shows on the next loop (5539) or the one after (7, two arrivals on one loop or a crowd of 24). A worker that queues is never sent on later.
+- Its target can change only on arrival at that patch's dock, and only if another worker is already there: 5602 of 5602 changes. The new target shows on the next loop (5539) or the one after (7, two arrivals on one loop or a crowd of 24). A worker that queues is never sent on later.
 - Arrival is the first loop within 0.375u of the 2×1 footprint, so the outline has rounded corners. The dock point is where the worker's own straight approach line crosses that outline, first loop inside. Workers sharing a patch have no separate dock slots.
 - Retargets chain dock to dock (up to 6 hops in one trip).
 - There is no home patch. The next trip targets the patch last mined (8733 of 8733).
@@ -2146,8 +2146,8 @@ The counts in the rest of §15b come from recordings with a live enemy, except w
 
 | Finding below | Without an enemy | Held by |
 |---|---|---|
-| Finding 1: a target changes only at the dock of the patch the worker walks to | Holds, 5546 of 5546 | `RecordingScriptsTest#sc2DecidesAsWritten` |
-| Finding 2: only when another worker is there, and it shows on the next loop | Holds, 5539 of 5546; the other 7 one loop later | the same |
+| Finding 1: a target changes only at the dock of the patch the worker walks to | Holds, 5602 of 5602 | `RecordingScriptsTest#sc2DecidesAsWritten` |
+| Finding 2: only when another worker is there, and it shows on the next loop | Holds, 5595 of 5602; the other 7 one loop later | the same |
 | 24 or fewer left stays, 26 or more leaves; 3 workers against none leaves earlier | Holds, 1246 against 20, all 20 to a patch with no worker | the same, `ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy` |
 | At exactly 25 the unit list decides | Holds, 121 of 122 | the same |
 | Two or more at the dock: always leaves | **Only with up to 17 workers**, 613 of 631. With 24 and 36 it stays on 775 of 1446 | the same |

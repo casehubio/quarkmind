@@ -8,34 +8,20 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @Tag("sc2")
 class PlaybookSC2RecorderTest {
 
     @Test
     void recordProtossProbeEconomy() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port = 8168;
-        transport.mapName = "TorchesAIE_v4";
-        transport.difficultyStr = "VERY_EASY";
-        transport.aiRaceStr = "RANDOM";
-        transport.botRaceStr = "PROTOSS";
-        transport.connectRetryCount = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
             transport, "playbooks/economy-only-protoss.yaml");
 
-        transport.runGameLoop(adapter);
+        recording.run(adapter);
 
-        while (!transport.isRunning()) { Thread.sleep(50); }
-        while (transport.isRunning()) { Thread.sleep(100); }
 
         assertFalse(adapter.snapshots().isEmpty(), "Should have recorded snapshots");
         System.out.printf("[Recorder] Captured %d snapshots%n", adapter.snapshots().size());
@@ -44,8 +30,7 @@ class PlaybookSC2RecorderTest {
         String json = baseline.toJson();
 
         Path output = Path.of("src/test/resources/calibration/protoss-probe-economy.json");
-        Files.createDirectories(output.getParent());
-        Files.writeString(output, json);
+        recording.writeBaseline(output, json);
         System.out.printf("[Recorder] Baseline written to %s (%d bytes)%n",
             output, json.length());
     }
@@ -83,27 +68,14 @@ class PlaybookSC2RecorderTest {
 
     @Test
     void recordCalGasWorkerCadence3w() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
                 transport, "playbooks/cal-gas-baseline-3w.yaml");
 
-        transport.runGameLoop(adapter);
+        recording.run(adapter);
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(adapter.workerCadenceSnapshots().isEmpty(),
                     "Should have recorded worker cadence snapshots");
@@ -114,15 +86,14 @@ class PlaybookSC2RecorderTest {
                 adapter.buildWorkerCadenceBaseline(transport.baseBuild());
         String cadenceJson   = cadenceBaseline.toJson();
         Path   cadenceOutput = Path.of("src/test/resources/calibration/cal-gas-worker-cadence-3w.json");
-        Files.createDirectories(cadenceOutput.getParent());
-        Files.writeString(cadenceOutput, cadenceJson);
+        recording.writeBaseline(cadenceOutput, cadenceJson);
         System.out.printf("[Recorder] Gas worker cadence baseline written to %s (%d bytes)%n",
                           cadenceOutput, cadenceJson.length());
 
         CalibrationBaseline calBaseline = adapter.buildBaseline(transport.baseBuild());
         String              calJson     = calBaseline.toJson();
         Path                calOutput   = Path.of("src/test/resources/calibration/cal-gas-baseline-3w.json");
-        Files.writeString(calOutput, calJson);
+        recording.writeBaseline(calOutput, calJson);
         System.out.printf("[Recorder] Gas calibration baseline written to %s (%d bytes)%n",
                           calOutput, calJson.length());
 
@@ -132,28 +103,15 @@ class PlaybookSC2RecorderTest {
 
     @Test
     void recordGasWalkPerLoop3w() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
                 transport, "playbooks/cal-gas-baseline-3w.yaml");
         adapter.setRecordGasWalkPerLoop(true);
 
-        transport.runGameLoop(adapter);
+        recording.run(adapter);
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(adapter.gasWalkSnapshots().isEmpty(),
                     "Should have recorded per-loop gas walk snapshots");
@@ -162,8 +120,7 @@ class PlaybookSC2RecorderTest {
                 adapter.buildGasWalkBaseline(transport.baseBuild());
         String gasWalkJson   = gasWalkBaseline.toJson();
         Path   gasWalkOutput = Path.of("src/test/resources/calibration/cal-gas-walk-perloop-3w.json");
-        Files.createDirectories(gasWalkOutput.getParent());
-        Files.writeString(gasWalkOutput, gasWalkJson);
+        recording.writeBaseline(gasWalkOutput, gasWalkJson);
         System.out.printf("[Recorder] Gas walk per-loop baseline written to %s (%d bytes, %d loops)%n",
                           gasWalkOutput, gasWalkJson.length(), gasWalkBaseline.loopCount());
     }
@@ -201,27 +158,14 @@ class PlaybookSC2RecorderTest {
 
     @Test
     void recordCalWorkerCadence12w() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
                 transport, "playbooks/cal-mineral-baseline-12w.yaml");
 
-        transport.runGameLoop(adapter);
+        recording.run(adapter);
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(adapter.workerCadenceSnapshots().isEmpty(),
                     "Should have recorded worker cadence snapshots");
@@ -232,15 +176,14 @@ class PlaybookSC2RecorderTest {
                 adapter.buildWorkerCadenceBaseline(transport.baseBuild());
         String cadenceJson   = cadenceBaseline.toJson();
         Path   cadenceOutput = Path.of("src/test/resources/calibration/cal-worker-cadence-12w.json");
-        Files.createDirectories(cadenceOutput.getParent());
-        Files.writeString(cadenceOutput, cadenceJson);
+        recording.writeBaseline(cadenceOutput, cadenceJson);
         System.out.printf("[Recorder] Worker cadence baseline written to %s (%d bytes)%n",
                           cadenceOutput, cadenceJson.length());
 
         CalibrationBaseline calBaseline = adapter.buildBaseline(transport.baseBuild());
         String              calJson     = calBaseline.toJson();
         Path                calOutput   = Path.of("src/test/resources/calibration/cal-mineral-baseline-12w.json");
-        Files.writeString(calOutput, calJson);
+        recording.writeBaseline(calOutput, calJson);
         System.out.printf("[Recorder] Calibration baseline written to %s (%d bytes)%n",
                           calOutput, calJson.length());
 
@@ -250,27 +193,14 @@ class PlaybookSC2RecorderTest {
 
     @Test
     void recordCalWorkerCadence16w() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
                 transport, "playbooks/cal-mineral-saturated-16w.yaml");
 
-        transport.runGameLoop(adapter);
+        recording.run(adapter);
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(adapter.workerCadenceSnapshots().isEmpty(),
                     "Should have recorded worker cadence snapshots");
@@ -281,15 +211,14 @@ class PlaybookSC2RecorderTest {
                 adapter.buildWorkerCadenceBaseline(transport.baseBuild());
         String cadenceJson   = cadenceBaseline.toJson();
         Path   cadenceOutput = Path.of("src/test/resources/calibration/cal-worker-cadence-16w.json");
-        Files.createDirectories(cadenceOutput.getParent());
-        Files.writeString(cadenceOutput, cadenceJson);
+        recording.writeBaseline(cadenceOutput, cadenceJson);
         System.out.printf("[Recorder] Worker cadence baseline written to %s (%d bytes)%n",
                           cadenceOutput, cadenceJson.length());
 
         CalibrationBaseline calBaseline = adapter.buildBaseline(transport.baseBuild());
         String              calJson     = calBaseline.toJson();
         Path                calOutput   = Path.of("src/test/resources/calibration/cal-mineral-saturated-16w.json");
-        Files.writeString(calOutput, calJson);
+        recording.writeBaseline(calOutput, calJson);
         System.out.printf("[Recorder] Calibration baseline written to %s (%d bytes)%n",
                           calOutput, calJson.length());
 
@@ -300,27 +229,14 @@ class PlaybookSC2RecorderTest {
 
     @Test
     void recordCalMineralBaseline8w() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
                 transport, "playbooks/cal-mineral-baseline-8w.yaml");
 
-        transport.runGameLoop(adapter);
+        recording.run(adapter);
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(adapter.workerCadenceSnapshots().isEmpty(),
                     "Should have recorded worker cadence snapshots");
@@ -331,15 +247,14 @@ class PlaybookSC2RecorderTest {
                 adapter.buildWorkerCadenceBaseline(transport.baseBuild());
         String cadenceJson   = cadenceBaseline.toJson();
         Path   cadenceOutput = Path.of("src/test/resources/calibration/cal-worker-cadence-8w.json");
-        Files.createDirectories(cadenceOutput.getParent());
-        Files.writeString(cadenceOutput, cadenceJson);
+        recording.writeBaseline(cadenceOutput, cadenceJson);
         System.out.printf("[Recorder] Worker cadence baseline written to %s (%d bytes)%n",
                           cadenceOutput, cadenceJson.length());
 
         CalibrationBaseline calBaseline = adapter.buildBaseline(transport.baseBuild());
         String              calJson     = calBaseline.toJson();
         Path                calOutput   = Path.of("src/test/resources/calibration/cal-mineral-baseline-8w.json");
-        Files.writeString(calOutput, calJson);
+        recording.writeBaseline(calOutput, calJson);
         System.out.printf("[Recorder] Calibration baseline written to %s (%d bytes)%n",
                           calOutput, calJson.length());
 
@@ -383,130 +298,34 @@ class PlaybookSC2RecorderTest {
     }
 
 
+    /** One of several runs of the same playbook: {@code -Dtrace.run=1..5}, one per launch. */
     @Test
     void recordMultiRunCadence12w() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        int runs = 5;
-
-        for (int run = 1; run <= runs; run++) {
-            QuarkusSC2Transport transport = new QuarkusSC2Transport();
-            transport.sc2Port                = 8168;
-            transport.mapName                = "TorchesAIE_v4";
-            transport.difficultyStr          = "VERY_EASY";
-            transport.aiRaceStr              = "RANDOM";
-            transport.botRaceStr             = "PROTOSS";
-            transport.connectRetryCount      = 60;
-            transport.connectRetryIntervalMs = 5000;
-            transport.connect();
-            transport.createGame();
-            transport.joinGame();
-
-            PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
-                    transport, "playbooks/cal-mineral-baseline-12w.yaml");
-
-            transport.runGameLoop(adapter);
-            while (!transport.isRunning()) {Thread.sleep(50);}
-            while (transport.isRunning()) {Thread.sleep(100);}
-
-            assertFalse(adapter.workerCadenceSnapshots().isEmpty(),
-                        "Run " + run + ": should have recorded worker cadence snapshots");
-
-            io.quarkmind.sc2.playbook.WorkerCadenceBaseline cadenceBaseline =
-                    adapter.buildWorkerCadenceBaseline(transport.baseBuild());
-            String cadenceJson   = cadenceBaseline.toJson();
-            Path   cadenceOutput = Path.of("src/test/resources/calibration/multi-run/cal-worker-cadence-12w-run-" + run + ".json");
-            Files.createDirectories(cadenceOutput.getParent());
-            Files.writeString(cadenceOutput, cadenceJson);
-            System.out.printf("[Recorder] Run %d/%d: Worker cadence written to %s (%d bytes, %d ticks)%n",
-                              run, runs, cadenceOutput, cadenceJson.length(), adapter.snapshots().size());
-
-            new ProcessBuilder("pkill", "-9", "-f", "SC2.app/Contents/MacOS/SC2").start().waitFor();
-            Thread.sleep(3000);
-        }
+        int          run       = Integer.getInteger("trace.run", 1);
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        var          adapter   = new PlaybookSC2Adapter(recording.transport, "playbooks/cal-mineral-baseline-12w.yaml");
+        recording.run(adapter);
+        assertFalse(adapter.workerCadenceSnapshots().isEmpty(), "should have recorded worker cadence snapshots");
+        recording.writeBaseline(Path.of("src/test/resources/calibration/multi-run/cal-worker-cadence-12w-run-" + run + ".json"),
+                                adapter.buildWorkerCadenceBaseline(recording.transport.baseBuild()).toJson());
     }
 
+    /** One of several runs of the same playbook: {@code -Dtrace.run=1..5}, one per launch. */
     @Test
     void recordMultiRunGasDual6w() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        int   runs         = 5;
-        int[] vespeneAtEnd = new int[runs];
-
-        for (int run = 1; run <= runs; run++) {
-            QuarkusSC2Transport transport = new QuarkusSC2Transport();
-            transport.sc2Port                = 8168;
-            transport.mapName                = "TorchesAIE_v4";
-            transport.difficultyStr          = "VERY_EASY";
-            transport.aiRaceStr              = "RANDOM";
-            transport.botRaceStr             = "PROTOSS";
-            transport.connectRetryCount      = 60;
-            transport.connectRetryIntervalMs = 5000;
-            transport.connect();
-            transport.createGame();
-            transport.joinGame();
-
-            PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
-                    transport, "playbooks/cal-gas-dual-6w.yaml");
-
-            transport.runGameLoop(adapter);
-            while (!transport.isRunning()) {Thread.sleep(50);}
-            while (transport.isRunning()) {Thread.sleep(100);}
-
-            assertFalse(adapter.snapshots().isEmpty(),
-                        "Run " + run + ": should have recorded snapshots");
-
-            CalibrationBaseline baseline = adapter.buildBaseline(transport.baseBuild());
-            String              json     = baseline.toJson();
-            Path                output   = Path.of("src/test/resources/calibration/multi-run/cal-gas-dual-6w-run-" + run + ".json");
-            Files.createDirectories(output.getParent());
-            Files.writeString(output, json);
-
-            var lastSnapshot = adapter.snapshots().get(adapter.snapshots().size() - 1);
-            vespeneAtEnd[run - 1] = lastSnapshot.vespene();
-            System.out.printf("[Recorder] Run %d/%d: vespene=%d, minerals=%d (%d ticks, %d bytes)%n",
-                              run, runs, lastSnapshot.vespene(), lastSnapshot.minerals(),
-                              adapter.snapshots().size(), json.length());
-
-            new ProcessBuilder("pkill", "-9", "-f", "SC2.app/Contents/MacOS/SC2").start().waitFor();
-            Thread.sleep(3000);
-        }
-
-        double sum = 0;
-        for (int v : vespeneAtEnd) {sum += v;}
-        double mean     = sum / runs;
-        double variance = 0;
-        for (int v : vespeneAtEnd) {variance += (v - mean) * (v - mean);}
-        double stddev   = Math.sqrt(variance / runs);
-        double coeffVar = (stddev / mean) * 100.0;
-
-        System.out.println("\n=== Multi-Run Gas Dual 6w Summary ===");
-        System.out.printf("Runs: %d%n", runs);
-        for (int i = 0; i < runs; i++) {
-            System.out.printf("  Run %d: vespene=%d%n", i + 1, vespeneAtEnd[i]);
-        }
-        System.out.printf("Mean vespene: %.1f%n", mean);
-        System.out.printf("Std dev: %.1f%n", stddev);
-        System.out.printf("CV: %.2f%%%n", coeffVar);
-        System.out.printf("Verdict: %s%n",
-                          coeffVar > 1.0 ? "VARIANCE — target the mean" : "CONSISTENT — map-specific floor");
+        int          run       = Integer.getInteger("trace.run", 1);
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        var          adapter   = new PlaybookSC2Adapter(recording.transport, "playbooks/cal-gas-dual-6w.yaml");
+        recording.run(adapter);
+        assertFalse(adapter.snapshots().isEmpty(), "should have recorded snapshots");
+        recording.writeBaseline(Path.of("src/test/resources/calibration/multi-run/cal-gas-dual-6w-run-" + run + ".json"),
+                                adapter.buildBaseline(recording.transport.baseBuild()).toJson());
     }
 
     @Test
     void recordWorkerCollisionObstacle() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         record LoopSnapshot(int loop, String tag, float x, float y, String action) {}
         java.util.List<LoopSnapshot> snapshots   = new java.util.ArrayList<>();
@@ -515,7 +334,7 @@ class PlaybookSC2RecorderTest {
         long[]             minerTag    = {-1};
         long[]             obstacleTag = {-1};
 
-        transport.runGameLoop(new SC2FrameCallback() {
+        recording.run(new SC2FrameCallback() {
             @Override
             public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo info) {
                 System.out.println("[Collision] Game started on " + info.getMapName());
@@ -614,8 +433,6 @@ class PlaybookSC2RecorderTest {
             }
         });
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         System.out.println("\n=== SC2 Worker Collision Obstacle — Per-Loop Positions ===");
         System.out.printf("%-6s | %-10s | %-18s | %-20s%n", "Loop", "Tag", "Position", "Action");
@@ -634,7 +451,7 @@ class PlaybookSC2RecorderTest {
         Path output = Path.of("src/test/resources/calibration/cal-worker-collision-obstacle.json");
         Files.createDirectories(output.getParent());
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        Files.writeString(output, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(
+        recording.writeBaseline(output, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(
                 java.util.Map.of("minerTag", minerTag[0], "obstacleTag", obstacleTag[0],
                                  "obstaclePosition", java.util.Map.of("x", 127.0, "y", 162.0),
                                  "snapshots", snapshots.stream().map(s ->
@@ -646,19 +463,8 @@ class PlaybookSC2RecorderTest {
 
     @Test
     void recordWorkerRoutingAroundBuilding() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         record LoopObs(int loop, long tag, float x, float y, boolean carrying) {}
         java.util.List<LoopObs> snapshots   = new java.util.ArrayList<>();
@@ -666,7 +472,7 @@ class PlaybookSC2RecorderTest {
         boolean[]               pylonBuilt  = {false};
         boolean[]               setupDone   = {false};
 
-        transport.runGameLoop(new SC2FrameCallback() {
+        recording.run(new SC2FrameCallback() {
             @Override
             public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo info) {
                 System.out.println("[Building] Game started on " + info.getMapName());
@@ -734,8 +540,6 @@ class PlaybookSC2RecorderTest {
             }
         });
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         System.out.println("\n=== SC2 Worker Routing Around Building ===");
         System.out.println("Pylon at (128.0, 48.5) — blocking direct path TH(124.5,48.5) → patch(131,48.5)");
@@ -758,7 +562,7 @@ class PlaybookSC2RecorderTest {
         Path output = Path.of("src/test/resources/calibration/cal-worker-building-routing.json");
         Files.createDirectories(output.getParent());
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        Files.writeString(output, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(
+        recording.writeBaseline(output, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(
                 java.util.Map.of("pylonPosition", java.util.Map.of("x", 128.0, "y", 48.5),
                                  "snapshots", snapshots.stream().map(s ->
                                                                              java.util.Map.of("loop", s.loop(), "tag", s.tag(),
@@ -769,27 +573,14 @@ class PlaybookSC2RecorderTest {
 
 
     private void recordPlaybook(String race, String playbookResource, String outputPath) throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = race;
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start(race);
+        QuarkusSC2Transport transport = recording.transport;
 
         PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(
                 transport, playbookResource);
 
-        transport.runGameLoop(adapter);
+        recording.run(adapter);
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(adapter.snapshots().isEmpty(), "Should have recorded snapshots");
         System.out.printf("[Recorder] %s: Captured %d snapshots%n", playbookResource, adapter.snapshots().size());
@@ -798,8 +589,7 @@ class PlaybookSC2RecorderTest {
         String              json     = baseline.toJson();
 
         Path output = Path.of("src/test/resources/" + outputPath);
-        Files.createDirectories(output.getParent());
-        Files.writeString(output, json);
+        recording.writeBaseline(output, json);
         System.out.printf("[Recorder] Baseline written to %s (%d bytes)%n",
                           output, json.length());
 
@@ -920,27 +710,14 @@ class PlaybookSC2RecorderTest {
 
     private void recordArmyPlaybook(String race, String playbookResource, String outputPath,
                                      float[] spawnPos, float[] moveTarget) throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = race;
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start(race);
+        QuarkusSC2Transport transport = recording.transport;
 
         PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(transport, playbookResource);
         adapter.setRecordArmyPositions(true);
 
-        transport.runGameLoop(adapter);
+        recording.run(adapter);
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         System.out.printf("[Recorder] %s: %d army position snapshots%n",
             playbookResource, adapter.armyPositionSnapshots().size());
@@ -952,8 +729,7 @@ class PlaybookSC2RecorderTest {
             adapter.buildArmyMovementBaseline(transport.baseBuild(), spawnPos, moveTarget);
 
         Path output = Path.of("src/test/resources/" + outputPath);
-        Files.createDirectories(output.getParent());
-        baseline.writeTo(output);
+        recording.writeBaseline(output, baseline.toJson());
         System.out.printf("[Recorder] Army baseline written to %s%n", output);
 
         for (var snap : adapter.armyPositionSnapshots()) {

@@ -18,7 +18,7 @@ class MorphInvestigationTest {
 
     private static QuarkusSC2Transport createTransport() {
         QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.sc2Port                = 8168;
+        transport.sc2Port                = Integer.getInteger("starcraft.sc2.port", 8168);
         transport.mapName                = "TorchesAIE_v4";
         transport.difficultyStr          = "VERY_EASY";
         transport.aiRaceStr              = "RANDOM";

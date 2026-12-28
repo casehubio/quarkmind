@@ -29,19 +29,19 @@ class SC2PhysicsVerificationTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Path PROFILER_DIR = Path.of("src/test/resources/profiler");
 
-    // Bottom base geometry from debug-create-1w-run1.json
+    // Bottom base geometry from one-worker-p0-bot-a-run1.json
     private static final Point2d BOTTOM_BASE = new Point2d(124.5f, 48.5f);
     private static final Resource BOTTOM_P0 = new Resource("p-0", new Point2d(125.0f, 42.5f), 1500, false);
     // Mid-distance: patch 6 (132.0, 47.5), 7.57 tiles from bottom base
     private static final Resource BOTTOM_P6 = new Resource("p-6", new Point2d(132.0f, 47.5f), 1500, false);
 
-    // Top base geometry from debug-create-1w-far-run1.json
+    // Top base geometry from one-worker-p7-top-a-run1.json
     private static final Point2d  TOP_BASE = new Point2d(124.5f, 159.5f);
     // Far: patch 7 at top base (131.0, 163.5), 7.63 tiles
     private static final Resource TOP_P7   = new Resource("p-7", new Point2d(131.0f, 163.5f), 1500, false);
 
 
-    // ── SC2 reference values extracted from debug-create-1w-run1.json ──
+    // ── SC2 reference values extracted from one-worker-p0-bot-a-run1.json ──
 
     static final int SC2_1W_CYCLE_LOOPS = 105;
     static final double SC2_1W_DOCK_X = 124.92700;
@@ -127,8 +127,8 @@ class SC2PhysicsVerificationTest {
 
     @Test
     void singleWorkerCycleTime_sc2() throws Exception {
-        JsonNode root = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
-        JsonNode obs = root.get("observations");
+        JsonNode root = MAPPER.readTree(PROFILER_DIR.resolve("noenemy/one-worker-p0-bot-a-run1.json").toFile());
+        JsonNode obs = steadyRows(root);
         long workerTag = obs.get(0).get("tag").asLong();
 
         List<SC2Cycle> cycles = extractCycles(obs, workerTag);
@@ -140,6 +140,13 @@ class SC2PhysicsVerificationTest {
             assertEquals(SC2_1W_CYCLE_LOOPS, cycleLen,
                     "SC2 cycle " + i + " must be exactly " + SC2_1W_CYCLE_LOOPS + " loops");
         }
+    }
+
+    /** From loop 344 on, when the lone worker walks the same way on every round. Before, it still carries the place it was created at. */
+    private static JsonNode steadyRows(JsonNode root) {
+        var rows = MAPPER.createArrayNode();
+        for (JsonNode row : root.get("observations")) {if (row.get("gameLoop").asInt() >= 344) {rows.add(row);}}
+        return rows;
     }
 
     private WorkerSimulation createSimWithTerrain() {
@@ -162,7 +169,7 @@ class SC2PhysicsVerificationTest {
         sim.setSeed(42);
 
         sim.onInitialWorkers(List.of("probe-1"), BOTTOM_BASE, "nexus");
-        sim.placeAtDeposit("probe-1", 0, 510942, 186967); // SC2's own steady deposit point, debug-create-1w-run1
+        sim.placeAtDeposit("probe-1", 0, 510942, 186967); // SC2's own steady deposit point, one-worker-p0-bot-a
 
         List<Double> deliveryLoops = new ArrayList<>();
         sim.setPhaseListener(new WorkerPhaseListener() {
@@ -194,8 +201,8 @@ class SC2PhysicsVerificationTest {
 
     @Test
     void dockPosition_sc2() throws Exception {
-        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
-        JsonNode obs       = root.get("observations");
+        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("noenemy/one-worker-p0-bot-a-run1.json").toFile());
+        JsonNode obs       = steadyRows(root);
         long     workerTag = obs.get(0).get("tag").asLong();
 
         List<SC2Cycle> cycles = extractCycles(obs, workerTag);
@@ -234,8 +241,8 @@ class SC2PhysicsVerificationTest {
 
     @Test
     void miningPhaseTiming_sc2() throws Exception {
-        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
-        JsonNode obs       = root.get("observations");
+        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("noenemy/one-worker-p0-bot-a-run1.json").toFile());
+        JsonNode obs       = steadyRows(root);
         long     workerTag = obs.get(0).get("tag").asLong();
 
         List<SC2Cycle> cycles = extractCycles(obs, workerTag);
@@ -274,8 +281,8 @@ class SC2PhysicsVerificationTest {
 
     @Test
     void walkLoopCounts_sc2() throws Exception {
-        JsonNode root = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
-        JsonNode obs = root.get("observations");
+        JsonNode root = MAPPER.readTree(PROFILER_DIR.resolve("noenemy/one-worker-p0-bot-a-run1.json").toFile());
+        JsonNode obs = steadyRows(root);
         long workerTag = obs.get(0).get("tag").asLong();
 
         List<SC2Cycle> cycles = extractCycles(obs, workerTag);
@@ -300,7 +307,7 @@ class SC2PhysicsVerificationTest {
         var sim = new WorkerSimulation();
         sim.onTownHallCompleted("nexus", BOTTOM_BASE, List.of(BOTTOM_P0));
         sim.onInitialWorkers(List.of("probe-1"), BOTTOM_BASE, "nexus");
-        sim.placeAtDeposit("probe-1", 0, 510942, 186967); // SC2's own steady deposit point, debug-create-1w-run1
+        sim.placeAtDeposit("probe-1", 0, 510942, 186967); // SC2's own steady deposit point, one-worker-p0-bot-a
 
         // Lengths of the alternating runs of moving and standing loops. Phase events are not used: they are stamped
         // on different sides of a step for the two legs, which once made 27 steps read as 26.
@@ -319,7 +326,7 @@ class SC2PhysicsVerificationTest {
             sim.tick(t * (double) SC2Data.LOOPS_PER_TICK);
         }
 
-        // SC2 (debug-create-1w-run1): out 26, stand 53, back and out again 26 + 26, stand 53, ...
+        // SC2 (one-worker-p0-bot-a): out 26, stand 53, back and out again 26 + 26, stand 53, ...
         assertEquals(List.of(26, 53, 52, 53, 52, 53, 52), runs.subList(0, 7));
     }
 
@@ -580,7 +587,7 @@ class SC2PhysicsVerificationTest {
 // ══════════════════════════════════════════════════════════════════
 // §5: No dock-face splitting — workers approaching from the same
 //     direction dock at the same Minkowski intersection point.
-//     SC2 like-for-like-24w-run6: 3 workers on patch (128.5,164.5)
+//     SC2 gather-24w-p0-long: 3 workers on patch (128.5,164.5)
 //     all dock within 0.04u of each other. A retargeted worker on
 //     patch (129,163.5) docks 0.78u away — different approach angle,
 //     different dock point. No facing direction, no face assignment.
@@ -588,103 +595,8 @@ class SC2PhysicsVerificationTest {
 //     dock slots."
 // ══════════════════════════════════════════════════════════════════
 
-    @Test
-    void noDockFaceSplitting_sc2() throws Exception {
-        JsonNode root = MAPPER.readTree(PROFILER_DIR.resolve("like-for-like-24w-run6-run1.json").toFile());
-        JsonNode obs  = root.get("observations");
-        JsonNode thN  = root.get("thPosition");
-        double   thX  = thN.get(0).asDouble(), thY = thN.get(1).asDouble();
-
-        // Find dock positions for all workers on patch near (129,165.5) = p-5
-        // This patch has 3 workers in the recording — all approach from base
-        java.util.Map<Long, List<double[]>> workerDocks = new java.util.HashMap<>();
-        java.util.Map<Long, double[]>       prev        = new java.util.HashMap<>();
-        java.util.Map<Long, Boolean>        prevCarry   = new java.util.HashMap<>();
-
-        for (int i = 0; i < obs.size(); i++) {
-            JsonNode o     = obs.get(i);
-            long     tag   = o.get("tag").asLong();
-            double   x     = o.get("x").asDouble(), y = o.get("y").asDouble();
-            boolean  carry = o.get("carrying").asBoolean();
-            double[] p     = prev.get(tag);
-            Boolean  pc    = prevCarry.get(tag);
-
-            if (p != null && pc != null && !carry && !pc) {
-                if (Math.abs(x - p[0]) < 0.001 && Math.abs(y - p[1]) < 0.001) {
-                    double dist = Math.sqrt((x - thX) * (x - thX) + (y - thY) * (y - thY));
-                    if (dist > 3.5) {
-                        workerDocks.computeIfAbsent(tag, k -> new java.util.ArrayList<>())
-                                   .add(new double[]{x, y});
-                    }
-                }
-            }
-            prev.put(tag, new double[]{x, y});
-            prevCarry.put(tag, carry);
-        }
-
-        // Group workers by patch (cluster dock positions within 0.5u)
-        java.util.Map<String, List<Long>> patchWorkers     = new java.util.HashMap<>();
-        java.util.Map<Long, double[]>     workerMedianDock = new java.util.HashMap<>();
-        for (var entry : workerDocks.entrySet()) {
-            List<double[]> docks = entry.getValue();
-            double         mx    = docks.stream().mapToDouble(d -> d[0]).average().orElse(0);
-            double         my    = docks.stream().mapToDouble(d -> d[1]).average().orElse(0);
-            workerMedianDock.put(entry.getKey(), new double[]{mx, my});
-            String key = String.format("%.0f,%.0f", Math.round(mx * 2) / 2.0, Math.round(my * 2) / 2.0);
-            patchWorkers.computeIfAbsent(key, k -> new java.util.ArrayList<>()).add(entry.getKey());
-        }
-
-        // Find patches with 3+ workers
-        int patchesTested = 0;
-        for (var entry : patchWorkers.entrySet()) {
-            if (entry.getValue().size() < 3) {continue;}
-            List<Long> tags = entry.getValue();
-
-            // Collect all dock positions for workers on this patch
-            List<double[]> allDocks = new java.util.ArrayList<>();
-            for (Long tag : tags) {
-                double[] md = workerMedianDock.get(tag);
-                allDocks.add(md);
-            }
-
-            // Compute max spread among same-direction workers (exclude retargets)
-            // Retargets have dock positions > 0.3u from the median
-            double medX = allDocks.stream().mapToDouble(d -> d[0]).average().orElse(0);
-            double medY = allDocks.stream().mapToDouble(d -> d[1]).average().orElse(0);
-
-            List<double[]> sameDirection = new java.util.ArrayList<>();
-            for (double[] d : allDocks) {
-                if (Math.sqrt((d[0] - medX) * (d[0] - medX) + (d[1] - medY) * (d[1] - medY)) < 0.3) {
-                    sameDirection.add(d);
-                }
-            }
-
-            if (sameDirection.size() >= 2) {
-                double maxSpread = 0;
-                for (int i = 0; i < sameDirection.size(); i++) {
-                    for (int j = i + 1; j < sameDirection.size(); j++) {
-                        double spread = Math.sqrt(
-                                Math.pow(sameDirection.get(i)[0] - sameDirection.get(j)[0], 2)
-                                + Math.pow(sameDirection.get(i)[1] - sameDirection.get(j)[1], 2));
-                        maxSpread = Math.max(maxSpread, spread);
-                    }
-                }
-                System.out.printf("Patch %s: %d workers, %d same-direction, max spread = %.4fu%n",
-                                  entry.getKey(), tags.size(), sameDirection.size(), maxSpread);
-
-                // Same-direction workers dock within 0.05u — no face splitting
-                // SC2 approach-angle variance: 0.008-0.30u (deposit position differences).
-                // Retargeted workers (different face): 0.78u. Face splitting would be 1.0u+.
-                assertTrue(maxSpread < 0.3,
-                           "SC2: same-direction workers must dock within 0.3u "
-                           + "(no face splitting; retargets show 0.78u). Patch " + entry.getKey() + " spread = " + maxSpread);
-                patchesTested++;
-            }
-        }
-        assertTrue(patchesTested >= 1,
-                   "Must test at least 1 patch with 2+ same-direction workers");
-    }
-
+    // SC2's side is held exactly: "same way" in profiler/path-finder-facts.py (same start, same patch, same walk, whoever else is there) and
+    // RecordedWalkReplayTest (every dock of the walks with 13 workers or more).
     @Test
     void noDockFaceSplitting_em() {
         // EM with 3 workers on a single patch — all approach from base,
@@ -760,8 +672,8 @@ class SC2PhysicsVerificationTest {
     @org.junit.jupiter.api.Disabled("Superseded — velocity-blend model starts from v=(0,0) at deposit, not ACCEL_STEP_FP (#885)")
     void departureSpeedAfterDeposit_sc2AndEm() throws Exception {
         // ── SC2: measure from 1-worker recording ──
-        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
-        JsonNode obs       = root.get("observations");
+        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("noenemy/one-worker-p0-bot-a-run1.json").toFile());
+        JsonNode obs       = steadyRows(root);
         long     workerTag = obs.get(0).get("tag").asLong();
 
         boolean      prevCarry = false;
@@ -908,7 +820,7 @@ class SC2PhysicsVerificationTest {
     }
 // ══════════════════════════════════════════════════════════════════
 // §6: Per-loop walk deltas — SC2 exact fixed-point values
-//     Extracted from debug-create-1w-run1.json, loops 479-504.
+//     Extracted from one-worker-p0-bot-a-run1.json, loops 479-504.
 //     Each (dx*4096, dy*4096) is an exact integer in SC2.
 //     The EM must produce identical values for the same geometry.
 // ══════════════════════════════════════════════════════════════════
@@ -1017,7 +929,7 @@ class SC2PhysicsVerificationTest {
     @org.junit.jupiter.api.Disabled("Superseded by VelocityBlendTest.p0_allStepsMatch — F+Dock model replaced by velocity-blend (#885)")
     void perLoopWalkDeltas_sc2AndEm() throws Exception {
         // SC2 walk-to-patch deltas in fixed-point units (dx*4096, dy*4096)
-        // From debug-create-1w-run1.json, loops 480-504 (deposit at 479, dock at 504)
+        // From one-worker-p0-bot-a-run1.json, loops 480-504 (deposit at 479, dock at 504)
         int[][] sc2Deltas = {
                 {6, -78}, {9, -117}, {12, -156}, {15, -195}, {18, -235},
                 {21, -275}, {25, -314}, {28, -353}, {31, -392}, {34, -431},
@@ -1207,8 +1119,8 @@ class SC2PhysicsVerificationTest {
     // The cargo is gone on landing: 0 loops, in SC2 and in the emulator (#895).
     @Test
     void depositDuration_sc2AndEm() throws Exception {
-        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
-        JsonNode obs       = root.get("observations");
+        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("noenemy/one-worker-p0-bot-a-run1.json").toFile());
+        JsonNode obs       = steadyRows(root);
         long     workerTag = obs.get(0).get("tag").asLong();
 
         boolean prevCarry       = false;
@@ -1447,8 +1359,8 @@ class SC2PhysicsVerificationTest {
      */
     @Test
     void arrivalOvershoot_sc2() throws Exception {
-        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("debug-create-1w-run1.json").toFile());
-        JsonNode obs       = root.get("observations");
+        JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("noenemy/one-worker-p0-bot-a-run1.json").toFile());
+        JsonNode obs       = steadyRows(root);
         long     workerTag = obs.get(0).get("tag").asLong();
 
         List<SC2Cycle> cycles = extractCycles(obs, workerTag);

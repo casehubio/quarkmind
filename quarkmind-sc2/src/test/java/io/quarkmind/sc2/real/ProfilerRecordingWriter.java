@@ -61,7 +61,7 @@ class ProfilerRecordingWriter {
     static Map<String, String> collectOptions() {
         var options = new TreeMap<String, String>();
         for (String key : System.getProperties().stringPropertyNames()) {
-            if (key.startsWith("trace.") || key.startsWith("pick.") || key.startsWith("push.")) {
+            if (key.startsWith("trace.") || key.startsWith("pick.") || key.startsWith("push.") || key.startsWith("path.")) {
                 options.put(key, System.getProperty(key));
             }
         }

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.util.List;
 
 @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"opponentRemoved", "enemySeen", "enemyKilled"})
 public record CalibrationBaseline(
         String playbook,
         String race,

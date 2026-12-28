@@ -41,6 +41,9 @@ FAMILIES = [
      'p2p-KIND-pA-pB-base, one launch each (`PatchToPatchWalkProfilerTest`, #916). rest: created where a lone worker docks at patch A and sent to B. sent: '
      'walks from the nexus to A and is ordered to B on the loop it arrives at the dock; its order changes on the way, so that walk is not counted here as a '
      'complete one. It keeps its speed then, while a worker SC2 itself sends on at a dock starts again from rest.'),
+    (r'p3-right-', 'From the right side of P3 to P0 and to P4',
+     'p3-right-NN-base, NN = 00 to 39: 40 starts from P3\'s lower right corner up its right side (#916). One or two probes, one to P0 and one to P4, each '
+     'sent once. For which side of P0 SC2 goes in by, and where it changes from below P5 to over it.'),
     (r'(gate1-1w|walk-crossing|mineral-1w)', 'One worker, other single runs',
      'gate1-1w: P0 with order targets. walk-crossing: does a probe go round a neighbour patch. mineral-1w-facing: with facing.'),
     (r'corner-', 'Several workers at chosen starts, each to its own patch',

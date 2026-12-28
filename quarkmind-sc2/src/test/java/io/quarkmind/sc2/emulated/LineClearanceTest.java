@@ -20,17 +20,17 @@ class LineClearanceTest {
     @ParameterizedTest(name = "{5}: from ({0},{1}) kept {4}")
     @CsvSource({
             // way out, target P6
-            "524297, 196592, 540672, 194560, true,  like-for-like-16w-run3 worker 4361551873 loop 384",
-            "524288, 655375, 540672, 657408, true,  like-for-like-24w-run6 worker 4361027585 loop 354",
-            "524270, 196595, 540672, 194560, true,  like-for-like-16w-run3 worker 4356046850 loop 337",
-            "524285, 655375, 540672, 657408, false, like-for-like-16w-run2 worker 4358668290 loop 1427",
-            "524736, 196537, 540672, 194560, false, like-for-like-16w worker 4357095425 loop 1963",
-            "524760, 655434, 540672, 657408, false, order-trace-16w-dockface worker 4358406146 loop 1427",
-            "524267, 655373, 540672, 657408, false, gate1-16w-p0 worker 4361289729 loop 386",
+            "524297, 196592, 540672, 194560, true,  gather-16w-p0-long-bot-a worker 4358406146 loop 395",
+            "524288, 655375, 540672, 657408, true,  gather-24w-p0-long-top-b worker 4357881858 loop 365",
+            "524270, 196595, 540672, 194560, true,  gate1-16w-p0-bot-a worker 4355522562 loop 348",
+            "524285, 655375, 540672, 657408, false, like-for-like-16w-run2 worker 4358668290 loop 1438",
+            "524736, 196537, 540672, 194560, false, like-for-like-16w worker 4357095425 loop 1975",
+            "524760, 655434, 540672, 657408, false, order-trace-16w-dockface worker 4358406146 loop 1439",
+            "524267, 655373, 540672, 657408, false, gate1-16w-p0-top-a worker 4358144002 loop 397",
             // way home, target nexus
-            "534688, 656696, 509952, 653312, true,  gate1-9w-p0 worker 4354998274 loop 805",
-            "534687, 656696, 509952, 653312, false, gate1-16w-p0 worker 4361289729 loop 973",
-            "534686, 656696, 509952, 653312, false, like-for-like-24w-run2 worker 4355784705 loop 3663"})
+            "534688, 656696, 509952, 653312, true,  gate1-9w-p0-top-a worker 4356308994 loop 809",
+            "534687, 656696, 509952, 653312, false, gate1-16w-p0-top-a worker 4358144002 loop 605",
+            "534686, 656696, 509952, 653312, false, like-for-like-24w-run2 worker 4355784705 loop 3667"})
     void tooCloseExactlyWhereSc2KeepsTheCornerPoint(int x, int y, int toX, int toY, boolean kept, String recording) {
         int[] p1 = {P1_X, y < MIRROR / 2 ? MIRROR - P1_Y : P1_Y, WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP};
         assertEquals(kept, SimulatedWorker.passesTooClose(x, y, toX, toY, p1), recording);

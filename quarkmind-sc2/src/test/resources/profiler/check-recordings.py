@@ -12,6 +12,7 @@ Checked for each file, counted from the rows and not taken from the name:
   patches   all 8 patches are known, at the 8 known places
   workers   as many different workers as -Dtrace.workers asked for
   loops     no loop is missing between the first and the last (sweeps and timed arrivals record parts on purpose)
+  no rows   a file without rows per loop holds what it is there for instead (NO_ROWS)
   options   all launches of one set-up have the same options, except -Dpick.skipbase
 
 And over all of them: the enemy has no effect. Launches of one set-up on one base are compared loop by loop. Two launches may
@@ -27,6 +28,8 @@ TRAINS = {'PROTOSS_NEXUS': ({'PROTOSS_PROBE'}, 290), 'TERRAN_COMMAND_CENTER': ({
 FIRST_ENEMY = min(loop for _, loop in TRAINS.values())
 NAME = re.compile(r'(.*)-(top|bot)-([a-z])-run1\.json$')
 IN_PARTS = re.compile(r'sweep-|push-')
+# recordings that ask SC2 once or note a few loops for each worker: where their data is, and the field with the last loop
+NO_ROWS = {'first-delivery-timing': ('probes', 'firstDeliveryLoop'), 'pathdist': ('fromPoints', None), 'patch-geometry-torchesaie': ('mineralPatches', None)}
 
 
 def read(path):
@@ -36,8 +39,9 @@ def read(path):
     if not m: return dict(name=name, wrong=['the name is not <set-up>-<top|bot>-<letter>-run1.json'])
     with open(path) as f: d = json.load(f)
     rows = d.get('observations') or []
-    if not rows: wrong.append('no rows')
-    last = max([r['gameLoop'] for r in rows], default=0)
+    kind, field = NO_ROWS.get(m[1], ('observations', None))
+    if not d.get(kind): wrong.append('no rows' if kind == 'observations' else 'no ' + kind)
+    last = max([r['gameLoop'] for r in rows] + [r.get(field) or 0 for r in d.get(kind) or [] if field], default=0)
     if d.get('opponentRemoved') is not True: wrong.append('LIVE ENEMY: opponentRemoved is not true')
     seen = set(d.get('enemySeen') or [])
     halls = seen & set(TRAINS)

@@ -21,7 +21,6 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Refs #840 — production-flow sustained mining recorder with per-loop ORDER trace.
@@ -40,7 +39,6 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *   -Dtrace.name=NAME       output file stem (default sustained-order-{N}w)
  *   -Dtrace.others=true     also log every other visible unit from loop 0, one line whenever it appears, changes or goes:
  *                           loop|tag|type|alliance|x|y|done or in construction (enemy positions in whole tiles)
- *   -Dtrace.showMap=true    leave the opponent alive and reveal the map, so that the log above has it in; no playbook steps
  *   -Dtrace.opponent=RACE   PROTOSS, TERRAN or ZERG (default RANDOM)
  *   -Dtrace.create=L:T:X:Y  put one finished unit or building of ours on the map on loop L, e.g. 300:PROTOSS_PYLON:60:60
  */
@@ -53,28 +51,14 @@ class SustainedMiningOrderTraceProfilerTest {
 
     @Test
     void recordSustainedMiningOrderTrace() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
         String playbook      = System.getProperty("trace.playbook", "playbooks/cal-mineral-saturated-16w.yaml");
         int    targetWorkers = Integer.getInteger("trace.workers", 16);
         int    stabTicks     = Integer.getInteger("trace.stabTicks", 150);
         int    measureTicks  = Integer.getInteger("trace.measureTicks", 50);
         String name          = System.getProperty("trace.name", "sustained-order-" + targetWorkers + "w");
 
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = System.getProperty("trace.opponent", "RANDOM");
-        transport.botRaceStr             = "PROTOSS";
-        transport.removeOpponent        &= !Boolean.getBoolean("trace.showMap");
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording        recording = SC2Recording.start("PROTOSS", "TorchesAIE_v4", System.getProperty("trace.opponent", "RANDOM"));
+        QuarkusSC2Transport transport = recording.transport;
 
         List<Map<String, Object>> obsList        = new ArrayList<>();
         Map<Long, float[]>        patchPositions = new LinkedHashMap<>();
@@ -87,7 +71,7 @@ class SustainedMiningOrderTraceProfilerTest {
 
         PlaybookSC2Adapter adapter = new PlaybookSC2Adapter(transport, playbook);
 
-        transport.runGameLoop(new SC2FrameCallback() {
+        recording.run(new SC2FrameCallback() {
             @Override
             public void onGameStart(ResponseGameInfo gameInfo) {
                 adapter.onGameStart(gameInfo);
@@ -95,8 +79,7 @@ class SustainedMiningOrderTraceProfilerTest {
 
             @Override
             public void onStep(Observation obs) throws InterruptedException {
-                // the transport kills the opponent; showMap leaves it alive, for comparison
-                if (!Boolean.getBoolean("trace.showMap")) {adapter.onStep(obs);}
+                adapter.onStep(obs);
                 ObservationRaw raw      = obs.getRaw().orElseThrow();
                 var            allUnits = raw.getUnits();
 
@@ -122,10 +105,6 @@ class SustainedMiningOrderTraceProfilerTest {
                                       name, loopRef[0], workerCount);
                 }
 
-                if (Boolean.getBoolean("trace.showMap") && loopRef[0] == 0) {
-                    transport.sendDebug(Sc2Api.RequestDebug.newBuilder().addDebug(Debug.DebugCommand.newBuilder()
-                            .setGameState(Debug.DebugGameState.show_map)).build());
-                }
                 String[] create = System.getProperty("trace.create", "").split(":");
                 if (create.length == 4 && loopRef[0] == Integer.parseInt(create[0])) {
                     transport.sendDebug(Sc2Api.RequestDebug.newBuilder().addDebug(Debug.DebugCommand.newBuilder()
@@ -190,9 +169,6 @@ class SustainedMiningOrderTraceProfilerTest {
             }
         });
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
-
         assertFalse(obsList.isEmpty(), "Should have recorded per-loop data");
         assertTrue(measureStart[0] >= 0,
                    "Should have reached target worker count (" + targetWorkers + "), last seen: " + workerCountRef[0]);
@@ -215,15 +191,10 @@ class SustainedMiningOrderTraceProfilerTest {
         out.put("thPosition", thPos[0]);
         out.put("patchPositions", basePatches);
         out.put("totalObservations", obsList.size());
-        out.put("opponentRemoved", transport.removeOpponent);
         out.put("observations", obsList);
         if (others != null) {out.put("others", others);}
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/" + name + "-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), out);
+        java.nio.file.Path outPath = recording.write(out);
         System.out.printf("[SustainedOrderTrace-%s] Wrote %d observations to %s%n", name, obsList.size(), outPath);
     }
 }

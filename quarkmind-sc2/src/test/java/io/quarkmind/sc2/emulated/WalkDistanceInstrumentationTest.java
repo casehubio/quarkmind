@@ -1837,10 +1837,10 @@ class WalkDistanceInstrumentationTest {
 
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         var profilerPath = java.nio.file.Path.of(System.getProperty("user.dir"),
-                                                 "src/test/resources/profiler/mineral-8w-run1.json");
+                                                 "src/test/resources/profiler/noenemy/one-worker-p0-bot-a-run1.json");
         var  profilerData = mapper.readTree(profilerPath.toFile());
-        long p0Tag        = 4356571137L;
         var  sc2Obs       = profilerData.get("observations");
+        long p0Tag        = sc2Obs.get(0).get("tag").asLong();
 
         // Extract one complete SC2 cycle: deposit→deposit
         List<double[]> sc2Cycle     = new ArrayList<>();
@@ -1976,10 +1976,10 @@ class WalkDistanceInstrumentationTest {
 
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         var profilerPath = java.nio.file.Path.of(System.getProperty("user.dir"),
-                                                 "src/test/resources/profiler/mineral-8w-run1.json");
+                                                 "src/test/resources/profiler/noenemy/one-worker-p2-bot-a-run1.json");
         var  profilerData = mapper.readTree(profilerPath.toFile());
-        long p2Tag        = 4356046849L;
         var  sc2Obs       = profilerData.get("observations");
+        long p2Tag        = sc2Obs.get(0).get("tag").asLong();
 
         // Extract one complete SC2 cycle: deposit→deposit
         List<double[]> sc2Cycle     = new ArrayList<>();

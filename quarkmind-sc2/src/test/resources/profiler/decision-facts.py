@@ -23,9 +23,9 @@ CROWD = 24   # workers on the map; the recordings hold 1 to 17, or 24 and 36
 # finding: (what it proves, cases for it, cases against it)
 FACTS = {
     'target': ("A worker's order names another patch only after it arrived at a dock another worker holds. Never on the way, never at an "
-               'empty dock, and never once it has stayed for two loops.', 5546, 0),
+               'empty dock, and never once it has stayed for two loops.', 5602, 0),
     'next loop': ('The new patch shows on the loop after the arrival. Against it: 7 workers whose order changed one loop later; all had '
-                  'arrived together with another one, or in a crowd of 24.', 5539, 7),
+                  'arrived together with another one, or in a crowd of 24.', 5595, 7),
     'next trip': ('After the drop at the nexus the worker goes to the patch it mined last. There is no home patch.', 8733, 0),
     '24 or fewer left': ('One worker at the dock with 24 loops or fewer left: the arriving worker stays. In all 20 cases against it some '
                          'patch had no worker at all, and in 18 of them its own had 3, itself counted ("3 against none").', 1246, 20),

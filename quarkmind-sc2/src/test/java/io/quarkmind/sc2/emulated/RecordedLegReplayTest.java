@@ -11,7 +11,7 @@ import java.util.Scanner;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Walks every uninterrupted leg of the debug-create-1w-p0..p7 recordings and compares it with SC2.
+ * Walks every whole leg of noenemy/one-worker-p0 to -p7, both bases, and compares it with SC2 ({@code derived-files.py} writes the file).
  *
  * <p>Resource line: patch, out|back, start x y (fp), target centre x y (tiles), neighbour count, neighbour
  * centres (tiles), loop count, then SC2's displacement per loop (fp).
@@ -42,23 +42,28 @@ class RecordedLegReplayTest {
             if (w.posXFp == x && w.posYFp == y) {exactDocks++;}
         }
         assertEquals(KNOWN_LOOP_MISMATCHES, mismatches);
-        assertEquals(60, exactDocks, "docks matching SC2 to the last bit, of 60");
+        assertEquals(99, exactDocks, "docks matching SC2 to the last bit, of 99");
     }
 
     /** One loop at a time from SC2's own state, so errors cannot accumulate or cancel. */
     @Test
     void singleStepDisplacements() throws Exception {
-        int exact = 0, total = 0;
+        int          total = 0;
+        List<String> open  = new ArrayList<>();
         for (Leg leg : legs()) {
             SimulatedWorker w = worker(leg);
             int             x = leg.startX, y = leg.startY, vx = 0, vy = 0;
+            int             loop = 0;
             for (int[] d : leg.sc2) {
-                int   op  = VelocityBlend.lengthRounded(d[0], d[1]) > VelocityBlend.lengthRounded(vx, vy) - 20 ? 1 : -1;
+                loop++;
+                int   was = VelocityBlend.lengthRounded(vx, vy), is = VelocityBlend.lengthRounded(d[0], d[1]);
+                // the same speed twice: at the top it still wants to be faster, at the lowest (40 fp) it is braking
+                int   op  = is > was - 20 && !(was > 0 && is <= 40) ? 1 : -1;
                 w.velXFp = vx;
                 w.velYFp = vy;
                 int[] aim = w.computeAim(x, y);
                 int[] v   = VelocityBlend.step(vx, vy, aim[0] - x, aim[1] - y, op);
-                if (v[0] == d[0] && v[1] == d[1]) {exact++;}
+                if (v[0] != d[0] || v[1] != d[1]) {open.add(leg.name + " loop " + loop + ": SC2 " + d[0] + "," + d[1] + " ours " + v[0] + "," + v[1]);}
                 total++;
                 vx = d[0];
                 vy = d[1];
@@ -66,8 +71,8 @@ class RecordedLegReplayTest {
                 y += vy;
             }
         }
-        assertEquals(1884, total);
-        assertEquals(1884, exact, "exact displacements, of 1884");
+        assertEquals(3133, total);
+        assertEquals(List.of(), open, "steps that differ from SC2");
     }
 
     /**

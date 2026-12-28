@@ -17,7 +17,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Refs #840 — asks SC2 for its own path distance (RequestQueryPathing) from given points to every
@@ -55,9 +54,6 @@ class PathingDistanceProfilerTest {
 
     @Test
     void recordPathingDistances() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
         String        name   = System.getProperty("path.name", "pathdist");
         List<float[]> points = new ArrayList<>();
         for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of(System.getProperty("path.file")))) {
@@ -68,18 +64,8 @@ class PathingDistanceProfilerTest {
         }
         assertFalse(points.isEmpty(), "points file has no points");
 
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         var send = QuarkusSC2Transport.class.getDeclaredMethod(
                 "sendSync", SC2APIProtocol.Sc2Api.Request.class, Duration.class);
@@ -92,7 +78,7 @@ class PathingDistanceProfilerTest {
         float[][]                 thPos          = {null};
         Exception[]               failure        = {null};
 
-        transport.runGameLoop(new SC2FrameCallback() {
+        recording.run(new SC2FrameCallback() {
             int     loopCount;
             boolean bottom;
 
@@ -226,8 +212,6 @@ class PathingDistanceProfilerTest {
             public void onGameEnd(GameResult result) {}
         });
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
         if (failure[0] != null) {throw failure[0];}
         assertFalse(fromPoints.isEmpty(), "Should have path distances");
 
@@ -242,12 +226,7 @@ class PathingDistanceProfilerTest {
         out.put("fromPoints", fromPoints);
         out.put("fromProbes", fromProbes);
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/" + name + "-"
-                                                                + (thPos[0][1] < 100 ? "bot" : "top") + "-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), out);
+        java.nio.file.Path outPath = recording.write(out);
         System.out.printf("[Path-%s] %d points, %s base, written to %s%n", name, fromPoints.size(),
                           thPos[0][1] < 100 ? "bottom" : "top", outPath);
     }

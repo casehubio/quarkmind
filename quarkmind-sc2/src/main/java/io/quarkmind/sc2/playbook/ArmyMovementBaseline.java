@@ -13,6 +13,7 @@ import java.util.List;
  * Baseline of per-tick army unit positions recorded from SC2.
  * Written by PlaybookSC2RecorderTest, consumed by position calibration tests.
  */
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"opponentRemoved", "enemySeen", "enemyKilled"})
 public record ArmyMovementBaseline(
     String playbook,
     String race,

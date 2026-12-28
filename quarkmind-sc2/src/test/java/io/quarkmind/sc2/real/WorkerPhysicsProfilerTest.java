@@ -18,7 +18,6 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Refs #763 — per-loop mineral worker physics profiler.
@@ -37,9 +36,9 @@ class WorkerPhysicsProfilerTest {
             Units.TERRAN_ORBITAL_COMMAND, Units.TERRAN_PLANETARY_FORTRESS,
             Units.ZERG_HATCHERY, Units.ZERG_LAIR, Units.ZERG_HIVE);
 
-    record LoopMineralObs(int gameLoop, long tag, float x, float y, boolean carrying) {}
+    record LoopMineralObs(int gameLoop, long tag, float x, float y, boolean carrying, Long orderTargetTag) {}
 
-    record LoopFacingObs(int gameLoop, long tag, float x, float y, float facing, boolean carrying) {}
+    record LoopFacingObs(int gameLoop, long tag, float x, float y, float facing, boolean carrying, Long orderTargetTag) {}
 
 
     @Test
@@ -56,21 +55,8 @@ class WorkerPhysicsProfilerTest {
 
     @Test
     void traceProbeAroundBuilding() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<float[]> positions = new ArrayList<>();
         int[] loopRef = {0};
@@ -176,9 +162,7 @@ class WorkerPhysicsProfilerTest {
             @Override public void onGameEnd(GameResult result) {}
         };
 
-        transport.runGameLoop(callback);
-        while (!transport.isRunning()) Thread.sleep(50);
-        while (transport.isRunning()) Thread.sleep(100);
+        recording.run(callback);
 
         System.out.println("\n=== Probe path around Nexus ===");
         System.out.printf("Nexus at (%.1f, %.1f), radius=2.750%n", nexusPos[0], nexusPos[1]);
@@ -197,21 +181,8 @@ class WorkerPhysicsProfilerTest {
 
     @Test
     void traceProbe1w_facing() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<LoopFacingObs> loopData           = new ArrayList<>();
         Map<Long, float[]>  patchPositions     = new LinkedHashMap<>();
@@ -274,7 +245,7 @@ class WorkerPhysicsProfilerTest {
                                                 .anyMatch(b -> b.toString().contains("CARRY"));
                             loopData.add(new LoopFacingObs(loop, u.getTag().getValue(),
                                                            u.getPosition().getX(), u.getPosition().getY(),
-                                                           u.getFacing(), carrying));
+                                                           u.getFacing(), carrying, SC2Recording.target(u)));
                         }
                     }
                 }
@@ -288,16 +259,12 @@ class WorkerPhysicsProfilerTest {
             public void onGameEnd(GameResult result) {}
         };
 
-        transport.runGameLoop(callback);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(callback);
 
         assertFalse(loopData.isEmpty(), "Should have recorded per-loop facing data");
         System.out.printf("[FACING] Recorded %d observations for probe tag=%d%n",
                           loopData.size(), probeTag[0]);
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = Map.of(
                 "scenario", "mineral-1w-facing",
                 "map", "TorchesAIE_v4",
@@ -308,11 +275,7 @@ class WorkerPhysicsProfilerTest {
                 "observations", loopData,
                 "patchPositions", patchPositions,
                 "thPositions", thPositions);
-        java.nio.file.Path projectRoot = java.nio.file.Path.of(System.getProperty("user.dir"));
-        java.nio.file.Path outPath = projectRoot.resolve(
-                "src/test/resources/profiler/mineral-1w-facing-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[FACING] Wrote %d observations to %s%n", loopData.size(), outPath);
     }
 
@@ -333,21 +296,8 @@ class WorkerPhysicsProfilerTest {
     }
 
     private void recordPatchGeometry(String mapName, String outputFile) throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = mapName;
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS", mapName);
+        QuarkusSC2Transport transport = recording.transport;
 
         List<Map<String, Object>> patchData = new ArrayList<>();
         Map<Long, float[]>        thPos     = new LinkedHashMap<>();
@@ -388,9 +338,7 @@ class WorkerPhysicsProfilerTest {
             public void onGameEnd(GameResult result) {}
         };
 
-        transport.runGameLoop(callback);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(callback);
 
         assertFalse(patchData.isEmpty(), "Should have recorded mineral patches");
 
@@ -429,34 +377,16 @@ class WorkerPhysicsProfilerTest {
                                        ((Number) m.get("radius")).floatValue(), d);
                  });
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
-        var output = Map.of("map", mapName, "thPositions", thPos, "mineralPatches", patchData);
-        var outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                        .resolve("src/test/resources/profiler/" + outputFile);
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        var output = Map.of("scenario", outputFile.replace(".json", ""), "map", mapName, "mineralPatches", patchData);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("%n[GEOMETRY] Wrote %d patches to %s%n", patchData.size(), outPath);
     }
 
 
     @Test
     void profileReroute_4workersOnePatch() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<LoopMineralObs> loopData         = new ArrayList<>();
         Map<Long, float[]>   patchPos         = new LinkedHashMap<>();
@@ -531,7 +461,7 @@ class WorkerPhysicsProfilerTest {
                         if (!(u.getType() instanceof Units ut) || ut != Units.PROTOSS_PROBE) {continue;}
                         boolean carrying = u.getBuffs().stream().anyMatch(b -> b.toString().contains("CARRY"));
                         loopData.add(new LoopMineralObs(gameLoop, u.getTag().getValue(),
-                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying, SC2Recording.target(u)));
                     }
                 }
             }
@@ -542,44 +472,24 @@ class WorkerPhysicsProfilerTest {
             }
         };
 
-        transport.runGameLoop(profiler);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(profiler);
 
         assertFalse(loopData.isEmpty(), "Should have recorded data");
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = Map.of(
                 "scenario", "reroute-4w1p",
                 "targetMineralTag", targetMineralTag[0],
                 "observations", loopData,
                 "patchPositions", patchPos,
                 "thPositions", thPos);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/reroute-4w1p-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[REROUTE] Wrote %d observations to %s%n", loopData.size(), outPath);
     }
 
     @Test
     void profileRebalance_killOneWorkerFromFour() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<LoopMineralObs> loopData      = new ArrayList<>();
         Map<Long, float[]>   patchPos      = new LinkedHashMap<>();
@@ -644,7 +554,7 @@ class WorkerPhysicsProfilerTest {
                         if (!(u.getType() instanceof Units ut) || ut != Units.PROTOSS_PROBE) {continue;}
                         boolean carrying = u.getBuffs().stream().anyMatch(b -> b.toString().contains("CARRY"));
                         loopData.add(new LoopMineralObs(gameLoop, u.getTag().getValue(),
-                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying, SC2Recording.target(u)));
                     }
                 }
             }
@@ -655,24 +565,17 @@ class WorkerPhysicsProfilerTest {
             }
         };
 
-        transport.runGameLoop(profiler);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(profiler);
 
         assertFalse(loopData.isEmpty(), "Should have recorded data");
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = Map.of(
                 "scenario", "rebalance-kill1of4",
                 "killedWorkerTag", killedTag[0],
                 "observations", loopData,
                 "patchPositions", patchPos,
                 "thPositions", thPos);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/rebalance-kill1of4-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[REBALANCE] Wrote %d observations to %s%n", loopData.size(), outPath);
     }
 
@@ -683,23 +586,12 @@ class WorkerPhysicsProfilerTest {
                 "mineral-8w", 100, 50);
     }
 
+    /** N probes put down together and sent to the nearest patch, seen from loop 2200 on: {@code -Dtrace.workers=24}. */
     @Test
-    void profileClean8w_debugCreated() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+    void profileCleanDebugCreated() throws Exception {
+        int workers = Integer.getInteger("trace.workers", 24);
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<LoopMineralObs> loopData       = new ArrayList<>();
         Map<Long, float[]>   patchPositions = new LinkedHashMap<>();
@@ -756,7 +648,7 @@ class WorkerPhysicsProfilerTest {
                             .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
                                     .setKillUnit(kill.build()).build()).build());
                     enemiesKilled[0] = true;
-                    System.out.printf("[Clean8w] loop %d: killed %d enemy units%n", loop, enemyTags.size());
+                    System.out.printf("[Clean] loop %d: killed %d enemy units%n", loop, enemyTags.size());
                 }
 
                 // Tick 1: kill all starting probes
@@ -767,10 +659,10 @@ class WorkerPhysicsProfilerTest {
                             .addDebug(SC2APIProtocol.Debug.DebugCommand.newBuilder()
                                     .setKillUnit(kill.build()).build()).build());
                     probsKilled[0] = true;
-                    System.out.printf("[Clean8w] loop %d: killed %d starting probes%n", loop, probeTags.size());
+                    System.out.printf("[Clean] loop %d: killed %d starting probes%n", loop, probeTags.size());
                 }
 
-                // Tick 3: create 8 fresh probes at the rally position
+                // Tick 3: create the fresh probes at the rally position
                 if (loop >= 66 && !probsCreated[0] && probsKilled[0]) {
                     float[] th = thPositions.values().iterator().next();
                     float centX = 0, centY = 0;
@@ -790,17 +682,17 @@ class WorkerPhysicsProfilerTest {
                                     .setCreateUnit(SC2APIProtocol.Debug.DebugCreateUnit.newBuilder()
                                             .setUnitType(84) // Probe
                                             .setOwner(1)
-                                            .setQuantity(24)
+                                            .setQuantity(workers)
                                             .setPos(SC2APIProtocol.Common.Point2D.newBuilder()
                                                     .setX(rallyPos[0]).setY(rallyPos[1]).build())
                                             .build()).build()).build());
                     probsCreated[0] = true;
-                    System.out.printf("[Clean8w] loop %d: created 8 probes at rally (%.1f, %.1f)%n",
-                                      loop, rallyPos[0], rallyPos[1]);
+                    System.out.printf("[Clean] loop %d: created %d probes at rally (%.1f, %.1f)%n",
+                                      loop, workers, rallyPos[0], rallyPos[1]);
                 }
 
                 // Tick 5: send all probes to gather minerals
-                if (loop >= 110 && !gathering[0] && probsCreated[0] && probeTags.size() >= 24) {
+                if (loop >= 110 && !gathering[0] && probsCreated[0] && probeTags.size() >= workers) {
                     float[] th = thPositions.values().iterator().next();
                     long nearestMineral = 0;
                     double bestDist = Double.MAX_VALUE;
@@ -820,13 +712,13 @@ class WorkerPhysicsProfilerTest {
                     }
                     transport.sendActions(cmds);
                     gathering[0] = true;
-                    System.out.printf("[Clean8w] loop %d: sent %d probes to gather%n", loop, probeTags.size());
+                    System.out.printf("[Clean] loop %d: sent %d probes to gather%n", loop, probeTags.size());
                 }
 
                 // Measurement window: start after 100 ticks of stabilisation
                 if (gathering[0] && measureStart[0] < 0 && loop >= 2200) {
                     measureStart[0] = loop;
-                    System.out.printf("[Clean8w] Measurement starts at loop %d%n", loop);
+                    System.out.printf("[Clean] Measurement starts at loop %d%n", loop);
                 }
 
                 if (measureStart[0] >= 0 && loop < measureStart[0] + 50 * SC2Data.LOOPS_PER_TICK) {
@@ -836,7 +728,7 @@ class WorkerPhysicsProfilerTest {
                         boolean carrying = u.getBuffs().stream()
                                 .anyMatch(b -> b.toString().contains("CARRY"));
                         loopData.add(new LoopMineralObs(gameLoop, u.getTag().getValue(),
-                                u.getPosition().getX(), u.getPosition().getY(), carrying));
+                                u.getPosition().getX(), u.getPosition().getY(), carrying, SC2Recording.target(u)));
                     }
                 }
 
@@ -850,18 +742,14 @@ class WorkerPhysicsProfilerTest {
             public void onGameEnd(GameResult result) {}
         };
 
-        transport.runGameLoop(profiler);
-        while (!transport.isRunning()) Thread.sleep(50);
-        while (transport.isRunning()) Thread.sleep(100);
+        recording.run(profiler);
 
         assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = Map.of(
-                "scenario", "clean-24w",
+                "scenario", "clean-" + workers + "w",
                 "map", "TorchesAIE_v4",
-                "targetWorkers", 8,
+                "targetWorkers", workers,
                 "measurementStartLoop", measureStart[0],
                 "measurementTicks", 50,
                 "totalObservations", loopData.size(),
@@ -869,11 +757,8 @@ class WorkerPhysicsProfilerTest {
                 "observations", loopData,
                 "patchPositions", patchPositions,
                 "thPositions", thPositions);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                .resolve("src/test/resources/profiler/clean-24w-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
-        System.out.printf("[Clean8w] Wrote %d observations to %s%n", loopData.size(), outPath);
+        java.nio.file.Path outPath = recording.write(output);
+        System.out.printf("[Clean] Wrote %d observations to %s%n", loopData.size(), outPath);
     }
 
     @Test
@@ -906,21 +791,8 @@ class WorkerPhysicsProfilerTest {
 
     @Test
     void profileFirstDeliveryTiming() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         Map<Long, ProbeLifecycle> probes       = new LinkedHashMap<>();
         Map<Long, Boolean>        prevCarrying = new LinkedHashMap<>();
@@ -991,9 +863,7 @@ class WorkerPhysicsProfilerTest {
             }
         };
 
-        transport.runGameLoop(profiler);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(profiler);
 
         System.out.println("=== SC2 First-Delivery Timing (TorchesAIE, single-base probes) ===");
         System.out.printf("%-8s | %-8s | %-12s | %-12s | %-10s | %-10s | %-12s%n",
@@ -1027,8 +897,6 @@ class WorkerPhysicsProfilerTest {
                               mean, mean / SC2Data.LOOPS_PER_TICK, (int) min, (int) max, newProbeDeliveryLoops.size());
         }
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = new LinkedHashMap<String, Object>();
         output.put("scenario", "first-delivery-timing");
         output.put("map", "TorchesAIE_v4");
@@ -1049,10 +917,7 @@ class WorkerPhysicsProfilerTest {
             probeData.add(m);
         }
         output.put("probes", probeData);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/first-delivery-timing-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[PROFILER] Wrote probe data to %s%n", outPath);
     }
 
@@ -1060,21 +925,8 @@ class WorkerPhysicsProfilerTest {
     private void recordScenario(String playbook, int targetWorkers,
                                 String scenarioName, int stabilisationTicks,
                                 int measurementTicks) throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<LoopMineralObs> loopData         = new ArrayList<>();
         Map<Long, float[]>   patchPositions   = new LinkedHashMap<>();
@@ -1130,7 +982,7 @@ class WorkerPhysicsProfilerTest {
                         boolean carrying = u.getBuffs().stream()
                                             .anyMatch(b -> b.toString().contains("CARRY"));
                         loopData.add(new LoopMineralObs(loopRef[0], u.getTag().getValue(),
-                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying, SC2Recording.target(u)));
                     }
                 }
 
@@ -1143,16 +995,12 @@ class WorkerPhysicsProfilerTest {
             }
         };
 
-        transport.runGameLoop(profiler);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(profiler);
 
         assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
         assertTrue(measureStartLoop[0] >= 0,
                    "Should have reached target worker count (" + targetWorkers + "), last seen: " + workerCountRef[0]);
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = Map.of(
                 "scenario", scenarioName,
                 "map", "TorchesAIE_v4",
@@ -1163,11 +1011,7 @@ class WorkerPhysicsProfilerTest {
                 "observations", loopData,
                 "patchPositions", patchPositions,
                 "thPositions", thPositions);
-        java.nio.file.Path projectRoot = java.nio.file.Path.of(System.getProperty("user.dir"));
-        java.nio.file.Path outPath = projectRoot.resolve(
-                "src/test/resources/profiler/" + scenarioName + "-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[PROFILER] Wrote %d observations (%d workers x %d loops) to %s%n",
                           loopData.size(), targetWorkers,
                           measurementTicks * SC2Data.LOOPS_PER_TICK, outPath);
@@ -1180,21 +1024,8 @@ class WorkerPhysicsProfilerTest {
      */
     @Test
     void traceWorkerAroundMineral() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<Map<String, Object>> positions     = new ArrayList<>();
         Map<Long, float[]>        patchPos      = new LinkedHashMap<>();
@@ -1333,6 +1164,8 @@ class WorkerPhysicsProfilerTest {
                         if (u.getTag().getValue() == probeTag[0]) {
                             var m = new LinkedHashMap<String, Object>();
                             m.put("gameLoop", gameLoop);
+                            m.put("tag", u.getTag().getValue());
+                            m.put("carrying", false);
                             m.put("x", (double) u.getPosition().getX());
                             m.put("y", (double) u.getPosition().getY());
                             positions.add(m);
@@ -1349,14 +1182,10 @@ class WorkerPhysicsProfilerTest {
             public void onGameEnd(GameResult result) {}
         };
 
-        transport.runGameLoop(callback);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(callback);
 
         assertFalse(positions.isEmpty(), "Should have recorded positions");
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = new LinkedHashMap<String, Object>();
         output.put("scenario", "mineral-obstacle-routing");
         output.put("map", "TorchesAIE_v4");
@@ -1364,11 +1193,8 @@ class WorkerPhysicsProfilerTest {
         output.put("nexusPosition", Map.of("x", (double) nexusPos[0], "y", (double) nexusPos[1]));
         output.put("transits", transits);
         output.put("allPatches", patchPos);
-        output.put("positions", positions);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/mineral-obstacle-routing-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        output.put("observations", positions);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[MINERAL-ROUTE] Wrote %d positions, %d transits to %s%n",
                           positions.size(), transits.size(), outPath);
     }
@@ -1379,21 +1205,8 @@ class WorkerPhysicsProfilerTest {
      */
     @Test
     void traceWorkerAroundNexus() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<Map<String, Object>> positions     = new ArrayList<>();
         float[]                   nexusPos      = new float[2];
@@ -1515,6 +1328,8 @@ class WorkerPhysicsProfilerTest {
                         if (u.getTag().getValue() == probeTag[0]) {
                             var m = new LinkedHashMap<String, Object>();
                             m.put("gameLoop", gameLoop);
+                            m.put("tag", u.getTag().getValue());
+                            m.put("carrying", false);
                             m.put("x", (double) u.getPosition().getX());
                             m.put("y", (double) u.getPosition().getY());
                             positions.add(m);
@@ -1531,24 +1346,17 @@ class WorkerPhysicsProfilerTest {
             public void onGameEnd(GameResult result) {}
         };
 
-        transport.runGameLoop(callback);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(callback);
 
         assertFalse(positions.isEmpty(), "Should have recorded positions");
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = new LinkedHashMap<String, Object>();
         output.put("scenario", "nexus-obstacle-routing");
         output.put("map", "TorchesAIE_v4");
         output.put("nexusPosition", Map.of("x", (double) nexusPos[0], "y", (double) nexusPos[1]));
         output.put("transits", transits);
-        output.put("positions", positions);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/nexus-obstacle-routing-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        output.put("observations", positions);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[NEXUS-ROUTE] Wrote %d positions, %d transits to %s%n",
                           positions.size(), transits.size(), outPath);
     }
@@ -1572,21 +1380,8 @@ class WorkerPhysicsProfilerTest {
     }
 
     private void profileContention(int workerCount, String scenarioName) throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<LoopMineralObs> loopData         = new ArrayList<>();
         Map<Long, float[]>   patchPos         = new LinkedHashMap<>();
@@ -1715,7 +1510,7 @@ class WorkerPhysicsProfilerTest {
                         boolean carrying = u.getBuffs().stream()
                                             .anyMatch(b -> b.toString().contains("CARRY"));
                         loopData.add(new LoopMineralObs(gameLoop, u.getTag().getValue(),
-                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying, SC2Recording.target(u)));
                     }
                 }
 
@@ -1728,14 +1523,10 @@ class WorkerPhysicsProfilerTest {
             public void onGameEnd(GameResult result) {}
         };
 
-        transport.runGameLoop(callback);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(callback);
 
         assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = new LinkedHashMap<String, Object>();
         output.put("scenario", scenarioName);
         output.put("map", "TorchesAIE_v4");
@@ -1746,10 +1537,7 @@ class WorkerPhysicsProfilerTest {
         output.put("observations", loopData);
         output.put("patchPositions", patchPos);
         output.put("thPositions", thPos);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/" + scenarioName + "-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[CONTENTION-%dw] Wrote %d observations to %s%n",
                           workerCount, loopData.size(), outPath);
     }
@@ -1918,21 +1706,8 @@ class WorkerPhysicsProfilerTest {
 
     @Test
     void profileProductionRamp36w() throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<LoopMineralObs> loopData       = new ArrayList<>();
         Map<Long, float[]>   patchPositions = new LinkedHashMap<>();
@@ -1997,7 +1772,7 @@ class WorkerPhysicsProfilerTest {
                         boolean carrying = u.getBuffs().stream()
                                             .anyMatch(b -> b.toString().contains("CARRY"));
                         loopData.add(new LoopMineralObs(loop, u.getTag().getValue(),
-                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying, SC2Recording.target(u)));
                     }
                 }
 
@@ -2019,14 +1794,10 @@ class WorkerPhysicsProfilerTest {
             }
         };
 
-        transport.runGameLoop(profiler);
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
+        recording.run(profiler);
 
         assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = new LinkedHashMap<String, Object>();
         output.put("scenario", "production-ramp-36w");
         output.put("map", "TorchesAIE_v4");
@@ -2035,10 +1806,7 @@ class WorkerPhysicsProfilerTest {
         output.put("observations", loopData);
         output.put("patchPositions", patchPositions);
         output.put("thPositions", thPositions);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/production-ramp-36w-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[ProductionRamp] Wrote %d observations to %s%n",
                           loopData.size(), outPath);
     }
@@ -2054,21 +1822,8 @@ class WorkerPhysicsProfilerTest {
     private void recordDebugCreateDistribution(int workerCount, String scenarioName,
                                                int stabilisationLoops, int measurementLoops,
                                                PatchTarget patchTarget) throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<LoopMineralObs> loopData       = new ArrayList<>();
         Map<Long, float[]>   patchPositions = new LinkedHashMap<>();
@@ -2080,7 +1835,7 @@ class WorkerPhysicsProfilerTest {
         boolean[]            harvestIssued  = {false};
         int[]                createLoop     = {-1};
 
-        transport.runGameLoop(new SC2FrameCallback() {
+        recording.run(new SC2FrameCallback() {
             @Override
             public void onGameStart(ResponseGameInfo info) {
                 System.out.printf("[DebugCreate-%dw] Game started on %s%n", workerCount, info.getMapName());
@@ -2229,7 +1984,7 @@ class WorkerPhysicsProfilerTest {
                         boolean carrying = u.getBuffs().stream()
                                             .anyMatch(b -> b.toString().contains("CARRY"));
                         loopData.add(new LoopMineralObs(loop, u.getTag().getValue(),
-                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying, SC2Recording.target(u)));
                     }
                 }
 
@@ -2245,14 +2000,10 @@ class WorkerPhysicsProfilerTest {
             }
         });
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
         assertTrue(measureStart[0] >= 0, "Should have reached measurement window");
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
         var output = new LinkedHashMap<String, Object>();
         output.put("scenario", scenarioName);
         output.put("map", "TorchesAIE_v4");
@@ -2265,10 +2016,7 @@ class WorkerPhysicsProfilerTest {
         output.put("observations", loopData);
         output.put("patchPositions", patchPositions);
         output.put("thPositions", thPositions);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/" + scenarioName + "-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), output);
+        java.nio.file.Path outPath = recording.write(output);
         System.out.printf("[DebugCreate-%dw] Wrote %d observations to %s%n",
                           workerCount, loopData.size(), outPath);
     }
@@ -2309,21 +2057,8 @@ class WorkerPhysicsProfilerTest {
     private void recordDebugCreateByIndex(int workerCount, String scenarioName,
                                           int stabilisationLoops, int measurementLoops,
                                           int patchIndex) throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         List<LoopMineralObs> loopData       = new ArrayList<>();
         Map<Long, float[]>   patchPositions = new LinkedHashMap<>();
@@ -2335,7 +2070,7 @@ class WorkerPhysicsProfilerTest {
         boolean[]            harvestIssued  = {false};
         int[]                createLoop     = {-1};
 
-        transport.runGameLoop(new SC2FrameCallback() {
+        recording.run(new SC2FrameCallback() {
             @Override
             public void onGameStart(ResponseGameInfo info) {
                 System.out.printf("[DebugCreate-%dw-p%d] Game started on %s%n", workerCount, patchIndex, info.getMapName());
@@ -2478,7 +2213,7 @@ class WorkerPhysicsProfilerTest {
                         boolean carrying = u.getBuffs().stream()
                                             .anyMatch(b -> b.toString().contains("CARRY"));
                         loopData.add(new LoopMineralObs(loop, u.getTag().getValue(),
-                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying, SC2Recording.target(u)));
                     }
                 }
 
@@ -2494,8 +2229,6 @@ class WorkerPhysicsProfilerTest {
             }
         });
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
         assertTrue(measureStart[0] >= 0, "Should have reached measurement window");
@@ -2518,39 +2251,22 @@ class WorkerPhysicsProfilerTest {
             m.put("x", o.x());
             m.put("y", o.y());
             m.put("carrying", o.carrying());
+            m.put("orderTargetTag", o.orderTargetTag());
             obsList.add(m);
         }
         scenarioOutput.put("observations", obsList);
         scenarioOutput.put("patchPositions", patchPositions);
         scenarioOutput.put("thPositions", thPositions);
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/" + scenarioName + "-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), scenarioOutput);
+        java.nio.file.Path outPath = recording.write(scenarioOutput);
         System.out.printf("[DebugCreate-%dw-p%d] Wrote %d observations to %s%n",
                           workerCount, patchIndex, loopData.size(), outPath);
     }
 
     private void recordCombinatorialRedistribution(String scenarioName, int[] preAssign,
                                                    int targetPatchIndex, int testWorkers) throws Exception {
-        assumeTrue(QuarkusSC2Transport.isSC2Available(),
-                   "StarCraft II not installed — skipping live SC2 test");
-
-        QuarkusSC2Transport transport = new QuarkusSC2Transport();
-        transport.executablePathOverride = java.util.Optional.ofNullable(System.getProperty("starcraft.sc2.executable-path"));
-        transport.sc2Port                = 8168;
-        transport.mapName                = "TorchesAIE_v4";
-        transport.difficultyStr          = "VERY_EASY";
-        transport.aiRaceStr              = "RANDOM";
-        transport.botRaceStr             = "PROTOSS";
-        transport.connectRetryCount      = 60;
-        transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        SC2Recording recording = SC2Recording.start("PROTOSS");
+        QuarkusSC2Transport transport = recording.transport;
 
         final int totalPreWorkers = java.util.Arrays.stream(preAssign).sum();
 
@@ -2570,7 +2286,7 @@ class WorkerPhysicsProfilerTest {
         int stabilisationLoops = 300;
         int measurementLoops   = 500;
 
-        transport.runGameLoop(new SC2FrameCallback() {
+        recording.run(new SC2FrameCallback() {
             @Override
             public void onGameStart(ResponseGameInfo info) {
                 System.out.printf("[Combo-%s] Game started on %s%n", scenarioName, info.getMapName());
@@ -2792,7 +2508,7 @@ class WorkerPhysicsProfilerTest {
                         if (!(u.getType() instanceof Units ut) || ut != Units.PROTOSS_PROBE) {continue;}
                         boolean carrying = u.getBuffs().stream().anyMatch(b -> b.toString().contains("CARRY"));
                         loopData.add(new LoopMineralObs(loop, u.getTag().getValue(),
-                                                        u.getPosition().getX(), u.getPosition().getY(), carrying));
+                                                        u.getPosition().getX(), u.getPosition().getY(), carrying, SC2Recording.target(u)));
                     }
                 }
 
@@ -2808,8 +2524,6 @@ class WorkerPhysicsProfilerTest {
             }
         });
 
-        while (!transport.isRunning()) {Thread.sleep(50);}
-        while (transport.isRunning()) {Thread.sleep(100);}
 
         assertFalse(loopData.isEmpty(), "Should have recorded per-loop data");
 
@@ -2828,18 +2542,14 @@ class WorkerPhysicsProfilerTest {
             m.put("x", o.x());
             m.put("y", o.y());
             m.put("carrying", o.carrying());
+            m.put("orderTargetTag", o.orderTargetTag());
             obsList.add(m);
         }
         scenarioOutput.put("observations", obsList);
         scenarioOutput.put("patchPositions", patchPositions);
         scenarioOutput.put("thPositions", thPositions);
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                             .enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                                                       .resolve("src/test/resources/profiler/" + scenarioName + "-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), scenarioOutput);
+        java.nio.file.Path outPath = recording.write(scenarioOutput);
         System.out.printf("[Combo-%s] Wrote %d observations to %s%n",
                           scenarioName, loopData.size(), outPath);
     }
