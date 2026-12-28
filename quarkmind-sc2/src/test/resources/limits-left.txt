@@ -25,7 +25,7 @@ emulated/ProtossRaceModelChronoTest.java 2
 emulated/RedistributionTest.java 3
 emulated/ReplayGasWorkerAssignmentTest.java 2
 emulated/ResourceObstacleTest.java 1
-emulated/SC2PhysicsVerificationTest.java 21
+emulated/SC2PhysicsVerificationTest.java 19
 emulated/SC2SinLUTTest.java 5
 emulated/TerranEmulatedGameTest.java 3
 emulated/TwoWorkerRerouteDiagnosticTest.java 1
