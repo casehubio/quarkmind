@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""
+The failed ideas for path-finder.py, as code (#916): nobody has to try one again by hand, and one that becomes right shows itself. Six did.
+
+An idea is a change of the script's own text. compare-walks.py --ideas (about a minute) runs each on all clean walks from patch to patch
+and on every eighth of the others, and writes path-finder-ideas.txt: exact walks won, lost, wrong loops. Run it after every change of
+path-finder.py; compare-walks.py --check fails while the file belongs to another state of the script.
+
+A new row in "What does not work" (docs/sc2-physics-constants.md, section 0) needs an entry here in the same commit: in IDEAS, or in
+NO_CODE with the reason. The number is the row's.
+"""
+import hashlib, os, re, types
+
+SEARCH = "                to = nearest(at, left, right)\n"
+FAR = "                far = gone + math.dist(at, to)\n"
+REST = "heapq.heappush(heap, (far + math.dist(to, self.target),"
+NET = "class Net:\n"
+CELLS = "        self.cells = [c for c, _ in cells]\n"
+LAST = "            elif way and way[0] == last and n.clear(pos, n.target): way = []\n"
+
+AREA = '''def one_area(cells, goal):
+    """The target's triangles as one area, with no edges inside."""
+    sides = {e for c, o in cells if o == goal for e in ring(c)}
+    edge = {a: b for a, b in sides if (b, a) not in sides}
+    line = [next(iter(edge))]
+    while edge[line[-1]] != line[0]: line.append(edge[line[-1]])
+    assert len(line) == len(edge) and all(orient(a, b, c) >= 0 for a, b, c in zip(line, line[1:] + line[:1], line[2:] + line[:2]))
+    return [(c, o) for c, o in cells if o != goal] + [(tuple(line), goal)]
+
+
+'''
+MEETS = '''def meets(a, t, l, r):
+    """Where the line from a to t meets the edge, or the end nearer to it."""
+    dx, dy, ex, ey = t[0] - a[0], t[1] - a[1], r[0] - l[0], r[1] - l[1]
+    if dx * ey == dy * ex: return nearest(a, l, r)
+    u = max(0, min(1, ((a[1] - l[1]) * dx - (a[0] - l[0]) * dy) / (ey * dx - ex * dy)))
+    return l[0] + u * ex, l[1] + u * ey
+
+
+'''
+OVER = '''def over(a, t, l, r):
+    """The place on the edge with the shortest way from a over it to t, as if t lay on the other side."""
+    ex, ey = r[0] - l[0], r[1] - l[1]
+    along = lambda p: ((p[0] - l[0]) * ex + (p[1] - l[1]) * ey) / (ex * ex + ey * ey)
+    ha, ht = (abs(ex * (p[1] - l[1]) - ey * (p[0] - l[0])) for p in (a, t))
+    if ha + ht == 0: return nearest(a, l, r)
+    u = max(0, min(1, along(a) + (along(t) - along(a)) * ha / (ha + ht)))
+    return l[0] + u * ex, l[1] + u * ey
+
+
+'''
+TIGHT = '''def to_edge(pos, gates, l, r):
+    """The shortest way from pos through the gates to the edge, and where it ends."""
+    long = lambda line: sum(math.dist(a, b) for a, b in zip(line, line[1:]))
+    ends = {l, r} | {nearest(v, l, r) for v in [pos] + funnel(pos, gates, l) + funnel(pos, gates, r) if v not in (l, r)}
+    return min((long([pos] + funnel(pos, gates, q)), q) for q in ends)
+
+
+'''
+NEAR_WALL = '''def near_wall(n, pos, way):
+    """Within 1226 fp of a footprint, and the line to the next point but one passes every footprint by 795 fp."""
+    if len(way) < 2: return False
+    shapes = [SHAPES[k] for k in n.closed if k[0] != 'G']
+    if min(math.dist(pos, nearest(pos, a, b)) for s in shapes for a, b in ring(s)) > 1226: return False
+    return not any(cross(pos, way[1], a, b) or math.dist(a, nearest(a, pos, way[1])) < 795 for s in shapes for a, b in ring(s))
+
+
+'''
+UNORDERED = ("((1 << late[p]) if PARTS['order'] else tilt * p[0] * p[1])", "tilt * p[0] * p[1]")
+TILT = "-1 if bottom else 1\n    n = 1 <<"
+
+# row, what is changed, [(text of path-finder.py, what stands there instead)]
+IDEAS = [
+    (1, 'every side of the target that touches another footprint is shut',
+     [("            if (b, a) not in edges: continue\n", "            if (b, a) not in edges: continue\n            if not home and any(on(c, d, a) and on(c, d, b) for c, d in ring(self.goal)) and any(on(c, d, p) for k in self.closed for c, d in ring(SHAPES[k]) for p in (a, b)): continue\n")]),
+    (3, 'corners on the side of an earlier patch left out of every patch, not only the target',
+     [("left_out(bottom, patch) if PARTS['made']", "[c for k in range(8) for c in left_out(bottom, k)] if PARTS['made']")]),
+    (5, 'the target patch as one open area', [(NET, AREA + NET), (CELLS, "        if not home: cells = one_area(cells, goal)\n" + CELLS)]),
+    (6, 'measured over the middles of the edges', [(SEARCH, "                to = (left[0] + right[0]) / 2, (left[1] + right[1]) / 2\n")]),
+    (6, 'measured to where the straight line to the target meets the edge', [(NET, MEETS + NET), (SEARCH, "                to = meets(at, self.target, left, right)\n")]),
+    (7, 'the way so far is the tight path up to the edge', [(NET, TIGHT + NET), (SEARCH, "                far, to = to_edge(pos, gates, left, right)\n"), (FAR, "")]),
+    (8, 'the straight distance to the target counts 1.5 times', [(REST, REST.replace("math.dist", "1.5 * math.dist"))]),
+    (8, 'only the straight distance to the target counts', [(REST, REST.replace("far + ", "")) ]),
+    (11, 'cuts on a circle by one diagonal, mirrored: upper left to lower right', [UNORDERED, (TILT, TILT.replace("-1 if bottom else 1", "1"))]),
+    (12, 'cuts on a circle by one diagonal, mirrored: lower left to upper right', [UNORDERED, (TILT, TILT.replace("-1 if bottom else 1", "-1"))]),
+    (17, 'a near point is left out only if it is the last', [("way = list(itertools.dropwhile(lambda p: near(p, pos), way))", "way = [] if len(way) == 1 and near(way[0], pos) else way")]),
+    (18, 'search again only when no point is left', [("if PARTS['research'] and not n.clear(", "if PARTS['research'] and not way and not n.clear(")]),
+    (20, 'only points the worker steers for count as the last one', [(" else way, last\n", " else way, way[-1] if way else None\n")]),
+    (22, 'let go when the line to the nearest point of the target is clear',
+     [(LAST, LAST.replace("n.clear(pos, n.target)", "n.clear(pos, min((tuple(map(round, nearest(pos, a, b))) for a, b in ring(n.goal)), key=lambda q: math.dist(pos, q)))"))]),
+    (23, "the target's own corners count while walking too", [(LAST, LAST.replace("n.clear(", "n.sees("))]),
+    (25, 'points too near each other go after smoothing, not before',
+     [("        way = thin(way)\n        last =", "        last ="), ("        return [] if PARTS['own']", "        way = thin(way)\n        return [] if PARTS['own']")]),
+    (29, 'on arrival the target at once when it is in sight',
+     [("            if there: way = way[1:] ", "            if there: way = [] if len(way) == 2 and way[1] == last and n.clear(pos, n.target) else way[1:] ")]),
+    (30, 'the speed may grow to 760, the step is cut back to 720', [("speed = max(40, min(720, (min(720,", "speed = max(40, min(760, (min(720,")]),
+    (31, 'a step made too long by a push is always cut back, never halved', [("half=1", "half=2")]),
+    (37, 'measured over the place on the edge with the shortest way over it to the target', [(NET, OVER + NET), (SEARCH, "                to = over(at, self.target, left, right)\n")]),
+    (38, "P6's corners in the gap between P1 and P2 stay in the mesh", [("if PARTS['made'] and not home else ()", "if PARTS['made'] and not home and patch != 6 else ()")]),
+    (39, 'smoothing takes out only points the worker itself sees past', [("            elif not gone: i += 1\n", "            elif not gone: break\n")]),
+    (40, 'let go within 1226 fp of a footprint when the line ahead passes it by 795 fp',
+     [("def follow(w):\n", NEAR_WALL + "def follow(w):\n"), (" and math.dist(pos, way[0]) < last_step\n", " and (math.dist(pos, way[0]) < last_step or near_wall(n, pos, way))\n")])]
+
+# rows without code, and why
+NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 4: 'needs a number for each start; none fits', 9: 'a second search; measured by hand, 2026-12-27',
+           10: 'seven shapes of the outer frame, no walk changed', 13: 'right since chunk I, with geysers and corners; the part "order" of compare-walks.py --parts',
+           14: 'one cut turned by hand; the cuts are held in path-finder-facts.py', 15: '673 cuts turned one by one; the cuts are held in path-finder-facts.py',
+           16: 'a way of working, not a rule', 19: 'two forms, 84 and 85 lost, measured by hand', 21: 'in the script it changes no walk (tried 2026-12-28): the path is still bent on the loops of the let go', 24: '923 lost, measured by hand',
+           26: 'read off from loops on which SC2 keeps its point, not a change of the script', 27: 'read off from the loops of the let go, not a change of the script',
+           32: 'three ways of working back from a step, 3 of 57 right', 33: '56 measures, none without an exception', 34: 'the same value, so nothing to run',
+           35: 'read off from four tipping points; TURNS in path-finder-facts.py holds them', 36: '44 points of the footprint for each of four targets'}
+
+
+def changed(source, path, edits, name):
+    """path-finder.py with an idea in it."""
+    for old, new in edits:
+        if source.count(old) != 1: raise SystemExit('path-finder-ideas.py: "%s" does not fit the script any more, write it anew: %r stands there %d times' % (name, old[:70], source.count(old)))
+        source = source.replace(old, new)
+    m = types.ModuleType('path_finder_idea')
+    m.__file__ = path
+    exec(compile(source, path, 'exec'), m.__dict__)
+    return m
+
+
+def state(path):
+    with open(path, 'rb') as f: return hashlib.sha256(f.read()).hexdigest()[:16]
+
+
+def table_rows(doc):
+    """The numbers of the rows of "What does not work"."""
+    with open(doc) as f: text = f.read()
+    text = text[text.index('#### What does not work: every failed idea'):]
+    return {int(n) for n in re.findall(r'^\| (\d+) \|', text[:text.index('\n#### ', 10)], re.M)}
+
+
+def check(path, doc, pins):
+    """Is the list complete, and does it belong to the script of today?"""
+    wrong, rows, here = [], table_rows(doc), {i[0] for i in IDEAS} | set(NO_CODE)
+    for n in sorted(rows - here): wrong.append('row %d of "What does not work" is not in path-finder-ideas.py: add it to IDEAS, or to NO_CODE with the reason' % n)
+    for n in sorted(here - rows): wrong.append('row %d of path-finder-ideas.py is not in "What does not work"' % n)
+    if len(rows) < 30: wrong.append('the table "What does not work" was not found')
+    first = open(pins).readline() if os.path.exists(pins) else ''
+    if state(path) not in first: wrong.append('the failed ideas were counted with another state of path-finder.py: run compare-walks.py --ideas')
+    return wrong, 'ideas: %d rows of "What does not work", %d ideas as code, %d rows without' % (len(rows), len(IDEAS), len(NO_CODE))

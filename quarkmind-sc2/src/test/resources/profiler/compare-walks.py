@@ -14,6 +14,10 @@ Run it after every change, before the commit. A change that loses an exact walk 
   python3 compare-walks.py --parts        every rule of the script switched off or changed, one at a time (about 2 minutes): walks lost and
                                           won. Exit code 1 when one can go without a loss: then it is no rule, or no walk holds it
 
+  python3 compare-walks.py --ideas        the failed ideas of path-finder-ideas.py on the script of today (about a minute), written to
+                                          path-finder-ideas.txt. After every change of path-finder.py: the gate fails until it is run.
+                                          Exit code 1 when an idea wins walks and loses none: it may have become right
+
   python3 compare-walks.py                the working copy against HEAD
   python3 compare-walks.py e7bd43a6       against another commit, that one or later
   python3 compare-walks.py --ways         no comparison: the walks that are wrong now, by way and by the point they steer for
@@ -37,9 +41,14 @@ sent_on = importlib.util.module_from_spec(_spec)
 sys.modules['sent_on'] = sent_on
 _spec.loader.exec_module(sent_on)
 now = sent_on.pf
-_spec = importlib.util.spec_from_file_location('facts', os.path.join(HERE, 'path-finder-facts.py'))
-facts = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(facts)
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, 'path-finder-%s.py' % name))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+facts, ideas = _load('facts'), _load('ideas')
 KINDS = {'one': 'one order', 'rest': 'p2p-rest', 'ours': 'p2p-sent', 'sc2': 'sent on by SC2'}
 Case = collections.namedtuple('Case', 'walk kind source velocity')
 CASES, FINDERS, SENT_ON = [], {'now': now}, []
@@ -211,7 +220,7 @@ def check(found, write):
     for k in worse: print('   %s %s: %s, %d loops wrong, %d in the list' % ('WORSE' if k in before else 'LOST', k, *is_now[k], before.get(k, ('', 0))[1]))
     for k in better + other: print('   changed %s: %s now, %s in the list' % (k, is_now.get(k, 'exact'), before[k]))
     broken = []
-    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.let_go(now, CASES)):
+    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.let_go(now, CASES), ideas.check(FILE, DOC, IDEAS)):
         print('   %s %s' % ('BROKEN' if wrong else 'holds ', title))
         for b in wrong[:8]: print('      FINDING BROKEN', b)
         broken += wrong
@@ -259,6 +268,46 @@ def parts_table():
     if idle: sys.exit('FAILED: no walk needs %s' % idle)
 
 
+def idea_job(a):
+    name, idx = a
+    return name, [(i, len(judge((name, i)))) for i in idx]
+
+
+IDEAS = os.path.join(HERE, 'path-finder-ideas.txt')
+DOC = os.path.join(os.path.dirname(LADDER), 'sc2-physics-constants.md')
+
+
+def try_ideas():
+    """Every failed idea once more, on the script as it is now."""
+    with open(FILE) as f: source = f.read()
+    for n, (row, title, edits) in enumerate(ideas.IDEAS): FINDERS[n] = ideas.changed(source, FILE, edits, title)
+    between = [i for i, c in enumerate(CASES) if c.source is not None and not c.walk.home]
+    others = sorted(set(range(len(CASES))) - set(between))[::8]
+    groups = collections.defaultdict(list)
+    for i in between + others: groups[CASES[i].walk.bottom, CASES[i].walk.home, CASES[i].walk.patch].append(i)   # one mesh each
+    jobs = [(name, g[k::3]) for name in FINDERS for g in groups.values() for k in range(3) if g[k::3]]
+    found = {name: {} for name in FINDERS}
+    with mp.get_context('fork').Pool(max(2, mp.cpu_count() - 4)) as pool:
+        for name, r in pool.imap_unordered(idea_job, jobs): found[name].update(r)
+    base, lines, right = found['now'], [], []
+    for n, (row, title, _) in enumerate(ideas.IDEAS):
+        r = found[n]
+        won, lost = sum(bool(base[i]) and not r[i] for i in base), sum(bool(r[i]) and not base[i] for i in base)
+        lines.append('%d | %s | won %d | lost %d | wrong loops %+d' % (row, title, won, lost, sum(r.values()) - sum(base.values())))
+        if won and not lost: right.append(title)
+        if r == base: right.append(title + ' (changes no walk: does the idea still do anything?)')
+    before = {}
+    if os.path.exists(IDEAS):
+        with open(IDEAS) as f: before = {tuple(l.split(' | ')[:2]): l.strip() for l in f if l[0] != '#'}
+    for l in lines:
+        old = before.get(tuple(l.split(' | ')[:2]))
+        print('  ', l + ('' if old == l else '   (new)' if old is None else '   (was: %s)' % ' | '.join(old.split(' | ')[2:])))
+    with open(IDEAS, 'w') as f:
+        f.write('# Failed ideas on path-finder.py %s, %d walks: row of "What does not work" | idea | exact walks won | lost | wrong loops. Written by compare-walks.py --ideas.\n' % (ideas.state(FILE), len(base)))
+        f.writelines(l + '\n' for l in lines)
+    if right: sys.exit('LOOK AT THESE, they may have become right:\n   ' + '\n   '.join(right))
+
+
 def main():
     args = sys.argv[1:]
     fork = mp.get_context('fork')
@@ -274,6 +323,7 @@ def main():
     with fork.Pool(max(2, mp.cpu_count() - 2)) as pool: CASES.extend(map(start, cases(pool)))
     if args[:1] == ['--way'] and len([a for a in args if '=' not in a]) != 3: sys.exit('--way P4 P5 or --way home P6')
     if args[:1] == ['--parts']: return parts_table()
+    if args[:1] == ['--ideas']: return try_ideas()
     parts, args = [a for a in args if '=' in a], [a for a in args if '=' not in a]
     if parts and args[:1] == ['--pin']: sys.exit('--pin takes the script as it is, with no part changed')
     if args and args[0] in ('--ways', '--way', '--check', '--pin', '--progress'):

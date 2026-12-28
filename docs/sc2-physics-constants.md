@@ -498,9 +498,9 @@ In short: only the *last* point is let go of early; every other one is kept unti
 
 #### What does not work: every failed idea for the path finder
 
-**Read this before trying an idea, and name the row it is closest to.** It is the only list of failed ideas for rung 1o; the log below points here by number. An idea comes in here with its numbers in the same commit in which it fails. Trying one again needs a reason why the result can be different now, and the new result goes into the same row.
+**Read this before trying an idea, and name the row it is closest to.** It is the only list of failed ideas for rung 1o; the log below points here by number. **The ideas are code: `profiler/path-finder-ideas.py`.** `compare-walks.py --ideas` (a minute) runs each on the script of today and writes `profiler/path-finder-ideas.txt`; today's won and lost stand there, the numbers below are those of the day an idea was tried. An idea that has become right shows itself there: six did. The gate fails when the ideas were counted with another state of the script, and when a row here has neither code nor a reason why it has none. An idea comes in here with its numbers, and there with its code, in the same commit in which it fails. Trying one again needs a reason why the result can be different now, and the new result goes into the same row.
 
-**Every number here from before 2026-12-28, and those of that day unless they say otherwise, count walks with a live opponent, which are no evidence.** An idea that lost very many walks is most likely still wrong; one that lost a few may have been thrown out by them. Rows 3, 5, 7, 11, 12, 18, 25 and 29 are to be tried again on recordings without an opponent (chunk U in the ladder).
+**Every number here from before 2026-12-28, and those of that day unless they say otherwise, count walks with a live opponent, which are no evidence.** An idea that lost very many walks is most likely still wrong; one that lost a few may have been thrown out by them. Those rows were tried again without an opponent on 2026-12-28 (chunk U): row 3 was half right, rows 5, 7, 11, 12, 18, 25 and 29 stay wrong.
 
 Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner corner where a patch stands against its neighbour: P7's left side under P4, P4's left side under P5, P0's right side under P3, P3's lower side beside P0.
 
@@ -512,14 +512,14 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 2 | All of them but P6's, or P7's alone | 129 / 62, and 59 / 0 (119 / 0 together with the cut between P2 and P7). A special case, so not allowed, however good the numbers | D, F2, 2026-12-27 |
 | 3 | A corner of the target that lies on the side of a patch made earlier is left out, and every triangle across the target's side is shut | The first half is right (table below). The second half, for every such triangle, loses 606 walks at P6 (44 / 606). Corners left out of every footprint, not only the target: 62 / 944 | 2026-12-27, U |
 | 4 | A fixed extra cost for a pocket | P4 takes the side from 1594 fp on, P7 not even at 2545. At P6 the limit is another for each start | "choice of side", F3 |
-| 5 | The target patch as one open area, as the nexus is | 4 / 43 | I |
+| 5 | The target patch as one open area, as the nexus is | 4 / 43. Without an opponent 0 / 42, 38 of them to P3. None of the 467 walks to P6 changes, so the error of G1 does not lie inside the target | **Twice**: I, U |
 
 *Another measure of length* (chunks F, G1, P0 to P3)
 
 | No. | Idea | Result | Tried |
 |---|---|---|---|
 | 6 | Another way of measuring in A\*: funnel, path pulled tight, middles of edges, centres of triangles, nearest points, number of triangles, Demyen's lower bound; to the centre or to the side; the first or the best way to a triangle | None makes SC2's side of P7 the shorter one. 70 to 145 of 370 sampled walks wrong; the measures that depend on triangles lose 153 to 482. Best: centres by the middles of the edges, 104 / 65. Without an opponent (2026-12-28), 37 forms on 595 walks where SC2 chooses a side, won / lost: middles of the edges 51 / 47, where the straight line to the target crosses the edge 32 / 10 and 3 / 20 on a third of all others, from the target back 33 / 22 and 2 / 25; distance as the longer axis plus a part of the shorter 1 / 4. None meets the four tipping points. On the mesh cut as SC2 does (chunk I), 30 forms: where the line to the target meets the edge 28 / 10, on all walks 28 / 21; no other is worth it | **8 times**: "choice of side" b, d and g, F2, F3, G1 |
-| 7 | Tight path only up to the edge | 20 / 6 (P0 to P3 and to P6). Not a dead end, only not good enough. P7 stays wrong | F2 |
+| 7 | The way so far measured as the tight path up to the edge | 20 / 6 (P0 to P3 and to P6). Without an opponent and on the mesh of chunk I 15 / 236; together with row 5 15 / 272. So it is a dead end after all | **Twice**: F2, U |
 | 8 | More weight on the straight distance to the target (1.5, 2, 4 times), or that distance alone | 5 to 15 won, 17 to 64 lost of every third walk | "choice of side" |
 | 9 | Searching from the target to the worker | 181 of 464 wrong, 138 without it | F3 |
 | 10 | The outer frame of the mesh moved in seven ways | Changes no walk. Cutting the inner corners of the real edge is something else and right (chunk T) | "choice of side" |
@@ -540,14 +540,14 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | No. | Idea | Result | Tried |
 |---|---|---|---|
 | 17 | A near point is left out only if it is the last | 80 to 429 lost, four variants | A |
-| 18 | Never search again; only when the line *becomes* blocked; only when it crosses a footprint; only when no point is left | Each wins 13 and loses 20 to 24 | A, D2 |
+| 18 | Never search again; only when the line *becomes* blocked; only when it crosses a footprint; only when no point is left | Each wins 13 and loses 20 to 24. Without an opponent: never again 0 / 63, only when no point is left 0 / 49 | **Twice**: A and D2, U |
 | 19 | Take the new path only when it puts a point in between, or when its first point is in sight | 84 and 85 lost | D2 |
 | 20 | Only points the worker steers for count as the last one | 302 lost, 242 of them on the way home | D2 |
 | 21 | Let go once the path pulled afresh from the worker is straight | It is still bent on the loops on which SC2 lets go as well | before A |
 | 22 | Let go when the line to the *nearest point* of the target is clear | Right at P0, wrong at P6 | before A |
 | 23 | The target's own corners count while walking too | 761 lost | F2 |
 | 24 | The line must cross every shortened edge of the mesh | 923 lost | F2 |
-| 25 | Smoothing before the near points are left out | Wins the first step of `corner-s2-a`, loses the start home from P2 in `like-for-like-16w-run2` | before A |
+| 25 | Smoothing before the near points are left out | Wins the first step of `corner-s2-a`, loses the start home from P2 in `like-for-like-16w-run2`. Without an opponent 0 / 161 (points too near each other left out after smoothing) | **Twice**: before A, U |
 | 26 | A footprint the worker already stands close to does not block the line | To the target: SC2 keeps its point on more than 2000 such loops. To the next point: it keeps P2's point at 1024 to 1095 fp with everything in sight. "Only when the line comes nearer than the worker is" changes no walk | **Twice**: rung 1e, P |
 | 27 | The triangle the worker is in decides | Some let go on entering it, others one loop later | P |
 | 29 | On arrival go for the target at once when it is in sight | 4 lost, P7 to P0. Without an opponent 0 / 2, P7 to P0, `sustained-order-16w` 4262 and `like-for-like-24w` 4553; 12 wrong loops fewer, all in fault P | **Twice**: N, 2026-12-28 |
@@ -579,7 +579,7 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | "The last point" is judged on the path before smoothing, for both rules | D2: 13 / 4 | Chunk O |
 | The target's sides are shortened by 1280 fp as well | Before A: 68 / 1307, but the test had a mistake: a corner of P0 lies on P3's outline and was taken for the entrance | Chunk D |
 
-*Not tried again since the last three repairs (O, P, G2c):* rows 4 to 10, 12, 13, 15 and 17 to 25. Rows 4 to 15 are about the way the search takes, and it is chosen before points are left out; so those repairs should not change their result. That is an argument, not a test. Nor was any row tried again with the cut corners of the ground's edge (chunk T, 2026-12-28), except the single sides in row 1.
+*Tried again on the script of today:* every idea that has code, `profiler/path-finder-ideas.txt`. Rows without code are named in `path-finder-ideas.py` with the reason.
 
 Failed ideas for what is settled stay with their rule, further up and down in this section: a live opponent, one step, braking, how a point is rounded, "Nobody comes nearer", the diagonal point.
 
@@ -1084,7 +1084,7 @@ Of the 3299: 71 wrong before, 53 now, won 24, lost 6; 754 wrong loops before, 56
 
 *P0 and P1:* the four tipping points on this mesh are, left up to / right from: P0 to P3 top -1625 / -1397, bottom -893 / -561; P1 to P6 top -1746 / -1322, bottom +199 / +537. Three of the four lie inside a triangle of the mesh, one (P0 to P3, bottom) on an edge.
 
-*Tried and failed:* rows 37 and 38.
+*Tried and failed:* rows 37 and 38, and 5 and 7 again (chunk U). Row 5 takes every edge out of the target and changes no walk of G1, so the constant does not come from inside P6. What is left is the gap between P1 and P2, or the way round between P2 and P7.
 
 #### Nobody comes nearer than 1024 fp to a footprint
 
