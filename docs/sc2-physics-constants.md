@@ -416,7 +416,7 @@ What this means: the step, the braking, the stop at the outline and the push out
 
 **Rung 1o, #916, found 2026-12-25; in a script, not yet in the game code.** `profiler/path-finder.py` replays every recorded walk without any of the small rules above. It is the way games usually do it: a mesh, a funnel, smoothing by line of sight, and following the points.
 
-*State on 2026-12-28:* right on all but 2 of the 5204 walks under one order (nexus to patch, and home), wrong on 287 of the 3774 walks from patch to patch: 289 of 8978 in all, 2798 loops (`profiler/compare-walks.py`; the first step of a worker sent on is counted since 2026-12-27, before it was not). 152 of the 289 are doubtful: recorded with a live opponent, after loop 400 ("Chunks R, S and P0 to P3" in the log). What is open: `docs/sc2-worker-ladder.md`, rung 1o. This part says how the rule stands now; the log after it says how each part was found, with the dead ends.
+*State on 2026-12-28:* right on 3213 of the 3299 walks recorded without an opponent: all but 1 of 2322 under one order (nexus to patch, and home), all but 85 of 977 from patch to patch; 1107 loops are wrong (`profiler/compare-walks.py`). Recordings with a live opponent are not read since that day ("Only recordings without an opponent" in the log). Numbers of walks with an earlier date, here, in the log and in "What does not work", were counted on up to 8978 walks, 5679 of them with an opponent. What is open: `docs/sc2-worker-ladder.md`, rung 1o. This part says how the rule stands now; the log after it says how each part was found, with the dead ends.
 
 *The path*, one way for every search, out and home:
 
@@ -450,25 +450,25 @@ In short: only the *last* point is let go of early; every other one is kept unti
 | Looking again while walking | A blocked leg is searched again |
 | A point within 395 fp skipped from rest | Points within 1024 fp are left out |
 
-| Part switched off or changed (2026-12-28, after chunk T) | Walks that differ, of 5312 under one order (`--ablate`; 12 with the rule) | Wrong loops (181) | Exact walks lost, of all 8978 (`compare-walks.py stay=0` and so on) |
-|---|---|---|---|
-| Take the next point on arrival: never (`arrive=0`) | 623 | 9541 | 1125 |
-| No smoothing (`smooth=none`) | 665 | 7569 | 1023, 3 won |
-| Entry into the nexus is no point (`entry=0`) | 268 | 717 | 365, 4 won |
-| Points near the one before stay (`chain=0`) | 48 | 1212 | 222 |
-| Points rounded away from the corner, not on the map's axes (`rounding=away`) | 23 | 199 | 171, 1 won |
-| Points pushed off before the path is pulled tight (`late=0`) | 24 | 320 | 168, 10 won |
-| 1024 fp for near points: 1000 or 1060 | 17 or 22 | 186 or 193 | 45, or 73 and 1 won |
-| Never search again when the line is blocked (`research=0`) | 19 | 308 | 34 |
-| A step longer than 720 fp by rounding stays (`cut=0`) | 16 | 190 | 30 |
-| Search again even if only this point is left out (`stay=0`) | 12 | 191 | 25 |
-| Push off the whole footprint at once (`sides=0`) | 12 | 181 | 22 |
-| Never halve a step (`half=0`) | 12 | 184 | 15 |
-| The target's own corners do not count (`own=0`) | 12 | 181 | 4, 1 won |
-| The point the worker is on its way to is left out when near (`keep=0`) | 14 | 183 | 8 |
-| Smoothing from the end backwards (`smooth=back`) | 12 | 181 | 0; 7 more wrong loops on one walk that is wrong anyway |
-| The next step may start from more than 720 fp (`cap=0`) | 12 | 182 | 0; 11 more wrong loops |
-| The inner corners of the ground's edge are not cut (`slant=0`) | 12 | 201 | 1, 1 won: a pair that starts at one place (chunk T); 78 more wrong loops |
+| Part switched off or changed (2026-12-28, without an opponent) | Exact walks lost, of 3299 (`compare-walks.py stay=0` and so on) | Wrong loops, against 1107 with the rule |
+|---|---|---|
+| Take the next point on arrival: never (`arrive=0`) | 616 | +9053 |
+| No smoothing (`smooth=none`) | 369 | +4898 |
+| Entry into the nexus is no point (`entry=0`) | 194 | +414 |
+| Points rounded away from the corner, not on the map's axes (`rounding=away`) | 103 | +155 |
+| Points pushed off before the path is pulled tight (`late=0`) | 66, 3 won | +469 |
+| 1024 fp for near points: 1000 or 1060 | 19 or 40 | +35 or +45 |
+| Points near the one before stay (`chain=0`) | 29 | +290 |
+| A step longer than 720 fp by rounding stays (`cut=0`) | 19 | +56 |
+| Never search again when the line is blocked (`research=0`) | 18 | +681 |
+| Search again even if only this point is left out (`stay=0`) | 14 | +127 |
+| Push off the whole footprint at once (`sides=0`) | 9 | +13 |
+| The point the worker is on its way to is left out when near (`keep=0`) | 7 | +8 |
+| Never halve a step (`half=0`) | 6 | +31 |
+| The target's own corners do not count (`own=0`) | 2 | -2 |
+| The inner corners of the ground's edge are not cut (`slant=0`) | 0 | +58, on 3 walks |
+| The next step may start from more than 720 fp (`cap=0`) | 0 | +10 |
+| Smoothing from the end backwards (`smooth=back`) | 0 | 0: **no walk without an opponent tells the two apart** |
 
 *What limits it.*
 
@@ -482,13 +482,15 @@ In short: only the *last* point is let go of early; every other one is kept unti
 
 **Read this before trying an idea, and name the row it is closest to.** It is the only list of failed ideas for rung 1o; the log below points here by number. An idea comes in here with its numbers in the same commit in which it fails. Trying one again needs a reason why the result can be different now, and the new result goes into the same row.
 
+**Every number here from before 2026-12-28, and those of that day unless they say otherwise, count walks with a live opponent, which are no evidence.** An idea that lost very many walks is most likely still wrong; one that lost a few may have been thrown out by them. Rows 3, 5, 7, 11, 12, 18, 25 and 29 are to be tried again on recordings without an opponent (chunk U in the ladder).
+
 Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner corner where a patch stands against its neighbour: P7's left side under P4, P4's left side under P5, P0's right side under P3, P3's lower side beside P0.
 
 *Which side of the target SC2 goes in by* (chunk F, P0 to P3)
 
 | No. | Idea | Result | Tried |
 |---|---|---|---|
-| 1 | A side that stands against another footprint is shut | SC2 uses such sides at P6, and at P4 from P3 (55 walks). Shut one target at a time, won / lost: P4's left side 0 / 289, P6 0 / 582, P3 15 / 35. With every side shut that touches a neighbour: P0 0 / 19, P4 0 / 398, P5 0 / 255, P3 4 / 647, P6 28 / 602. One side at a time on 2026-12-28: P7's left 60 / 1, P4's left 15 / 91 (the 15 are all of chunk K), P0's right 0 / 1, P5's lower 0 / 255, P5's right 0 / 0 (but see chunk F: SC2 does not use it) | **5 times**: D, "choice of side", F2, 2026-12-27, 2026-12-28 |
+| 1 | A side that stands against another footprint is shut | SC2 uses such sides at P6, and at P4 from P3 (55 walks). Shut one target at a time, won / lost: P4's left side 0 / 289, P6 0 / 582, P3 15 / 35. With every side shut that touches a neighbour: P0 0 / 19, P4 0 / 398, P5 0 / 255, P3 4 / 647, P6 28 / 602. One side at a time on 2026-12-28: P7's left 60 / 1, P4's left 15 / 91 (the 15 are all of chunk K), P0's right 0 / 1, P5's lower 0 / 255, P5's right 0 / 0 (but see chunk F: SC2 does not use it). The same without an opponent: P7's left 14 / 0, P4's left 0 / 10, P0's right 0 / 1, P5's lower 0 / 72, P5's right 0 / 0. So it stays wrong | **5 times**: D, "choice of side", F2, 2026-12-27, 2026-12-28 |
 | 2 | All of them but P6's, or P7's alone | 129 / 62, and 59 / 0 (119 / 0 together with the cut between P2 and P7). A special case, so not allowed, however good the numbers | D, F2, 2026-12-27 |
 | 3 | A corner of the target that lies on the side of a patch made earlier is left out of the mesh, and the triangle that then lies across the target's side is shut | 67 / 2, but 59 of the 67 are P7. At P0, the same pocket, the one walk that can tell goes in by the side (`like-for-like-24w-run2` 4541). For every footprint, not only the target: 870 lost and more. Left out without shutting: 8 / 1 (`sweep-rank-p2-bot` 525) | 2026-12-27 |
 | 4 | A fixed extra cost for a pocket | P4 takes the side from 1594 fp on, P7 not even at 2545. At P6 the limit is another for each start | "choice of side", F3 |
@@ -974,7 +976,23 @@ So no rule that knows only the place can be right on these walks. What that leav
 
 *R is two faults.* Six walks: SC2 goes right round P1, the script left. SC2's tipping point lies between -2846 and -2246 fp from P1's centre in `sweep-c2-top`, between -3477 and -2693 in `sweep-c3-top`, and beyond -3033 in `sweep-rank-p1-top`: another one in each launch. Three walks, 1 fp: SC2 steers for P1's lower right corner + (0, -1280), the script for (251, -1256). `sweep-c3-bot` shows both, the first at loop 1933, the second at 2915. Five corners lie on one circle there, P1's and four of the geyser, as at P0's upper left corner (chunk I). So within one launch the mesh itself seems to have been cut anew.
 
-No idea was tried. These walks need recordings without an opponent. `compare-walks.py` marks such walks as doubtful since this day.
+No idea was tried. *Doubtful* and *clean* in this entry go by loop 400; the next entry goes further.
+
+##### Only recordings without an opponent
+
+*Decided 2026-12-28.* A recording in which an opponent lives is no evidence, at any loop. `path-finder.py` and `sent-on-walks.py` read only files with `opponentRemoved`, and `compare-walks.py` takes its walks from them. Of 467 files with walks 232 are left, of 8978 walks 3299.
+
+| | With all recordings | Without an opponent |
+|---|---|---|
+| Wrong walks | 289 of 8978 | 86 of 3299 |
+| Wrong loops | 2798 | 1107 |
+| Places walks sent on start from, recorded more than once, that go different ways | 7 of 19 | none of 2 |
+
+- Chunks R, S, P0 to P3 and K have no wrong walk left: 19 walks P1 to P6, 15 P0 to P3 and 8 P3 to P4 are all right. None of them starts where the wrong ones did.
+- K looked as if SC2 avoided P4's left side. Without an opponent all 8 walks P3 to P4 need that side: shut, they are lost.
+- Chunk T stays: it was read off from two walks without an opponent. Only the walk it won and the one it lost had one.
+- Every part of the script but `smooth=back` still wins walks or loops (table above).
+- *Not checked:* how far the settled rules (step, braking, push, corner points) and the ten small rules of the game code rest on such recordings. Their counts above include them.
 
 #### Nobody comes nearer than 1024 fp to a footprint
 

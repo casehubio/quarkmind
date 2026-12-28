@@ -20,13 +20,14 @@ pf = importlib.util.module_from_spec(_spec)
 sys.modules['path_finder'] = pf   # so that a Walk can be passed between processes
 _spec.loader.exec_module(pf)
 
-SentOn = collections.namedtuple('SentOn', 'walk source velocity quiet')   # quiet: no live opponent, or over by loop 400
+SentOn = collections.namedtuple('SentOn', 'walk source velocity')
 
 
 def read(path):
     with open(path) as f: root = json.load(f)
     rows = root.get('observations') if isinstance(root, dict) else None
     if not rows or 'carrying' not in rows[0] or 'tag' not in rows[0] or not any(r.get('orderTargetTag') for r in rows): return []
+    if not root.get('opponentRemoved'): return []   # as in path-finder.py: a recording with a live opponent proves nothing
     bottom, on_map = rows[len(rows) // 2]['y'] < 104, collections.Counter(r['gameLoop'] for r in rows)
     patch_of, workers = {}, collections.defaultdict(list)
     for tag, v in (root.get('patchPositions') or {}).items():
@@ -44,7 +45,7 @@ def read(path):
             if j - i < 2: continue   # already inside B's outline (P3 to P0, P6 to P2), or cut off
             walk = pf.Walk(pf.re.sub(r'(-run1)?\.json$', '', os.path.basename(path)), tag, r[i - 1][0], bottom, False, b, b,
                            max(on_map[q[0]] for q in r[i - 1:j + 1]), tuple(q[1:3] for q in r[i - 1:j + 1]))
-            out.append(SentOn(walk, a, (r[i - 1][1] - r[i - 2][1], r[i - 1][2] - r[i - 2][2]), root.get('opponentRemoved') or r[j][0] <= 400))
+            out.append(SentOn(walk, a, (r[i - 1][1] - r[i - 2][1], r[i - 1][2] - r[i - 2][2])))
     return out
 
 
@@ -82,8 +83,7 @@ def main():
         for s in sorted((s for ss in pool.map(read, files, chunksize=2) for s in ss), key=lambda s: (s.walk.workers, s.walk.file, s.walk.tag, s.walk.loop)):
             different.setdefault((s.walk.bottom, s.source, s.walk.patch, s.velocity, s.walk.at), s)
         found = pool.map(judge, list(different.values()), chunksize=20)
-    for title, use in (("SC2's own", lambda s: 'p2p-sent' not in s.walk.file), ("SC2's own, no live opponent or over by loop 400", lambda s: 'p2p-sent' not in s.walk.file and s.quiet),
-                       ('ours', lambda s: 'p2p-sent' in s.walk.file)):
+    for title, use in (("SC2's own", lambda s: 'p2p-sent' not in s.walk.file), ('ours', lambda s: 'p2p-sent' in s.walk.file)):
         g = [x for x in found if use(x[0])]
         if not g: continue
         print('%s: %d different walks, %d differ after the first step, on %d of %d loops' % (

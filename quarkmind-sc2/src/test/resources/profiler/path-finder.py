@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 One path finder in place of the small rules for walking round corners (#916), outside the game code, checked against every
-recorded walk under one order (walks sent on to another patch: sent-on-walks.py, compare-walks.py). On each loop it stands where SC2 stood, says what to steer for, takes SC2's step and compares, in whole fp.
+walk under one order recorded without an opponent (walks sent on to another patch: sent-on-walks.py, compare-walks.py). On each
+loop it stands where SC2 stood, says what to steer for, takes SC2's step and compares, in whole fp.
 
   python3 path-finder.py                    all walks: how many differ, and where
   python3 path-finder.py near=1000 ...      the same with one part changed (see PARTS)
@@ -406,7 +407,8 @@ def read(path):
     with open(path) as f: root = json.load(f)
     rows = root.get('observations') if isinstance(root, dict) else None
     if not rows or 'carrying' not in rows[0] or 'tag' not in rows[0]: return []
-    file = re.sub(r'(-run1)?\.json$', '', os.path.basename(path))
+    if not root.get('opponentRemoved'): return []   # a live opponent changes our workers' ways: such a recording proves nothing
+    file =re.sub(r'(-run1)?\.json$', '', os.path.basename(path))
     bottom, on_map, workers = rows[len(rows) // 2]['y'] < 104, collections.Counter(), collections.defaultdict(list)
     for o in rows:
         on_map[o['gameLoop']] += 1
