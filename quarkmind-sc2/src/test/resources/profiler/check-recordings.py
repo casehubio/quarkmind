@@ -120,8 +120,8 @@ def main():
                     if a['hall'] != b['hall'] and min(a['last'], b['last']) >= 300: races += 1
     print('%d recordings, %d set-ups. Pairs of launches: %d equal on every loop, %d part, the last one at loop %d (%s)' % (len(files), len(options), equal, early, *latest))
     print('the enemy has no effect: %d pairs against different races that run past loop 300 are equal on every loop' % races)
-    if len(files) >= 626 and races < 48: wrong.append('only %d pairs against different races are equal, 48 on 2026-12-28' % races)
-    if len(files) < 626: wrong.append('only %d recordings, 626 on 2026-12-28' % len(files))
+    if len(files) >= 674 and races < 58: wrong.append('only %d pairs against different races are equal, 58 on 2026-12-28' % races)
+    if len(files) < 674: wrong.append('only %d recordings, 674 on 2026-12-28' % len(files))
     for w in wrong[:40]: print('   ' + w)
     if wrong: sys.exit('FAILED: %d faults' % len(wrong))
     print('OK')

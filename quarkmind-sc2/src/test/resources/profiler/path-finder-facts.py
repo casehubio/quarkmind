@@ -234,7 +234,7 @@ FAULTS = [
     ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
     ('S', 'out of P3, the wrong way at the start', 'open', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
     ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905", 'set aside', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
-    ('K', "P3 to P4 from behind the minerals: over P5's top", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
+    ('K', "P3 to P4 from behind the minerals: over P5's top", 'open', lambda way, at, wrong, cut: way == 'P3 to P4'),
     ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts", 'open', lambda way, at, wrong, cut: way == 'P3 to P0'),
     ('single', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
 

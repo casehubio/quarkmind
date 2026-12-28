@@ -6,29 +6,29 @@
 
 ## Where we are (2026-12-28)
 
-**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. **Since 2026-12-28 recordings with a live opponent are not read any more** (see Decisions): they change our workers' ways, so they can keep a wrong rule in or throw a right one out. Of 8978 walks 3299 are left. **The recordings made again without one (#899) are coming in** to `profiler/noenemy/`; 626 files, priority 1 to 3, are counted below, the others when they are committed and `--pin` has run. They show that R, S and P0 to P3 are real faults, and that SC2 always goes the same way from the same place. G1 with P0 to P3 and R, one fault, was tried on them and is set aside after two failed ideas. **Why SC2 never goes in by P7's left side is solved, and so is how it cuts the mesh** (chunks F and I): corner by corner, in the order it made the footprints. What is left is nearly all one fault, G1, which way round. G1 was tried on the new mesh and is set aside after two failed ideas, with one finding: the script's measure is off by a constant, the same for all 99 places from P4, P5 and P7 on a base. Level 1 was tried next: the walk home from P6 is right, the last 2 are fault P, read off again and set aside. Chunk U is done: rows 5, 7, 18 and 25 stay wrong without an opponent. **Every failed idea is code now** (`path-finder-ideas.py`). The 1 fp walks are done: three of four solved by taking two exceptions out, the last one set aside. Next: S, out of P3 (3 walks).
+**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. **Since 2026-12-28 recordings with a live opponent are not read any more** (see Decisions): they change our workers' ways, so they can keep a wrong rule in or throw a right one out. Of 8978 walks 3299 are left. **The recordings made again without one (#899) are all in** `profiler/noenemy/`, 674 files, and counted below. They show that R, S and P0 to P3 are real faults, and that SC2 always goes the same way from the same place. G1 with P0 to P3 and R, one fault, was tried on them and is set aside after two failed ideas. **Why SC2 never goes in by P7's left side is solved, and so is how it cuts the mesh** (chunks F and I): corner by corner, in the order it made the footprints. What is left is nearly all one fault, G1, which way round. G1 was tried on the new mesh and is set aside after two failed ideas, with one finding: the script's measure is off by a constant, the same for all 99 places from P4, P5 and P7 on a base. Level 1 was tried next: the walk home from P6 is right, the last 2 are fault P, read off again and set aside. Chunk U is done: rows 5, 7, 18 and 25 stay wrong without an opponent. **Every failed idea is code now** (`path-finder-ideas.py`). The 1 fp walks are done: three of four solved by taking two exceptions out, the last one set aside. All recordings of #899 are in: 46 more walks are wrong, all of known kinds, 27 of them K and 19 to P6 (18 are G1; one from P7 is not looked into). Next: K, P3 to P4 over P5's top (28 walks), then S.
 
 **Progress.** `compare-walks.py --progress` prints these two tables and `--pin` writes them here; the gate fails when they are old. A level is reached at 0, not before.
 
 <!-- progress: written by compare-walks.py --pin -->
 | Level | Reached when no walk is wrong any more | Wrong now | State |
 |---|---|---|---|
-| 1 | Nexus to patch and home | 2 of 6498 walks | 2 to go |
+| 1 | Nexus to patch and home | 2 of 6503 walks | 2 to go |
 | 2 | One worker alone, patch to patch | 9 of 216 | 9 to go |
-| 3 | Sent on by SC2, up to 38 workers | 110 of 3292 | 110 to go |
+| 3 | Sent on by SC2, up to 38 workers | 156 of 4094 | 156 to go |
 | 4 | The same rules in the game code, small rules gone | 56 lines in `walk-differences.txt` | 56 to go |
 
 | Fault | What is wrong | Walks | Loops | State |
 |---|---|---|---|---|
 | G2c | a step that is too long: cut back to 720 or halved | 18 | 18 | set aside |
-| G1 | which way round a patch | 71 | 927 | set aside |
+| G1 | which way round a patch | 89 | 981 | set aside |
 | P | P4's corner point is let go of before the worker is there | 20 | 42 | set aside |
 | S | out of P3, the wrong way at the start | 3 | 9 | open |
 | 1 fp | P2's corner point on the bottom base lies 906 fp along, not 905 | 1 | 1 | set aside |
-| K | P3 to P4 from behind the minerals: over P5's top | 1 | 9 | set aside |
+| K | P3 to P4 from behind the minerals: over P5's top | 28 | 90 | open |
 | P0 side | P3 to P0: goes in by P0's right side, which the rule shuts | 1 | 7 | open |
-| single | not looked into yet | 6 | 70 | open |
-| **All** | 9885 of 10006 recorded walks are exact | **121** | **1083** | |
+| single | not looked into yet | 7 | 73 | open |
+| **All** | 10646 of 10813 recorded walks are exact | **167** | **1221** | |
 <!-- end of progress -->
 
 `--ways` sorts the wrong walks by way and by corner point. Until 2026-12-28 the score was counted on 3299 walks ("53 of 3299"), before that on 8978 with recordings of a live opponent; neither can be compared with this one.
@@ -58,7 +58,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
 | 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 walks, 60 loops. The 52 lines `p2p-*` belong to 1o | #898 | `RecordedWalkReplayTest` |
 | 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Being worked on.** How far the script is: "Where we are" | #916 | `RecordedWalkReplayTest`, `PathFinderScriptTest` |
-| 1n | Record the recordings with a live opponent again, without one (370 files, 165 set-ups) | **Being recorded**: priority 1 to 3 of 5 are done, 626 files, checked and in the gate; 4 and 5 are running | #899 | `RecordingScriptsTest`, `PathFinderScriptTest` |
+| 1n | Record the recordings with a live opponent again, without one (370 files, 165 set-ups) | **Recorded**: 674 files, checked and in the path finder's gate. Left: the tests of the game code still read the old files | #899 | `RecordingScriptsTest`, `PathFinderScriptTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Recorded; compared under 1o. The spawn place is missing | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
 | 2 | Decide stay or leave exactly as SC2 for two workers on one patch | Open. 81 of 3807 arrivals differ | #902 | `ArrivalDecisionTest` |
@@ -136,7 +136,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 | [ ] | **G1**, with **P0 to P3** and most of **R**: which way round | P4, P5 and P7 to P6, P2 to P6, P0 to P3, P1 to P6 | SC2 leaves the left way earlier than the script: from P4, P5 and P7 to P6 always at the same value of the script's measure, about -1100 fp on the top base and -1800 on the bottom one. So a stretch all these ways share is measured wrongly: the gap between P1 and P2, or the way round between P2 and P7. Not the inside of P6 (row 5). Failed on the new mesh: rows 5, 6, 7, 37 and 38 |
 | [ ] | **G2c** Cut back to 720 fp or halved | to P6 from P2, P4, P5 and P7, and P6 to P1; one loop each | Both results are exact, when SC2 does which is not known. The start of the unpushed step decides it without an exception, but gives no number |
 | [ ] | **P** P4's corner points, let go of early | to P0 from P4 and P7, to P1 from P4 and P5, to P3 from outside. **The last 2 walks of level 1** | SC2 lets go between 1134 and 1222 fp from P4, for the next point before smoothing, and only at P4. Read off exactly (24 loops, none against it), but what the limit is made of is not known. Failed: rows 26, 27, 29, 39 and 40 |
-| [ ] | **K** P3 to P4 from behind the minerals | `corner-s1-top-a` 98 | One walk is left of it: SC2 goes over P5's top |
+| [ ] | **K** P3 to P4 from behind the minerals | `sweep-map-p3-p4` 27 walks of three steps, both bases; `corner-s1-top-a` 98 to its end | One fault, the same on both bases: SC2 goes over P5's top, the script below P5 | **Next.** Was one walk until 2026-12-28; row 1 has the one idea tried, P4's left side shut |
 
 *Done:* A, B, C, D, E, D2, H, F2, G2b, D3, G2a, G3, L, M, N, O, J1, J2, Q (it was G2c), T, F, I, U (the failed ideas tried again without an opponent: row 3 half right, seven stay wrong), the ordinary A\* once more, and the real edge of the ground. What each found and lost: table at the head of the log, physics doc §0, "How the path finder was repaired".
 
@@ -152,9 +152,9 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 **1n — #899: Record the recordings with a live opponent again, without one**
 
 - [x] List them in groups by recorder, with the question each one answers; drop those nobody needs: 296 of 370 files are replaced, 74 left out
-- [ ] Record each group again with the opponent removed (Maven profile `sc2` does it)
-- [ ] Count workers and check the base in each new file before using it: `profiler/check-recordings.py --all`; done for priority 1 to 3
-- [ ] Regenerate the index; compare the differences before and after
+- [x] Record each group again with the opponent removed (Maven profile `sc2` does it)
+- [x] Count workers and check the base in each new file before using it: `profiler/check-recordings.py`, in the Maven build too (`RecordingScriptsTest`)
+- [x] Regenerate the index; compare the differences before and after: of the walks new to the path finder 47 are wrong, 46 of known kinds, one not looked into
 
 **1k — #900: Prove every mineral path: from every patch to every other, home from every side, from the spawn place**
 

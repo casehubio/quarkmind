@@ -29,15 +29,15 @@ Recordings without an enemy only. Every loop recorded, one destination throughou
 
 | To | 1 | 2 | 3 to 5 | 6 to 12 | 13 or more |
 |---|---|---|---|---|---|
-| P0 | 57 (50) | 37 (11) | 139 (25) | 836 (147) | 504 (250) |
-| P1 | 62 (51) | 1 (1) | 19 (19) | 580 (148) | 445 (276) |
-| P2 | 66 (58) | 4 (4) | 35 (35) | 581 (154) | 433 (255) |
-| P3 | 56 (48) | 6 (6) | 28 (19) | 636 (147) | 520 (243) |
-| P4 | 56 (47) | 2 (2) | 41 (26) | 559 (164) | 470 (193) |
-| P5 | 56 (44) | - | 32 (21) | 546 (145) | 459 (227) |
-| P6 | 56 (50) | 6 (6) | 19 (16) | 519 (130) | 470 (195) |
-| P7 | 54 (48) | - | 30 (24) | 486 (119) | 454 (263) |
-| home | 422 (365) | 45 (30) | 292 (184) | 3761 (1072) | 4680 (2622) |
+| P0 | 57 (50) | 37 (11) | 139 (25) | 841 (147) | 504 (250) |
+| P1 | 62 (51) | 1 (1) | 19 (19) | 583 (148) | 445 (276) |
+| P2 | 66 (58) | 4 (4) | 35 (35) | 584 (154) | 433 (255) |
+| P3 | 56 (48) | 6 (6) | 28 (19) | 639 (147) | 520 (243) |
+| P4 | 56 (47) | 2 (2) | 41 (26) | 562 (164) | 470 (193) |
+| P5 | 56 (44) | - | 32 (21) | 549 (145) | 459 (227) |
+| P6 | 56 (50) | 6 (6) | 19 (16) | 522 (130) | 470 (195) |
+| P7 | 54 (48) | - | 30 (24) | 489 (119) | 454 (263) |
+| home | 427 (365) | 45 (30) | 292 (184) | 3788 (1072) | 4680 (2622) |
 
 Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 166.5), P4 (130, 164.5), P5 (129, 165.5), P6 (132, 160.5), P7 (131, 163.5). Nexus (124.5, 159.5). Bottom base: y becomes 208 - y.
 
@@ -45,7 +45,7 @@ Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 1
 
 Workers: the most on the map on one loop; in brackets the number of different ones when that is more. Walks: complete ones, by destination. Orders: SC2's own target patch is recorded. "Same positions": another launch in which every worker was at the same place on every loop; its walks are counted once in the table above. Do not count it as more evidence. A name that ends in top or bot stands for all launches of that set-up on that base (`-a-run1.json`, `-b-run1.json` and so on); its loops and walks are those of all of them. "Part at loop N": the first loop on which two of the launches differ, whoever is where. "Equal": they never do.
 
-Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 11229, wrong 0, uncertain 66. Uncertain walks are left out.
+Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 11384, wrong 0, uncertain 66. Uncertain walks are left out.
 
 `worker-legs-p0-p7.txt` holds the lone walks of `debug-create-1w-p0..p7` as steps per loop, for `RecordedLegReplayTest`.
 
@@ -339,7 +339,16 @@ The number is the loops of harvest before a MOVE order (-1: none). Shows that pr
 
 | Recording | Base | Launches | Loops | Workers | Orders | Walks | Note |
 |---|---|---|---|---|---|---|---|
-| `interrupt--1-regather-bot` | bottom | 1 | 46-345 | 1 | yes | home x2 | same positions as `interrupt--1-regather` |
+| `interrupt-10-regather-bot` | bottom | 2 | 46-345 | 1 | yes | home x2 | equal |
+| `interrupt-10-regather-top` | top | 2 | 46-345 | 1 | yes | home x2 | equal |
+| `interrupt-25-regather-bot` | bottom | 2 | 46-345 | 1 | yes | home x2 | equal |
+| `interrupt-25-regather-top` | top | 2 | 46-345 | 1 | yes | home x2 | equal |
+| `interrupt-25-return-bot` | bottom | 2 | 46-345 | 1 | yes | - | equal |
+| `interrupt-25-return-top` | top | 2 | 46-345 | 1 | yes | - | equal |
+| `interrupt-40-regather-bot` | bottom | 2 | 46-345 | 1 | yes | home x2 | equal |
+| `interrupt-40-regather-top` | top | 2 | 46-345 | 1 | yes | home x2 | equal |
+| `interrupt--1-regather-bot` | bottom | 2 | 46-345 | 1 | yes | home x4 | equal |
+| `interrupt--1-regather-top` | top | 2 | 46-345 | 1 | yes | home x4 | equal |
 
 ### The real game start
 
@@ -380,7 +389,10 @@ gate1: P0, one command each. group: one command for all. side: P1 to P7. repeat:
 | `gather-24w-p0-long-top` | top | 2 | 46-1145 | 24 | yes | P0 x26, P1 x19, P2 x13, P3 x40, P4 x35, P5 x33, P6 x39, P7 x40, home x330 | part at loop 76 |
 | `gather-36w-p0-long-bot` | bottom | 2 | 46-1145 | 36 | yes | P0 x24, P1 x37, P2 x28, P3 x39, P4 x13, P5 x20, P6 x30, P7 x13, home x341 | part at loop 69 |
 | `gather-36w-p0-long-top` | top | 2 | 46-1145 | 36 | yes | P0 x31, P1 x36, P2 x23, P3 x33, P4 x12, P5 x20, P6 x24, P7 x16, home x340 | part at loop 61 |
-| `group-5w-p0-bot` | bottom | 1 | 46-545 | 5 | yes | P0 x5, P3 x3, P4 x3, P5 x3, P7 x3, home x16 | same positions as `gate1-5w-p0-bot-a` |
+| `group-5w-p0-bot` | bottom | 2 | 46-545 | 5 | yes | P0 x10, P3 x6, P4 x6, P5 x6, P7 x6, home x32 | equal |
+| `group-5w-p0-top` | top | 2 | 46-545 | 5 | yes | P0 x10, P3 x6, P4 x6, P5 x6, P7 x6, home x32 | equal |
+| `group-8w-p0-bot` | bottom | 2 | 46-545 | 8 | yes | P0 x10, P1 x6, P2 x6, P3 x6, P4 x6, P5 x6, P6 x6, P7 x6, home x54 | part at loop 86 |
+| `group-8w-p0-top` | top | 2 | 46-545 | 8 | yes | P0 x10, P1 x6, P2 x6, P3 x6, P4 x6, P5 x6, P6 x6, P7 x6, home x54 | part at loop 86 |
 | `side-3w-p1-bot` | bottom | 2 | 46-345 | 3 | yes | P1 x6, P2 x4, P6 x2, home x12 | equal |
 | `side-3w-p1-top` | top | 2 | 46-345 | 3 | yes | P1 x6, P2 x4, P6 x2, home x12 | equal |
 | `side-3w-p2-bot` | bottom | 2 | 46-345 | 3 | yes | P1 x2, P2 x6, P4 x4, P7 x2, home x12 | part at loop 75 |
@@ -646,14 +658,36 @@ A new test worker per arrival, removed after it. Names give the origin patch and
 | `sweep-c3-top` | top | 1 | 288-9982 | 2 (92) | yes | - | same positions as `sweep-c3-top`; 89 breaks in the loops |
 | `sweep-c4-bot` | bottom | 1 | 284-6288 | 2 (59) | yes | - | 57 breaks in the loops |
 | `sweep-c4-top` | top | 1 | 284-6286 | 2 (59) | yes | - | 57 breaks in the loops |
+| `sweep-map-p3-p4-bot` | bottom | 1 | 439-21826 | 2 (90) | yes | - | 88 breaks in the loops |
+| `sweep-map-p3-p4-top` | top | 1 | 439-21811 | 2 (90) | yes | - | 88 breaks in the loops |
+| `sweep-mix2-p3-p4-bot` | bottom | 1 | 441-18672 | 2 (77) | yes | - | same positions as `sweep-mix-p3-p4-bot-a`; 75 breaks in the loops |
+| `sweep-mix2-p3-p4-top` | top | 1 | 441-18656 | 2 (77) | yes | - | same positions as `sweep-mix-p3-p4-top-a`; 75 breaks in the loops |
+| `sweep-mix-p3-p4-bot` | bottom | 1 | 441-18672 | 2 (77) | yes | - | 75 breaks in the loops |
+| `sweep-mix-p3-p4-top` | top | 1 | 441-18656 | 2 (77) | yes | - | 75 breaks in the loops |
+| `sweep-pilot-bot` | bottom | 1 | 294-1838 | 2 (16) | yes | - | same positions as `sweep-pilot`; 14 breaks in the loops |
+| `sweep-pilot-top` | top | 1 | 294-1838 | 2 (16) | yes | - | 14 breaks in the loops |
+| `sweep-pylon-near-p3-p4-bot` | bottom | 1 | 440-19159 | 2 (79) | yes | - | 77 breaks in the loops |
+| `sweep-pylon-near-p3-p4-top` | top | 1 | 440-19142 | 2 (79) | yes | - | 77 breaks in the loops |
+| `sweep-pylon-p3-p4-bot` | bottom | 1 | 440-19159 | 2 (79) | yes | - | same positions as `sweep-pylon-near-p3-p4-bot-a`; 77 breaks in the loops |
+| `sweep-pylon-p3-p4-top` | top | 1 | 440-19142 | 2 (79) | yes | - | 77 breaks in the loops |
 | `sweep-rank-ghost-p3-bot` | bottom | 1 | 317-18185 | 2 (71) | yes | - | 71 breaks in the loops |
 | `sweep-rank-ghost-p3-top` | top | 1 | 317-18170 | 2 (71) | yes | - | 71 breaks in the loops |
 | `sweep-rank-p0-bot` | bottom | 1 | 281-7545 | 8 (281) | yes | - | same positions as `sweep-rank-p0-bot`; 69 breaks in the loops |
 | `sweep-rank-p0-top` | top | 1 | 281-7544 | 8 (281) | yes | - | 69 breaks in the loops |
 | `sweep-rank-p1-bot` | bottom | 1 | 286-7822 | 8 (281) | yes | - | 69 breaks in the loops |
 | `sweep-rank-p1-top` | top | 1 | 286-7822 | 8 (281) | yes | - | 69 breaks in the loops |
+| `sweep-rank-p2-bot` | bottom | 1 | 292-7831 | 8 (281) | yes | - | same positions as `sweep-rank-p2-bot`; 69 breaks in the loops |
+| `sweep-rank-p2-top` | top | 1 | 292-7831 | 8 (281) | yes | - | 69 breaks in the loops |
 | `sweep-rank-p3-bot` | bottom | 1 | 317-8833 | 8 (281) | yes | - | 71 breaks in the loops |
 | `sweep-rank-p3-top` | top | 1 | 317-8708 | 8 (281) | yes | - | 71 breaks in the loops |
+| `sweep-rank-p4-bot` | bottom | 1 | 317-8961 | 8 (281) | yes | - | 69 breaks in the loops |
+| `sweep-rank-p4-top` | top | 1 | 317-8937 | 8 (281) | yes | - | 69 breaks in the loops |
+| `sweep-rank-p5-bot` | bottom | 1 | 313-8681 | 8 (281) | yes | - | same positions as `sweep-rank-p5-bot`; 70 breaks in the loops |
+| `sweep-rank-p5-top` | top | 1 | 313-8547 | 8 (281) | yes | - | 70 breaks in the loops |
+| `sweep-rank-p6-bot` | bottom | 1 | 318-8919 | 8 (281) | yes | - | 76 breaks in the loops |
+| `sweep-rank-p6-top` | top | 1 | 320-8920 | 8 (281) | yes | - | 76 breaks in the loops |
+| `sweep-rank-p7-bot` | bottom | 1 | 309-8540 | 8 (281) | yes | - | same positions as `sweep-rank-p7-bot`; 69 breaks in the loops |
+| `sweep-rank-p7-top` | top | 1 | 311-8560 | 8 (281) | yes | - | 69 breaks in the loops |
 
 ### Full mineral lines
 
