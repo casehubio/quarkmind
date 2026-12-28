@@ -25,7 +25,6 @@ class PhysicsConfigLoaderTest {
         assertEquals(22.0, config.minerals().miningDurationLoops());
         assertEquals(5, config.minerals().cargo());
         assertEquals(7, config.minerals().richCargo());
-        assertEquals(22.0, config.minerals().patchDockingOverheadLoops());
         assertEquals(7.0f, config.minerals().closePatchDistance());
         assertEquals(7.5f, config.minerals().farPatchDistance());
         assertEquals(7.0f, config.minerals().patchDistance());

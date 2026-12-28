@@ -21,7 +21,6 @@ class MineralPatch {
     static final int MAX_MINERS = 1;
     final List<SimulatedWorker> miners = new ArrayList<>(MAX_MINERS);
     final boolean rich;
-    double lockEndLoop;
     double lastMinedLoop = Double.NEGATIVE_INFINITY;
     double distanceToBase;
     double approachDockingLoops = SimulatedWorker.APPROACH_ANIMATION_LOOPS;
@@ -56,10 +55,6 @@ class MineralPatch {
 
     double remainingMinerals() {
         return remainingMinerals;
-    }
-
-    boolean isIdle(double currentLoop) {
-        return miners.isEmpty() && currentLoop >= lockEndLoop;
     }
 
 

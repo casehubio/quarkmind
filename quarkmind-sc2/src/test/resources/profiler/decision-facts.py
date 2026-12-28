@@ -35,6 +35,11 @@ FACTS = {
     'two at the dock, up to 17 workers': ('Two or more at the dock: the arriving worker leaves.', 751, 25),
     'two at the dock, 24 or 36 workers': ('In a crowd that does not hold: SC2 stays about every second time. When it does is not known '
                                           '(rung 4). For means leaves, against means stays.', 1465, 1738),
+    'next harvest': ('The cargo comes 46 loops after the worker is there or after the last cargo at that patch, whichever is later. So a '
+                     'patch is free on the loop the cargo appears: the miner still stands there for 8 loops, and nothing locks the patch '
+                     'after it. A worker sent on is there one loop after its new order when it need not walk.', 13243, 1),
+    'first come': ('Of two workers that wait at one patch the one that landed first mines first.', 1618, 0),
+    'pause': ('The first step home comes 8 loops after the cargo, also when another worker already mines there.', 16727, 0),
     'interrupted harvest': ('A harvest that is broken off keeps nothing. Sent back, the worker needs the whole 46 loops from landing to cargo '
                             'again, whether 10, 25 or 40 loops were done; told to return, it has no cargo.', 20, 0),
     'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 288, 0),
@@ -56,6 +61,29 @@ def interrupted(d):
             while (rows[k]['x'], rows[k]['y']) == (rows[k - 1]['x'], rows[k - 1]['y']): k -= 1
             out.append(rows[i]['gameLoop'] - rows[k]['gameLoop'])
     return not out if d['then'] == 'return' else bool(out) and set(out) == {46}
+
+
+def harvests(workers, goal, say):
+    """When a harvest starts, who starts it, and how long the miner still stands there."""
+    place, done = lambda r: (r['x'], r['y']), collections.defaultdict(list)   # patch: (loop of the cargo, loop the worker was there, worker)
+    for tag, rs in workers.items():
+        for i in range(1, len(rs)):
+            patch, l = goal(rs[i - 1]), rs[i]['gameLoop']
+            if not rs[i]['carrying'] or rs[i - 1]['carrying'] or patch is None: continue
+            if rs[i - 1]['gameLoop'] != l - 1 or place(rs[i - 1]) != place(rs[i]): continue
+            landed = ordered = i - 1
+            while landed and place(rs[landed - 1]) == place(rs[i]): landed -= 1
+            while ordered and goal(rs[ordered - 1]) == patch: ordered -= 1
+            if not landed: continue   # it stood there when the recording began
+            done[patch].append((l, rs[landed]['gameLoop'] if ordered <= landed else rs[ordered]['gameLoop'] + 1, tag))
+            step = next((r['gameLoop'] for r in rs[i:i + 60] if place(r) != place(rs[i])), None)
+            if step: say('pause', step == l + 8, l)
+    for cargo in done.values():
+        cargo.sort()
+        for (last, _, _), (l, there, _) in zip(cargo, cargo[1:]): say('next harvest', l == max(there, last) + 46, l)
+        for i, (l, there, _) in enumerate(cargo):
+            for _, other, _ in cargo[i + 1:]:
+                if there != other and max(there, other) <= l - 46: say('first come', there < other, l)
 
 
 def read(path):
@@ -85,6 +113,7 @@ def read(path):
     docked = lambda r: goal(r) is not None and at_dock(r['x'], r['y'], patches[goal(r)])
     cargo = {t: [b['gameLoop'] for a, b in zip(rs, rs[1:]) if b['gameLoop'] == a['gameLoop'] + 1 and b['carrying'] and not a['carrying']]
              for t, rs in workers.items()}
+    harvests(workers, goal, say)
     for tag, rs in workers.items():
         mined, late = None, None
         for i in range(1, len(rs) - 1):

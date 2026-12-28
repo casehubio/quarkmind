@@ -20,7 +20,7 @@ MAIN = 'quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/'
 WORKER, BLEND, SIM = MAIN + 'SimulatedWorker.java', MAIN + 'VelocityBlend.java', MAIN + 'WorkerSimulation.java'
 FINDER, TRIANGLES, PUSH = MAIN + 'PathFinder.java', MAIN + 'GroundTriangles.java', MAIN + 'ClearancePush.java'
 CONFIG = 'quarkmind-sc2/src/main/resources/application.properties'
-TESTS = ('RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,LoneWalkTest,BrakeDecisionTest,'
+TESTS = ('RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest,'
          'ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy,PathFinderTest')   # the last one alone reads walks sent on to another patch
 CMD = ('mvn -q -o resources:resources compiler:compile resources:testResources compiler:testCompile -pl quarkmind-sc2 && '
        "mvn -q -o surefire:test@default-test -pl quarkmind-sc2 -Dtest='" + TESTS + "' -Dquarkus.http.test-port=0")
@@ -81,6 +81,12 @@ RULES = [
     ('braking: stopping point 1/256 further per loop', WORKER, 'velXFp * loops * 128)', 'velXFp * loops * 129)'),
     ('braking: stopping point 1/256 nearer per loop', WORKER, 'velXFp * loops * 128)', 'velXFp * loops * 127)'),
     ('braking: speed cut instead of rounded', WORKER, 'long loops = VelocityBlend.lengthRounded(velXFp, velYFp)', 'long loops = (long) Math.hypot(velXFp, velYFp)'),
+    ('handover: the next one starts a loop after the cargo', SIM, 'firstWaitingAt(w.assignedPatch).ifPresent(next -> tryStartMining(next, currentLoop));', ''),
+    ('handover: the patch is taken while the miner stands there', SIM, 'if (w.assignedPatch.miners.size() >= MineralPatch.MAX_MINERS) {return;}',
+     'if (w.assignedPatch.miners.size() >= MineralPatch.MAX_MINERS || currentLoop < w.assignedPatch.lastMinedLoop + 8) {return;}'),
+    ('handover: who landed last mines first', SIM, '.min(Comparator.comparingDouble(w -> w.landedLoop))', '.max(Comparator.comparingDouble(w -> w.landedLoop))'),
+    ('sent on: stands for a loop first', SIM, 'loopConsumed = isInsidePatchOutline(w.position, target.position);', 'loopConsumed = true;'),
+    ('sent on: at the next patch already, there at once', SIM, 'loopConsumed = isInsidePatchOutline(w.position, target.position);', ''),
     ('patch choice ignores whether the dock is empty', SIM, '                .thenComparing(Candidate::emptyDock, Comparator.reverseOrder())\n', ''),
     ('patch choice ignores the distance', SIM, '                .thenComparingInt(Candidate::wholeDistance)\n', ''),
 ]

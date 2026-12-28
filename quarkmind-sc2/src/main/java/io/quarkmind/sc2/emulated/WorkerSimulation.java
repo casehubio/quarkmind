@@ -900,22 +900,6 @@ class WorkerSimulation {
 
     TickIncome finishPhysicsTick() {
         this.currentTickStartLoop = physTickEndLoop - SC2Data.LOOPS_PER_TICK;
-
-        Collections.shuffle(physMineralWorkers, rng);
-        for (SimulatedWorker w : physMineralWorkers) {
-            if (w.task == WorkerTask.MINING_MINERALS && w.isAtTarget()
-                && w.assignedPatch != null && !w.assignedPatch.miners.contains(w)
-                && w.assignedPatch.miners.size() < MineralPatch.MAX_MINERS) {
-                boolean wasWaiting = w.waitingSinceLoop > 0;
-                if (!wasWaiting && physTickEndLoop < w.assignedPatch.lockEndLoop) {continue;}
-                WorkerPhase from = wasWaiting ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
-                w.assignedPatch.miners.add(w);
-                w.phaseEndLoop     = physTickEndLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
-                w.waitingSinceLoop = 0;
-                notifyPhase(w.tag, from, WorkerPhase.MINING, physTickEndLoop);
-            }
-        }
-
         return new TickIncome(physMineralIncome, physGasIncome);
     }
 
@@ -950,6 +934,7 @@ class WorkerSimulation {
                         } else {
                             w.resetVelocity(); w.currentSpeed = 0;
                             w.position = w.targetPosition; w.syncFpFromPosition();
+                            w.landedLoop = currentLoop;
                             tryStartMining(w, currentLoop);
                         }
                     }
@@ -973,7 +958,8 @@ class WorkerSimulation {
                             w.rerouted = true;
                             setTargetWithPathFp(w, miningTargetFp(target, w));
                             rerouteCount++;
-                            loopConsumed = true;
+                            // SC2 makes the first step on this loop too. One that stands at the next patch already has none to make and is there on the next loop.
+                            loopConsumed = isInsidePatchOutline(w.position, target.position);
                             continue;
                         }
                     }
@@ -984,32 +970,31 @@ class WorkerSimulation {
                     }
                     // No later retarget: SC2 retargets within 1–3 loops of arrival at an occupied dock
                     // or not at all (physics doc §15b VERIFIED, Finding 2). A queued worker stays queued.
-                    if (w.waitingSinceLoop <= 0 && currentLoop < w.assignedPatch.lockEndLoop) {return income;}
                     tryStartMining(w, currentLoop);
                     if (!w.assignedPatch.miners.contains(w)) {return income;}
                     continue;
                 }
                 if (currentLoop >= w.phaseEndLoop) {
-                    if (w.cargo <= 0) {
-                        double cargo = w.assignedPatch.rich ? SimulatedWorker.RICH_MINERAL_CARGO : SimulatedWorker.MINERAL_CARGO;
-                        w.cargo = w.assignedPatch.harvest(cargo);
-                        w.assignedPatch.lastMinedLoop = currentLoop;
-                        w.phaseEndLoop = currentLoop + SimulatedWorker.POST_PICKUP_LOOPS;
-                        loopConsumed = true;
-                        continue;
-                    }
+                    // As in SC2 the cargo, the order to go home and the free patch come on one loop. The worker stands there with its cargo
+                    // until walkStartLoop, but the next one mines already.
+                    w.cargo = w.assignedPatch.harvest(w.assignedPatch.rich ? SimulatedWorker.RICH_MINERAL_CARGO : SimulatedWorker.MINERAL_CARGO);
+                    w.assignedPatch.lastMinedLoop = currentLoop;
                     w.assignedPatch.miners.remove(w);
-                    w.assignedPatch.lockEndLoop = currentLoop + SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS;
-                    w.task = WorkerTask.RETURNING_MINERALS;
+                    w.task            = WorkerTask.RETURNING_MINERALS;
+                    w.walkStartLoop   = currentLoop + SimulatedWorker.POST_PICKUP_LOOPS;
                     w.walkToBaseAccum = 0;
                     setTargetWithPathFp(w, depositTargetFp(w));
-                    notifyPhase(w.tag, WorkerPhase.MINING, WorkerPhase.WALKING_TO_BASE, currentLoop);
-                    continue;
+                    firstWaitingAt(w.assignedPatch).ifPresent(next -> tryStartMining(next, currentLoop));
                 }
                 return income;
             }
 
             if (w.task == WorkerTask.RETURNING_MINERALS) {
+                if (w.walkStartLoop > 0) {
+                    if (currentLoop < w.walkStartLoop) {return income;}
+                    w.walkStartLoop = 0;
+                    notifyPhase(w.tag, WorkerPhase.MINING, WorkerPhase.WALKING_TO_BASE, currentLoop);
+                }
                 Point2d beforeReturn = w.position;
                 int preArrivalSpeed = w.currentSpeed;
                 boolean arrived = w.moveOneLoop();
@@ -1067,49 +1052,21 @@ class WorkerSimulation {
         setTargetWithPathFp(w, miningTargetFp(w.assignedPatch, w));
     }
 
+    /** Of the workers that stand at the patch the one that landed first: in SC2 it mines next, 1618 of 1618 ({@code decision-facts.py}). */
+    private java.util.Optional<SimulatedWorker> firstWaitingAt(MineralPatch patch) {
+        return workers.values().stream()
+                      .filter(w -> w.assignedPatch == patch && w.task == WorkerTask.MINING_MINERALS && w.isAtFinalTarget() && !patch.miners.contains(w))
+                      .min(Comparator.comparingDouble(w -> w.landedLoop));
+    }
+
     private void tryStartMining(SimulatedWorker w, double currentLoop) {
         if (w.assignedPatch.miners.size() >= MineralPatch.MAX_MINERS) {return;}
-        boolean wasWaiting = w.waitingSinceLoop > 0;
-        if (!wasWaiting && currentLoop < w.assignedPatch.lockEndLoop) {return;}
-        WorkerPhase from = wasWaiting ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
+        WorkerPhase from = w.waitingSinceLoop > 0 ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
         w.assignedPatch.miners.add(w);
         w.rerouted         = false; // a claim lasts for the rerouted trip only
         w.phaseEndLoop     = currentLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
         w.waitingSinceLoop = 0;
         notifyPhase(w.tag, from, WorkerPhase.MINING, currentLoop);
-    }
-
-    private MineralPatch findBetterPatch(SimulatedWorker w, double currentLoop) {
-        BaseEntry    base         = bases.get(w.baseIndex);
-        int          myAssigned   = countAssignedWorkers(w.assignedPatch, w);
-        MineralPatch best         = null;
-        int          bestDistFp   = Integer.MAX_VALUE;
-        boolean      bestIdle     = false;
-        int          bestAssigned = Integer.MAX_VALUE;
-        for (MineralPatch p : base.patches()) {
-            if (p == w.assignedPatch || p.isDepleted()) {continue;}
-            int     assigned = countAssignedWorkers(p, w);
-            boolean idle     = p.miners.isEmpty() && currentLoop >= p.lockEndLoop;
-            int     distFp   = distanceFp(w.posXFp, w.posYFp, p.posXFp, p.posYFp);
-            if (assigned < myAssigned) {
-                if (assigned < bestAssigned || (assigned == bestAssigned && distFp < bestDistFp)) {
-                    bestAssigned = assigned;
-                    bestDistFp   = distFp;
-                    bestIdle     = idle;
-                    best         = p;
-                }
-            } else if (idle && !bestIdle && bestAssigned >= myAssigned) {
-                bestAssigned = assigned;
-                bestDistFp   = distFp;
-                bestIdle     = true;
-                best         = p;
-            } else if (idle && bestIdle && distFp < bestDistFp && bestAssigned >= myAssigned) {
-                bestAssigned = assigned;
-                bestDistFp   = distFp;
-                best         = p;
-            }
-        }
-        return best;
     }
 
 
@@ -1332,7 +1289,7 @@ class WorkerSimulation {
                 if (other == arrival) {continue;}
                 if (other.assignedPatch == p) {
                     totalWorkers++;
-                    if ((p.miners.contains(other) && other.cargo <= 0) || other.waitingSinceLoop > 0) {
+                    if (p.miners.contains(other) || other.waitingSinceLoop > 0) {
                         atDock++;
                     } else if (other.rerouted) {
                         claimed = true;

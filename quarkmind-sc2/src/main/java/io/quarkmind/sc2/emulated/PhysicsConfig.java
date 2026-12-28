@@ -86,9 +86,6 @@ public interface PhysicsConfig {
         @WithDefault("7")
         int richCargo();
 
-        @WithDefault("22.0")
-        double patchDockingOverheadLoops();
-
         @WithDefault("7.0")
         float closePatchDistance();
 

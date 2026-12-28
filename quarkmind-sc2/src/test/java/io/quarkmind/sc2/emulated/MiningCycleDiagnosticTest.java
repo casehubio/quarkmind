@@ -309,40 +309,6 @@ class MiningCycleDiagnosticTest {
     }
 
     @Test
-    void dockingOverheadSweep() {
-        System.out.println("=== Docking Overhead Sweep: 23 workers on 8 patches at 7.0u, 300 ticks ===");
-        System.out.println("SC2 target at 23w: 48.6/min/worker (84% of 12w rate)");
-        System.out.printf("%-10s %-18s %-18s %-12s%n", "Docking", "Total Income", "Rate/worker/min", "vs SC2 48.6");
-        System.out.println("-".repeat(65));
-
-        double savedDocking = SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS;
-        try {
-            for (double docking : new double[]{28, 30, 31, 32, 33, 34, 35, 36, 38}) {
-                SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS = docking;
-                WorkerSimulation s = new WorkerSimulation();
-                s.onTownHallCompleted(BASE_TAG, BASE_POS);
-                List<String> tags = IntStream.rangeClosed(1, 23)
-                                             .mapToObj(i -> "w-" + i).toList();
-                s.onInitialWorkers(tags, BASE_POS, BASE_TAG);
-
-                double totalIncome = 0;
-                for (int t = 0; t < 300; t++) {
-                    totalIncome += s.tick(t * (double) SC2Data.LOOPS_PER_TICK).mineralIncome();
-                }
-
-                double totalSeconds  = 300.0 * SC2Data.LOOPS_PER_TICK / SC2Data.GAME_LOOPS_PER_SECOND;
-                double ratePerWorker = totalIncome / 23.0 / totalSeconds * 60;
-                double pctDiff       = (ratePerWorker - 48.6) / 48.6 * 100;
-
-                System.out.printf("%-10.0f %-18.0f %-18.1f %-12.1f%%%n",
-                                  docking, totalIncome, ratePerWorker, pctDiff);
-            }
-        } finally {
-            SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS = savedDocking;
-        }
-    }
-
-    @Test
     void miningEfficiencyFactorSweep() {
         System.out.println("=== Mining Efficiency Factor Sweep: 12 workers, 304 ticks ===");
         System.out.println("SC2 targets: Protoss=3460, Terran=3415, Zerg=3415");

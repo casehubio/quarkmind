@@ -49,7 +49,6 @@ class SimulatedWorker {
     static final double MAX_SPEED         = io.quarkmind.domain.SC2Data.unitSpeed(io.quarkmind.domain.UnitType.PROBE);
     static double ACCELERATION           ;
     static double DECELERATION           ;
-    static double PATCH_DOCKING_OVERHEAD_LOOPS;
     static double POST_PICKUP_LOOPS;
     static double APPROACH_ANIMATION_LOOPS     ;
 
@@ -100,7 +99,6 @@ class SimulatedWorker {
         ACCELERATION                  = config.worker().acceleration();
         DECELERATION                  = config.worker().deceleration();
         DEPOSIT_DURATION_LOOPS        = config.worker().depositDurationLoops();
-        PATCH_DOCKING_OVERHEAD_LOOPS  = config.minerals().patchDockingOverheadLoops();
         APPROACH_ANIMATION_LOOPS      = config.steering().approachAnimationLoops();
         POST_PICKUP_LOOPS             = config.worker().postPickupLoops();
         REROUTE_THRESHOLD_LOOPS       = config.steering().rerouteThresholdLoops();
@@ -151,6 +149,7 @@ class SimulatedWorker {
     boolean braking;
     double walkStartLoop;
     double waitingSinceLoop;
+    double landedLoop;      // when it last arrived at a patch
     double geyserWaitStartLoop = -1;
     Point2d gasEntryPosition;
     double walkToPatchAccum;

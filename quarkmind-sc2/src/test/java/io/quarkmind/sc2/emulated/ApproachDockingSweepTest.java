@@ -40,19 +40,17 @@ class ApproachDockingSweepTest {
         int sc2_12 = sc2_12w.snapshots().get(sc2_12w.snapshots().size() - 1).minerals();
         int sc2_16 = sc2_16w.snapshots().get(sc2_16w.snapshots().size() - 1).minerals();
 
-        System.out.printf("%-6s %-6s %-6s | %6s %6s %6s | %6s %6s %6s | %6s %6s %6s | %5s%n",
-                          "appr", "dep", "lock", "EM8w", "SC8w", "gap%", "EM12w", "SC12w", "gap%", "EM16w", "SC16w", "gap%", "best8");
+        System.out.printf("%-6s %-6s | %6s %6s %6s | %6s %6s %6s | %6s %6s %6s | %5s%n",
+                          "appr", "dep", "EM8w", "SC8w", "gap%", "EM12w", "SC12w", "gap%", "EM16w", "SC16w", "gap%", "best8");
         System.out.println("-".repeat(105));
 
         double bestGap8     = Double.MAX_VALUE;
-        double bestApproach = 0, bestDeposit = 0, bestLockout = 0;
+        double bestApproach = 0, bestDeposit = 0;
 
         for (double approach = 16.0; approach <= 26.0; approach += 0.5) {
             for (double deposit = 7.0; deposit <= 14.0; deposit += 1.0) {
-                for (double lockout = 0; lockout <= 22.0; lockout += 1.0) {
                     SimulatedWorker.APPROACH_ANIMATION_LOOPS       = approach;
                     SimulatedWorker.DEPOSIT_DURATION_LOOPS       = deposit;
-                    SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS = lockout;
 
                     int em8w  = runPlaybook("playbooks/cal-mineral-baseline-8w.yaml", Race.PROTOSS, sc2_8w);
                     int em12w = runPlaybook("playbooks/cal-mineral-baseline-12w.yaml", Race.PROTOSS, sc2_12w);
@@ -67,22 +65,19 @@ class ApproachDockingSweepTest {
                         bestGap8     = Math.abs(gap8);
                         bestApproach = approach;
                         bestDeposit  = deposit;
-                        bestLockout  = lockout;
                     }
 
                     if (viable && Math.abs(gap8) <= 6) {
-                        System.out.printf("%-6.1f %-6.1f %-6.1f | %6d %6d %+5.1f%% | %6d %6d %+5.1f%% | %6d %6d %+5.1f%% | %5.1f%n",
-                                          approach, deposit, lockout, em8w, sc2_8, gap8, em12w, sc2_12, gap12, em16w, sc2_16, gap16, Math.abs(gap8));
+                        System.out.printf("%-6.1f %-6.1f | %6d %6d %+5.1f%% | %6d %6d %+5.1f%% | %6d %6d %+5.1f%% | %5.1f%n",
+                                          approach, deposit, em8w, sc2_8, gap8, em12w, sc2_12, gap12, em16w, sc2_16, gap16, Math.abs(gap8));
                     }
-                }
             }
         }
 
-        System.out.printf("%nBest 8w (with 12w/16w within ±3%%): approach=%.1f deposit=%.1f lockout=%.1f%n",
-                          bestApproach, bestDeposit, bestLockout);
+        System.out.printf("%nBest 8w (with 12w/16w within ±3%%): approach=%.1f deposit=%.1f%n",
+                          bestApproach, bestDeposit);
         SimulatedWorker.APPROACH_ANIMATION_LOOPS       = bestApproach;
         SimulatedWorker.DEPOSIT_DURATION_LOOPS       = bestDeposit;
-        SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS = bestLockout;
         int em8  = runPlaybook("playbooks/cal-mineral-baseline-8w.yaml", Race.PROTOSS, sc2_8w);
         int em12 = runPlaybook("playbooks/cal-mineral-baseline-12w.yaml", Race.PROTOSS, sc2_12w);
         int em16 = runPlaybook("playbooks/cal-mineral-saturated-16w.yaml", Race.PROTOSS, sc2_16w);
@@ -124,7 +119,6 @@ class ApproachDockingSweepTest {
         for (double[] c : configs) {
             SimulatedWorker.APPROACH_ANIMATION_LOOPS       = c[0];
             SimulatedWorker.DEPOSIT_DURATION_LOOPS       = c[1];
-            SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS = 22.0;
 
             int e8  = runPlaybook("playbooks/cal-mineral-baseline-8w.yaml", Race.PROTOSS, sc2_8w);
             int e12 = runPlaybook("playbooks/cal-mineral-baseline-12w.yaml", Race.PROTOSS, sc2_12w);
@@ -164,7 +158,6 @@ class ApproachDockingSweepTest {
                 for (double deposit = 9.0; deposit <= 12.0; deposit += 1.0) {
                 SimulatedWorker.APPROACH_ANIMATION_LOOPS       = approach;
                 SimulatedWorker.DEPOSIT_DURATION_LOOPS       = deposit;
-                SimulatedWorker.PATCH_DOCKING_OVERHEAD_LOOPS = 22.0;
 
                 int em8  = runPlaybook("playbooks/cal-mineral-baseline-8w.yaml", Race.PROTOSS, sc2_8w);
                 int em12 = runPlaybook("playbooks/cal-mineral-baseline-12w.yaml", Race.PROTOSS, sc2_12w);
