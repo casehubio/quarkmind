@@ -551,7 +551,7 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 |---|---|---|---|
 | 6 | Another way of measuring in A\*: funnel, path pulled tight, middles of edges, centres of triangles, nearest points, number of triangles, Demyen's lower bound; to the centre or to the side; the first or the best way to a triangle | None makes SC2's side of P7 the shorter one. 70 to 145 of 370 sampled walks wrong; the measures that depend on triangles lose 153 to 482. Best: centres by the middles of the edges, 104 / 65. Without an opponent (2026-12-28), 37 forms on 595 walks where SC2 chooses a side, won / lost: middles of the edges 51 / 47, where the straight line to the target crosses the edge 32 / 10 and 3 / 20 on a third of all others, from the target back 33 / 22 and 2 / 25; distance as the longer axis plus a part of the shorter 1 / 4. None meets the four tipping points. On the mesh cut as SC2 does (chunk I), 30 forms: where the line to the target meets the edge 28 / 10, on all walks 28 / 21; no other is worth it. With chunk K, about 550 forms on 212 places in four families (log, "Chunk K"): none changes over at 0 in every family | **9 times**: "choice of side" b, d and g, F2, F3, G1, K |
 | 7 | The way so far measured as the tight path up to the edge | 20 / 6 (P0 to P3 and to P6). Without an opponent and on the mesh of chunk I 15 / 236; together with row 5 15 / 272. So it is a dead end after all | **Twice**: F2, U |
-| 8 | More weight on the straight distance to the target (1.5, 2, 4 times), or that distance alone | 5 to 15 won, 17 to 64 lost of every third walk | "choice of side" |
+| 8 | More weight on the straight distance to the target (1.5, 2, 4 times), or that distance alone | 5 to 15 won, 17 to 64 lost of every third walk. *Less* weight, since the search ends in one triangle: 0.75 times 29 / 7, 0.5 times 42 / 16, none at all 54 / 27; see row 45 | **Twice**: "choice of side", S |
 | 9 | Searching from the target to the worker | 181 of 464 wrong, 138 without it. On the mesh of today by nearest points it does not even part SC2's choices to P6 on either base | **Twice**: F3, K |
 | 10 | The outer frame of the mesh moved in seven ways | Changes no walk. Cutting the inner corners of the real edge is something else and right (chunk T) | "choice of side" |
 
@@ -600,8 +600,11 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 40 | Fault P by one distance from P4: let go within about 1226 fp when the line to the next point passes P4 by 795 fp or more | Fits all 24 let go loops at P4, but 265 loops of the same kind keep the point: P2 137, P0 73, P7 24, P4 19, P5 6, P6 6 | P |
 | 41 | A corner point is pushed off the whole patch, one side after the other, as a worker is | 1 / 7. All 7 lost go past P7's corner on the bottom base (upper left on the map), where it gives 906 and SC2 has 905 | the 1 fp walks |
 | 42 | The same, starting with the left side | 1 / 0, since 2026-12-28 7 / 0 (six more walks past the same corner, P2's on the bottom base, that went the wrong way before), and still not taken: it fits four corners with four orders to choose from, and workers are pushed off the top before the left at that very corner (25 loops). A second order for points would describe the four places, not the mechanism | the 1 fp walks |
-| 43 | The way is measured over edges shortened by another clearance than the 1280 fp of the points (a Probe has more than one radius) | 1536: 2 / 10. Nine clearances from 0 to 2048 fp on the 212 places where SC2 chooses a side: none brings the change-over to 0 in every family ("Chunk K" in the log) | K |
+| 43 | The way is measured over edges shortened by another clearance than the 1280 fp of the points (a Probe has more than one radius) | 1536: 2 / 10. Nine clearances from 0 to 2048 fp on the 212 places where SC2 chooses a side: none brings the change-over to 0 in every family ("Chunk K" in the log). Again since the search ends in one triangle: 1024 fp 34 / 13, 896 fp 37 / 16. Ten of the 13 are P5 to P2, where the ways differ by 7 to 130 fp | **Twice**: K, S |
 | 44 | The way is measured over edge ends that are pushed off the footprints, as the points are | 7 / 26. But it is the only form in which all errors have one sign: the way in by the inner corner is too cheap, by 82 to 2103 fp | K |
+| 45 | The straight distance to the target counts at least 1536 fp (the 0.375 tiles by which the outline of a walk's end is grown) | **The best idea so far for G1, K and S, and still wrong**: 48 / 7, 549 wrong loops fewer. Any number from 1472 to 1664 does nearly the same; 1024: 20 / 0, 1280: 38 / 2, 2048: 52 / 11. It was found by going through numbers, and it cannot be the mechanism: "What the last leg can and cannot explain" in the log. Lost: P4 to P6 top 4, P1 to P6 bottom 2, P0 to P3 top 1 | S |
+| 46 | The search closes edges, not triangles | 1 / 0, `sweep-rank-ghost-p3-bot-a` 7251 (P3 to P6). Not taken: the two ways differ by 25 fp there, and the measure is wrong by hundreds, so this one walk proves nothing. Each direction of an edge on its own: 1 / 2 | S |
+| 47 | The search ends as soon as it reaches the target's triangle, not when that triangle is next | 1 / 36. As soon as it is within 1536 fp of the centre: 33 / 563 | S |
 
 *Called a dead end once, right today.* A failure counts for the script of its day. These six failed because something else was still wrong:
 
@@ -1183,7 +1186,7 @@ The right one is better in all four cases, by one rule for both patches and both
 
 *What it does to G1 and K.* The measure is less wrong, not right. The way in by the inner corner less the other one, SC2 takes the first up to / the second from: P3 to P4 -1211 top, -508 bottom; P0 to P3 -1625 / -1397 and -893 / -561, as before; P1 to P6 -1096 / -671 and 849 / 1187; P4, P5 and P7 to P6 -538 / -389 and -1280 / -1017. The table in "G1 on the mesh as it is now" holds the numbers of the day it was written.
 
-*Tried with it:* the search ends as soon as it reaches the target's triangle, not when that triangle is taken from the queue: 1 / 36. The start in one triangle only: no walk changes.
+*Tried with it:* row 47. The start in one triangle only: no walk changes.
 
 ##### Chunk S: out of P3 is a choice of way round too
 
@@ -1195,7 +1198,23 @@ The right one is better in all four cases, by one rule for both patches and both
 | P6, bottom | none | -106, 292, 829, 1223 | 143, 752, 1535, 2158 |
 | P1, bottom | -106, 292 | 829, 1223 | 143, 752; 1535, 2158 |
 
-To P6 and to P1 on the bottom base the two ways differ by the same amount, and SC2 still chooses differently. So the choice is not the difference of two whole lengths: it depends on how the search goes through the triangles, the first way to a triangle closing it. The script's search does that and is right on P1's four walks, though the pure lengths are not.
+To P6 and to P1 on the bottom base the two ways differ by the same amount, and SC2 still chooses differently. So the choice is not the difference of two whole lengths: it depends on how the search goes through the triangles, the first way to a triangle closing it. The script's search does that and is right on P1's four walks, though the pure lengths are not. `path-finder-facts.py`, "out of P3", holds SC2's choice at these starts.
+
+*So the test of chunk K asked too little:* it compared whole lengths. The forms of measure were run again, this time inside the search: seven points on the edge, four metrics, three clearances; four ways of closing triangles or edges. Better than today only by less weight on the rest of the way (rows 8 and 45) or a smaller clearance (row 43).
+
+*What the last leg can and cannot explain.* "At least 1536 fp" says that the last leg, from the last edge to the centre, is cheaper in the script than in SC2 when it is short. The way so far up to the edge of the target's last triangle, without any last leg, way in by the inner corner less the other one; SC2 takes the first up to / the second from:
+
+| From, to | Top | Bottom | Last leg, inner corner / other |
+|---|---|---|---|
+| P3 to P4 | never / 436 | never / 309 | 768 / 2415 and 640 / 1458 |
+| P3 to P7, over P3 / down | -69 / 728 | -1291 / never | 1458 / 3482 |
+| P1 to P6 | -406 / 18 | 2496 / 2834 | 768 / 1458 and 768 / 2415 |
+| P4, P5 and P7 to P6 | 1109 / 1258 | -590 / -327 | 768 / 2415 and 768 / 1458 |
+| P0 to P3 | -2931 / -2703 | -2198 / -1867 | 2763 / 1458 |
+
+Five of the ten change over at 0, five do not, and those are off in both directions. P1 to P6 on the bottom base and P4 to P6 on the top one have the same last legs and change over 1200 fp apart or more. So the way so far is wrong as well, and no rule for the last leg alone can be right.
+
+*Set aside with G1 and K.* Next time start from the way so far, on P0 to P3 and P1 to P6: there the whole difference comes from the way round one patch, and in three of the four cases (not P1 to P6, top) the way the script finds too cheap is the one on the outer side, by the edge of the ground.
 
 ##### Chunk K: P3 to P4 is a choice of way round too
 

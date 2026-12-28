@@ -8,6 +8,7 @@ document is worked out again some day, so add it here in the same commit.
   same way   from one place, with one speed, to one patch, SC2 always walks the same way
   sides      where SC2 changes from one way round a patch to the other
   over P5    from the right side of P3 to P4 SC2 goes over P5, though the way below it is shorter by the script's measure (fault K)
+  out of P3  from the left side of P3: down round P0 or over P3 (fault S)
   let go     how near to P4 a worker is when SC2 lets go of P4's point before it is there (fault P)
   points     the points beside a corner on a slanted edge: 905 fp, but 906 at P2 on the bottom base
 
@@ -199,6 +200,27 @@ def over_p5(pf, cases):
     return wrong, 'over P5: from %d places right of P3 to P4, though up to %d (top) and %d fp (bottom) longer' % (sum(map(len, longer.values())), OVER_P5[False][1], OVER_P5[True][1])
 
 
+# ---- out of P3 ----
+
+# Fault S. From the left side of P3, by patch: from which start on, bottom one first, SC2 goes up over P3 and no longer down round P0
+OUT_OF_P3 = {(7, False): 2, (6, True): 0, (1, True): 2}
+
+
+def out_of_p3(pf, cases):
+    """Four starts on each base. To P6 and to P1 on the bottom base the two ways differ by the same length, and SC2 still turns at another
+    start: whole lengths do not decide, the search on its way does."""
+    wrong, up = [], collections.defaultdict(dict)
+    for c in cases:
+        w = c.walk
+        if w.home or c.source != 3 or (w.patch, w.bottom) not in OUT_OF_P3: continue
+        line = [(x, pf.MIRROR - y) if w.bottom else (x, y) for x, y in w.at]
+        if line[0][0] < pf.fp(125): up[w.patch, w.bottom].setdefault(line[0][1], set()).add(line[min(3, len(line) - 1)][1] > line[0][1])
+    for (patch, bottom), first in OUT_OF_P3.items():
+        found = [up[patch, bottom][y] for y in sorted(up[patch, bottom])]
+        if found != [{i >= first} for i in range(4)]: wrong.append('P3 to P%d, %s base: from the left side SC2 goes up over P3: %s, expected from start %d of 4 on' % (patch, 'bottom' if bottom else 'top', found, first + 1))
+    return wrong, 'out of P3: 4 starts on the left side, down round P0 or over P3, to P7 top, P6 and P1 bottom'
+
+
 # ---- let go ----
 
 # By where the worker goes: SC2 lets go of P4's point from the first distance from P4 on, up to the second, and keeps it at the third and fourth
@@ -274,7 +296,7 @@ FAULTS = [
     ('G2c', 'a step that is too long: cut back to 720 or halved', 'set aside', lambda way, at, wrong, cut: cut),
     ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3),
     ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
-    ('S', 'out of P3: down round P0 or over P3, as G1', 'open', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
+    ('S', 'out of P3: down round P0 or over P3, as G1', 'set aside', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
     ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905", 'set aside', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
     ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
     ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts", 'open', lambda way, at, wrong, cut: way == 'P3 to P0'),

@@ -129,7 +129,18 @@ IDEAS = [
       (SEARCH, "                a, b = [q for q in self.cells[i] if q in self.cells[k]]\n                if math.dist(a, left) > math.dist(b, left): a, b = b, a\n"
                "                to = nearest(at, *other(a, b, (left, right), 1536))\n")]),
     (44, 'the way is measured over edge ends that are pushed off the footprints, as the points are',
-     [(SEARCH, "                to = nearest(at, self.out.get(left, left), self.out.get(right, right))\n")])]
+     [(SEARCH, "                to = nearest(at, self.out.get(left, left), self.out.get(right, right))\n")]),
+    (8, 'the straight distance to the target counts 0.75 times', [(REST, REST.replace("math.dist", ".75 * math.dist"))]),
+    (43, 'the same, shortened by 1024 fp',
+     [(NET, OTHER + NET),
+      (SEARCH, "                a, b = [q for q in self.cells[i] if q in self.cells[k]]\n                if math.dist(a, left) > math.dist(b, left): a, b = b, a\n"
+               "                to = nearest(at, *other(a, b, (left, right), 1024))\n")]),
+    (45, 'the straight distance to the target counts at least 1536 fp', [(REST, REST.replace("math.dist(to, self.target)", "max(1536, math.dist(to, self.target))"))]),
+    (46, 'the search closes edges, not triangles',
+     [("gates, at, gone = heapq.heappop(heap)\n            if i in done: continue\n            done.add(i)\n",
+       "gates, at, gone = heapq.heappop(heap)\n            came, i = i if isinstance(i, tuple) else (i, i)\n            if frozenset((came, i)) in done: continue\n            done.add(frozenset((came, i)))\n"),
+      ("                if k in done: continue\n", "                if frozenset((i, k)) in done: continue\n"), ("next(count), k, gates +", "next(count), (i, k), gates +")]),
+    (47, "the search ends as soon as it reaches the target's triangle", [(REST, REST.replace("(far +", "(-1 if k in self.goals else far +"))])]
 
 # rows without code, and why
 NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 4: 'needs a number for each start; none fits', 9: 'a second search; measured by hand, 2026-12-27',

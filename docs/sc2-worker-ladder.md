@@ -10,8 +10,8 @@
 
 - **Evidence.** Only recordings without an enemy count, at any loop (see "How to work"). They were made again for #899 on both bases: 674 files in `profiler/noenemy/`, all read by the path finder's gate and by the tests of the game code.
 - **Solved:** how SC2 cuts the mesh (corner by corner, in the order it made the footprints), why it never goes in by P7's left side, points near each other, steps that are too long by rounding, three of the four 1 fp corner points, in which triangle of the target the search ends (36 walks). From the same place SC2 always goes the same way.
-- **Set aside, each after two or more failed ideas:** G1 and K (one fault, with S: which way round, 79 of the 133 wrong walks), G2c, P (it holds the last 2 walks of level 1), the last 1 fp corner point (7 walks past it).
-- **Next: S** (out of P3, 3 walks), then P0's side and the single walks. Then ask before the move into the game code.
+- **Set aside, each after two or more failed ideas:** G1, K and S (one fault: which way round, 79 of the 133 wrong walks), G2c, P (it holds the last 2 walks of level 1), the last 1 fp corner point (7 walks past it).
+- **Next: P0's side** (1 walk), then the single walks. Then ask before the move into the game code.
 - **Every finding is a check and every failed idea is code:** `path-finder-facts.py`, `decision-facts.py`, `path-finder-ideas.py`. What holds which rule: "Settled rules and the tests that hold them", physics doc §0. What failed: "What does not work" and "Dead ends outside the path finder", same section.
 
 **Progress.** `compare-walks.py --progress` prints these two tables and `--pin` writes them here; the gate fails when they are old. A level is reached at 0, not before.
@@ -29,7 +29,7 @@
 | G2c | a step that is too long: cut back to 720 or halved | 19 | 19 | set aside |
 | G1 | which way round a patch | 57 | 607 | set aside |
 | P | P4's corner point is let go of before the worker is there | 20 | 42 | set aside |
-| S | out of P3: down round P0 or over P3, as G1 | 3 | 9 | open |
+| S | out of P3: down round P0 or over P3, as G1 | 3 | 9 | set aside |
 | 1 fp | P2's corner point on the bottom base lies 906 fp along, not 905 | 7 | 7 | set aside |
 | K | P3 to P4 from the right side of P3: which way round P5, as G1 | 19 | 59 | set aside |
 | P0 side | P3 to P0: goes in by P0's right side, which the rule shuts | 1 | 7 | open |
@@ -129,7 +129,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | What is wrong | Start with |
 |---|---|---|---|---|
-| [ ] | **S** Out of P3: down round P0 or over P3, a choice of way round as G1 | P3 to P7 top 2, P3 to P6 bottom 1 | 3 walks of 3 loops, up to 125 fp | **Next.** One of them was lost with row 3, "a triangle with its middle on the target's side is shut" |
+| [ ] | **S** Out of P3: down round P0 or over P3, a choice of way round as G1 | P3 to P7 top 2, P3 to P6 bottom 1 | 3 walks of 3 loops, up to 125 fp | **Set aside with G1 and K**, the same fault. SC2's choice at the 4 starts of each base is held by "out of P3". Failed: rows 45 (the best idea so far for all three), 46 and 47 |
 | [ ] | **P0 side** P3 to P0 | `like-for-like-24w-run2` 4541 | SC2 goes in by P0's right side, which our rule shuts | One walk against a rule that 124 need. More walks are needed before anything is changed |
 | [ ] | The single walks | 7 | `path-finder-open.txt`, fault "single" | Not looked into |
 
@@ -341,7 +341,7 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 
 | Question | Rung |
 |---|---|
-| Why a way into the target by an inner corner is longer for SC2 than for the script, by one amount for each way (chunks G1 and K) | 1o |
+| Why a way into the target by an inner corner is longer for SC2 than for the script, by one amount for each way (chunks G1, K and S). The last leg to the centre explains half of it, not all: row 45 | 1o |
 | What lets go of P4's corner points between 1134 and 1222 fp, and only there (chunk P) | 1o |
 | When SC2 cuts a pushed step back to 720 fp and when it halves it (chunk G2c) | 1o |
 | Which way the mesh is cut on another map | 9 |
