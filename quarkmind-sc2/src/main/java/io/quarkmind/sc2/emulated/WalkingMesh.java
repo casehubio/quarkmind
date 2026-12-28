@@ -191,7 +191,7 @@ final class WalkingMesh {
      * 1279.9 long, as (906, 906). The rounding is the best of several ways tried, not proven: workers that pass P2 from below, 27 of 27 runs, head for (1263, 210), see physics doc §0.
      */
     static int[] fromTheCorner(int[] unit) {
-        int[] p = ClearancePush.roundTheCorner((Math.abs(unit[0]) * SHIFT_FP + 4095) / 4096, (Math.abs(unit[1]) * SHIFT_FP + 4095) / 4096, SHIFT_FP);
+        int[] p = ClearancePush.off(new int[]{(Math.abs(unit[0]) * SHIFT_FP + 4095) / 4096, (Math.abs(unit[1]) * SHIFT_FP + 4095) / 4096}, 0, 0, 0, 0, SHIFT_FP);
         return new int[]{Integer.signum(unit[0]) * p[0], Integer.signum(unit[1]) * p[1]};
     }
 

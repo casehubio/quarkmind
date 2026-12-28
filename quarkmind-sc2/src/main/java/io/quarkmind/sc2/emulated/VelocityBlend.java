@@ -89,18 +89,27 @@ public final class VelocityBlend {
      * @return new velocity = this loop's displacement {vx, vy}
      */
     public static int[] step(int vx, int vy, int toX, int toY, int op) {
-        int   speed = Math.max(ACCEL, Math.min(CAP, length(vx, vy) + op * ACCEL));
+        int   speed = Math.clamp(Math.min(CAP, length(vx, vy)) + op * ACCEL, ACCEL, CAP);   // from CAP at most, also when a push made the last step longer
         int[] d     = normalise(toX, toY);
         int[] u     = oldHeading(vx, vy, d, length(toX, toY) - speed);
         int[] w     = normalise(16L * d[0] + 15L * u[0], 16L * d[1] + 15L * u[1]);
         return new int[]{w[0] * speed / ONE, w[1] * speed / ONE};   // integer division cuts towards zero
     }
 
-    /** The new heading d from rest, and when this step ends within {@link #TURN_AT_ONCE} of the point steered for; nothing when slow. */
+    /**
+     * A step longer than CAP, if only because its longer part was rounded to CAP, as (5, 720) is: SC2 makes it CAP long, the unit
+     * vector times CAP, rounded down on the map's axes (#916, chunk L).
+     */
+    static int[] cutBack(int x, int y) {
+        if ((long) x * x + (long) y * y <= (long) CAP * CAP) {return new int[]{x, y};}
+        int[] unit = normalise(x, y);
+        return new int[]{unit[0] * CAP >> 12, unit[1] * CAP >> 12};
+    }
+
+    /** The new heading d from rest, and when this step ends within {@link #TURN_AT_ONCE} of the point steered for; else nothing when slow. */
     private static int[] oldHeading(int vx, int vy, int[] d, int leftAfterStep) {
-        if (vx == 0 && vy == 0) {return d;}
-        if ((long) vx * vx + (long) vy * vy < ONE) {return new int[]{0, 0};}
-        return leftAfterStep <= TURN_AT_ONCE ? d : normalise(vx, vy);
+        if (vx == 0 && vy == 0 || leftAfterStep <= TURN_AT_ONCE) {return d;}
+        return (long) vx * vx + (long) vy * vy < ONE ? new int[]{0, 0} : normalise(vx, vy);
     }
 
     private VelocityBlend() {}

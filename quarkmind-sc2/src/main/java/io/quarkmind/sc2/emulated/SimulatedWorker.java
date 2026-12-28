@@ -806,6 +806,27 @@ class SimulatedWorker {
     }
 
     /**
+     * One loop of a worker at (x, y) with speed (vx, vy) that steers for {@code aim}: the way it really covers, and so its new speed.
+     * The step is pushed off the boxes. A push that makes it longer than the top step: SC2 takes half of it and pushes again. Longer by
+     * rounding alone: it is cut back (#916, chunks G2a and L).
+     *
+     * @param op +1 faster, -1 braking
+     */
+    static int[] displacement(int x, int y, int vx, int vy, int[] aim, int op, int[][] boxes) {
+        int[] v = VelocityBlend.step(vx, vy, aim[0] - x, aim[1] - y, op), end = pushedOff(x, y, v, boxes);
+        if (!java.util.Arrays.equals(v, end) && VelocityBlend.lengthRounded(end[0], end[1]) > VelocityBlend.CAP) {
+            return pushedOff(x, y, new int[]{end[0] >> 1, end[1] >> 1}, boxes);
+        }
+        return VelocityBlend.cutBack(end[0], end[1]);
+    }
+
+    private static int[] pushedOff(int x, int y, int[] v, int[][] boxes) {
+        int[] end = {x + v[0], y + v[1]};
+        for (int[] box : boxes) {end = ClearancePush.outOf(end[0], end[1], box);}
+        return new int[]{end[0] - x, end[1] - y};
+    }
+
+    /**
      * The step ends where SC2 pushes the worker to; the next step starts from there with the distance really covered.
      */
     private void pushOutOfClearance() {

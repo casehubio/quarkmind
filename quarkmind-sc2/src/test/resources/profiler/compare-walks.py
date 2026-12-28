@@ -15,6 +15,9 @@ Run it after every change, before the commit. A change that loses an exact walk 
                                           place of its rules. The game's wrong walks are walk-differences-noenemy.txt; it is measured on
                                           walks under one order only, so walks sent on are not compared
 
+  python3 compare-walks.py --steps FILE   writes what the script steers for and where it ends on every loop; PathFinderTest reads it and
+                                          asks the game code for the same
+
   python3 compare-walks.py --parts        every rule of the script switched off or changed, one at a time (about 2 minutes): walks lost and
                                           won. Exit code 1 when one can go without a loss: then it is no rule, or no walk holds it
 
@@ -97,24 +100,42 @@ def docked(pf, w, patch):
     return pf.length(max(0, abs(px - pf.fp(x)) - 4096), max(0, abs(py - pf.fp(y)) - 2048)) <= 1536
 
 
-def judge(job):
-    """The loops of a walk that differ: (loop, x, y), ours less SC2's."""
+def walked(job):
+    """On each loop of a walk: what the finder steers for and where it ends, on the map, and whether that step keeps the speed of an
+    earlier order."""
     which, i = job
-    pf, (w, kind, source, velocity), wrong, boxes = FINDERS[which], CASES[i], [], []
+    pf, (w, kind, source, velocity), out, boxes = FINDERS[which], CASES[i], [], []
     for n, (x, y) in enumerate(pf.PATCHES):
         y = 208 - y if w.bottom else y
         if w.home or n != w.patch: boxes.append((pf.fp(x - 1), pf.fp(x + 1), pf.fp(y - .5), pf.fp(y + .5)))
     for k, (x, y) in enumerate(pf.follow(w)):
-        p, q = w.at[k], w.at[k + 1]
-        to = x - p[0], (pf.MIRROR - y if w.bottom else y) - p[1]
-        if k == 0 and (kind == 'ours' or kind == 'sc2' and not docked(pf, w, source)):   # keeps its speed and turns at once
+        p, q, aim = w.at[k], w.at[k + 1], (x, pf.MIRROR - y if w.bottom else y)
+        to = aim[0] - p[0], aim[1] - p[1]
+        kept = k == 0 and (kind == 'ours' or kind == 'sc2' and not docked(pf, w, source))   # keeps its speed and turns at once
+        if kept:
             u, speed = pf.normalise(*to), max(40, min(720, pf.length(*velocity) + 40))
             e = p[0] + pf.cut(u[0] * speed, 4096), p[1] + pf.cut(u[1] * speed, 4096)
             for b in boxes: e = pf.kept_off(e, b)
         else:
             e = pf.next_place(p, (p[0] - w.at[k - 1][0], p[1] - w.at[k - 1][1]) if k else (0, 0), to, q, boxes)
-        if e != q: wrong.append((k + 1, e[0] - q[0], e[1] - q[1]))
-    return wrong
+        out.append((aim, e, kept))
+    return out
+
+
+def judge(job):
+    """The loops of a walk that differ: (loop, x, y), ours less SC2's."""
+    at = CASES[job[1]].walk.at
+    return [(k + 1, e[0] - q[0], e[1] - q[1]) for k, ((_, e, _), q) in enumerate(zip(walked(job), at[1:])) if e != q]
+
+
+def write_steps(pool, path):
+    """For PathFinderTest: a line for each walk, base, h for home, first patch, patch; then for each loop SC2's place, what the script
+    steers for, where it ends (0 0 when the step keeps the speed of an earlier order, which the game code does not do)."""
+    with open(path, 'w') as f:
+        for c, steps in zip(CASES, pool.map(walked, [('now', i) for i in range(len(CASES))], chunksize=40)):
+            w = c.walk
+            f.write('%s %s %d %d|%s\n' % ('bottom' if w.bottom else 'top', 'h' if w.home else 'o', w.first, w.patch,
+                    ';'.join('%d %d %d %d %d %d' % (*p, *aim, *((0, 0) if kept else e)) for p, (aim, e, kept) in zip(w.at, steps))))
 
 
 def way(c): return ('' if c.source is None else 'P%d ' % c.source) + ('home from P%d' % c.walk.patch if c.walk.home else 'to P%d' % c.walk.patch)
@@ -367,6 +388,8 @@ def main():
     elif fresh: print('%d committed recordings of noenemy/ are not held yet: compare-walks.py --pin' % len(fresh))
     with fork.Pool(max(2, mp.cpu_count() - 2)) as pool: CASES.extend(map(start, cases(pool)))
     if args[:1] == ['--way'] and len([a for a in args if '=' not in a]) != 3: sys.exit('--way P4 P5 or --way home P6')
+    if args[:1] == ['--steps']:
+        with fork.Pool(max(2, mp.cpu_count() - 2)) as pool: return write_steps(pool, args[1])
     if args[:1] == ['--parts']: return parts_table()
     if args[:1] == ['--ideas']: return try_ideas()
     parts, args = [a for a in args if '=' in a], [a for a in args if '=' not in a]
