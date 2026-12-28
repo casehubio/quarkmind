@@ -25,6 +25,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 - Mineral patches, 2 wide and 1 high, centres: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 166.5), P4 (130, 164.5), P5 (129, 165.5), P6 (132, 160.5), P7 (131, 163.5)
 - Nexus, centre (124.5, 159.5), an octagon: (+-1, +-2.5) and (+-2.5, +-1)
 - Geysers, centres (121.5, 166.5) and (131.5, 156.5), 16 corners each: (+-0.5, +-1), (+-0.75, +-1.25), (+-1.25, +-0.75), (+-1, +-0.5) (from SC2's FootprintData.xml, layer void; until 2026-12-26 this said squares of 2 x 2, the shape of the older layer liberty)
+- The edge of the walkable ground follows the tiles of the pathing grid, but every inner corner is cut at 45 degrees, one tile along each wall (found 2026-12-28; 90 loops of two walks fit points on edges to (137, 166) and (132, 171), to the fp)
 - The patch or nexus a worker is sent to does not block it, but its corners are still corners of the mesh
 - There is a mirrored base, y becomes 208 - y
 
@@ -45,7 +46,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 
 ## What does not fit
 
-1. **SC2 never enters P7 by its left side.** That side stands partly against P4. From P0, P3, P4 and P5 every measure of length I tried makes the way in by the left side the shorter one, up to 2545 fp; SC2 goes round to the lower side, 113 walks of 113 on both bases. P4's left side stands against P5 in the same way, only moved, and there SC2 does go in (from ways round that are 1594 fp longer and more). Around P7's left side there is only one Delaunay triangulation, so the order in which the mesh is built cannot close it. Known differences: P4's centre lies on an edge of the mesh, P7's inside a triangle; P7 was created after its neighbour, P4 before.
+1. **SC2 never enters P7 by its left side, nor P5 by its right one** (P5: two walks from P6, found 2026-12-28). That side stands partly against P4. From P0, P3, P4 and P5 every measure of length I tried makes the way in by the left side the shorter one, up to 2545 fp; SC2 goes round to the lower side, 113 walks of 113 on both bases. P4's left side stands against P5 in the same way, only moved, and there SC2 does go in (from ways round that are 1594 fp longer and more). Around P7's left side there is only one Delaunay triangulation, so the order in which the mesh is built cannot close it. Known differences: P4's centre lies on an edge of the mesh, P7's inside a triangle; P7 was created after its neighbour, P4 before; P5 was created after its neighbour as well.
 2. **Ties.** Where four or more corners lie on one circle the mesh can be cut either way. SC2's cuts, read off from the walks (corners as on the base above, NW = upper left):
 
    | Place | This base | Mirrored base |

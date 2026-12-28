@@ -8,7 +8,8 @@ recorded walk under one order (walks sent on to another patch: sent-on-walks.py,
   python3 path-finder.py --ablate           every part switched off or changed, one at a time
 
 The path (Net.route), one way for every search, on the way out and on the way home:
-  1. Triangles between the corners of all footprints and of the ground's edge. The target can be walked through, everything else not.
+  1. Triangles between the corners of all footprints and of the ground's edge, whose inner corners are cut at 45 degrees, one tile
+     along each wall. The target can be walked through, everything else not.
   2. A* through the triangles, from edge to edge by the nearest point, then pulled tight (funnel). Every edge is shortened by 1280 fp
      at a footprint's corner, the target's too. So the place where the target is entered can be a point; the worker steers for the
      centre then. Only the points of the finished path are pushed off the footprints that are in the way.
@@ -30,9 +31,9 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, cap=1, rounding='map')
+PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, cap=1, slant=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='back'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0), dict(chain=0),
-          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(cap=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(cap=0), dict(slant=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -158,7 +159,10 @@ def ground():
     line = [min(sides)]
     while sides[line[-1]] != line[0]: line.append(sides[line[-1]])
     assert len(line) == len(sides), 'the ground has more than one outline'
-    return [p for a, p, b in zip(line[-1:] + line, line, line[1:] + line[:1]) if orient(a, p, b)]
+    bends = lambda line: [p for a, p, b in zip(line[-1:] + line, line, line[1:] + line[:1]) if orient(a, p, b)]
+    if not PARTS['slant']: return bends(line)
+    # an inner corner is cut at 45 degrees, one tile along each wall; line has a place on every tile, so these are its neighbours
+    return bends([p for a, p, b in zip(line[-1:] + line, line, line[1:] + line[:1]) if orient(a, p, b) >= 0])
 
 
 def triangles(bottom):

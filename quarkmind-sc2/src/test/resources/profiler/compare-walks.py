@@ -15,8 +15,10 @@ are put in on every loop, so one wrong loop does not spoil the next. A walk is w
 11 of the 8978 walks are counted twice, 1 of them wrong: 9 are read both as one order and as sent on, 2 are in two recordings.
 First step of a worker sent on: from rest at the dock it was sent to first; with the speed it had when we sent it on, or when SC2
 did so before it reached that dock.
+Doubtful: recorded with the opponent alive and over after loop 400. From one place two such launches can go different ways, so a
+doubtful walk alone proves nothing.
 """
-import collections, glob, importlib.util, multiprocessing as mp, os, subprocess, sys, types
+import collections, functools, glob, importlib.util, json, multiprocessing as mp, os, subprocess, sys, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.join(HERE, 'path-finder.py')
@@ -86,8 +88,17 @@ def start(c):
     return c
 
 
-def line(c, wrong): return '%s, %s, %s loop %d, %d on map: %d of %d loops, first %s' % (
-    way(c), 'bottom' if c.walk.bottom else 'top', c.walk.file, c.walk.loop, c.walk.workers, len(wrong), len(c.walk.at) - 1, wrong[:3])
+@functools.lru_cache(None)
+def opponent_killed(file):
+    path = os.path.join(HERE, file + '.json')
+    with open(path if os.path.exists(path) else os.path.join(HERE, file + '-run1.json')) as f: return bool(json.load(f).get('opponentRemoved'))
+
+
+def doubtful(c): return c.walk.loop + len(c.walk.at) - 1 > 400 and not opponent_killed(c.walk.file)
+
+
+def line(c, wrong): return '%s, %s, %s loop %d, %d on map%s: %d of %d loops, first %s' % (
+    way(c), 'bottom' if c.walk.bottom else 'top', c.walk.file, c.walk.loop, c.walk.workers, ', doubtful' if doubtful(c) else '', len(wrong), len(c.walk.at) - 1, wrong[:3])
 
 
 def score(found):
@@ -101,9 +112,10 @@ def by_way(found):
     ways = collections.defaultdict(list)
     for c, r in zip(CASES, found):
         if r: ways[way(c)].append((c, r))
-    print('   %-18s %5s %5s %7s %9s %8s %10s' % ('way', 'walks', 'top', 'bottom', 'one loop', 'to 2 fp', '3 steps'))
+    print('   %d of the wrong walks are doubtful' % sum(bool(r) and doubtful(c) for c, r in zip(CASES, found)))
+    print('   %-18s %5s %8s %5s %7s %9s %8s %10s' % ('way', 'walks', 'doubtful', 'top', 'bottom', 'one loop', 'to 2 fp', '3 steps'))
     for k, g in sorted(ways.items(), key=lambda x: -len(x[1])):
-        print('   %-18s %5d %5d %7d %9d %8d %10d' % (k, len(g), sum(not c.walk.bottom for c, _ in g), sum(c.walk.bottom for c, _ in g), sum(len(r) == 1 for _, r in g),
+        print('   %-18s %5d %8d %5d %7d %9d %8d %10d' % (k, len(g), sum(doubtful(c) for c, _ in g), sum(not c.walk.bottom for c, _ in g), sum(c.walk.bottom for c, _ in g), sum(len(r) == 1 for _, r in g),
                                                    sum(max(max(abs(x), abs(y)) for _, x, y in r) <= 2 for _, r in g), sum(len(c.walk.at) <= 4 for c, _ in g)))
 
 
@@ -112,11 +124,11 @@ def by_point(found):
     points = collections.defaultdict(list)
     for c, r in zip(CASES, found):
         if r: points[now.name(c.walk, now.follow(c.walk)[r[0][0] - 1])].append((c, r))
-    print('   %-18s %5s %8s %10s %6s %6s   %s' % ('steers for', 'walks', 'to 2 fp', 'one loop', 'later', 'start', 'ways; "one loop": more than 2 fp, "later" and "start": more loops, first wrong after or within loop 3'))
+    print('   %-18s %5s %8s %8s %10s %6s %6s   %s' % ('steers for', 'walks', 'doubtful', 'to 2 fp', 'one loop', 'later', 'start', 'ways; "one loop": more than 2 fp, "later" and "start": more loops, first wrong after or within loop 3'))
     for k, g in sorted(points.items(), key=lambda x: -len(x[1])):
         n = collections.Counter('small' if max(max(abs(x), abs(y)) for _, x, y in r) <= 2 else 'one' if len(r) == 1 else 'start' if r[0][0] <= 3 else 'later' for _, r in g)
         alone = [c.walk.file for c, _ in g if c.walk.workers == 1]
-        print('   %-18s %5d %8d %10d %6d %6d   %s%s' % (k, len(g), n['small'], n['one'], n['later'], n['start'],
+        print('   %-18s %5d %8d %8d %10d %6d %6d   %s%s' % (k, len(g), sum(doubtful(c) for c, _ in g), n['small'], n['one'], n['later'], n['start'],
               ', '.join('%s %d' % x for x in collections.Counter(way(c) for c, _ in g).most_common()), '; alone: ' + ', '.join(alone[:3]) if alone else ''))
 
 
