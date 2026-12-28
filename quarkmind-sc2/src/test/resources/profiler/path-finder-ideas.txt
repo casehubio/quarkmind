@@ -1,10 +1,10 @@
-# Failed ideas on path-finder.py 170a65c2ad2d4d72, 6794 walks: row of "What does not work" | idea | exact walks won | lost | wrong loops. Written by compare-walks.py --ideas.
+# Failed ideas on path-finder.py 6ec2684541ee227e, 6794 walks: row of "What does not work" | idea | exact walks won | lost | wrong loops. Written by compare-walks.py --ideas.
 1 | every side of the target that touches another footprint is shut | won 8 | lost 2234 | wrong loops +36643
 3 | corners on the side of an earlier patch left out of every patch, not only the target | won 0 | lost 951 | wrong loops +12332
 5 | the target patch as one open area | won 2 | lost 106 | wrong loops +1352
 6 | measured over the middles of the edges | won 46 | lost 265 | wrong loops +2431
-6 | measured to where the straight line to the target meets the edge | won 28 | lost 51 | wrong loops -9
-7 | the way so far is the tight path up to the edge | won 23 | lost 333 | wrong loops +3895
+6 | measured to where the straight line to the target meets the edge | won 28 | lost 52 | wrong loops -6
+7 | the way so far is the tight path up to the edge | won 23 | lost 333 | wrong loops +3896
 8 | the straight distance to the target counts 1.5 times | won 28 | lost 153 | wrong loops +1756
 8 | only the straight distance to the target counts | won 32 | lost 772 | wrong loops +6558
 11 | cuts on a circle by one diagonal, mirrored: upper left to lower right | won 5 | lost 51 | wrong loops +474
@@ -13,7 +13,7 @@
 18 | search again only when no point is left | won 0 | lost 91 | wrong loops +1936
 20 | only points the worker steers for count as the last one | won 0 | lost 160 | wrong loops +282
 22 | let go when the line to the nearest point of the target is clear | won 0 | lost 124 | wrong loops +1071
-23 | the target's own corners count while walking too | won 0 | lost 52 | wrong loops +1777
+23 | the target's own corners count while walking too | won 0 | lost 53 | wrong loops +1777
 25 | points too near each other go after smoothing, not before | won 0 | lost 273 | wrong loops +1663
 29 | on arrival the target at once when it is in sight | won 0 | lost 2 | wrong loops -26
 30 | the speed may grow to 760, the step is cut back to 720 | won 0 | lost 1592 | wrong loops +10876
@@ -34,3 +34,4 @@
 48 | only the target's left side is shut by a middle that lies on it | won 41 | lost 0 | wrong loops -528
 49 | corners on the side of a patch of the other kind are left out of the small patches, whatever the order | won 49 | lost 31 | wrong loops -486
 51 | the search runs from the target back and ends as soon as it touches the worker's triangle | won 31 | lost 87 | wrong loops +301
+55 | a point is reached when its distance in whole fp is less than the last step's | won 0 | lost 2 | wrong loops +2

@@ -31,7 +31,7 @@ Walking (follow), on each loop:
 The step (next_place): pushed off the footprints. No push, but longer than the top step, 720 fp, if only by rounding: cut back to 720
 (unit vector times 720, rounded down on the map's axes). Made longer than that by the push: half of it, pushed off again.
 The next step starts from 720 at most, also when SC2's last one was longer.
-Coordinates are those of the top base; walks on the bottom base are mirrored, except where SC2's rounding depends on it.
+All numbers are whole fp. Coordinates are those of the top base; walks on the bottom base are mirrored, except where SC2's rounding depends on it.
 """
 import collections, glob, heapq, itertools, json, math, multiprocessing as mp, os, re, sys
 
@@ -67,6 +67,8 @@ sign = lambda v: (v > 0) - (v < 0)
 orient = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 cut = lambda a, b: abs(a) // b * sign(a)
 ring = lambda s: zip(s, s[1:] + s[:1])
+square = lambda a, b: (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+far_off = lambda a, b: math.isqrt(square(a, b))   # whole fp, rounded down
 
 
 def on(a, b, p):
@@ -258,19 +260,30 @@ def corner_point(shape, c, to, left, bottom):
     # the nearest part of the footprint: the side the edge runs back along, or else the corner itself
     n = next((n for n in (shape[(i + 1) % len(shape)], shape[i - 1]) if dx * (n[0] - c[0]) + dy * (n[1] - c[1]) > 0), c)
     sx, sy = n[0] - c[0], n[1] - c[1]
-    if sx and sy:   # slanted nexus side, not recorded
+    if sx and sy:   # slanted nexus side, not recorded: 1280 fp from the side, or along it when the edge is the side
         area = abs(dx * sy - dy * sx)
-        f = RADIUS * math.hypot(sx, sy) / area if area else RADIUS / math.hypot(dx, dy)
-        p = c[0] + round(dx * f), c[1] + round(dy * f)
+        if area: ox, oy = [math.isqrt((abs(v) * RADIUS) ** 2 * (sx * sx + sy * sy) // area ** 2) for v in (dx, dy)]
+        p = c[0] + sign(dx) * ox, c[1] + sign(dy) * oy
         return p, p
     p = c[0] + sign(dx) * ox, c[1] + sign(dy) * oy
     return p, pushed(p, (min(c[0], n[0]), max(c[0], n[0]), min(c[1], n[1]), max(c[1], n[1])), RADIUS)
 
 
 def nearest(p, a, b):
+    """The place on a to b nearest to p, to the nearest fp."""
     dx, dy = b[0] - a[0], b[1] - a[1]
-    t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
-    return a[0] + t * dx, a[1] + t * dy
+    n = dx * dx + dy * dy
+    t = max(0, min(n, (p[0] - a[0]) * dx + (p[1] - a[1]) * dy))
+    return a[0] + (2 * t * dx + n) // (2 * n), a[1] + (2 * t * dy + n) // (2 * n)
+
+
+def passes_within(p, a, b, far):
+    """Whether the stretch from a to b comes nearer to p than far."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = (p[0] - a[0]) * dx + (p[1] - a[1]) * dy
+    if t <= 0: return square(a, p) < far * far
+    if t >= dx * dx + dy * dy: return square(b, p) < far * far
+    return orient(a, b, p) ** 2 < far * far * (dx * dx + dy * dy)
 
 
 def funnel(start, gates, goal):
@@ -309,7 +322,7 @@ def corner_near(p, a, b):
 def blocks(a, b, shape):
     turns = {sign(orient(p, q, b)) for p, q in ring(shape)}
     if not {1, -1} <= turns: return True
-    return any(corner_near(b, p, q) or math.dist(b, p) <= CLEAR or corner_near(p, a, b) or cross(a, b, p, q) for p, q in ring(shape))
+    return any(corner_near(b, p, q) or square(b, p) <= CLEAR * CLEAR or corner_near(p, a, b) or cross(a, b, p, q) for p, q in ring(shape))
 
 
 class Net:
@@ -337,7 +350,7 @@ class Net:
             if (left[0] - right[0]) * (b[0] - a[0]) + (left[1] - right[1]) * (b[1] - a[1]) > 0:
                 self.next[i].append((edges[(b, a)], left, right))
         self.goals = {i for i, c in enumerate(self.cells) if self.inside(c, self.target)}
-        if PARTS['one']: self.goals = {max(self.goals, key=lambda i: sum(p[0] for p in self.cells[i]) / len(self.cells[i]))}   # on an upright edge: the right one
+        if PARTS['one']: self.goals = {max(self.goals, key=lambda i: sum(p[0] for p in self.cells[i]))}   # on an upright edge: the right one
         self.known = {}
 
     @staticmethod
@@ -346,7 +359,7 @@ class Net:
     def end(self, a, b, left):
         points = [corner_point(SHAPES[k], a, b, left, self.bottom) for k in self.closed if a in SHAPES[k]]
         if a in self.goal and PARTS['entry']: points.append(corner_point(self.goal, a, b, left, self.bottom)[:1] * 2)   # not in the way: no push
-        p, out = max(points, key=lambda z: math.dist(z[0], a), default=(a, a))
+        p, out = max(points, key=lambda z: square(z[0], a), default=(a, a))
         if not PARTS['late']: return out
         self.out[p] = out
         return p
@@ -366,8 +379,8 @@ class Net:
             for k, left, right in self.next[i]:
                 if k in done: continue
                 to = nearest(at, left, right)
-                far = gone + math.dist(at, to)
-                heapq.heappush(heap, (far + math.dist(to, self.target), next(count), k, gates + ((left, right),), to, far))
+                far = gone + far_off(at, to)
+                heapq.heappush(heap, (far + far_off(to, self.target), next(count), k, gates + ((left, right),), to, far))
         found = [self.out.get(p, p) for p in found if p != self.target]   # only now off the footprints
         self.known[pos] = found = [p for p, _ in itertools.groupby(found)]
         return found
@@ -402,7 +415,7 @@ class Net:
 
     def sees(self, a, b):
         """As clear, but the target's own corners count as well."""
-        own = PARTS['own'] and b == self.target and a != b and any(math.dist(nearest(c, a, b), c) < CLEAR for c in self.goal)
+        own = PARTS['own'] and b == self.target and a != b and any(passes_within(c, a, b, CLEAR) for c in self.goal)
         return not own and self.clear(a, b)
 
     def same_way(self, pos, way):
@@ -506,10 +519,10 @@ def follow(w):
     n, way, last, aims = net(w.bottom, w.home, w.first), None, None, []
     for i, pos in enumerate(at[:-1]):
         if i == 1 and w.first != w.patch: n, way = net(w.bottom, w.home, w.patch), None   # sent on after one step
-        last_step = math.dist(pos, at[i - 1]) if i else 0
+        last_step = square(pos, at[i - 1]) if i else 0
         if way is None: way, last = n.route(pos)
         else:
-            there = PARTS['arrive'] and n.aim(way) != n.target and math.dist(pos, way[0]) < last_step
+            there = PARTS['arrive'] and n.aim(way) != n.target and square(pos, way[0]) < last_step
             if there: way = way[1:]   # the next point first, also when the target is in sight already
             elif way and way[0] == last and n.clear(pos, n.target): way = []
             if PARTS['research'] and not n.clear(pos, n.aim(way)) and not n.same_way(pos, way): way, last = n.route(pos, n.aim(way))
@@ -564,7 +577,7 @@ def differences(w):
 
 def name(w, p):
     if p == net(w.bottom, w.home, w.patch).target: return 'target'
-    c = min(CORNERS, key=lambda c: math.dist(c, p))
+    c = min(CORNERS, key=lambda c: square(c, p))
     return '%s(%d,%d)' % ('/'.join(CORNERS[c]), p[0] - c[0], p[1] - c[1])
 
 

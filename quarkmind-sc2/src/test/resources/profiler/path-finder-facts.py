@@ -124,6 +124,12 @@ def left_less_right(pf, n, pos, cx, cy):
     return best.get('left', 9e9) - best.get('right', 9e9)
 
 
+def nearest_exact(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+    return a[0] + t * dx, a[1] + t * dy
+
+
 def lengths(pf, n, pos, side_of, with_last=False):
     """The length of the best way on each side, by the nearest point of each shortened edge and the target's centre. That is the script's
     measure of 2026-12-28, kept here on its own, so that the finding stays when the script changes. with_last: (length, its last leg)."""
@@ -137,7 +143,7 @@ def lengths(pf, n, pos, side_of, with_last=False):
             continue
         for k, l, r in n.next[i]:
             if k in seen: continue
-            to = pf.nearest(at, l, r)
+            to = nearest_exact(at, l, r)
             far = gone + math.dist(at, to)
             if far + math.dist(to, n.target) <= limit: stack.append((k, gates + ((l, r),), seen + (k,), to, far))
     return best if with_last else {side: total for side, (total, _) in best.items()}
