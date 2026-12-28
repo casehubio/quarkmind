@@ -55,6 +55,34 @@ class CalibrationBaselinesTest {
         assertEquals(19, read, "buildings files");
     }
 
+    /**
+     * A gas building stands exactly on its geyser. The recorder creates it by a debug command on the geyser, and SC2 puts it on the
+     * nearest free ground instead, so the way of the gas workers is too long and no gas number of these baselines tells what SC2
+     * does. The list gets shorter when they are recorded again (#901), never longer.
+     */
+    @Test
+    void theseGasBuildingsStandBesideTheirGeyser() throws IOException {
+        List<String> beside = new ArrayList<>();
+        for (Path file : files()) {
+            String name = file.getFileName().toString();
+            if (!name.endsWith(BUILDINGS)) {continue;}
+            JsonNode geysers = json(file.resolveSibling(name.replace(BUILDINGS, ".json"))).path("geyserPositions");
+            json(file).fields().forEachRemaining(b -> {
+                if (!b.getKey().matches("(ASSIMILATOR|REFINERY|EXTRACTOR)-.*")) {return;}
+                double x = b.getValue().get(0).asDouble(), y = b.getValue().get(1).asDouble();
+                for (JsonNode g : geysers) {
+                    if (g.path("x").asDouble() == x && g.path("y").asDouble() == y) {return;}
+                }
+                beside.add(name.replace(BUILDINGS, "") + " " + b.getKey());
+            });
+        }
+        assertEquals(List.of("cal-gas-baseline-3w ASSIMILATOR-26",
+                             "cal-gas-dual-6w ASSIMILATOR-26", "cal-gas-dual-6w ASSIMILATOR-38",
+                             "cal-two-base-economy ASSIMILATOR-26", "cal-two-base-economy ASSIMILATOR-112",
+                             "cal-two-base-economy-terran REFINERY-26", "cal-two-base-economy-terran REFINERY-126",
+                             "cal-two-base-economy-zerg EXTRACTOR-39", "cal-two-base-economy-zerg EXTRACTOR-105"), beside);
+    }
+
     private static List<Path> files() throws IOException {
         try (Stream<Path> all = Files.walk(DIR)) {
             return all.filter(p -> p.toString().endsWith(".json") && !p.startsWith(DIR.resolve("live-enemy"))).sorted().toList();

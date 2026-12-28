@@ -293,6 +293,7 @@ class DualRunCalibrationTest {
         }
     }
 
+    @org.junit.jupiter.api.Disabled("SC2's gas building stood 3.6 tiles beside its geyser, the emulator's stands on it: two different ways (#901)")
     @Test
     void dualRunCalGasBaseline3wAgainstSC2() {
         CalibrationBaseline sc2Baseline = loadBaseline("calibration/cal-gas-baseline-3w.json");
@@ -311,6 +312,7 @@ class DualRunCalibrationTest {
                    "Gas 3w vespene error " + errPct + "% exceeds 26% threshold");
     }
 
+    @org.junit.jupiter.api.Disabled("SC2's gas building stood 3.6 tiles beside its geyser, the emulator's stands on it: two different ways (#901)")
     @Test
     void dualRunCalGasDual6wAgainstSC2() {
         CalibrationBaseline sc2Baseline = loadBaseline("calibration/cal-gas-dual-6w.json");

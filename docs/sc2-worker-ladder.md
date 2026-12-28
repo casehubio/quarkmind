@@ -175,7 +175,9 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **1l — #901: Make the gas walk of one worker exact, for each geyser on both bases**
 
+- [ ] First of all make the recorder put the gas building ON the geyser (let a worker build it; a debug command puts it 3 tiles beside, so all gas recordings so far are useless), and name the geyser: the two are equally far away
 - [ ] Record one worker alone on each of the 2 geysers, both bases, enemies removed
+- [ ] Record the gas and two-base baselines again; then the two disabled gas comparisons of `DualRunCalibrationTest` come back
 - [ ] Outline: the octagon of a gas building from `FootprintData.xml`, not a circle
 - [ ] Where the worker goes in and comes out
 - [ ] Loops inside: SC2 shows 32, we use 31.7

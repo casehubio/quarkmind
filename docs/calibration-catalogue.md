@@ -1,6 +1,6 @@
 # Calibration Recordings Catalogue
 
-**No evidence yet.** None of these recordings holds `"opponentRemoved": true`, so each counts as recorded with a live enemy (hard gate, `CLAUDE.md`). #899 made only the files of `profiler/` again. The numbers below say what was recorded, not what SC2 does without an enemy. `cal-army-navmesh-zergling`, `-roach` and `-ultralisk` hold Larva and Overlord instead of the unit; their tests are disabled. **Which default test holds a number:** 12 workers `WorkersAlwaysArriveTest` (2% at tick 300) and `DualRunCalibrationTest#mineralsInTheFirst40Ticks`; gas `dualRunCalGasBaseline3wAgainstSC2` (26%) and `dualRunCalGasDual6wAgainstSC2` (25%); army positions `ArmyPositionDualRunTest`. **All other totals below are held by no test:** they are printed, or only the number of workers is asserted.
+**Recorded again without an enemy (#899, 2026-12-28).** Every file says `"opponentRemoved": true`, and `CalibrationBaselinesTest` holds that; the old files lie in `calibration/live-enemy/`, nothing reads them. **The gas numbers are still no evidence:** the gas building stands beside its geyser in every gas and two-base file (physics doc §4, #901). `cal-army-navmesh-zergling`, `-roach` and `-ultralisk` hold Larva and Overlord instead of the unit; their tests are disabled. **Which default test holds a number:** 12 workers `WorkersAlwaysArriveTest` (2% at tick 300) and `DualRunCalibrationTest#mineralsInTheFirst40Ticks`; army positions `ArmyPositionDualRunTest`. The two gas comparisons of `DualRunCalibrationTest` are disabled (#901). **All other totals below are held by no test:** they are printed, or only the number of workers is asserted.
 
 **Map:** TorchesAIE_v4 (all recordings)
 **Location:** `quarkmind-sc2/src/test/resources/calibration/`
@@ -18,25 +18,25 @@ EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Pdiagnostic -Dtest
 
 | Recording | Playbook | Race | Ticks | SC2 final | Calibrating issue |
 |---|---|---|---|---|---|
-| `cal-mineral-baseline-4w` | cal-mineral-baseline-4w | Protoss | 305 | 1170 min | — |
-| `cal-mineral-baseline-6w` | cal-mineral-baseline-6w | Protoss | 305 | 1745 min | — |
-| `cal-mineral-baseline-8w` | cal-mineral-baseline-8w | Protoss | 305 | 2325 min | #661, #705 |
-| `cal-mineral-baseline-10w` | cal-mineral-baseline-10w | Protoss | 305 | 2885 min | — |
+| `cal-mineral-baseline-4w` | cal-mineral-baseline-4w | Protoss | 305 | 1165 min | — |
+| `cal-mineral-baseline-6w` | cal-mineral-baseline-6w | Protoss | 305 | 1735 min | — |
+| `cal-mineral-baseline-8w` | cal-mineral-baseline-8w | Protoss | 305 | 2315 min | #661, #705 |
+| `cal-mineral-baseline-10w` | cal-mineral-baseline-10w | Protoss | 305 | 2860 min | — |
 | `cal-mineral-baseline-12w` | cal-mineral-baseline-12w | Protoss | 305 | 3415 min | #605, #609 |
 | `cal-mineral-baseline-terran` | cal-mineral-baseline-terran | Terran | 305 | 3415 min | #604, #600 |
 | `cal-mineral-baseline-zerg` | cal-mineral-baseline-zerg | Zerg | 305 | 3460 min | #604, #600 |
-| `cal-mineral-saturated-16w` | cal-mineral-saturated-16w | Protoss | 305 | 4265 min | #655 |
-| `cal-mineral-saturated-24w` | cal-mineral-saturated-24w | Protoss | 305 | 3990 min | #604 |
-| `cal-mineral-saturated-32w` | cal-mineral-saturated-32w | Protoss | 305 | 3715 min | — |
-| `cal-mineral-saturated-40w` | cal-mineral-saturated-40w | Protoss | 305 | 3710 min | — |
-| `cal-single-base-probes` | cal-single-base-probes | Protoss | 305 | 3700 min | — |
-| `cal-two-base-economy` | cal-two-base-economy | Protoss | 450 | 3580 min / 1688 gas | #762 |
-| `cal-two-base-economy-terran` | cal-two-base-economy-terran | Terran | 450 | 2660 min / 1156 gas | #762 |
-| `cal-two-base-economy-zerg` | cal-two-base-economy-zerg | Zerg | 450 | 2960 min / 1552 gas | #762 |
-| `cal-gas-baseline-3w` | cal-gas-baseline-3w | Protoss | 305 | 552 gas | #695, #677 |
-| `cal-gas-dual-6w` | cal-gas-dual-6w | Protoss | 305 | 1204 gas | #696, #688 |
-| `cal-mule-isolation` | cal-mule-isolation | Terran | 305 | 3545 min | #711, #604, #598 |
-| `cal-expansion-transfer` | cal-expansion-transfer | Protoss | 305 | 3530 min | #554, #614 |
+| `cal-mineral-saturated-16w` | cal-mineral-saturated-16w | Protoss | 305 | 4345 min | #655 |
+| `cal-mineral-saturated-24w` | cal-mineral-saturated-24w | Protoss | 305 | 4065 min | #604 |
+| `cal-mineral-saturated-32w` | cal-mineral-saturated-32w | Protoss | 305 | 3725 min | — |
+| `cal-mineral-saturated-40w` | cal-mineral-saturated-40w | Protoss | 305 | 3705 min | — |
+| `cal-single-base-probes` | cal-single-base-probes | Protoss | 305 | 3695 min | — |
+| `cal-two-base-economy` | cal-two-base-economy | Protoss | 450 | 3560 min / 1700 gas | #762 |
+| `cal-two-base-economy-terran` | cal-two-base-economy-terran | Terran | 450 | 2440 min / 1072 gas | #762 |
+| `cal-two-base-economy-zerg` | cal-two-base-economy-zerg | Zerg | 450 | 3000 min / 1304 gas | #762 |
+| `cal-gas-baseline-3w` | cal-gas-baseline-3w | Protoss | 305 | 516 gas | #695, #677 |
+| `cal-gas-dual-6w` | cal-gas-dual-6w | Protoss | 305 | 1000 gas | #696, #688 |
+| `cal-mule-isolation` | cal-mule-isolation | Terran | 305 | 3555 min | #711, #604, #598 |
+| `cal-expansion-transfer` | cal-expansion-transfer | Protoss | 305 | 2625 min | #554, #614 |
 | `cal-worker-speed-single` | cal-worker-speed-single | Protoss | 122 | 1370 min | #574 |
 | `cal-worker-cadence-8w` | (cadence data for 8w) | Protoss | 305 | — | #661 |
 | `cal-worker-cadence-12w` | (cadence data for 12w) | Protoss | 305 | — | #622, #634 |
@@ -51,7 +51,7 @@ EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Pdiagnostic -Dtest
 
 | Playbook | Runs | Race | Ticks | SC2 range | Purpose | Issue |
 |---|---|---|---|---|---|---|
-| `cal-gas-dual-6w` | 5 | Protoss | 305 | 1044–1204 gas | Quantify SC2 gas variance (run-2 is representative) | #688 |
+| `cal-gas-dual-6w` | 5 | Protoss | 305 | 860–1208 gas | Gas between launches. Runs 1 to 3 and the single file have 5 gas workers, runs 4 and 5 have 6: a fault of the old recorder (#901) | #688 |
 | `cal-worker-cadence-12w` | 5 | Protoss | 305 | (cadence) | Per-worker delivery timing variance across runs | #622, #634 |
 
 ---
@@ -136,7 +136,7 @@ Buildings go through the normal build lifecycle (`BuildIntent`) at a placeholder
 
 ### Missing recordings (priority-ordered)
 
-1. **All of the above, without an enemy** — first make `PlaybookSC2RecorderTest` use `EnemyWatch` and write `opponentRemoved`.
+1. **Gas and two-base economy with the gas building on its geyser** — first change the recorder (#901)
 2. **Terran/Zerg gas** — only inside the two-base recordings, no isolated gas recording; gas physics may differ by race
 3. **Chrono Boost economy** — Chrono timing has no SC2 ground truth
 4. **Inject Larva** — Zerg larvae mechanics have no SC2 ground truth

@@ -1382,33 +1382,33 @@ python3 -m venv /tmp/mpsc2-env
 
 ## Current Accuracy
 
-**Measured on 2026-12-25**, on TorchesAIE terrain. The routes and the balances with a fixed number of workers are from `5194c552`, 4 walks of rung 1j open; there "before" is after the push out to 1024 fp, earlier the same day. The mean walks are from `172c01d6` and were not measured again. Nothing was tuned. In the tables with a fixed number of workers and gas every number is the same with the physics engine off and on (`DualRunCalibrationTest#totalsAtTheLastTick`, `-Pdiagnostic`, prints both). The pinned runs and the walk distances were measured with the engine off. Elsewhere "before" is 2026-12-24 after rung 1m, `e9e4476e`; between the two only the way round corners changed.
+**The SC2 columns, the EM columns and the route table were taken again on 2026-12-28** against recordings without an enemy (#899); the game code did not change for it. The text below on older runs: **Measured on 2026-12-25**, on TorchesAIE terrain. The routes and the balances with a fixed number of workers are from `5194c552`, 4 walks of rung 1j open; there "before" is after the push out to 1024 fp, earlier the same day. The mean walks are from `172c01d6` and were not measured again. Nothing was tuned. In the tables with a fixed number of workers and gas every number is the same with the physics engine off and on (`DualRunCalibrationTest#totalsAtTheLastTick`, `-Pdiagnostic`, prints both). The pinned runs and the walk distances were measured with the engine off. Elsewhere "before" is 2026-12-24 after rung 1m, `e9e4476e`; between the two only the way round corners changed.
 
 **Route** (the measure that counts, `RecordedWalkReplayTest`, no terrain):
 
 | | Exact | Of |
 |---|---|---|
 | One worker alone, patches | 8 | 8 |
-| Recorded walks under one order (2026-12-27; before the recordings from patch to patch 4740 of 4744) | 5256 | 5312 |
-| Loops of these walks | 166877 | 167640 |
-| Stay or leave at a taken dock | 3726 | 3807 |
+| Recorded walks under one order | 9633 | 9804 |
+| Loops of these walks | 302691 | 305286 |
+| Stay or leave at a taken dock | 11948 | 12644 |
 
 **Minerals, fixed number of workers, balance at tick 304** (playbooks `cal-mineral-*`; the first column is the name, the second the workers really there at the end):
 
 | Playbook | Workers | SC2 | EM | Difference | EM before |
 |---|---|---|---|---|---|
-| 4w | 4 | 1170 | 1165 | −0.4% | 1165 |
-| 6w | 6 | 1745 | 1745 | 0 | 1745 |
-| 8w | 8 | 2325 | 2270 | −2.4% | 2270 |
-| 10w | 10 | 2885 | 2865 | −0.7% | 2865 |
-| 12w Protoss | 12 | 3415 | 3395 | −0.6% | 3410 |
+| 4w | 4 | 1165 | 1165 | 0 | 1165 |
+| 6w | 6 | 1735 | 1745 | +0.6% | 1745 |
+| 8w | 8 | 2315 | 2270 | −1.9% | 2270 |
+| 10w | 10 | 2860 | 2865 | +0.2% | 2865 |
+| 12w Protoss | 12 | 3415 | 3395 | −0.6% | 3395 |
 | 12w Terran | 12 | 3415 | 3320 | −2.8% | 3320 |
 | 12w Zerg | 12 | 3460 | 3320 | −4.0% | 3320 |
-| 16w | 23 | 4265 | 3935 | −7.7% | 3935 |
-| 24w | 31 | 3990 | 3550 | −11.0% | 3560 |
-| 32w | 36 | 3715 | 3060 | −17.6% | 3050 |
-| 40w | 36 | 3710 | 2560 | −31.0% | 2565 |
-| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3545 | 2770 | −21.9% | 2755 |
+| 16w | 23 | 4345 | 3945 | −9.2% | 3935 |
+| 24w | 31 | 4065 | 3545 | −12.8% | 3550 |
+| 32w | 36 | 3725 | 3050 | −18.1% | 3060 |
+| 40w | 36 | 3705 | 2560 | −30.9% | 2560 |
+| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3555 | 2750 | −22.6% | 2770 |
 
 At the start of the game 29 of the first 40 ticks are equal, on the others the emulator is 5 or 10 behind (12 workers, `DualRunCalibrationTest`). All 11 are open gaps, cause not known. It was 28 until 2026-12-24.
 
@@ -1416,16 +1416,16 @@ At the start of the game 29 of the first 40 ticks are equal, on the others the e
 
 | Playbook | Minerals SC2 | EM | | Gas SC2 | EM | Workers SC2 / EM |
 |---|---|---|---|---|---|---|
-| One base, probes only | 3700 | 3090 | −16.5% | – | – | 36 / 36 |
-| Two bases, Protoss | 3580 | 2115 | −40.9% | 1688 | 1296 | 75 / 75 |
-| Two bases, Terran | 2660 | 6374 | +139.6% | 1156 | 132 | 76 / 75 |
-| Two bases, Zerg | 2960 | 3765 | +27.2% | 1552 | 108 | 76 / 76 |
+| One base, probes only | 3695 | 3090 | −16.4% | – | – | 36 / 36 |
+| Two bases, Protoss | 3560 | 2140 | −39.9% | 1700 | 992 | 75 / 75 |
+| Two bases, Terran | 2440 | 4785 | +96.1% | 1072 | 156 | 73 / 73 |
+| Two bases, Zerg | 3000 | 2615 | −12.8% | 1304 | 108 | 77 / 77 |
 
-Before: one base 3105, Protoss 2130 minerals and 1292 gas, Terran 6363, Zerg 3785; the rest is unchanged.
+The SC2 gas of the two-base runs is no evidence (building beside the geyser, §4). Against the old recordings the emulator had 2115, 6374 and 3765 minerals: it follows SC2's build times, which are others now. No gain and no loss of the emulator.
 
 The two-base numbers say little about the worker walk. The second town hall of these recordings does not stand at a mineral line, and SC2 lists no worker mining there at the end. The emulator gives it every patch within 12 tiles: none for Protoss (it then makes up 8), 11 for Terran, 2 for Zerg. At the end it has 46 (Terran) and 49 (Zerg) of its workers mining there. Terran rose by 1291 with rung 1m, by the straight walk to these far patches instead of the NavMesh (§0, "Cliffs"); how the rise is made up was not traced. The Terran and Zerg runs also hardly mine gas. Rung 11.
 
-**Gas, fixed workers, at tick 304** (earlier versions of this document said 100 ticks, which was wrong): 3 workers SC2 552, EM 672 (+21.7%). 6 workers SC2 1204, EM 1252 (+4.0%; 1312 before the push out to 1024 fp, 1240 before #897; not traced: gas walks are rung 1l). SC2 itself gives 1044 or 1204 for 6 workers (five runs, #688).
+**No evidence (2026-12-28): in all these gas recordings the building stands beside the geyser, see §4 "What SC2 does, as far as recorded".** **Gas, fixed workers, at tick 304** (earlier versions of this document said 100 ticks, which was wrong): 3 workers SC2 552, EM 672 (+21.7%). 6 workers SC2 1204, EM 1252 (+4.0%; 1312 before the push out to 1024 fp, 1240 before #897; not traced: gas walks are rung 1l). SC2 itself gives 1044 or 1204 for 6 workers (five runs, #688).
 
 **Mean walk to the patch** (`WalkDistanceInstrumentationTest#walkDistanceProfile_torchesAIE`, `-Pdiagnostic`):
 
@@ -1731,6 +1731,8 @@ How a worker walks, stops, stays or leaves: §0. Current accuracy: §Current Acc
 
 The 1.43 and 2.68 are building radius minus arrival threshold (1.5 and 2.75 minus 0.07).
 
+**Every gas recording so far has its building in the wrong place (found 2026-12-28).** The recorder creates it by a debug command on the geyser. SC2 finds that ground taken and puts it on the nearest free place: 3 tiles right and 2 below the geyser at both start bases. The workers go in at (133.58, 156.30), on the far side of the geyser at (131.5, 156.5). Their way is too long, and SC2's gas too low: 114 a minute with 3 workers, where Liquipedia gives 163. The emulator puts its building on the geyser. So neither the 131 loops below nor the emulator's surplus of 22 to 31% says anything about its gas walk, and both gas comparisons of `DualRunCalibrationTest` are disabled. Two more faults of the old recorder: the first three workers of SC2's unordered list went to each building, so 4 of 6 new `cal-gas-dual-6w` files have 5 gas workers, not 6 (fixed, `PlaybookGasWorkersTest`); and the two geysers of a start base are equally far away, so chance decides which one is taken. Held by `CalibrationBaselinesTest#theseGasBuildingsStandBesideTheirGeyser`. To be recorded again on rung 1l, with a building that a worker builds.
+
 **What SC2 does, as far as recorded** (TorchesAIE_v4, 3 workers on one geyser, `GasCycleProfilerTest`, #665, #682, #777): 46 loops to the geyser, 32 inside in every one of 50 cycles, 52 home with the drop, about 131 together. The emulator's cycle is shorter, which fits its surplus of 21.7% with 3 workers. Which part is too short has not been compared loop by loop. These recordings were made with a live enemy, so they are no evidence; they have to be made again for rung 1l.
 
 **Two geysers:** SC2 gives 1044 or 1204 gas for 6 workers at tick 304 (five runs, #688), 3.3% more on average than twice one geyser.
@@ -1808,7 +1810,7 @@ Both fitted values made up for worker walks that were wrong at the time. The pla
 | 24 | 3.0 | 46.8 | 82.1% |
 | 30 | 3.8 | 37.5 | 65.7% |
 
-**Gas with 6 workers** varies between launches in SC2: {1044, 1204, 1204, 1044, 1204} at tick 304 (`calibration/multi-run/cal-gas-dual-6w-run-{1..5}.json`, #688). The baseline is the more frequent 1204.
+**Gas with 6 workers** varies between launches in SC2: {1044, 1204, 1204, 1044, 1204} at tick 304 (`calibration/multi-run/cal-gas-dual-6w-run-{1..5}.json`, #688). The baseline was the more frequent 1204. No evidence: the buildings stand beside their geysers (§4).
 
 ---
 

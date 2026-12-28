@@ -45,6 +45,7 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
 
     private final List<CalibrationSnapshot> snapshots = new ArrayList<>();
     private final java.util.Set<String> assignedGasBuildings = new java.util.HashSet<>();
+    private final java.util.Set<String> sentToGas = new java.util.HashSet<>();
     private final java.util.Set<Long> usedLarvaThisTick = new java.util.HashSet<>();
     private final List<io.quarkmind.sc2.playbook.WorkerCadenceSnapshot> workerCadenceSnapshots = new ArrayList<>();
     private final List<io.quarkmind.sc2.playbook.GasWalkSnapshot> gasWalkSnapshots = new ArrayList<>();
@@ -729,17 +730,28 @@ public class PlaybookSC2Adapter implements SC2FrameCallback {
             if (assignedGasBuildings.contains(b.tag())) continue;
             assignedGasBuildings.add(b.tag());
             long gasTag = Long.parseLong(b.tag());
-            int assigned = 0;
-            for (var u : state.myUnits()) {
-                if (u.type() != workerType) continue;
-                if (assigned >= 3) break;
-                Tag wTag = Tag.of(Long.parseLong(u.tag()));
-                commands.add(ResolvedCommand.targetUnit(wTag, harvestAbility, gasTag));
-                assigned++;
+            List<String> workers = gasWorkers(state.myUnits(), workerType, sentToGas);
+            for (String w : workers) {
+                commands.add(ResolvedCommand.targetUnit(Tag.of(Long.parseLong(w)), harvestAbility, gasTag));
             }
-            log.infof("[Recorder] tick %d: assigned %d workers to gas %s (tag=%s)",
-                      tick, assigned, b.type(), b.tag());
+            log.infof("[Recorder] tick %d: assigned workers %s to gas %s (tag=%s)",
+                      tick, workers, b.type(), b.tag());
         }
+    }
+
+    /**
+     * The three workers for one more gas building: the oldest ones not sent to gas yet, which are added to {@code sent}.
+     * SC2 hands out its units in no fixed order, so the first three of the list may be the ones already on gas (#899).
+     */
+    static List<String> gasWorkers(List<io.quarkmind.domain.Unit> mine, UnitType workerType, java.util.Set<String> sent) {
+        List<String> chosen = mine.stream()
+            .filter(u -> u.type() == workerType && !sent.contains(u.tag()))
+            .map(io.quarkmind.domain.Unit::tag)
+            .sorted(java.util.Comparator.comparingLong(Long::parseLong))
+            .limit(3)
+            .toList();
+        sent.addAll(chosen);
+        return chosen;
     }
 
     private Tag findBuildingTag(GameState state, BuildingType type) {
