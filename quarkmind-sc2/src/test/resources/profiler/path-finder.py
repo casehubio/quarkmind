@@ -10,7 +10,9 @@ loop it stands where SC2 stood, says what to steer for, takes SC2's step and com
 
 The path (Net.route), one way for every search, on the way out and on the way home:
   1. Triangles between the corners of all footprints and of the ground's edge, whose inner corners are cut at 45 degrees, one tile
-     along each wall. The target can be walked through, everything else not.
+     along each wall. The target can be walked through, everything else not. Two things about the target: its corners that lie on the
+     side of a patch SC2 made earlier are left out, and a triangle whose middle lies exactly on its side cannot be walked through.
+     So nobody enters P7 or P5 by the side that stands against P4, but P6 by the gap between P1 and P2.
   2. A* through the triangles, from edge to edge by the nearest point, then pulled tight (funnel). Every edge is shortened by 1280 fp
      at a footprint's corner, the target's too. So the place where the target is entered can be a point; the worker steers for the
      centre then. Only the points of the finished path are pushed off the footprints that are in the way.
@@ -32,15 +34,17 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, cap=1, slant=1, rounding='map')
+PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, cap=1, slant=1, made=1, middle=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='back'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0), dict(chain=0),
-          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(cap=0), dict(slant=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(cap=0), dict(slant=0), dict(made=0), dict(middle=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
 NEXUS = (124.5, 159.5)
 NAMES = {4: ['SW', 'SE', 'NE', 'NW'], 8: ['Sw', 'Se', 'Es', 'En', 'Ne', 'Nw', 'Wn', 'Ws']}
 SHAPES = {'P%d' % i: [(x - 1, y - .5), (x + 1, y - .5), (x + 1, y + .5), (x - 1, y + .5)] for i, (x, y) in enumerate(PATCHES)}
+# the order in which SC2 made the patches (their unit numbers), the same in every recording of a base: False top, True bottom
+MADE = {False: [3, 2, 4, 1, 6, 7, 5, 0], True: [3, 1, 0, 4, 5, 2, 6, 7]}
 SHAPES['N'] = [(NEXUS[0] + a, NEXUS[1] + b) for a, b in ((-1, -2.5), (1, -2.5), (2.5, -1), (2.5, 1), (1, 2.5), (-1, 2.5), (-2.5, 1), (-2.5, -1))]
 # FootprintGeyserRounded as in void.xml, which replaces the square of liberty.xml: a square of 2 x 2 with a slanted ear on each corner
 GEYSER = [(.5, -1), (.75, -1.25), (1.25, -.75), (1, -.5), (1, .5), (1.25, .75), (.75, 1.25), (.5, 1),
@@ -166,13 +170,19 @@ def ground():
     return bends([p for a, p, b in zip(line[-1:] + line, line, line[1:] + line[:1]) if orient(a, p, b) >= 0])
 
 
-def triangles(bottom):
+def left_out(bottom, patch):
+    """The corners of the target that lie on the side of a patch made earlier."""
+    order = MADE[bottom]
+    return [c for c in SHAPES['P%d' % patch] if any(on(a, b, c) for i in order[:order.index(patch)] for a, b in ring(SHAPES['P%d' % i]))]
+
+
+def triangles(bottom, without=()):
     """Constrained Delaunay triangles, whole numbers, grown from edge to edge.
-    Four corners on one circle: cut from upper left to lower right on the map."""
+    Four corners on one circle: cut from upper left to lower right on the map. without: corners that are left out."""
     q = 1024
     outline = [(4 * x, 4 * y) for x, y in ground()]
     shapes = [[(x // q, y // q) for x, y in v] for v in SHAPES.values()] + [outline]
-    corners = sorted({p for s in shapes for p in s})
+    corners = sorted({p for s in shapes for p in s} - {(x // q, y // q) for x, y in without})
     n, tilt = 10 ** 7, -1 if bottom else 1
     lift = lambda p: n * (p[0] ** 2 + p[1] ** 2) + tilt * p[0] * p[1]
     sides = set()
@@ -212,6 +222,11 @@ def owner(t):
     m = (sum(p[0] for p in t), sum(p[1] for p in t))
     right = lambda a, b: (3 * a[1] > m[1]) != (3 * b[1] > m[1]) and (orient((3 * a[0], 3 * a[1]), (3 * b[0], 3 * b[1]), m) > 0) == (b[1] > a[1])
     return next((k for k, s in SHAPES.items() if sum(right(a, b) for a, b in ring(s)) % 2), None)
+
+
+def middle_on_side(t, shape):
+    m = sum(p[0] for p in t), sum(p[1] for p in t)
+    return any(on((3 * a[0], 3 * a[1]), (3 * b[0], 3 * b[1]), m) for a, b in ring(shape))
 
 
 def corner_point(shape, c, to, left, bottom):
@@ -292,7 +307,8 @@ class Net:
         self.entries = {self.end(p, q, left) for a, b in ring(self.goal) for p, q in ((a, b), (b, a)) for left in (True, False)} if PARTS['entry'] else set()
         mirror = lambda s: [(x, MIRROR - y) for x, y in s][::-1] if bottom else s
         self.walls = [mirror(SHAPES[k]) for k in self.closed if k[0] != 'G']   # no recorded line passes a geyser
-        cells = [(t, owner(t)) for t in triangles(bottom)]
+        cells = [(t, owner(t)) for t in triangles(bottom, left_out(bottom, patch) if PARTS['made'] and not home else ())]
+        if PARTS['middle'] and not home: cells = [(t, o) for t, o in cells if not middle_on_side(t, self.goal)]
         cells = [(t, o) for t, o in cells if o is None or o == goal != 'N'] + ([(tuple(SHAPES['N']), 'N')] if home else [])
         self.cells = [c for c, _ in cells]
         edges = {e: i for i, c in enumerate(self.cells) for e in ring(c)}

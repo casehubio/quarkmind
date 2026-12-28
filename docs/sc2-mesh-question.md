@@ -6,7 +6,7 @@ I am writing an emulator that must put a worker (Probe) where StarCraft II puts 
 
 The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What was missing is the rule that chooses the aim.** Most of it is found now (2026-12-27): a constrained Delaunay mesh, an ordinary A\*, a funnel, and leaving out points by line of sight. What is left are the questions at the end.
 
-As a script this is exact on every loop of 3213 of 3299 recorded walks, 2321 of 2322 between the main building and the minerals. The 86 others are nearly all from one mineral patch to another. Only games without a live opponent count (since 2026-12-28).
+As a script this is exact on every loop of 3228 of 3299 recorded walks, 2321 of 2322 between the main building and the minerals. The 71 others are nearly all from one mineral patch to another. Only games without a live opponent count (since 2026-12-28).
 
 ## What I believe SC2 does
 
@@ -26,7 +26,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 - Nexus, centre (124.5, 159.5), an octagon: (+-1, +-2.5) and (+-2.5, +-1)
 - Geysers, centres (121.5, 166.5) and (131.5, 156.5), 16 corners each: (+-0.5, +-1), (+-0.75, +-1.25), (+-1.25, +-0.75), (+-1, +-0.5) (from SC2's FootprintData.xml, layer void; until 2026-12-26 this said squares of 2 x 2, the shape of the older layer liberty)
 - The edge of the walkable ground follows the tiles of the pathing grid, but every inner corner is cut at 45 degrees, one tile along each wall (found 2026-12-28; 90 loops of two walks fit points on edges to (137, 166) and (132, 171), to the fp)
-- The patch or nexus a worker is sent to does not block it, but its corners are still corners of the mesh
+- The patch or nexus a worker is sent to does not block it, but its corners are still corners of the mesh. Except: a corner of the target patch on the side of a patch that was created earlier is left out, and a triangle whose middle (mean of its corners) lies exactly on the target's side is shut (found 2026-12-28, 62 walks won, 2 lost)
 - There is a mirrored base, y becomes 208 - y
 
 ## Measured points (offset in fp from the footprint corner)
@@ -46,7 +46,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 
 ## What does not fit
 
-1. **SC2 never enters P7 by its left side, nor P5 by its right one** (P5: two walks from P6, found 2026-12-28). That side stands partly against P4. From P0, P3, P4 and P5 every measure of length I tried makes the way in by the left side the shorter one, up to 2545 fp; SC2 goes round to the lower side, 113 walks of 113 on both bases. P4's left side stands against P5 in the same way, only moved, and there SC2 does go in (from ways round that are 1594 fp longer and more). Around P7's left side there is only one Delaunay triangulation, so the order in which the mesh is built cannot close it. Known differences: P4's centre lies on an edge of the mesh, P7's inside a triangle; P7 was created after its neighbour, P4 before; P5 was created after its neighbour as well.
+1. **Which side of the target is open: nearly solved** (2026-12-28). SC2 never enters P7 by its left side, nor P5 by its right one, though that is shorter; it does enter P4 and P6 by such sides. The two rules under "The ground" give all of it but one walk, P3 to P0, which goes in by P0's right side, where the same triangle should be shut.
 2. **Ties.** Where four or more corners lie on one circle the mesh can be cut either way. SC2's cuts, read off from the walks (corners as on the base above, NW = upper left):
 
    | Place | This base | Mirrored base |
@@ -114,7 +114,7 @@ Walk E, move order to (485376, 198656), start (531456, 198656):
 
 ## Questions
 
-1. What can make a path finder refuse the side of P7 that stands against P4, but not the one of P4 that stands against P5?
+1. Is it known that an engine leaves out a corner that lies on an edge already in the mesh, and decides by a triangle's middle whose it is? That gives the shut sides of P7 and P5 and the open ones of P4 and P6, but one walk from P3 to P0 speaks against it.
 2. Which rule cuts the mesh where corners lie on one circle, if neither a fixed diagonal nor the order of building fits?
 3. When would an engine halve a step that is too long, and when cut it back to the top speed?
 4. Which mesh corner gives the first aim of walks D and E?
