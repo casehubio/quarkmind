@@ -30,9 +30,6 @@ final class RecordedWalks {
     /** TorchesAIE, top base, in fp12. The bottom base is the same with y mirrored to 208 - y. */
     static final int[][]     PATCHES = {{512000, 677888}, {536576, 653312}, {536576, 661504}, {516096, 681984},
                                         {532480, 673792}, {528384, 677888}, {540672, 657408}, {536576, 669696}};
-    /** One-worker recordings whose file does not say where the worker was sent. It is the only patch it can have docked at. */
-    private static final Map<String, Integer> SENT_TO = Map.of(
-            "debug-create-1w", 0, "debug-create-1w-far", 7, "debug-create-1w-mid", 6, "mineral-1w-facing", 4, "walk-crossing-patch-1w-p1", 6);
     private static final Path DIR    = Path.of("src/test/resources/profiler");
 
     /**
@@ -80,14 +77,6 @@ final class RecordedWalks {
 
     private record Row(int loop, int x, int y, boolean carrying, long order) {}
 
-    static List<Walk> all() throws Exception {
-        List<Path> files;
-        try (Stream<Path> s = Files.list(DIR)) {
-            files = s.filter(p -> p.toString().endsWith(".json") && !p.getFileName().toString().startsWith("em-")).sorted().toList();
-        }
-        return different(files, false);
-    }
-
     /**
      * Only the recordings in which no enemy lived: the file itself says {@code "opponentRemoved": true}. A recording with a live enemy is no
      * evidence, at any loop (CLAUDE.md, first gotcha). Of {@code noenemy/} those that path-finder-recordings.txt lists, so that a recording
@@ -100,25 +89,25 @@ final class RecordedWalks {
         }
         Files.readAllLines(DIR.resolve("path-finder-recordings.txt")).stream().filter(l -> !l.isBlank() && !l.startsWith("#"))
              .forEach(l -> files.add(DIR.resolve(l.strip())));
-        return different(files.stream().sorted().toList(), true);
+        return different(files.stream().sorted().toList());
     }
 
-    private static List<Walk> different(List<Path> files, boolean onlyWithoutEnemy) {
-        List<Walk> found = new ArrayList<>(files.parallelStream().map(p -> read(p, onlyWithoutEnemy)).flatMap(List::stream).toList());
+    private static List<Walk> different(List<Path> files) {
+        List<Walk> found = new ArrayList<>(files.parallelStream().map(p -> read(p)).flatMap(List::stream).toList());
         found.sort(Comparator.comparingInt(Walk::workers).thenComparing(Walk::file).thenComparingLong(Walk::tag).thenComparingInt(Walk::firstLoop));
         Map<String, Walk> different = new java.util.LinkedHashMap<>();
         for (Walk w : found) {different.putIfAbsent(w.bottom + " " + w.home + w.patch + Arrays.deepToString(w.at), w);}
         return List.copyOf(different.values());
     }
 
-    private static List<Walk> read(Path path, boolean onlyWithoutEnemy) {
+    private static List<Walk> read(Path path) {
         JsonNode root;
         try {
             root = new ObjectMapper().readTree(path.toFile());
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
-        if (onlyWithoutEnemy && !root.path("opponentRemoved").asBoolean()) {return List.of();}
+        if (!root.path("opponentRemoved").asBoolean()) {return List.of();}
         JsonNode rows = root.get("observations");
         if (rows == null || rows.isEmpty() || !rows.get(0).has("carrying") || !rows.get(0).has("tag")) {return List.of();}
         String               file    = path.getFileName().toString().replaceAll("(-run1)?\\.json$", "");
@@ -146,7 +135,7 @@ final class RecordedWalks {
         }
         // Several workers and no orders: one sent on in mid-walk cannot be told from one that was not.
         if (!orders && workers.size() > 1) {return List.of();}
-        int        told = workers.size() == 1 && !orders ? root.path("targetPatchIndex").asInt(SENT_TO.getOrDefault(file, -1)) : -1;
+        int        told = workers.size() == 1 && !orders ? root.path("targetPatchIndex").asInt(-1) : -1;
         List<Walk> out  = new ArrayList<>();
         for (var worker : workers.entrySet()) {
             List<Row> r    = worker.getValue();

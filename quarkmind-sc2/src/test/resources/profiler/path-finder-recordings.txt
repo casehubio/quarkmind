@@ -109,6 +109,8 @@ noenemy/debug-create-8w-far-top-a-run1.json
 noenemy/debug-create-8w-mid-bot-a-run1.json
 noenemy/debug-create-8w-mid-top-a-run1.json
 noenemy/debug-create-8w-top-a-run1.json
+noenemy/dock-slots-5w-p0-bot-a-run1.json
+noenemy/dock-slots-5w-p0-top-a-run1.json
 noenemy/fill-chain-a-bot-a-run1.json
 noenemy/fill-chain-a-bot-b-run1.json
 noenemy/fill-chain-a-top-a-run1.json
@@ -601,6 +603,8 @@ noenemy/push-rest-bot-a-run1.json
 noenemy/push-rest-top-a-run1.json
 noenemy/rebalance-kill1of4-bot-a-run1.json
 noenemy/rebalance-kill1of4-top-a-run1.json
+noenemy/redistrib-path-2w-p0-bot-a-run1.json
+noenemy/redistrib-path-2w-p0-top-a-run1.json
 noenemy/reroute-4w1p-bot-a-run1.json
 noenemy/reroute-4w1p-top-a-run1.json
 noenemy/rot-p0-q24-bot-a-run1.json
@@ -855,6 +859,8 @@ noenemy/wait-p0-w90-top-a-run1.json
 noenemy/wait-p0-w90-top-b-run1.json
 noenemy/wait-p0-w90-top-c-run1.json
 noenemy/wait-p0-w90-top-d-run1.json
+noenemy/walk-crossing-p1-bot-a-run1.json
+noenemy/walk-crossing-p1-top-a-run1.json
 noenemy/x25-bot-a-run1.json
 noenemy/x25-bot-b-run1.json
 noenemy/x25-bot-c-run1.json

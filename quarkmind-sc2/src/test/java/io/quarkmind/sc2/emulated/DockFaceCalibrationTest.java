@@ -81,7 +81,7 @@ class DockFaceCalibrationTest {
         double steadyAvg = cycleTimes.stream().skip(3).mapToDouble(d -> d).average().orElse(0);
         System.out.printf("Steady-state average cycle (skip first 3): %.1f loops%n", steadyAvg);
 
-        // SC2 reference: ~105 loops for close patch (debug-create-1w-run1.json, p-2 bottom)
+        // SC2 reference: 105 loops for P0 (noenemy/one-worker-p0-*, all four launches, from the second cycle on)
         // EM measured: 104 loops on p-0 top base
         assertEquals(105.0, steadyAvg, 3.0,
                 "1-worker cycle time should match SC2 close-patch reference (105 loops) within 3 loops");

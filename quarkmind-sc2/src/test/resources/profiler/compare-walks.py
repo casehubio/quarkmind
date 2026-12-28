@@ -66,6 +66,11 @@ def older(ref):
     return m
 
 
+def ours(w):
+    """Sent on by the recorder, not by SC2: p2p-sent-*, and reroute-*, which sends all workers to one patch on loop 50."""
+    return 'p2p-sent' in w.file or w.file.startswith('reroute-') and w.loop == 50
+
+
 def cases(pool):
     out = [Case(w, 'rest' if w.file.startswith('p2p-rest') and w.loop == 46 else 'one', None, (0, 0)) for w in now.recorded_walks(pool)]
     files = now.recordings()
@@ -73,7 +78,7 @@ def cases(pool):
     SENT_ON.extend(s for ss in pool.map(sent_on.read, files, chunksize=2) for s in ss)
     for s in sorted(SENT_ON, key=lambda s: (s.walk.workers, s.walk.file, s.walk.tag, s.walk.loop)):
         different.setdefault((s.walk.bottom, s.source, s.walk.patch, s.velocity, s.walk.at), s)
-    return out + [Case(s.walk, 'ours' if 'p2p-sent' in s.walk.file else 'sc2', s.source, s.velocity) for s in different.values()]
+    return out + [Case(s.walk, 'ours' if ours(s.walk) else 'sc2', s.source, s.velocity) for s in different.values()]
 
 
 def committed():

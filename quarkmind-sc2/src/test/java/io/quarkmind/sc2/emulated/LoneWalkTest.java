@@ -38,22 +38,22 @@ class LoneWalkTest {
     /**
      * SC2 measures the clearance along the whole line to the patch's centre, not only to its edge (rung 1i). From here the
      * line to P4 ends 1080 fp from P7 at the edge but passes it at 955 on the way to the centre. SC2 goes round: all 27 steps
-     * of {@code fill-unq-w1-d} head for this corner point.
+     * of {@code noenemy/fill-unq-w1-d-bot-a} head for this corner point.
      */
     @org.junit.jupiter.api.Test
     void theLineIsMeasuredToTheCentreOfThePatch() {
-        SimulatedWorker w = new RecordedWalks.Walk("fill-unq-w1-d", 0, 0, true, false, P4, 1, new int[0][]).worker();
+        SimulatedWorker w = new RecordedWalks.Walk("fill-unq-w1-d-bot-a", 0, 0, true, false, P4, 1, new int[0][]).worker();
         assertEquals("531200,180224", w.computeAim(525715, 191009)[0] + "," + w.computeAim(525715, 191009)[1]);
     }
 
     /**
      * A point beside a corner is let go of as soon as the whole line to the patch's centre is clear (rung 1i). Two loops of
-     * {@code pick-p4-s1-top1}: the line passes P7 at 1019 fp and SC2 still steers for the corner, one loop later it passes at
+     * {@code noenemy/corner-s1-top-a} (69 and 70): the line passes P7 at 1019 fp and SC2 still steers for the corner, one loop later it passes at
      * 1027 and SC2 steers for P4.
      */
     @org.junit.jupiter.api.Test
     void aPointBesideACornerIsLetGoWhenTheLineToTheCentreIsClear() {
-        SimulatedWorker w = new RecordedWalks.Walk("pick-p4-s1-top1", 0, 0, false, false, P4, 1, new int[0][]).worker();
+        SimulatedWorker w = new RecordedWalks.Walk("corner-s1-top-a", 0, 0, false, false, P4, 1, new int[0][]).worker();
         w.computeAim(525715, 660958);
         assertEquals("531574,672650", w.computeAim(529814, 669146)[0] + "," + w.computeAim(529814, 669146)[1]);
         assertEquals("532480,673792", w.computeAim(529985, 669488)[0] + "," + w.computeAim(529985, 669488)[1]);
@@ -62,7 +62,7 @@ class LoneWalkTest {
 
     /**
      * A worker lets go of a corner point when the point is nearer than its last step was long (rung 1i). The two closest calls
-     * of 846 on record, home from P3 round P0, last step 396.045 fp: at 396.081 fp (debug-create-4w-p5 loop 411) SC2 still
+     * of 846 on record, home from P3 round P0, last step 396.045 fp: at 396.081 fp (debug-create-4w-p5-bot-a loop 411) SC2 still
      * steers for the corner, 1 fp further on at 395.081 (like-for-like-24w loop 4408) for the nexus.
      */
     @ParameterizedTest
@@ -77,11 +77,11 @@ class LoneWalkTest {
     }
 /**
      * SC2 brakes when position + velocity * n / 2 lies inside the target's outline, n being the loops needed to stop (rung
-     * 1i). Loop 22 of {@code lone-s30-p4-a} on the way home, at 719.44 fp per loop: SC2's own step is (-522,433).
+     * 1i). Loop 160 of {@code noenemy/lone-s30-p4-bot-a} on the way home, at 719.44 fp per loop: SC2's own step is (-522,433).
      */
     @org.junit.jupiter.api.Test
     void brakesWhenTheStoppingPointIsInsideTheOutline() {
-        SimulatedWorker w = new RecordedWalks.Walk("lone-s30-p4-a", 0, 139, true, true, P4, 1, new int[0][]).worker();
+        SimulatedWorker w = new RecordedWalks.Walk("lone-s30-p4-bot-a", 0, 139, true, true, P4, 1, new int[0][]).worker();
         w.posXFp = 523690;
         w.posYFp = 187277;
         w.velXFp = -554;

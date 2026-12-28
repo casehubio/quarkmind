@@ -19,22 +19,23 @@
 <!-- progress: written by compare-walks.py --pin -->
 | Level | Reached when no walk is wrong any more | Wrong now | State |
 |---|---|---|---|
-| 1 | Nexus to patch and home | 64 of 6634 walks | 64 to go |
-| 2 | One worker alone, patch to patch | 7 of 216 | 7 to go |
-| 3 | Sent on by SC2, up to 38 workers | 124 of 4103 | 124 to go |
-| 4 | The same rules in the game code, small rules gone | 56 lines in `walk-differences.txt` | 56 to go |
+| 1 | Nexus to patch and home | 65 of 9696 walks | 65 to go |
+| 2 | One worker alone, patch to patch | 8 of 224 | 8 to go |
+| 3 | Sent on by SC2, up to 38 workers | 195 of 5243 | 195 to go |
+| 4 | The same rules in the game code, small rules gone | 171 lines in `walk-differences-noenemy.txt` | 171 to go |
 
 | Fault | What is wrong | Walks | Loops | State |
 |---|---|---|---|---|
-| G2c | a step that is too long: cut back to 720 or halved | 29 | 29 | set aside |
-| G1 | which way round a patch | 63 | 679 | set aside |
-| P | P4's corner point is let go of before the worker is there | 20 | 42 | set aside |
+| G2c | a step that is too long: cut back to 720 or halved | 44 | 44 | set aside |
+| G1 | which way round a patch | 88 | 1045 | set aside |
+| P | P4's corner point is let go of before the worker is there | 46 | 102 | set aside |
 | S | out of P3: down round P0 or over P3, as G1 | 3 | 9 | set aside |
-| 1 fp | P2's corner point on the bottom base lies 906 fp along, not 905 | 7 | 7 | set aside |
+| 1 fp | P2's corner point on the bottom base lies 906 fp along, not 905 | 9 | 9 | set aside |
 | K | P3 to P4 from the right side of P3: which way round P5, as G1 | 31 | 182 | set aside |
 | P0 side | P3 to P0: goes in by P0's right side, which the rule shuts; the same rule is right at P5 and P7 | 41 | 554 | set aside |
-| P2 point | P2 to P6: P2's corner point is let go of one loop early, at 660 fp; the only walk that shows it | 1 | 1 | set aside |
-| **All** | 10758 of 10953 recorded walks are exact | **195** | **1503** | |
+| P2 point | P2 to P1 and P6: P2's upper left corner point is let go of early, as P's, from 670 fp on | 5 | 5 | set aside |
+| P6 point | P1 to P2: the script lets go of P6's upper right corner point one loop before SC2 does; the only walk that shows it | 1 | 2 | open |
+| **All** | 14895 of 15163 recorded walks are exact | **268** | **1952** | |
 <!-- end of progress -->
 
 `--ways` sorts the wrong walks by way and by corner point. Until 2026-12-28 the score was counted on 3299 walks ("53 of 3299"), before that on 8978 with recordings of a live opponent; neither can be compared with this one.

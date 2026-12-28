@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * cannot carry over to the next loop or cancel another. A new recording is picked up by itself.
  *
  * <p>No tolerance: a loop on which the emulator differs, by 1 fp or more, fails the test unless that very loop is listed
- * in {@code walk-differences.txt} with that very difference. The list holds the open gaps. A change of the emulator may only
+ * in {@code walk-differences-noenemy.txt} with that very difference. The list holds the open gaps. A change of the emulator may only
  * remove entries; only a new recording may add some.
  */
 class RecordedWalkReplayTest {
@@ -39,29 +39,18 @@ class RecordedWalkReplayTest {
         }
     }
 
-    @Test
-    void everyLoopOfEveryRecordedWalk() throws Exception {
-        compare(RecordedWalks.all(), "walk-differences.txt", """
-                1: 670 walks, 21416 loops, exact 20713, off by 1 fp 56, direction 621, braking 26, stop 0
-                2: 152 walks, 4674 loops, exact 4674, off by 1 fp 0, direction 0, braking 0, stop 0
-                3-5: 222 walks, 7041 loops, exact 7041, off by 1 fp 0, direction 0, braking 0, stop 0
-                6-12: 1364 walks, 43401 loops, exact 43390, off by 1 fp 0, direction 11, braking 0, stop 0
-                13+: 2904 walks, 91108 loops, exact 91059, off by 1 fp 3, direction 33, braking 13, stop 0""");
-    }
-
     /**
      * What it proves: the settled rules of the step, braking, the clear line, the corner points, the push and the stop give SC2's position on every
-     * loop, shown only by recordings in which no enemy lived. The test above reads the old recordings too, most of them with a live
-     * enemy, which are no evidence. The list has the same rule: a change of the emulator never adds a line.
+     * loop, shown by recordings in which no enemy lived. A change of the emulator never adds a line to the list.
      */
     @Test
     void everyLoopOfEveryWalkRecordedWithoutAnEnemy() throws Exception {
         compare(RecordedWalks.withoutEnemy(), "walk-differences-noenemy.txt", """
-                1: 772 walks, 24659 loops, exact 23956, off by 1 fp 56, direction 621, braking 26, stop 0
-                2: 158 walks, 4883 loops, exact 4873, off by 1 fp 7, direction 3, braking 0, stop 0
-                3-5: 361 walks, 11443 loops, exact 11443, off by 1 fp 0, direction 0, braking 0, stop 0
-                6-12: 2080 walks, 65788 loops, exact 65776, off by 1 fp 1, direction 11, braking 0, stop 0
-                13+: 3240 walks, 101485 loops, exact 101374, off by 1 fp 1, direction 83, braking 27, stop 0""");
+                1: 806 walks, 25634 loops, exact 24607, off by 1 fp 63, direction 917, braking 47, stop 0
+                2: 388 walks, 11215 loops, exact 9950, off by 1 fp 36, direction 1159, braking 70, stop 0
+                3-5: 1239 walks, 39861 loops, exact 39753, off by 1 fp 14, direction 88, braking 6, stop 0
+                6-12: 2363 walks, 74017 loops, exact 74005, off by 1 fp 1, direction 11, braking 0, stop 0
+                13+: 5008 walks, 154559 loops, exact 154376, off by 1 fp 8, direction 148, braking 27, stop 0""");
     }
 
     private void compare(List<RecordedWalks.Walk> recorded, String list, String expected) throws Exception {

@@ -342,25 +342,25 @@ def let_go(pf, cases):
 
 # ---- P2 point ----
 
-# The walk, the step on which SC2 steers for the next point already, and how far the worker is from P2's point then
-P2_POINT = ('gather-24w-p0-long-bot-b', 879, 660)
+# Past P2's upper left corner from P2 to P1 and P6: SC2 lets go of the point at the first distance from it, and at every nearer one; it keeps it from the second on
+P2_POINT = 670, 684
 
 
 def p2_point(pf, cases):
-    """One walk only. Every other worker that passes this point is on the script's loop, so nothing can be concluded yet."""
-    name, loop, near = P2_POINT
-    c = next((c for c in cases if (c.walk.file, c.walk.loop, c.walk.patch, c.walk.home) == (name, loop, 6, False)), None)
-    if not c: return ['P2 point: %s %d is gone' % (name, loop)], ''
-    w, found = c.walk, []
-    map_y = lambda y: pf.MIRROR - y if w.bottom else y
-    boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
-    aims = pf.follow(w)
-    for k in range(1, len(aims) - 1):
-        p, q, v = w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1])
-        reach = lambda t: pf.next_place(p, v, (t[0] - p[0], map_y(t[1]) - p[1]), q, boxes)
-        if max(abs(a - b) for a, b in zip(reach(aims[k]), q)) > 2: found.append((round(math.dist((p[0], map_y(p[1])), aims[k])), max(abs(a - b) for a, b in zip(reach(aims[k + 1]), q)) <= 2))
-    if found != [(near, True)]: return ['P2 point: %s %d steers for another point than the script (distance, is it the next one): %s, expected %s' % (name, loop, found, [(near, True)])], ''
-    return [], 'P2 point: let go of one loop early at %d fp, by one worker' % near
+    """As at P4, SC2 lets go of a corner point before the worker is there, and steers for the next one. The script does it on arrival."""
+    keeps, goes = [], []
+    for c in {(c.walk.bottom, c.walk.at): c for c in cases if not c.walk.home and (c.source, c.walk.patch) in ((2, 1), (2, 6))}.values():
+        w, aims = c.walk, pf.follow(c.walk)
+        map_y = lambda y: pf.MIRROR - y if w.bottom else y
+        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
+        for k in range(1, len(aims) - 1):
+            p, q, v, a = w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1]), aims[k]
+            if a[0] != pf.fp(130) - 1280 or abs(a[1] - pf.fp(162) + 573) > 1 or p[0] > pf.fp(130): continue   # those that start on the right are fault G1
+            reach = lambda t: pf.next_place(p, v, (t[0] - p[0], map_y(t[1]) - p[1]), q, boxes) == q
+            then = next(t for t in aims[k:] + [None] if t != a)
+            if then and reach(a) != reach(then): (keeps if reach(a) else goes).append(round(math.dist((p[0], map_y(p[1])), a)))
+    if (max(goes, default=0), min(keeps, default=0)) != P2_POINT: return ['P2 point: let go up to %s fp from it, kept from %s on' % (max(goes, default=0), min(keeps, default=0))], ''
+    return [], 'P2 point: let go of early %d times, up to %d fp from it; kept %d times, from %d on' % (len(goes), P2_POINT[0], len(keeps), P2_POINT[1])
 
 
 # ---- points ----
@@ -404,7 +404,8 @@ FAULTS = [
     ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905", 'set aside', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
     ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
     ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts; the same rule is right at P5 and P7", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P0'),
-    ('P2 point', "P2 to P6: P2's corner point is let go of one loop early, at 660 fp; the only walk that shows it", 'set aside', lambda way, at, wrong, cut: way == 'P2 to P6' and at.startswith('P2NW(') and len(wrong) == 1),
+    ('P2 point', "P2 to P1 and P6: P2's upper left corner point is let go of early, as P's, from 670 fp on", 'set aside', lambda way, at, wrong, cut: way in ('P2 to P1', 'P2 to P6') and at.startswith('P2NW(') and len(wrong) == 1),
+    ('P6 point', "P1 to P2: the script lets go of P6's upper right corner point one loop before SC2 does; the only walk that shows it", 'open', lambda way, at, wrong, cut: way == 'P1 to P2' and len(wrong) == 2),
     ('new', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
 
 

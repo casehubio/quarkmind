@@ -23,18 +23,18 @@ CROWD = 24   # workers on the map; the recordings hold 1 to 17, or 24 and 36
 # finding: (what it proves, cases for it, cases against it)
 FACTS = {
     'target': ("A worker's order names another patch only after it arrived at a dock another worker holds. Never on the way, never at an "
-               'empty dock, and never once it has stayed for two loops.', 5602, 0),
-    'next loop': ('The new patch shows on the loop after the arrival. Against it: 7 workers whose order changed one loop later; all had '
-                  'arrived together with another one, or in a crowd of 24.', 5595, 7),
-    'next trip': ('After the drop at the nexus the worker goes to the patch it mined last. There is no home patch.', 8733, 0),
-    '24 or fewer left': ('One worker at the dock with 24 loops or fewer left: the arriving worker stays. In all 20 cases against it some '
-                         'patch had no worker at all, and in 18 of them its own had 3, itself counted ("3 against none").', 1246, 20),
+               'empty dock, and never once it has stayed for two loops.', 7178, 0),
+    'next loop': ('The new patch shows on the loop after the arrival. Against it: 19 workers whose order changed one loop later, '
+                  '18 of them with 16 or more workers created.', 7159, 19),
+    'next trip': ('After the drop at the nexus the worker goes to the patch it mined last. There is no home patch.', 15648, 0),
+    '24 or fewer left': ('One worker at the dock with 24 loops or fewer left: the arriving worker stays. In all 21 cases against it some '
+                         'patch had no worker at all, and in 18 of them its own had 3, itself counted ("3 against none").', 2574, 21),
     '25 left, listed before': ("Exactly 25 left and SC2's unit list names the arriving worker before the one at the dock: it leaves. SC2 "
                                'handles it first, so for it the harvest has one loop more left.', 61, 1),
     '25 left, listed after': ("Exactly 25 left and SC2's unit list names it after the one at the dock: it stays.", 60, 0),
-    'two at the dock, up to 17 workers': ('Two or more at the dock: the arriving worker leaves.', 613, 18),
+    'two at the dock, up to 17 workers': ('Two or more at the dock: the arriving worker leaves.', 751, 25),
     'two at the dock, 24 or 36 workers': ('In a crowd that does not hold: SC2 stays about every second time. When it does is not known '
-                                          '(rung 4). For means leaves, against means stays.', 671, 775),
+                                          '(rung 4). For means leaves, against means stays.', 1465, 1738),
     'interrupted harvest': ('A harvest that is broken off keeps nothing. Sent back, the worker needs the whole 46 loops from landing to cargo '
                             'again, whether 10, 25 or 40 loops were done; told to return, it has no cargo.', 20, 0),
     'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 288, 0),
@@ -68,14 +68,14 @@ def read(path):
         say('interrupted harvest', interrupted(d))
         return out
     patches = {int(k): v[:2] for k, v in (d.get('patchPositions') or {}).items()}
-    bottom, order = d['thPosition'][1] < 104, {}
+    bottom, order = d.get('thPosition', (0, 0))[1] < 104, {}
     for o in d.get('patchObservations') or []:
         if o.get('minerals') and not any(c[0] == 'minerals' for c in out):
             at = {(patches[int(k)][0], 208 - patches[int(k)][1] if bottom else patches[int(k)][1]): v for k, v in o['minerals'].items()}
             say('minerals', at == {**dict.fromkeys(RICH, 1800), **dict.fromkeys(POOR, 900)}, o['gameLoop'])
         if 'rawOrder' in o: order[o['gameLoop']] = {t: i for i, t in enumerate(o['rawOrder'])}
-    rows = d['observations']
-    if not patches or 'carrying' not in rows[0] or not any('orderTargetTag' in r for r in rows[:400]): return out
+    rows = d.get('observations')   # the patch geometry and the path lengths have none
+    if not rows or not patches or 'carrying' not in rows[0] or not any('orderTargetTag' in r for r in rows[:400]): return out
 
     loops, workers = collections.defaultdict(dict), collections.defaultdict(list)
     for r in rows: loops[r['gameLoop']][r['tag']] = r
@@ -99,7 +99,7 @@ def read(path):
             arrives = docked(now) and not (docked(before) and goal(before) == goal(now))
             others = [t for t, q in loops[l].items() if t != tag and goal(q) == goal(now) and docked(q)]
             leaves = goal(after) not in (None, goal(now))
-            if leaves:
+            if leaves and not (name.startswith('reroute-') and l == 50):   # there the recorder sends all workers to one patch
                 say('target', arrives and others or late == l - 1, l)
                 say('next loop', arrives and others, l)
             if not (arrives and others): continue
