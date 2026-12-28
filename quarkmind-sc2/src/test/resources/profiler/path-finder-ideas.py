@@ -18,6 +18,20 @@ NET = "class Net:\n"
 CELLS = "        self.cells = [c for c, _ in cells]\n"
 LAST = "            elif way and way[0] == last and n.clear(pos, n.target): way = []\n"
 
+OFF = "    return p, pushed(p, (min(c[0], n[0]), max(c[0], n[0]), min(c[1], n[1]), max(c[1], n[1])), RADIUS)\n"
+WHOLE = "    if len(shape) == 4: return p, side_by_side(p, shape, bottom, '%s')\n"
+SIDES = '''def side_by_side(p, shape, bottom, order):
+    """The point pushed out to 1280 fp, off the bottom, right, top and left side on the map in the order given, as kept_off does it."""
+    m = lambda y: MIRROR - y if bottom else y
+    x0, x1, y0, y1 = min(x for x, _ in shape), max(x for x, _ in shape), min(m(y) for _, y in shape), max(m(y) for _, y in shape)
+    p = p[0], m(p[1])
+    for s in order:
+        side, before = {'b': ((x0, x1, y0, y0), p[0] < x0), 'r': ((x1, x1, y0, y1), p[1] < y0), 't': ((x0, x1, y1, y1), p[0] > x1), 'l': ((x0, x0, y0, y1), p[1] > y1)}[s]
+        if not before: p = pushed(p, side, RADIUS)
+    return p[0], m(p[1])
+
+
+'''
 AREA = '''def one_area(cells, goal):
     """The target's triangles as one area, with no edges inside."""
     sides = {e for c, o in cells if o == goal for e in ring(c)}
@@ -99,7 +113,9 @@ IDEAS = [
     (38, "P6's corners in the gap between P1 and P2 stay in the mesh", [("if PARTS['made'] and not home else ()", "if PARTS['made'] and not home and patch != 6 else ()")]),
     (39, 'smoothing takes out only points the worker itself sees past', [("            elif not gone: i += 1\n", "            elif not gone: break\n")]),
     (40, 'let go within 1226 fp of a footprint when the line ahead passes it by 795 fp',
-     [("def follow(w):\n", NEAR_WALL + "def follow(w):\n"), (" and math.dist(pos, way[0]) < last_step\n", " and (math.dist(pos, way[0]) < last_step or near_wall(n, pos, way))\n")])]
+     [("def follow(w):\n", NEAR_WALL + "def follow(w):\n"), (" and math.dist(pos, way[0]) < last_step\n", " and (math.dist(pos, way[0]) < last_step or near_wall(n, pos, way))\n")]),
+    (41, "a corner point is pushed off the whole patch, one side after the other, as a worker is", [(NET, SIDES + NET), (OFF, WHOLE % 'brtl' + OFF)]),
+    (42, 'the same, starting with the left side', [(NET, SIDES + NET), (OFF, WHOLE % 'lbrt' + OFF)])]
 
 # rows without code, and why
 NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 4: 'needs a number for each start; none fits', 9: 'a second search; measured by hand, 2026-12-27',

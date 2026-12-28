@@ -220,7 +220,7 @@ def check(found, write):
     for k in worse: print('   %s %s: %s, %d loops wrong, %d in the list' % ('WORSE' if k in before else 'LOST', k, *is_now[k], before.get(k, ('', 0))[1]))
     for k in better + other: print('   changed %s: %s now, %s in the list' % (k, is_now.get(k, 'exact'), before[k]))
     broken = []
-    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.let_go(now, CASES), ideas.check(FILE, DOC, IDEAS)):
+    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.let_go(now, CASES), facts.points(now, CASES), ideas.check(FILE, DOC, IDEAS)):
         print('   %s %s' % ('BROKEN' if wrong else 'holds ', title))
         for b in wrong[:8]: print('      FINDING BROKEN', b)
         broken += wrong

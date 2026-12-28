@@ -6,7 +6,7 @@
 
 ## Where we are (2026-12-28)
 
-**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. **Since 2026-12-28 recordings with a live opponent are not read any more** (see Decisions): they change our workers' ways, so they can keep a wrong rule in or throw a right one out. Of 8978 walks 3299 are left. **The recordings made again without one (#899) are coming in** to `profiler/noenemy/`; those of priority 1 and 2 are counted below, the others when they are committed and `--pin` has run. They show that R, S and P0 to P3 are real faults, and that SC2 always goes the same way from the same place. G1 with P0 to P3 and R, one fault, was tried on them and is set aside after two failed ideas. **Why SC2 never goes in by P7's left side is solved, and so is how it cuts the mesh** (chunks F and I): corner by corner, in the order it made the footprints. What is left is nearly all one fault, G1, which way round. G1 was tried on the new mesh and is set aside after two failed ideas, with one finding: the script's measure is off by a constant, the same for all 99 places from P4, P5 and P7 on a base. Level 1 was tried next: the walk home from P6 is right, the last 2 are fault P, read off again and set aside. Chunk U is done: rows 5, 7, 18 and 25 stay wrong without an opponent. **Every failed idea is code now** (`path-finder-ideas.py`). Next: the 1 fp walks.
+**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. **Since 2026-12-28 recordings with a live opponent are not read any more** (see Decisions): they change our workers' ways, so they can keep a wrong rule in or throw a right one out. Of 8978 walks 3299 are left. **The recordings made again without one (#899) are coming in** to `profiler/noenemy/`; 626 files, priority 1 to 3, are counted below, the others when they are committed and `--pin` has run. They show that R, S and P0 to P3 are real faults, and that SC2 always goes the same way from the same place. G1 with P0 to P3 and R, one fault, was tried on them and is set aside after two failed ideas. **Why SC2 never goes in by P7's left side is solved, and so is how it cuts the mesh** (chunks F and I): corner by corner, in the order it made the footprints. What is left is nearly all one fault, G1, which way round. G1 was tried on the new mesh and is set aside after two failed ideas, with one finding: the script's measure is off by a constant, the same for all 99 places from P4, P5 and P7 on a base. Level 1 was tried next: the walk home from P6 is right, the last 2 are fault P, read off again and set aside. Chunk U is done: rows 5, 7, 18 and 25 stay wrong without an opponent. **Every failed idea is code now** (`path-finder-ideas.py`). The 1 fp walks are done: three of four solved by taking two exceptions out, the last one set aside. Next: S, out of P3 (3 walks).
 
 **Progress.** `compare-walks.py --progress` prints these two tables and `--pin` writes them here; the gate fails when they are old. A level is reached at 0, not before.
 
@@ -15,7 +15,7 @@
 |---|---|---|---|
 | 1 | Nexus to patch and home | 2 of 6498 walks | 2 to go |
 | 2 | One worker alone, patch to patch | 9 of 216 | 9 to go |
-| 3 | Sent on by SC2, up to 38 workers | 113 of 3292 | 113 to go |
+| 3 | Sent on by SC2, up to 38 workers | 110 of 3292 | 110 to go |
 | 4 | The same rules in the game code, small rules gone | 56 lines in `walk-differences.txt` | 56 to go |
 
 | Fault | What is wrong | Walks | Loops | State |
@@ -24,11 +24,11 @@
 | G1 | which way round a patch | 71 | 927 | set aside |
 | P | P4's corner point is let go of before the worker is there | 20 | 42 | set aside |
 | S | out of P3, the wrong way at the start | 3 | 9 | open |
-| 1 fp | one loop, 1 fp | 4 | 4 | open |
+| 1 fp | P2's corner point on the bottom base lies 906 fp along, not 905 | 1 | 1 | set aside |
 | K | P3 to P4 from behind the minerals: over P5's top | 1 | 9 | set aside |
 | P0 side | P3 to P0: goes in by P0's right side, which the rule shuts | 1 | 7 | open |
 | single | not looked into yet | 6 | 70 | open |
-| **All** | 9882 of 10006 recorded walks are exact | **124** | **1086** | |
+| **All** | 9885 of 10006 recorded walks are exact | **121** | **1083** | |
 <!-- end of progress -->
 
 `--ways` sorts the wrong walks by way and by corner point. Until 2026-12-28 the score was counted on 3299 walks ("53 of 3299"), before that on 8978 with recordings of a live opponent; neither can be compared with this one.
@@ -58,7 +58,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
 | 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 walks, 60 loops. The 52 lines `p2p-*` belong to 1o | #898 | `RecordedWalkReplayTest` |
 | 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Being worked on.** How far the script is: "Where we are" | #916 | `RecordedWalkReplayTest`, `PathFinderScriptTest` |
-| 1n | Record the recordings with a live opponent again, without one (370 files, 165 set-ups) | **Being recorded** by another session; priority 1 of 5 is done, 72 files | #899 | `RecordedWalkReplayTest`, `ArrivalDecisionTest` |
+| 1n | Record the recordings with a live opponent again, without one (370 files, 165 set-ups) | **Being recorded**: priority 1 to 3 of 5 are done, 626 files, checked and in the gate; 4 and 5 are running | #899 | `RecordingScriptsTest`, `PathFinderScriptTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Recorded; compared under 1o. The spawn place is missing | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
 | 2 | Decide stay or leave exactly as SC2 for two workers on one patch | Open. 81 of 3807 arrivals differ | #902 | `ArrivalDecisionTest` |
@@ -123,7 +123,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | What is wrong | Start with |
 |---|---|---|---|---|
-| [ ] | **1 fp** One loop, 1 fp | `like-for-like-24w` 3806, `gather-24w-p0-long-bot-b` 247, `side-7w-p1-bot-a` 76 | The smallest fault there is; three ways, so look for one way of rounding first | Not looked into. The first two steer for P2's upper right corner |
+| [x] | **1 fp** One loop, 1 fp | `like-for-like-24w` 3806 is left | Three faults, not one | Three of four solved by taking out two exceptions (3 / 0): a slow worker near its point turns at once too, and a pushed step is cut back as well. Left: P2's corner point on the bottom base lies 906 fp along, not 905; rows 41 and 42, set aside |
 | [ ] | **S** Out of P3, the wrong way at the start | P3 to P7 top 2, P3 to P6 bottom 1 | 3 walks of 3 loops, up to 125 fp | One of them was lost with row 3, "a triangle with its middle on the target's side is shut" |
 | [ ] | **P0 side** P3 to P0 | `like-for-like-24w-run2` 4541 | SC2 goes in by P0's right side, which our rule shuts | One walk against a rule that 124 need. More walks are needed before anything is changed |
 | [ ] | The single walks | 6 | `path-finder-open.txt`, fault "single" | Not looked into |
@@ -153,7 +153,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 - [x] List them in groups by recorder, with the question each one answers; drop those nobody needs: 296 of 370 files are replaced, 74 left out
 - [ ] Record each group again with the opponent removed (Maven profile `sc2` does it)
-- [ ] Count workers and check the base in each new file before using it
+- [ ] Count workers and check the base in each new file before using it: `profiler/check-recordings.py --all`; done for priority 1 to 3
 - [ ] Regenerate the index; compare the differences before and after
 
 **1k — #900: Prove every mineral path: from every patch to every other, home from every side, from the spawn place**

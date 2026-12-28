@@ -122,7 +122,7 @@ The rules in one place. Evidence, tests and dead ends are further down in this s
 | Target | The *centre* of the patch, or of the nexus on the way home | 1i |
 | Aim | The target, or a corner point when the straight line there comes within 1024 fp of another footprint. All details: "Rule for walking round a neighbour patch" below | 1e, 1h, 1j |
 | Letting go of a corner point | When it is nearer than the last step was long, or the line to the target's centre is clear (on the way home: clear of the patches, and the line to the nearest point of the nexus open). The last one on the way out also within 1024 fp; then comes one more point round the same corner | 1e, 1j |
-| Speed | 40 fp per loop faster or slower each loop, at least 40, at most 720. A step that comes out longer than 720, if only by rounding, as (5, 720), is cut back: unit vector times 720, rounded down on the map's axes (in `path-finder.py`, not in the game code yet; chunk L below) | 1d, 1o |
+| Speed | 40 fp per loop faster or slower each loop, at least 40, at most 720. A step that comes out longer than 720, if only by rounding, as (5, 720), is cut back, pushed off a footprint or not: unit vector times 720, rounded down on the map's axes (in `path-finder.py`, not in the game code yet; chunk L below) | 1d, 1o |
 | Direction | 16 parts new direction, 15 parts old one, made to length 1 by SC2's own rounding | 1d |
 | Brakes | When `position + velocity * n / 2` lies inside the target's outline, n being the loops it needs to stop | 1g |
 | Outline | Footprint grown by 1536 fp (0.375 tiles, the worker's radius) with round corners. The nexus footprint has its corners cut by 6144 fp (1.5 tiles) | 1a, 1b |
@@ -277,7 +277,7 @@ length(x, y) = (n*q + 2^(30+s)) >> (31+s)       same q; just above a half it can
 speed = clamp(length(v) + 40 or - 40, 40, 720)
 d = normalise(aim - position)
 u = d                 from rest, or when length(aim - position) - speed <= 1536
-    0                 when |v|^2 < 4096
+    0                 when |v|^2 < 4096, and not that near
     normalise(v)      otherwise
 w = normalise(16*d + 15*u)
 v = w*speed/4096, cut towards zero;  position += v
@@ -286,7 +286,7 @@ v = w*speed/4096, cut towards zero;  position += v
 - So `t` loses one more low bit after every two bits of `q`, always towards minus. That is what looked like a bias of 7/16 and like a shifted halfway point. Which known algorithm multiplies like this has not been identified.
 - Evidence: 0 of 132476 different straight steps wrong, and all one-worker corner steps right. Held row by row in `VelocityBlendTest`: `profiler/all-straight-steps.csv.gz` and `profiler/normalise-decided-cases.csv` (the roundings that SC2's steps decide). Cutting two bits of `q` together instead of one leaves 93 wrong.
 - The 1536 (0.375 tiles, the worker's radius) is measured to the fp: over 5752 recorded steps near P3's corner points SC2 turns at once with up to 1536.32 left after the step and still blends from 1536.96. A straight walk never gets that close to its aim, which is the centre of the patch or nexus.
-- From rest `u = d` and `u = 0` differ on 2 of 3939 different straight steps and on starts home from P3; `u = d` is right on all of them. For a slow worker `u = 0` is right on all and `u = d` wrong on 6.
+- From rest `u = d` and `u = 0` differ on 2 of 3939 different straight steps and on starts home from P3; `u = d` is right on all of them. For a slow worker farther off `u = 0` is right on all and `u = d` wrong on 6. **Near the point `u = d` holds for a slow worker too** (2026-12-28, two steps decide, both `u = d`, none against). `VelocityBlend` and the script had the slow case first; the script is right now, `VelocityBlend` is not yet.
 - No hidden state shows: 132908 different straight inputs never gave two different steps.
 - `UnitData.xml` (SC2GameData, liberty.sc2mod) gives the Probe `Acceleration` 2.5, `LateralAcceleration` 46 and `TurningRate` 999.8437, and no `Deceleration`. Not needed for one worker's steps.
 
@@ -463,32 +463,32 @@ In short: only the *last* point is let go of early; every other one is kept unti
 - a finding in `profiler/path-finder-facts.py` does not hold: the order in which SC2 made the footprints (from the unit numbers), the cuts of the mesh with the open and shut sides, SC2 going the same way from the same place, and where it changes from one way round to the other
 - the progress table in the ladder is not the one of today
 
-`compare-walks.py --parts` switches off every rule in turn and fails when no walk needs it. All of this was tried on 2026-12-28 by breaking it: each rule switched off, each finding made wrong. **A new finding becomes a check in `path-finder-facts.py` in the same commit;** one that stands only in this document is worked out again some day. Failed ideas have no test: "What does not work" holds them, with won and lost.
+`compare-walks.py --parts` switches off every rule in turn and fails when no walk needs it. All of this was tried on 2026-12-28 by breaking it: each rule switched off, each finding made wrong. **A new finding becomes a check in `path-finder-facts.py` in the same commit;** one that stands only in this document is worked out again some day. Failed ideas are code in `path-finder-ideas.py`, run by `compare-walks.py --ideas`; "What does not work" says why each was tried.
 
 *Not settled, each on one or two walks:* P0's corner (126, 166), left out by the rule, one walk against it; the ground's edge after P3 and clockwise, one place on each base; the cut between P1 and the lower geyser, one walk each way.
 
-| Part switched off or changed (2026-12-28; `compare-walks.py --parts`) | Exact walks lost, of 9280 | Wrong loops, against 1085 with the rule |
+| Part switched off or changed (2026-12-28; `compare-walks.py --parts`) | Exact walks lost, of 10006 | Wrong loops, against 1083 with the rule |
 |---|---|---|
-| Take the next point on arrival: never (`arrive=0`) | 1316 | +18890 |
-| No smoothing (`smooth=none`) | 2431 | +22229 |
-| Entry into the nexus is no point (`entry=0`) | 563, 2 won | +2856 |
-| Points rounded away from the corner, not on the map's axes (`rounding=away`) | 199 | +299 |
-| Points pushed off before the path is pulled tight (`late=0`) | 197, 5 won | +1412 |
-| 1024 fp for near points: 1000 or 1060 | 48 or 75 | +83 or +99 |
-| Points near the one before stay (`chain=0`) | 194 | +1091 |
-| A step longer than 720 fp by rounding stays (`cut=0`) | 39 | +94 |
+| Take the next point on arrival: never (`arrive=0`) | 1424 | +20259 |
+| No smoothing (`smooth=none`) | 2640 | +24324 |
+| Entry into the nexus is no point (`entry=0`) | 618, 2 won | +3317 |
+| Points rounded away from the corner, not on the map's axes (`rounding=away`) | 210 | +314 |
+| Points pushed off before the path is pulled tight (`late=0`) | 214, 5 won | +1485 |
+| 1024 fp for near points: 1000 or 1060 | 57 or 85 | +92 or +109 |
+| Points near the one before stay (`chain=0`) | 219 | +1868 |
+| A step longer than 720 fp by rounding stays (`cut=0`) | 43 | +97 |
 | Never search again when the line is blocked (`research=0`) | 63 | +1601 |
-| Search again even if only this point is left out (`stay=0`) | 38 | +274 |
-| The target's corners on an earlier patch stay in the mesh (`made=0`) | 141, 16 won | +1812 |
-| A triangle with its middle on the target's side stays open (`middle=0`) | 124, 3 won | +1852 |
-| Corners on one circle cut from upper left to lower right on the map (`order=0`) | 97, 21 won | +852 |
+| Search again even if only this point is left out (`stay=0`) | 40 | +277 |
+| The target's corners on an earlier patch stay in the mesh (`made=0`) | 155, 16 won | +2188 |
+| A triangle with its middle on the target's side stays open (`middle=0`) | 138, 3 won | +2228 |
+| Corners on one circle cut from upper left to lower right on the map (`order=0`) | 104, 21 won | +944 |
 | Push off the whole footprint at once (`sides=0`) | 27 | +29 |
 | The point the worker is on its way to is left out when near (`keep=0`) | 9 | +10 |
-| Never halve a step (`half=0`) | 24 | +72 |
+| Never halve a step (`half=0`) | 25 | +72 |
 | The target's own corners do not count (`own=0`) | 2 | -12 |
 | The inner corners of the ground's edge are not cut (`slant=0`) | 1, 1 won | +158 |
 | The next step may start from more than 720 fp (`cap=0`) | 0 | +15 |
-| Smoothing from the end backwards (`smooth=back`) | 54 | +1573 |
+| Smoothing from the end backwards (`smooth=back`) | 57 | +1657 |
 
 *What limits it.*
 
@@ -569,6 +569,8 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 38 | The two corners of P6 in the gap between P1 and P2 stay in the mesh, or one of them | Both: 14 / 17. One: the gap is shut, 42 / 612. The cut in the gap the other way: see chunk I | G1 on the new mesh |
 | 39 | Smoothing takes out only points the worker itself sees past, never a later one | 0 / 48: P5 to P7 20, P6 to P3 15, others 13 | P |
 | 40 | Fault P by one distance from P4: let go within about 1226 fp when the line to the next point passes P4 by 795 fp or more | Fits all 24 let go loops at P4, but 265 loops of the same kind keep the point: P2 137, P0 73, P7 24, P4 19, P5 6, P6 6 | P |
+| 41 | A corner point is pushed off the whole patch, one side after the other, as a worker is | 1 / 7. All 7 lost go past P7's corner on the bottom base (upper left on the map), where it gives 906 and SC2 has 905 | the 1 fp walks |
+| 42 | The same, starting with the left side | 1 / 0, and still not taken: it fits four corners with four orders to choose from, and workers are pushed off the top before the left at that very corner (25 loops). A second order for points would describe the four places, not the mechanism | the 1 fp walks |
 
 *Called a dead end once, right today.* A failure counts for the script of its day. These six failed because something else was still wrong:
 
@@ -977,6 +979,16 @@ No idea was tried. *Doubtful* and *clean* in this entry go by loop 400; the next
 - Chunk T stays: it was read off from two walks without an opponent. Only the walk it won and the one it lost had one.
 - Every part of the script still wins walks or loops (`smooth=back` only since the first cause of chunk F is solved).
 - *Not checked:* how far the settled rules (step, braking, push, corner points) and the ten small rules of the game code rest on such recordings. Their counts above include them.
+
+##### The 1 fp walks: three of four solved, by taking exceptions out
+
+*Found 2026-12-28.* Four walks were wrong by 1 fp on one loop. They were expected to be one way of rounding; they are three faults, and two of them were exceptions of ours.
+
+- **A slow worker near its point turns at once like any other.** `side-7w-p1-bot-a` 76, loop 37, and `pick-p7-s0-bot-a` 78, loop 18: 40 fp per loop, 1536 and 1511 fp left after the step. We asked "slow?" before "near?". Of 9926 different slow steps two tell the orders apart near a point, and both want this one.
+- **A step longer than 720 fp is cut back, pushed or not.** `gather-24w-p0-long-bot-b` 247, loop 20: P2 pushes the step to (587, 417), 720.04 long. Chunk L's cut makes it (586, 416), which is SC2's step. The script cut only steps that were not pushed, and rounded 720.04 to 720 before asking whether it was too long.
+- *Open, set aside:* `like-for-like-24w` 3806, loop 5. P2's corner point on the bottom base lies at (1280, 906) from the corner, not 905: 10 steps or more fit only 906, none only 905. P2's on the top base and P7's on both have 905. The edge runs at 45 degrees, the unit vector is 2896 both ways and 1280 times that is 905.0 exactly, so rounding does not make the difference. Two ideas, rows 41 and 42. `path-finder-facts.py`, "points", holds the four places.
+
+Won 3, lost 0.
 
 ##### Recorded again without an opponent: R, S and P0 to P3 are real, and SC2 does not contradict itself
 

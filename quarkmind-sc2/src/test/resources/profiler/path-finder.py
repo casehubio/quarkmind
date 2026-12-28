@@ -110,7 +110,7 @@ def length(x, y):
 def step(v, to, op):
     speed = max(40, min(720, (min(720, length(*v)) if PARTS['cap'] else length(*v)) + op * 40))
     d = normalise(*to)
-    if v == (0, 0) or length(*to) - speed <= 1536 and v[0] ** 2 + v[1] ** 2 >= 4096: u = d
+    if v == (0, 0) or length(*to) - speed <= 1536: u = d   # near the point a slow worker turns at once too
     else: u = (0, 0) if v[0] ** 2 + v[1] ** 2 < 4096 else normalise(*v)
     w = normalise(16 * d[0] + 15 * u[0], 16 * d[1] + 15 * u[1])
     return cut(w[0] * speed, 4096), cut(w[1] * speed, 4096)
@@ -536,13 +536,14 @@ def next_place(p, v, to, q, boxes):
         s = step(v, to, op)
         e = own = p[0] + s[0], p[1] + s[1]
         for b in boxes: e = kept_off(e, b)
-        if e == own:   # not pushed
-            if PARTS['cut']: e = tuple(a + b for a, b in zip(p, cut_back(*s)))
-        elif PARTS['half'] and rounded_length((e[0] - p[0], e[1] - p[1])) > 720:   # the push made it longer than the top step: half of it
-            x, y = e[0] - p[0], e[1] - p[1]
+        x, y = e[0] - p[0], e[1] - p[1]
+        if e != own and PARTS['half'] and rounded_length((x, y)) > 720:   # the push made it longer than the top step: half of it
             x, y = (x // 2, y // 2) if PARTS['half'] == 1 else cut_back(x, y)   # SC2 does the one or the other (chunk G2c); half=2 cuts always
             e = p[0] + x, p[1] + y
             for b in boxes: e = kept_off(e, b)
+        elif PARTS['cut']:   # too long by less than 1 fp, pushed or not
+            x, y = cut_back(x, y)
+            e = p[0] + x, p[1] + y
         ends.append(e)
     return min(ends, key=lambda e: abs(rounded_length((e[0] - p[0], e[1] - p[1])) - now))
 

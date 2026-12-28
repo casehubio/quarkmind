@@ -9,7 +9,6 @@ P0 to P3 | top | sweep-c3-top-a | loop 6722 | tag 4357095476 | sent on by SC2 | 
 P0 to P3 | top | sweep-c3-top-a | loop 8087 | tag 4357095493 | sent on by SC2 | G1 | 3
 P0 to P3 | top | sweep-c3-top-a | loop 9452 | tag 4355260470 | sent on by SC2 | G1 | 3
 P0 to P3 | top | sweep-c4-top-a | loop 1031 | tag 4356571148 | sent on by SC2 | G1 | 3
-P1 to P4 | bottom | side-7w-p1-bot-a | loop 76 | tag 4356833282 | sent on by SC2 | 1 fp | 1
 P1 to P6 | bottom | sweep-c2-bot-a | loop 9258 | tag 4354474042 | sent on by SC2 | G1 | 3
 P1 to P6 | top | sweep-c2-top-a | loop 10556 | tag 4355522612 | sent on by SC2 | G1 | 3
 P1 to P6 | top | sweep-c3-top-a | loop 1716 | tag 4355260433 | sent on by SC2 | G1 | 3
@@ -101,10 +100,8 @@ P6 to P5 | top | like-for-like-24w-run2 | loop 3985 | tag 4358668291 | sent on b
 P6 to P5 | top | like-for-like-24w-run2 | loop 4537 | tag 4359454723 | sent on by SC2 | single | 16
 P6 to P7 | bottom | like-for-like-24w | loop 3806 | tag 4355784705 | sent on by SC2 | 1 fp | 1
 P7 to P0 | bottom | like-for-like-24w | loop 3432 | tag 4354211841 | sent on by SC2 | P | 3
-P7 to P4 | bottom | pick-p7-s0-bot-a | loop 78 | tag 4356046850 | sent on by SC2 | 1 fp | 1
 P7 to P4 | top | gather-36w-p0-long-top-a | loop 554 | tag 4360503298 | sent on by SC2 | single | 21
 P7 to P6 | bottom | gate1-12w-p0-bot-b | loop 247 | tag 4357095426 | sent on by SC2 | G1 | 16
-P7 to P6 | bottom | gather-24w-p0-long-bot-b | loop 247 | tag 4354473986 | sent on by SC2 | 1 fp | 1
 P7 to P6 | bottom | gather-36w-p0-long-bot-a | loop 276 | tag 4358930434 | sent on by SC2 | G1 | 8
 P7 to P6 | bottom | like-for-like-24w | loop 4005 | tag 4355784705 | sent on by SC2 | single | 7
 P7 to P6 | bottom | like-for-like-24w | loop 4361 | tag 4360503299 | sent on by SC2 | G1 | 7

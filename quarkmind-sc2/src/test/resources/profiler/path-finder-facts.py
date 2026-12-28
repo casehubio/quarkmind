@@ -8,6 +8,7 @@ document is worked out again some day, so add it here in the same commit.
   same way   from one place, with one speed, to one patch, SC2 always walks the same way
   sides      where SC2 changes from one way round a patch to the other
   let go     how near to P4 a worker is when SC2 lets go of P4's point before it is there (fault P)
+  points     the points beside a corner on a slanted edge: 905 fp, but 906 at P2 on the bottom base
 
 FAULTS names the fault behind every walk that is still wrong; compare-walks.py --progress counts them.
 Places are in tiles as on the top base; the bottom one is mirrored, y becomes 208 - y.
@@ -195,6 +196,34 @@ def let_go(pf, cases):
     return wrong, 'let go: %d times at 1134 to 1222 fp from P4, for the next point' % sum(len(g) for _, g in found.values())
 
 
+# ---- points ----
+
+# The point beside a corner whose edge runs off at 45 degrees: fp along the side. Corner as on the top base, base, where it is on the map
+ALONG = {('P2NE', False): 905, ('P2NE', True): 906, ('P7SW', False): 905, ('P7SW', True): 905}
+
+
+def points(pf, cases):
+    """1280 fp along a slanted edge are 905 fp each way, and the script says so at all four places. At one, P2's corner on the bottom base
+    (lower right on the map), SC2 has 906. Only steps that fit one of the two and not the other count."""
+    found, wrong = collections.defaultdict(lambda: collections.defaultdict(set)), []
+    for c in cases:
+        w = c.walk
+        if w.home or (c.source, w.patch) not in ((4, 6), (5, 6), (7, 6), (6, 7), (2, 4), (7, 4), (6, 4)): continue
+        map_y = lambda y: pf.MIRROR - y if w.bottom else y
+        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
+        for k, a in enumerate(pf.follow(w)):
+            at = next((n for n, x, y, side in (('P2NE', 132, 162, 1), ('P7SW', 130, 163, -1)) if a[0] == pf.fp(x) + 1280 * side and abs(a[1] - pf.fp(y)) in (905, 906)), None)
+            if not k or not at: continue
+            p, q, v = w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1])
+            corner, side = (pf.fp(162), -1) if at == 'P2NE' else (pf.fp(163), 1)
+            fits = [n for n in (905, 906) if pf.next_place(p, v, (a[0] - p[0], map_y(corner + side * n) - p[1]), q, boxes) == q]
+            if len(fits) == 1: found[at, w.bottom][fits[0]].add((p, v, q))
+    for at, n in ALONG.items():
+        steps = {k: len(s) for k, s in found[at].items()}
+        if set(steps) != {n}: wrong.append('%s on the %s base: %d fp expected, steps that decide: %s' % (at[0], 'bottom' if at[1] else 'top', n, steps))
+    return wrong, 'points: 905 fp at three slanted corners, 906 at P2 on the bottom base (%d steps decide)' % sum(len(s) for f in found.values() for s in f.values())
+
+
 # ---- faults ----
 
 # name, what is wrong, state, and which walks: f(way, point the script steers for on the first wrong loop, wrong loops, does "cut back" make it right)
@@ -204,7 +233,7 @@ FAULTS = [
     ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3),
     ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
     ('S', 'out of P3, the wrong way at the start', 'open', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
-    ('1 fp', 'one loop, 1 fp', 'open', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
+    ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905", 'set aside', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
     ('K', "P3 to P4 from behind the minerals: over P5's top", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
     ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts", 'open', lambda way, at, wrong, cut: way == 'P3 to P0'),
     ('single', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
