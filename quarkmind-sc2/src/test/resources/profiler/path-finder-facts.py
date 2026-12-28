@@ -7,6 +7,7 @@ document is worked out again some day, so add it here in the same commit.
   mesh       SC2's cuts, the corners left out, the open and shut sides
   same way   from one place, with one speed, to one patch, SC2 always walks the same way
   sides      where SC2 changes from one way round a patch to the other
+  over P5    from the right side of P3 to P4 SC2 goes over P5, though the way below it is shorter by the script's measure (fault K)
   let go     how near to P4 a worker is when SC2 lets go of P4's point before it is there (fault P)
   points     the points beside a corner on a slanted edge: 905 fp, but 906 at P2 on the bottom base
 
@@ -109,14 +110,20 @@ def crossing(line, cx, cy):
 
 
 def left_less_right(pf, n, pos, cx, cy):
-    """How much longer the best way left round a patch is than the best one right round it, by the nearest point of each shortened edge
-    and the target's centre. That is the script's measure of 2026-12-28, kept here on its own, so that the finding stays when the script changes."""
+    """How much longer the best way left round a patch is than the best one right round it."""
+    best = lengths(pf, n, pos, lambda line: crossing(line, cx, cy))
+    return best.get('left', 9e9) - best.get('right', 9e9)
+
+
+def lengths(pf, n, pos, side_of):
+    """The length of the best way on each side, by the nearest point of each shortened edge and the target's centre. That is the script's
+    measure of 2026-12-28, kept here on its own, so that the finding stays when the script changes."""
     best, limit = {}, math.dist(pos, n.target) + 16000
     stack = [(i, (), (i,), pos, 0.) for i, c in enumerate(n.cells) if n.inside(c, pos)]
     while stack:
         i, gates, seen, at, gone = stack.pop()
         if i in n.goals:
-            side = crossing([pos] + [((l[0] + r[0]) / 2, (l[1] + r[1]) / 2) for l, r in gates] + [n.target], cx, cy)
+            side = side_of([pos] + [((l[0] + r[0]) / 2, (l[1] + r[1]) / 2) for l, r in gates] + [n.target])
             best[side] = min(best.get(side, 9e9), gone + math.dist(at, n.target))
             continue
         for k, l, r in n.next[i]:
@@ -124,7 +131,7 @@ def left_less_right(pf, n, pos, cx, cy):
             to = pf.nearest(at, l, r)
             far = gone + math.dist(at, to)
             if far + math.dist(to, n.target) <= limit: stack.append((k, gates + ((l, r),), seen + (k,), to, far))
-    return best.get('left', 9e9) - best.get('right', 9e9)
+    return best
 
 
 # Where the worker starts under its patch, x from the patch's centre in fp, y below -2800: SC2 goes left up to the first, right from the second
@@ -155,6 +162,35 @@ def sides(pf, cases):
             wrong.append('P%d to P%d, %s base: SC2 goes left up to %s and right from %s, not %d and %d' % (*key[:2], 'bottom' if key[2] else 'top', max(by_x[key][0], default=None), min(by_x[key][1], default=None), left, right))
     if count < 99: wrong.append('only %d places to P6, 99 before' % count)
     return wrong, 'sides: %d places to P6 parted by %s; %d places under P0 and P1' % (count, ', '.join('%s %d to %d' % ('bottom' if b else 'top', max(l), min(r)) for b, (l, r) in sorted(found.items())), xs)
+
+
+# ---- over P5 ----
+
+# Fault K. From the right side of P3 to P4: how many starts, and how much longer the way over P5's top is than the one below it, at most
+OVER_P5 = {False: (15, 1803), True: (14, 1073)}
+
+
+def over_p5(pf, cases):
+    """SC2 goes over P5's top from every place right of P3, though the way below P5 is shorter by the script's measure. That way is open: one
+    worker takes the gap between P3 and P5 (P3 to P1, bottom base), so this is a choice of way round, as to P6. No start lies near enough to
+    the change from one way to the other to show where it is."""
+    wrong, longer, top, through = [], collections.defaultdict(list), pf.fp(166), 0
+    for c in cases:
+        w = c.walk
+        if w.home or c.source != 3: continue
+        line = [(x, pf.MIRROR - y) if w.bottom else (x, y) for x, y in w.at]
+        through += any(pf.cross(a, b, (pf.fp(127), top), (pf.fp(128), top)) for a, b in zip(line, line[1:]))
+        x, y = line[0][0] - pf.fp(126), line[0][1] - pf.fp(166.5)
+        if w.patch != 4 or not (5400 < x < 5700 and -2048 < y < 2048): continue
+        ahead = line[min(3, len(line) - 1)]
+        if line[0][1] - ahead[1] > (ahead[0] - line[0][0]) / 5: wrong.append('P3 to P4: %s %d does not go over the top of P5' % (w.file, w.loop))
+        best = lengths(pf, pf.net(w.bottom, False, 4), line[0], lambda way: 'over' if any(q[1] > top and q[0] > pf.fp(129) for q in way) else 'below')
+        longer[w.bottom].append(round(best['over'] - best['below']))
+    for bottom, expected in OVER_P5.items():
+        found = len(longer[bottom]), max(longer[bottom], default=None)
+        if found != expected: wrong.append('P3 to P4, %s base: %s starts, over P5 longer by up to %s; expected %d and %d' % ('bottom' if bottom else 'top', *found, *expected))
+    if not through: wrong.append('no worker walks between P3 and P5 any more')
+    return wrong, 'over P5: from %d places right of P3 to P4, though up to %d (top) and %d fp (bottom) longer' % (sum(map(len, longer.values())), OVER_P5[False][1], OVER_P5[True][1])
 
 
 # ---- let go ----
@@ -234,7 +270,7 @@ FAULTS = [
     ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
     ('S', 'out of P3, the wrong way at the start', 'open', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
     ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905", 'set aside', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
-    ('K', "P3 to P4 from behind the minerals: over P5's top", 'open', lambda way, at, wrong, cut: way == 'P3 to P4'),
+    ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
     ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts", 'open', lambda way, at, wrong, cut: way == 'P3 to P0'),
     ('single', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
 

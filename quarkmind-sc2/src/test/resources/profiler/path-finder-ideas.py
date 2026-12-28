@@ -80,6 +80,14 @@ NEAR_WALL = '''def near_wall(n, pos, way):
 
 
 '''
+OTHER = '''def other(a, b, ends, reach):
+    """The same edge a to b, shortened by another clearance at each end that is shortened at all."""
+    d = math.dist(a, b)
+    cut = [min(reach, .49 * d) / d if math.dist(p, q) > 1 else 0 for p, q in zip((a, b), ends)]
+    return [(p[0] + (q[0] - p[0]) * c, p[1] + (q[1] - p[1]) * c) for p, q, c in ((a, b, cut[0]), (b, a, cut[1]))]
+
+
+'''
 UNORDERED = ("((1 << late[p]) if PARTS['order'] else tilt * p[0] * p[1])", "tilt * p[0] * p[1]")
 TILT = "-1 if bottom else 1\n    n = 1 <<"
 
@@ -115,7 +123,13 @@ IDEAS = [
     (40, 'let go within 1226 fp of a footprint when the line ahead passes it by 795 fp',
      [("def follow(w):\n", NEAR_WALL + "def follow(w):\n"), (" and math.dist(pos, way[0]) < last_step\n", " and (math.dist(pos, way[0]) < last_step or near_wall(n, pos, way))\n")]),
     (41, "a corner point is pushed off the whole patch, one side after the other, as a worker is", [(NET, SIDES + NET), (OFF, WHOLE % 'brtl' + OFF)]),
-    (42, 'the same, starting with the left side', [(NET, SIDES + NET), (OFF, WHOLE % 'lbrt' + OFF)])]
+    (42, 'the same, starting with the left side', [(NET, SIDES + NET), (OFF, WHOLE % 'lbrt' + OFF)]),
+    (43, 'the way is measured over edges shortened by 1536 fp, the points stay at 1280',
+     [(NET, OTHER + NET),
+      (SEARCH, "                a, b = [q for q in self.cells[i] if q in self.cells[k]]\n                if math.dist(a, left) > math.dist(b, left): a, b = b, a\n"
+               "                to = nearest(at, *other(a, b, (left, right), 1536))\n")]),
+    (44, 'the way is measured over edge ends that are pushed off the footprints, as the points are',
+     [(SEARCH, "                to = nearest(at, self.out.get(left, left), self.out.get(right, right))\n")])]
 
 # rows without code, and why
 NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 4: 'needs a number for each start; none fits', 9: 'a second search; measured by hand, 2026-12-27',

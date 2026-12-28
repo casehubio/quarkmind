@@ -24,3 +24,5 @@
 40 | let go within 1226 fp of a footprint when the line ahead passes it by 795 fp | won 14 | lost 223 | wrong loops +609
 41 | a corner point is pushed off the whole patch, one side after the other, as a worker is | won 1 | lost 7 | wrong loops -3
 42 | the same, starting with the left side | won 1 | lost 0 | wrong loops -11
+43 | the way is measured over edges shortened by 1536 fp, the points stay at 1280 | won 2 | lost 10 | wrong loops +17
+44 | the way is measured over edge ends that are pushed off the footprints, as the points are | won 7 | lost 26 | wrong loops +346
