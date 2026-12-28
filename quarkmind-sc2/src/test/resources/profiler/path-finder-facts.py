@@ -294,13 +294,15 @@ def points(pf, cases):
 small = lambda wrong: max(max(abs(x), abs(y)) for _, x, y in wrong) <= 2
 FAULTS = [
     ('G2c', 'a step that is too long: cut back to 720 or halved', 'set aside', lambda way, at, wrong, cut: cut),
-    ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3),
+    ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3
+     or way == 'P7 to P6' and at.startswith('P2NW(') or way in ('P6 to P4', 'P6 to P5', 'P7 to P4') and len(wrong) > 2),
     ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
     ('S', 'out of P3: down round P0 or over P3, as G1', 'set aside', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
     ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905", 'set aside', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
     ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
-    ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts", 'open', lambda way, at, wrong, cut: way == 'P3 to P0'),
-    ('single', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
+    ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts; the only start that shows it", 'needs a recording', lambda way, at, wrong, cut: way == 'P3 to P0'),
+    ('P2 point', "P2 to P6: P2's corner point is let go of one loop early, at 660 fp; the only walk that shows it", 'set aside', lambda way, at, wrong, cut: way == 'P2 to P6' and at.startswith('P2NW(') and len(wrong) == 1),
+    ('new', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
 
 
 def fault(*a): return next(name for name, _, _, is_it in FAULTS if is_it(*a))
