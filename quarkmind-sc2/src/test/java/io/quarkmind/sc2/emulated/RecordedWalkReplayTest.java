@@ -41,10 +41,34 @@ class RecordedWalkReplayTest {
 
     @Test
     void everyLoopOfEveryRecordedWalk() throws Exception {
+        compare(RecordedWalks.all(), "walk-differences.txt", """
+                1: 670 walks, 21416 loops, exact 20713, off by 1 fp 56, direction 621, braking 26, stop 0
+                2: 152 walks, 4674 loops, exact 4674, off by 1 fp 0, direction 0, braking 0, stop 0
+                3-5: 222 walks, 7041 loops, exact 7041, off by 1 fp 0, direction 0, braking 0, stop 0
+                6-12: 1364 walks, 43401 loops, exact 43390, off by 1 fp 0, direction 11, braking 0, stop 0
+                13+: 2904 walks, 91108 loops, exact 91059, off by 1 fp 3, direction 33, braking 13, stop 0""");
+    }
+
+    /**
+     * What it proves: the settled rules of the step, braking, the clear line, the corner points, the push and the stop give SC2's position on every
+     * loop, shown only by recordings in which no enemy lived. The test above reads the old recordings too, most of them with a live
+     * enemy, which are no evidence. The list has the same rule: a change of the emulator never adds a line.
+     */
+    @Test
+    void everyLoopOfEveryWalkRecordedWithoutAnEnemy() throws Exception {
+        compare(RecordedWalks.withoutEnemy(), "walk-differences-noenemy.txt", """
+                1: 772 walks, 24659 loops, exact 23956, off by 1 fp 56, direction 621, braking 26, stop 0
+                2: 158 walks, 4883 loops, exact 4873, off by 1 fp 7, direction 3, braking 0, stop 0
+                3-5: 361 walks, 11443 loops, exact 11443, off by 1 fp 0, direction 0, braking 0, stop 0
+                6-12: 2080 walks, 65788 loops, exact 65776, off by 1 fp 1, direction 11, braking 0, stop 0
+                13+: 3240 walks, 101485 loops, exact 101374, off by 1 fp 1, direction 83, braking 27, stop 0""");
+    }
+
+    private void compare(List<RecordedWalks.Walk> recorded, String list, String expected) throws Exception {
         Verdict[]    total       = new Verdict[WORKERS.length];
         int[]        walks       = new int[WORKERS.length];
         List<String> differences = new ArrayList<>();
-        for (RecordedWalks.Walk walk : RecordedWalks.all()) {
+        for (RecordedWalks.Walk walk : recorded) {
             int band = 0;
             while (walk.workers() > WORKERS[band]) {band++;}
             Verdict v = replay(walk);
@@ -60,16 +84,11 @@ class RecordedWalkReplayTest {
                     LABEL[b], walks[b], v.loops, v.exact, v.rounding, v.turn, v.brake, v.stop));
         }
         List<String> known;
-        try (InputStream in = getClass().getResourceAsStream("/profiler/walk-differences.txt")) {
+        try (InputStream in = getClass().getResourceAsStream("/profiler/" + list)) {
             known = new String(in.readAllBytes()).lines().filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
         }
         assertEquals(String.join("\n", known), String.join("\n", differences));
-        assertEquals("""
-                1: 670 walks, 21416 loops, exact 20713, off by 1 fp 56, direction 621, braking 26, stop 0
-                2: 152 walks, 4674 loops, exact 4674, off by 1 fp 0, direction 0, braking 0, stop 0
-                3-5: 222 walks, 7041 loops, exact 7041, off by 1 fp 0, direction 0, braking 0, stop 0
-                6-12: 1364 walks, 43401 loops, exact 43390, off by 1 fp 0, direction 11, braking 0, stop 0
-                13+: 2904 walks, 91108 loops, exact 91059, off by 1 fp 3, direction 33, braking 13, stop 0""", String.join("\n", actual));
+        assertEquals(expected, String.join("\n", actual));
     }
 
     private static Verdict replay(RecordedWalks.Walk walk) {

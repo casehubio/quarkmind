@@ -85,20 +85,40 @@ final class RecordedWalks {
         try (Stream<Path> s = Files.list(DIR)) {
             files = s.filter(p -> p.toString().endsWith(".json") && !p.getFileName().toString().startsWith("em-")).sorted().toList();
         }
-        List<Walk> found = new ArrayList<>(files.parallelStream().map(RecordedWalks::read).flatMap(List::stream).toList());
+        return different(files, false);
+    }
+
+    /**
+     * Only the recordings in which no enemy lived: the file itself says {@code "opponentRemoved": true}. A recording with a live enemy is no
+     * evidence, at any loop (CLAUDE.md, first gotcha). Of {@code noenemy/} those that path-finder-recordings.txt lists, so that a recording
+     * session that is still writing changes nothing.
+     */
+    static List<Walk> withoutEnemy() throws Exception {
+        List<Path> files = new ArrayList<>();
+        try (Stream<Path> s = Files.list(DIR)) {
+            s.filter(p -> p.toString().endsWith(".json") && !p.getFileName().toString().startsWith("em-")).forEach(files::add);
+        }
+        Files.readAllLines(DIR.resolve("path-finder-recordings.txt")).stream().filter(l -> !l.isBlank() && !l.startsWith("#"))
+             .forEach(l -> files.add(DIR.resolve(l.strip())));
+        return different(files.stream().sorted().toList(), true);
+    }
+
+    private static List<Walk> different(List<Path> files, boolean onlyWithoutEnemy) {
+        List<Walk> found = new ArrayList<>(files.parallelStream().map(p -> read(p, onlyWithoutEnemy)).flatMap(List::stream).toList());
         found.sort(Comparator.comparingInt(Walk::workers).thenComparing(Walk::file).thenComparingLong(Walk::tag).thenComparingInt(Walk::firstLoop));
         Map<String, Walk> different = new java.util.LinkedHashMap<>();
         for (Walk w : found) {different.putIfAbsent(w.bottom + " " + w.home + w.patch + Arrays.deepToString(w.at), w);}
         return List.copyOf(different.values());
     }
 
-    private static List<Walk> read(Path path) {
+    private static List<Walk> read(Path path, boolean onlyWithoutEnemy) {
         JsonNode root;
         try {
             root = new ObjectMapper().readTree(path.toFile());
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+        if (onlyWithoutEnemy && !root.path("opponentRemoved").asBoolean()) {return List.of();}
         JsonNode rows = root.get("observations");
         if (rows == null || rows.isEmpty() || !rows.get(0).has("carrying") || !rows.get(0).has("tag")) {return List.of();}
         String               file    = path.getFileName().toString().replaceAll("(-run1)?\\.json$", "");
