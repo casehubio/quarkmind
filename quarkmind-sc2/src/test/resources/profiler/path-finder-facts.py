@@ -9,7 +9,9 @@ document is worked out again some day, so add it here in the same commit.
   sides      where SC2 changes from one way round a patch to the other
   over P5    from the right side of P3 to P4 SC2 goes over P5, though the way below it is shorter by the script's measure (fault K)
   out of P3  from the left side of P3: down round P0 or over P3 (fault S)
+  last leg   the way so far is wrong too: two families with the same last legs change over at other places (rules out row 45)
   let go     how near to P4 a worker is when SC2 lets go of P4's point before it is there (fault P)
+  P2 point   one worker lets go of P2's point one loop before the script does, at 660 fp
   points     the points beside a corner on a slanted edge: 905 fp, but 906 at P2 on the bottom base
 
 FAULTS names the fault behind every walk that is still wrong; compare-walks.py --progress counts them.
@@ -122,23 +124,23 @@ def left_less_right(pf, n, pos, cx, cy):
     return best.get('left', 9e9) - best.get('right', 9e9)
 
 
-def lengths(pf, n, pos, side_of):
+def lengths(pf, n, pos, side_of, with_last=False):
     """The length of the best way on each side, by the nearest point of each shortened edge and the target's centre. That is the script's
-    measure of 2026-12-28, kept here on its own, so that the finding stays when the script changes."""
+    measure of 2026-12-28, kept here on its own, so that the finding stays when the script changes. with_last: (length, its last leg)."""
     best, limit = {}, math.dist(pos, n.target) + 16000
     stack = [(i, (), (i,), pos, 0.) for i, c in enumerate(n.cells) if n.inside(c, pos)]
     while stack:
         i, gates, seen, at, gone = stack.pop()
         if i in n.goals:
             side = side_of([pos] + [((l[0] + r[0]) / 2, (l[1] + r[1]) / 2) for l, r in gates] + [n.target])
-            best[side] = min(best.get(side, 9e9), gone + math.dist(at, n.target))
+            best[side] = min(best.get(side, (9e9, 0)), (gone + math.dist(at, n.target), math.dist(at, n.target)))
             continue
         for k, l, r in n.next[i]:
             if k in seen: continue
             to = pf.nearest(at, l, r)
             far = gone + math.dist(at, to)
             if far + math.dist(to, n.target) <= limit: stack.append((k, gates + ((l, r),), seen + (k,), to, far))
-    return best
+    return best if with_last else {side: total for side, (total, _) in best.items()}
 
 
 # Where the worker starts under its patch, x from the patch's centre in fp, y below -2800: SC2 goes left up to the first, right from the second
@@ -221,6 +223,44 @@ def out_of_p3(pf, cases):
     return wrong, 'out of P3: 4 starts on the left side, down round P0 or over P3, to P7 top, P6 and P1 bottom'
 
 
+# ---- last leg ----
+
+# To P6, the way in by the inner corner less the other one, both without their last leg: SC2 takes the first up to, the second from; the
+# two last legs. From P1 on the bottom base, from P4, P5 and P7 on the top one
+LAST_LEG = {('P1', True): (2496, 2834, 768, 2415), ('P4, P5, P7', False): (1109, 1258, 768, 2415)}
+
+
+def last_leg(pf, cases):
+    """The same last legs, and SC2 changes over more than 1200 fp apart. So the way so far is wrong as well, and no rule for the last leg
+    alone can be right, such as "it counts at least 1536 fp" (row 45 of "What does not work")."""
+    wrong, two, one = [], (pf.fp(131), pf.fp(161.5)), (pf.fp(131), pf.fp(159.5))
+    found, seen = collections.defaultdict(lambda: ([], [], set())), set()
+    for c in cases:
+        w = c.walk
+        key = ('P1' if c.source == 1 else 'P4, P5, P7', w.bottom)
+        if w.home or w.patch != 6 or c.source not in (1, 4, 5, 7) or key not in LAST_LEG or w.at in seen: continue
+        seen.add(w.at)
+        line, n = [(x, pf.MIRROR - y) if w.bottom else (x, y) for x, y in w.at], pf.net(w.bottom, False, 6)
+        if c.source == 1:
+            x, y = line[0][0] - one[0], line[0][1] - one[1]
+            if not (-5200 < x < -2200 and -4000 < y < -2800): continue
+            inner, side_of = line[1][0] < line[0][0] or line[2][0] < line[0][0], lambda way: crossing(way, *one)
+        else:
+            side = crossing(line + [n.target], *two) if len(line) > 6 else None
+            if not side: continue
+            inner, side_of = side == 'left', lambda way: crossing(way, *two)
+        best = lengths(pf, n, line[0], side_of, True)
+        if 'left' not in best or 'right' not in best: continue
+        far = {k: total - last for k, (total, last) in best.items()}
+        found[key][not inner].append(far['left'] - far['right'])
+        found[key][2].add((round(best['left'][1]), round(best['right'][1])))
+    for key, expected in LAST_LEG.items():
+        inner, other, legs = found[key]
+        if (round(max(inner, default=9e9)), round(min(other, default=9e9))) != expected[:2] or legs != {expected[2:]}:
+            wrong.append('to P6 from %s, %s base: SC2 changes over between %.0f and %.0f with the last legs %s, not %s' % (key[0], 'bottom' if key[1] else 'top', max(inner, default=9e9), min(other, default=9e9), legs, expected))
+    return wrong, 'last leg: %d places to P6 with the last legs 768 and 2415, SC2 changes over at 1109 to 1258 and at 2496 to 2834' % sum(len(a) + len(b) for a, b, _ in found.values())
+
+
 # ---- let go ----
 
 # By where the worker goes: SC2 lets go of P4's point from the first distance from P4 on, up to the second, and keeps it at the third and fourth
@@ -258,6 +298,29 @@ def let_go(pf, cases):
         if not goes or (min(goes), max(goes)) != (first, last) or (max(outside) if patch == 3 else min(outside)) != kept or len(outside) != len(keeps):
             wrong.append('P4 to P%d: let go at %s, kept at %s' % (patch, sorted(goes), sorted(keeps)[:12]))
     return wrong, 'let go: %d times at 1134 to 1222 fp from P4, for the next point' % sum(len(g) for _, g in found.values())
+
+
+# ---- P2 point ----
+
+# The walk, the step on which SC2 steers for the next point already, and how far the worker is from P2's point then
+P2_POINT = ('gather-24w-p0-long-bot-b', 879, 660)
+
+
+def p2_point(pf, cases):
+    """One walk only. Every other worker that passes this point is on the script's loop, so nothing can be concluded yet."""
+    name, loop, near = P2_POINT
+    c = next((c for c in cases if (c.walk.file, c.walk.loop, c.walk.patch, c.walk.home) == (name, loop, 6, False)), None)
+    if not c: return ['P2 point: %s %d is gone' % (name, loop)], ''
+    w, found = c.walk, []
+    map_y = lambda y: pf.MIRROR - y if w.bottom else y
+    boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
+    aims = pf.follow(w)
+    for k in range(1, len(aims) - 1):
+        p, q, v = w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1])
+        reach = lambda t: pf.next_place(p, v, (t[0] - p[0], map_y(t[1]) - p[1]), q, boxes)
+        if max(abs(a - b) for a, b in zip(reach(aims[k]), q)) > 2: found.append((round(math.dist((p[0], map_y(p[1])), aims[k])), max(abs(a - b) for a, b in zip(reach(aims[k + 1]), q)) <= 2))
+    if found != [(near, True)]: return ['P2 point: %s %d steers for another point than the script (distance, is it the next one): %s, expected %s' % (name, loop, found, [(near, True)])], ''
+    return [], 'P2 point: let go of one loop early at %d fp, by one worker' % near
 
 
 # ---- points ----
