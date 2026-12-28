@@ -79,7 +79,7 @@ class HarvestInterruptProfilerTest {
         boolean[]                 setupDone      = {false};
         boolean[]                 moved          = {false};
         long[]                    targetTag      = {-1};
-        Set<String>               enemyTypesSeen = new java.util.HashSet<>();
+        EnemyWatch                enemy          = new EnemyWatch();
 
         transport.runGameLoop(new SC2FrameCallback() {
             @Override
@@ -103,11 +103,7 @@ class HarvestInterruptProfilerTest {
                 }
 
                 if (loop >= 22) {
-                    for (var u : allUnits) {
-                        if (u.getAlliance() == Alliance.ENEMY && u.getType() instanceof Units et) {
-                            enemyTypesSeen.add(et.toString());
-                        }
-                    }
+                    enemy.look(loop, allUnits);
                 }
 
                 if (!setupDone[0] && loop >= 22) {
@@ -260,7 +256,7 @@ class HarvestInterruptProfilerTest {
         out.put("secondOrderLoop", secondLoop[0]);
         out.put("observations", obsList);
 
-        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], out, enemyTypesSeen);
+        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], out, enemy);
         System.out.printf("[Interrupt-%s] Wrote %d observations to %s%n", name, obsList.size(), outPath);
     }
 }

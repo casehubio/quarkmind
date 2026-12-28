@@ -157,7 +157,7 @@ class DockPickSweepProfilerTest {
         float[][]                 thPos          = {null};
         List<Integer>             enemyKillLoops = new ArrayList<>();
         int[]                     lastLoop       = {0};
-        Set<String>               enemyTypesSeen = new java.util.HashSet<>();
+        EnemyWatch                enemy          = new EnemyWatch();
 
         transport.runGameLoop(new SC2FrameCallback() {
             int     loopCount;
@@ -437,14 +437,13 @@ class DockPickSweepProfilerTest {
                     }
                 }
 
+                if (loop >= 22) {enemy.look(loop, raw.getUnits());}
+
                 if (!cleared) {
                     if (loop < 22) {return;}
                     var kb = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
                     for (var u : raw.getUnits()) {
                         if (!(u.getType() instanceof Units type)) {continue;}
-                        if (u.getAlliance() == Alliance.ENEMY) {
-                            enemyTypesSeen.add(type.toString());
-                        }
                         if ((u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_PROBE)
                             || u.getAlliance() == Alliance.ENEMY) {
                             kb.addTag(u.getTag().getValue());
@@ -464,7 +463,6 @@ class DockPickSweepProfilerTest {
                 for (var u : raw.getUnits()) {
                     if (u.getAlliance() == Alliance.ENEMY) {
                         enemies.add(u.getTag().getValue());
-                        if (u.getType() instanceof Units et) { enemyTypesSeen.add(et.toString()); }
                     }
                 }
                 if (!enemies.isEmpty()) {
@@ -798,7 +796,7 @@ class DockPickSweepProfilerTest {
         out.put("totalObservations", obsList.size());
         out.put("observations", obsList);
 
-        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], out, enemyTypesSeen);
+        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], out, enemy);
         System.out.printf("[Pick-%s] Wrote %d observations, %d trials to %s%n", name, obsList.size(), trials.size(), outPath);
     }
 }

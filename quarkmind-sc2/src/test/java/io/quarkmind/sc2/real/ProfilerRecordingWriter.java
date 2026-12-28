@@ -8,23 +8,24 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
 
 class ProfilerRecordingWriter {
 
     static Path write(boolean removeOpponent, String setupName, float[] thPosition,
-                      LinkedHashMap<String, Object> data, Set<String> enemyTypesSeen) throws IOException {
-        return write(removeOpponent, setupName, thPosition, data, enemyTypesSeen,
+                      LinkedHashMap<String, Object> data, EnemyWatch enemy) throws IOException {
+        return write(removeOpponent, setupName, thPosition, data, enemy,
                      Path.of(System.getProperty("user.dir")).resolve("src/test/resources/profiler/noenemy"));
     }
 
     static Path write(boolean removeOpponent, String setupName, float[] thPosition,
-                      LinkedHashMap<String, Object> data, Set<String> enemyTypesSeen, Path dir) throws IOException {
+                      LinkedHashMap<String, Object> data, EnemyWatch enemy, Path dir) throws IOException {
         if (!removeOpponent) {
             throw new IllegalStateException(
                     "removeOpponent is false — the recording is useless. Use -Psc2.");
+        }
+        if (enemy.alive() != null) {
+            throw new IllegalStateException("a live enemy, the recording is useless: " + enemy.alive());
         }
 
         var ordered = new LinkedHashMap<String, Object>();
@@ -33,7 +34,8 @@ class ProfilerRecordingWriter {
             ordered.put(e.getKey(), e.getValue());
             if ("map".equals(e.getKey())) {
                 ordered.put("opponentRemoved", true);
-                ordered.put("enemySeen", new ArrayList<>(new TreeSet<>(enemyTypesSeen)));
+                ordered.put("enemySeen", new ArrayList<>(enemy.types()));
+                ordered.put("enemyKilled", enemy.killed());
                 ordered.put("options", collectOptions());
             }
         }

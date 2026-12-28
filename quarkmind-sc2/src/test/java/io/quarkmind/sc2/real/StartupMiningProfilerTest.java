@@ -66,7 +66,7 @@ class StartupMiningProfilerTest {
         float[][]                 thPos          = {null};
         int[]                     loopRef        = {0};
         boolean[]                 enemiesKilled  = {false};
-        Set<String>               enemyTypesSeen = new java.util.HashSet<>();
+        EnemyWatch                enemy          = new EnemyWatch();
 
         transport.runGameLoop(new SC2FrameCallback() {
             @Override
@@ -92,11 +92,7 @@ class StartupMiningProfilerTest {
                 }
 
                 if (loop >= 5) {
-                    for (var u : allUnits) {
-                        if (u.getAlliance() == Alliance.ENEMY && u.getType() instanceof Units et) {
-                            enemyTypesSeen.add(et.toString());
-                        }
-                    }
+                    enemy.look(loop, allUnits);
                 }
 
                 if (!enemiesKilled[0] && loop >= 1) {
@@ -172,7 +168,7 @@ class StartupMiningProfilerTest {
         out.put("totalObservations", obsList.size());
         out.put("observations", obsList);
 
-        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], out, enemyTypesSeen);
+        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], out, enemy);
         System.out.printf("[%s] Wrote %d observations to %s%n", name, obsList.size(), outPath);
     }
 }

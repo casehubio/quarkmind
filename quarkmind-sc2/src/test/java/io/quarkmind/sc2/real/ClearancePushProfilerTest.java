@@ -72,7 +72,7 @@ class ClearancePushProfilerTest {
         int[]                     loopRef = {0};
         int[]                     round   = {-1};   // -1 = clearing the map
         int[]                     since   = {0};    // loops since this round began
-        java.util.Set<String>     enemyTypesSeen = new java.util.HashSet<>();
+        EnemyWatch                enemy   = new EnemyWatch();
 
         transport.runGameLoop(new SC2FrameCallback() {
             @Override
@@ -88,11 +88,7 @@ class ClearancePushProfilerTest {
                          .sorted(Comparator.comparingDouble(u -> distance(at(u), nexus[0]))).forEach(u -> patches.put(u.getTag().getValue(), at(u)));
                 }
                 if (loop < 22) {return;}
-                for (Unit u : units) {
-                    if (u.getAlliance() == Alliance.ENEMY && u.getType() instanceof Units et) {
-                        enemyTypesSeen.add(et.toString());
-                    }
-                }
+                enemy.look(loop, units);
                 List<Unit> probes = units.stream().filter(u -> u.getAlliance() == Alliance.SELF && u.getType() == Units.PROTOSS_PROBE).toList();
                 int        s      = since[0]++;
                 if (round[0] < 0) {
@@ -139,7 +135,7 @@ class ClearancePushProfilerTest {
         out.put("thPosition", nexus[0]);
         out.put("patchPositions", patches);
         out.put("observations", rows);
-        Path path = ProfilerRecordingWriter.write(transport.removeOpponent, name, nexus[0], out, enemyTypesSeen);
+        Path path = ProfilerRecordingWriter.write(transport.removeOpponent, name, nexus[0], out, enemy);
         System.out.printf("[ClearancePush-%s] %d rounds, %d observations to %s%n", name, rounds.size(), rows.size(), path);
     }
 

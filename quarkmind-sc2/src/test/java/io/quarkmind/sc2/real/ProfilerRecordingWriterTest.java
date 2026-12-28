@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,14 +30,34 @@ class ProfilerRecordingWriterTest {
         var data = sampleData();
         float[] thTop = {126.5f, 162.5f};
         var ex = assertThrows(IllegalStateException.class,
-                () -> ProfilerRecordingWriter.write(false, "one-worker-p0", thTop, data, Set.of(), tempDir));
+                () -> ProfilerRecordingWriter.write(false, "one-worker-p0", thTop, data, seen("PROTOSS_NEXUS"),tempDir));
         assertTrue(ex.getMessage().contains("removeOpponent"));
+    }
+
+    /** The first type is the town hall and stays, the others are killed on the loop they appear. */
+    private static EnemyWatch seen(String... types) {
+        var watch = new EnemyWatch();
+        watch.see(22, 1, types[0]);
+        watch.see(23, 1, types[0]);
+        watch.see(24, 1, types[0]);
+        for (int i = 1; i < types.length; i++) {watch.see(23, 1 + i, types[i]);}
+        return watch;
+    }
+
+    @Test
+    void refusesWhenAnEnemyUnitLivesOn() {
+        var watch = seen("TERRAN_COMMAND_CENTER", "TERRAN_SCV");
+        watch.see(25, 2, "TERRAN_SCV");
+        var ex = assertThrows(IllegalStateException.class,
+                () -> ProfilerRecordingWriter.write(true, "x", new float[]{126.5f, 162.5f}, sampleData(), watch, tempDir));
+        assertTrue(ex.getMessage().contains("TERRAN_SCV"));
+        assertEquals(0, tempDir.toFile().list().length);
     }
 
     @Test
     void topBaseNaming() throws Exception {
         float[] thTop = {126.5f, 162.5f};
-        Path path = ProfilerRecordingWriter.write(true, "one-worker-p0", thTop, sampleData(), Set.of(), tempDir);
+        Path path = ProfilerRecordingWriter.write(true, "one-worker-p0", thTop, sampleData(), seen("PROTOSS_NEXUS"),tempDir);
         assertEquals("one-worker-p0-top-a-run1.json", path.getFileName().toString());
         assertTrue(Files.exists(path));
     }
@@ -46,7 +65,7 @@ class ProfilerRecordingWriterTest {
     @Test
     void bottomBaseNaming() throws Exception {
         float[] thBot = {126.5f, 45.5f};
-        Path path = ProfilerRecordingWriter.write(true, "one-worker-p0", thBot, sampleData(), Set.of(), tempDir);
+        Path path = ProfilerRecordingWriter.write(true, "one-worker-p0", thBot, sampleData(), seen("PROTOSS_NEXUS"),tempDir);
         assertEquals("one-worker-p0-bot-a-run1.json", path.getFileName().toString());
     }
 
@@ -54,7 +73,7 @@ class ProfilerRecordingWriterTest {
     void letterIncrementsWhenFileExists() throws Exception {
         float[] thTop = {126.5f, 162.5f};
         Files.createFile(tempDir.resolve("one-worker-p0-top-a-run1.json"));
-        Path path = ProfilerRecordingWriter.write(true, "one-worker-p0", thTop, sampleData(), Set.of(), tempDir);
+        Path path = ProfilerRecordingWriter.write(true, "one-worker-p0", thTop, sampleData(), seen("PROTOSS_NEXUS"),tempDir);
         assertEquals("one-worker-p0-top-b-run1.json", path.getFileName().toString());
     }
 
@@ -64,7 +83,7 @@ class ProfilerRecordingWriterTest {
         float[] thTop = {126.5f, 162.5f};
         var data = sampleData();
         Path path = ProfilerRecordingWriter.write(true, "test", thTop, data,
-                Set.of("TERRAN_COMMAND_CENTER"), tempDir);
+                seen("TERRAN_COMMAND_CENTER"), tempDir);
 
         var mapper = new ObjectMapper();
         var written = mapper.readValue(path.toFile(), LinkedHashMap.class);
@@ -77,7 +96,8 @@ class ProfilerRecordingWriterTest {
         int mapIdx = keys.indexOf("map");
         assertEquals("opponentRemoved", keys.get(mapIdx + 1));
         assertEquals("enemySeen", keys.get(mapIdx + 2));
-        assertEquals("options", keys.get(mapIdx + 3));
+        assertEquals("enemyKilled", keys.get(mapIdx + 3));
+        assertEquals("options", keys.get(mapIdx + 4));
     }
 
     @Test
@@ -85,7 +105,7 @@ class ProfilerRecordingWriterTest {
     void enemySeenSortedAlphabetically() throws Exception {
         float[] thTop = {126.5f, 162.5f};
         Path path = ProfilerRecordingWriter.write(true, "test", thTop, sampleData(),
-                Set.of("ZERG_ZERGLING", "TERRAN_COMMAND_CENTER", "PROTOSS_ZEALOT"), tempDir);
+                seen("TERRAN_COMMAND_CENTER", "ZERG_ZERGLING", "PROTOSS_ZEALOT"), tempDir);
 
         var mapper = new ObjectMapper();
         var written = mapper.readValue(path.toFile(), LinkedHashMap.class);
@@ -116,8 +136,8 @@ class ProfilerRecordingWriterTest {
     @Test
     void neverOverwritesExistingFile() throws Exception {
         float[] thTop = {126.5f, 162.5f};
-        Path first = ProfilerRecordingWriter.write(true, "s", thTop, sampleData(), Set.of(), tempDir);
-        Path second = ProfilerRecordingWriter.write(true, "s", thTop, sampleData(), Set.of(), tempDir);
+        Path first = ProfilerRecordingWriter.write(true, "s", thTop, sampleData(), seen("PROTOSS_NEXUS"),tempDir);
+        Path second = ProfilerRecordingWriter.write(true, "s", thTop, sampleData(), seen("PROTOSS_NEXUS"),tempDir);
         assertNotEquals(first, second);
         assertTrue(Files.exists(first));
         assertTrue(Files.exists(second));
@@ -129,7 +149,7 @@ class ProfilerRecordingWriterTest {
     void writesToSpecifiedDirectory() throws Exception {
         Path sub = tempDir.resolve("deep/sub");
         float[] thTop = {126.5f, 162.5f};
-        Path path = ProfilerRecordingWriter.write(true, "test", thTop, sampleData(), Set.of(), sub);
+        Path path = ProfilerRecordingWriter.write(true, "test", thTop, sampleData(), seen("PROTOSS_NEXUS"),sub);
         assertTrue(path.startsWith(sub));
         assertTrue(Files.exists(path));
     }
