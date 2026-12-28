@@ -157,7 +157,7 @@ Not by these rules yet:
 - Arrival is the first loop within 0.375u of the 2×1 footprint, so the outline has rounded corners. The dock point is where the worker's own straight approach line crosses that outline, first loop inside. Workers sharing a patch have no separate dock slots.
 - Retargets chain dock to dock (up to 6 hops in one trip).
 - There is no home patch. The next trip targets the patch last mined (15648 of 15648).
-- Harvest is a fixed timer: 45 loops after the first loop at rest, so the cargo shows 46 loops after landing. Then an 8-loop pause. An interrupted harvest keeps nothing: no partial cargo, and the next harvest takes the full time (20 recordings, broken off after 10, 25 and 40 loops). A worker in its pause does not count as an occupant.
+- Harvest is a fixed timer: 45 loops after the first loop at rest, so the cargo shows 46 loops after landing. Then an 8-loop pause. An interrupted harvest keeps nothing: no partial cargo, and the next harvest takes the full time (20 recordings, broken off after 10, 25 and 40 loops). A worker in its pause does not count as an occupant: **the patch is free on the loop the cargo appears.** The next cargo there comes 46 loops after that, or after the next worker has landed, whichever is later (13243 of 13244; against it `production-ramp-36w-bot-a` 2031, one loop late, not explained). First come, first served (1618 of 1618). The pause lasts 8 loops, whoever mines beside it (16727 of 16727). All three are held by `decision-facts.py`.
 
 **Stay or leave**
 
@@ -200,7 +200,8 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 - *One worker at the dock:* leaves at 25 loops or more left when an acceptable patch exists. A patch that has more workers in total than its own patch, itself counted, is not taken. At exactly 25 SC2 goes by its unit list (above); the emulator always leaves there.
 - *Two or more at the dock:* leaves, but only when some dock holds fewer workers. SC2 leaves nearly always with up to 17 workers and about every second time with 24 and 36. The rule "3 against none" (leave at 24 or fewer when a patch has nobody) is not in the emulator.
 - *Which patch:* acceptable ones first, then fewer unacceptable workers, empty dock, not mined in the last 170 loops, whole number of the distance to the centre (one more when the line is blocked), then the map scan. SC2's memory of a mined patch is 151 to 189 loops long, and how much a blocked line counts has no exact rule.
-- *Patch lock:* after a miner leaves, a worker that has *not* waited there must wait 22 loops (`patch-docking-overhead-loops`). Calibrated in #631 on delivery counts, not seen in a per-loop recording. To be checked on rung 2.
+- *Handover, same as SC2 (#924):* the patch is free on the loop its miner has the cargo. Whoever landed there first mines from that loop on; the miner stands 8 loops longer and then walks. A worker that lands at a free patch mines at once. There is no lock.
+- *Sent on, same as SC2 (#924):* arrival on loop n, decision and first step on n + 1. One that stands at the next patch already does not walk and mines from n + 2 on.
 - *Start:* 12 workers on SC2's 12 tiles, all sent to P4 on loop 0 (rung 1f). New workers appear at the nexus edge towards the minerals. The exact place is not checked against SC2 (rung 1k).
 - *How often it differs from SC2, on recorded arrivals without an enemy:* stay or leave on 696 of 12644. The patch, when both leave: 821 of 4291 outside the `sweep-*` runs. In the sweeps 1355 of 2920, but those recordings start too late to show which patches were mined just before. Every single one is in `profiler/arrival-differences-noenemy.txt`.
 - *Settings that do nothing* (#856): listed in §19. `RerouteDiagnosticTest` and parts of `ContentionCalibrationDiagnosticTest` still sweep some of them, so those sweeps show no difference whatever the value.
@@ -228,6 +229,8 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 | 1b | The nexus outline has its corners cut by 1.5 | Held: ±1 fp is noticed | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1c | Whole cycles of a lone worker | Held: cycle lengths equal SC2 and every loop is at SC2's exact position, on all 8 patches of both bases | `LiveWorkerCycleTest#cycleLengthsEqualSC2`, `LiveWorkerCycleTest#loopsAtSC2sExactPosition` | `noenemy/one-worker-p*` |
 | 1c | Cargo 46 loops after landing, next step 54 loops after landing | Held | `LiveWorkerCycleTest#getsTheCargoOnSC2sLoop`, `LiveWorkerCycleTest#standsAtThePatchAsLongAsSC2` | `noenemy/one-worker-p*` |
+| 2a | A patch is free on the loop the cargo appears; who landed first mines next; the miner stands 8 loops longer | Held: one loop later is noticed | `NextHarvestTest#aPatchIsFreeOnTheLoopTheCargoAppears`, `NextHarvestTest#theMinerStandsEightLoopsWithItsCargo`, `RecordingScriptsTest#sc2DecidesAsWritten` | `noenemy/start-12w-*` |
+| 2a | A worker sent on makes its first step on the loop after its arrival; one that need not walk mines one loop later | Held | `NextHarvestTest#aWorkerSentOnStepsOnTheLoopAfterItsArrival`, `GameStartTest#afterTheFirstWalkMostWorkersAreExactAndTheOthersGoElsewhere` | `noenemy/start-12w-*` |
 | 1d | Top speed 720, acceleration 40, heading blend 16:15, normalise bit by bit, turning at once within 1536 fp of a corner point | Held: every recorded one-worker step to the 8 patches is exact | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1e | A line nearer than 0.25 to a neighbour patch is not walked. SC2 shifts the line sideways by 0.25, in whole fp rounded down, and asks on which side the corner is | Held: 0.07 fp is noticed | `LineClearanceTest#tooCloseExactlyWhereSc2KeepsTheCornerPoint`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1j | While walking, the worker looks along its line again. If it now comes within 1024 fp of a footprint, it chooses its route anew | Held | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
@@ -260,7 +263,6 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 |---|---|---|---|
 | Which patch a worker is sent on to: whole-number distance, blocked line, mined 151 to 189 loops ago, ties by a scan of the map | §15b | Counted with a live enemy. `ArrivalDecisionTest` lists where the emulator differs, not whether the rules are SC2's | A count on `noenemy/sweep-*`, rung 3 |
 | When SC2 stays at a dock with two or more, with 24 and 36 workers | §0 | Not known; only the counts are held | Rung 4 |
-| The lock of 22 loops after a miner leaves | §3 | Fitted, never seen in SC2 | Rung 2 |
 | 32 loops inside a geyser, geyser distances, 1044 or 1204 gas with 6 workers | §4 | Recorded with a live enemy or from replays | New recordings, rung 1l |
 | Cargo and standing time of a MULE | §4 | Fitted to one total; its test compares the emulator with itself | A recording, rung 10 |
 | Distances of the patches on TorchesAIE | §5 | Geometry, no test on the numbers | Low value: every exact walk depends on the positions |
@@ -276,7 +278,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 - *The emulator repeats itself* (#843): two fresh games in one JVM are the same on every loop, and a mesh built twice has its triangles in the same order. `TwoFreshGamesTest`; with the old fault put back it turns red.
 - *A recorder writes no file when an enemy lives on:* a unit seen on a third loop (the kill takes two), a second town hall, or nothing seen at all. `EnemyWatchTest`.
 
-**Shown by breaking them.** `profiler/break-rules.py` changes each of 55 rules in the game code by the smallest amount and runs only tests that read recordings without an enemy (2026-12-28, after the path finder came into the game): 54 turn a test red. The last one is an *assumption*, not a rule: whether a line that *ends* exactly 1024 fp from a footprint is walked. No recorded line does. (A line that *passes* a corner at the limit is another thing, and held.)
+**Shown by breaking them.** `profiler/break-rules.py` changes each of 60 rules in the game code by the smallest amount and runs only tests that read recordings without an enemy (2026-12-28, with #924): 59 turn a test red. The last one is an *assumption*, not a rule: whether a line that *ends* exactly 1024 fp from a footprint is walked. No recorded line does. (A line that *passes* a corner at the limit is another thing, and held.)
 
 **A live opponent changes our recordings (settled, 2026-12-23).** Every game is played against SC2's computer player. The recorders meant to kill it, but SC2 only gives us the units in sight, so its base lived on. Six games of 12 workers on the top base, with the opponent alive and hidden: from loop 898 or 899 on, four of them show other first three steps home from P6 (towards a point near (517100, 658535) instead of P1's corner point). One of the four changed back by loop 1023. Three games of 3300 loops with the opponent killed, one against each race: none.
 
@@ -597,6 +599,7 @@ Every other idea that failed, in one place. "Where" names the passage with the n
 | Going round | A full octagon round every corner in place of the diagonal point | Nine starts from P2 to P6 would take a point SC2 does not | "The diagonal point" | `LoneWalkTest`, `RecordedWalkReplayTest` |
 | Phases | Fitted lengths: approach 11.5, 20 or 23, after the harvest 0 or 7, drop 12, 7 or 2, stagger of 6.1 loops, first delay of 40 | Each made up for a mistake elsewhere: a wrong route, or one spawn point in place of twelve | §14 "Phases of the harvest", "Initial worker stagger" | `LiveWorkerCycleTest`, `GameStartTest` |
 | Phases | A fixed dock radius between 0.344 and 0.370 | It is the outline at 0.375, crossed in whole steps | §15b Finding 1 | `RecordedWalkReplayTest` |
+| Phases | A lock of 22 loops on a patch after its miner has left; the patch taken until the miner walks | Fitted to delivery counts (#631). SC2 frees the patch 8 loops before the miner walks. The lock hid that the emulator earns too much with 23 and 31 workers | "Auto-mining contention", #924 | `NextHarvestTest`, `RecordingScriptsTest#sc2DecidesAsWritten`; `break-rules.py` |
 | Phases | A circle, a rounded rectangle or a shifted rectangle for the place of dropping | It is the nexus outline with cut corners | §15b "How far from the nexus" | `RecordedWalkReplayTest` |
 | Many workers | Collision or steering between mining workers | SC2 has none; they walk through each other | §15 | `RecordedWalkReplayTest` |
 | Many workers | Slots at the dock | Workers of one patch use the same point | §15b Finding 6 | `RecordedWalkReplayTest` |
@@ -1332,7 +1335,7 @@ python3 -m venv /tmp/mpsc2-env
 
 ## Current Accuracy
 
-**Taken again on 2026-12-28 after SC2's path finder came into the game code (#916, `c8bbc7de`)**, against recordings without an enemy: the route table, the balances, the runs with SC2's own build times and the mean walks. Nothing was tuned. The text below on older runs: **Measured on 2026-12-25**, on TorchesAIE terrain. The routes and the balances with a fixed number of workers are from `5194c552`, 4 walks of rung 1j open; there "before" is after the push out to 1024 fp, earlier the same day. The mean walks are from `172c01d6` and were not measured again. Nothing was tuned. In the tables with a fixed number of workers and gas every number is the same with the physics engine off and on (`DualRunCalibrationTest#totalsAtTheLastTick`, `-Pdiagnostic`, prints both). The pinned runs and the walk distances were measured with the engine off. Elsewhere "before" is 2026-12-24 after rung 1m, `e9e4476e`; between the two only the way round corners changed.
+**Taken again on 2026-12-28 after a patch became free on SC2's loop (#924)**, against recordings without an enemy: the route table, the balances, the runs with SC2's own build times and the mean walks. Nothing was tuned. The text below on older runs: **Measured on 2026-12-25**, on TorchesAIE terrain. The routes and the balances with a fixed number of workers are from `5194c552`, 4 walks of rung 1j open; there "before" is after the push out to 1024 fp, earlier the same day. The mean walks are from `172c01d6` and were not measured again. Nothing was tuned. In the tables with a fixed number of workers and gas every number is the same with the physics engine off and on (`DualRunCalibrationTest#totalsAtTheLastTick`, `-Pdiagnostic`, prints both). The pinned runs and the walk distances were measured with the engine off. Elsewhere "before" is 2026-12-24 after rung 1m, `e9e4476e`; between the two only the way round corners changed.
 
 **Route** (the measure that counts, `RecordedWalkReplayTest`, no terrain):
 
@@ -1345,38 +1348,39 @@ python3 -m venv /tmp/mpsc2-env
 
 **Minerals, fixed number of workers, balance at tick 304** (playbooks `cal-mineral-*`; the first column is the name, the second the workers really there at the end):
 
-| Playbook | Workers | SC2 | EM | Difference | EM before the path finder |
+| Playbook | Workers | SC2 | EM | Difference | EM before #924 |
 |---|---|---|---|---|---|
 | 4w | 4 | 1165 | 1165 | 0 | 1165 |
 | 6w | 6 | 1735 | 1745 | +0.6% | 1745 |
-| 8w | 8 | 2315 | 2270 | −1.9% | 2270 |
-| 10w | 10 | 2860 | 2865 | +0.2% | 2865 |
-| 12w Protoss | 12 | 3415 | 3370 | −1.3% | 3395 |
-| 12w Terran | 12 | 3415 | 3370 | −1.3% | 3320, at the wrong place |
-| 12w Zerg | 12 | 3460 | 3410 | −1.4% | 3320, at the wrong place |
-| 16w | 23 | 4345 | 3945 | −9.2% | 3945 |
-| 24w | 31 | 4065 | 3525 | −13.3% | 3545 |
-| 32w | 36 | 3725 | 3060 | −17.9% | 3050 |
-| 40w | 36 | 3705 | 2565 | −30.8% | 2560 |
-| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3555 | 2885 | −18.8% | 2750, at the wrong place |
+| 8w | 8 | 2315 | 2275 | −1.7% | 2270 |
+| 10w | 10 | 2860 | 2875 | +0.5% | 2865 |
+| 12w Protoss | 12 | 3415 | 3395 | −0.6% | 3370 |
+| 12w Terran | 12 | 3415 | 3395 | −0.6% | 3370 |
+| 12w Zerg | 12 | 3460 | 3440 | −0.6% | 3410 |
+| 16w | 23 | 4345 | 4610 | +6.1% | 3945 |
+| 24w | 31 | 4065 | 4250 | +4.6% | 3525 |
+| 32w | 36 | 3725 | 3785 | +1.6% | 3060 |
+| 40w | 36 | 3705 | 3280 | −11.5% | 2565 |
+| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3555 | 3560 | +0.1% | 2885 |
 
 Until this day the race models of Terran and Zerg put the town hall at (8, 8) whatever place they were given. Their runs, and the MULE's, stood on made-up patches off the map, so no older number of theirs says anything about SC2's base (`GameStartTest#everyRaceStartsWhereItIsTold`).
 
-Where Protoss lost 25 minerals (12 workers) and 20 (31 workers) with the path finder, errors cancelled before. **The start with 12 workers shows it:** 22 of the first 40 ticks are equal, on the others the emulator is 5 to 15 behind, never ahead (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`); before it was 29. But loop by loop the start is nearer to SC2 than it was: on 2024 (bottom) and 2008 (top) of 6000 loops a worker stands exactly where SC2's does, before on 1611 and 1831. The cause of what is left is known (`GameStartTest#afterTheFirstWalkTheEmulatorIsOneLoopLateOrGoesElsewhere`), it is a decision and no walk:
+**What #924 changed.** A patch is free on the loop its miner has the cargo (before: 8 loops later, and for a worker that had not waited 30 loops later), and a worker sent on steps on the loop of its decision. The fitted lock of 22 loops had hidden the other side: with 23 and 31 workers the emulator now earns too much, not too little. The lock had covered that fault. Where it comes from is not known; who is sent on, and where to, still differs from SC2 (rungs 2 to 4). The lock is not to come back for it.
 
-- *One loop late.* A worker that comes to a taken patch on loop n and is sent on has made its first step to the next patch on loop n + 1 in SC2, on n + 2 in the emulator. Six of the 12 then go SC2's way exactly, one loop behind. The first miner leaves the patch one loop late too (202, SC2 201).
-- *Another patch.* Five of the 12 are sent elsewhere than in SC2, or on where SC2 lets them wait. Rungs 2a, 2 and 3.
+**The start with 12 workers:** on 4664 (bottom) and 4016 (top) of 6000 loops a worker stands exactly where SC2's does, before on 2024 and 2008. 9 and 7 of the 12 are exact on all 500 loops (`GameStartTest#afterTheFirstWalkMostWorkersAreExactAndTheOthersGoElsewhere`). 30 of the first 40 ticks are equal, before 22, and on the others the emulator is one load behind (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`). What is left is a decision and no walk:
+
+- *Another patch.* Three of the 12 (bottom) and five (top) are sent elsewhere than in SC2, or on where SC2 lets them wait. Rungs 2 and 3.
 
 **Minerals and gas with SC2's own build times** (`pinned*` tests of `DualRunCalibrationTest`; last tick of the recording, 304 for one base, 449 for two):
 
 | Playbook | Minerals SC2 | EM | | Gas SC2 | EM | Workers SC2 / EM |
 |---|---|---|---|---|---|---|
-| One base, probes only | 3695 | 3070 | −16.9% | – | – | 36 / 36 |
-| Two bases, Protoss | 3560 | 2030 | −43.0% | 1700 | 1220 | 75 / 75 |
-| Two bases, Terran | 2440 | 1670 | −31.6% | 1072 | 1028 | 73 / 73 |
-| Two bases, Zerg | 3000 | 2920 | −2.7% | 1304 | 1496 | 77 / 77 |
+| One base, probes only | 3695 | 3590 | −2.8% | – | – | 36 / 36 |
+| Two bases, Protoss | 3560 | 2510 | −29.5% | 1700 | 1220 | 75 / 75 |
+| Two bases, Terran | 2440 | 2050 | −16.0% | 1072 | 1024 | 73 / 73 |
+| Two bases, Zerg | 3000 | 3355 | +11.8% | 1304 | 1496 | 77 / 77 |
 
-The SC2 gas of the two-base runs is no evidence (building beside the geyser, §4). Against the old recordings the emulator had 2115, 6374 and 3765 minerals: it follows SC2's build times, which are others now. Terran had 4785 and Zerg 2615 minerals until they stood at the right place.
+The SC2 gas of the two-base runs is no evidence (building beside the geyser, §4). Against the old recordings the emulator had 2115, 6374 and 3765 minerals: it follows SC2's build times, which are others now. Terran had 4785 and Zerg 2615 minerals until they stood at the right place. Before #924 it was 3070 for one base, then 2030, 1670 and 2920.
 
 The two-base numbers say little about the worker walk. The second town hall of these recordings does not stand at a mineral line, and SC2 lists no worker mining there at the end. The emulator gives it every patch within 12 tiles: none for Protoss (it then makes up 8), 11 for Terran, 2 for Zerg. At the end it has 46 (Terran) and 49 (Zerg) of its workers mining there. Rung 11. (Counted when Terran and Zerg stood at the wrong place; not again.)
 
@@ -1387,12 +1391,12 @@ The two-base numbers say little about the worker walk. The second town hall of t
 | w/p | Workers | EM | SC2 (§0) | Difference | Sent on | Spread at the end, P0 to P7 |
 |---|---|---|---|---|---|---|
 | 1.0 | 8 | 2.935u | 2.92u | +0.5% | 6 | [1,1,1,1,2,1,0,1] |
-| 1.5 | 12 | 2.886u | 2.96u | −2.5% | 11 | [2,1,2,1,2,1,1,2] |
-| 2.0 | 16 | 2.941u | 3.162u | −7.0% | 21 | [2,2,2,2,2,2,2,2] |
-| 3.0 | 24 | 4.301u | 3.948u | +8.9% | 793 | [5,4,5,1,5,1,2,1] |
-| 4.5 | 36 | 5.046u | 4.296u | +17.5% | 1131 | [6,6,6,3,6,3,3,3] |
+| 1.5 | 12 | 2.881u | 2.96u | −2.7% | 11 | [2,1,2,1,2,1,1,2] |
+| 2.0 | 16 | 2.933u | 3.162u | −7.2% | 26 | [2,2,2,2,2,2,2,2] |
+| 3.0 | 24 | 3.692u | 3.948u | −6.5% | 430 | [6,6,6,0,6,0,0,0], small patches empty |
+| 4.5 | 36 | 6.852u | 4.296u | +59.5% | 2179 | [9,9,9,0,9,0,0,0], small patches empty |
 
-The emulator also starts with all workers at once, all sent to one patch, but not yet from the places and the loop of the recordings, and its trips are counted from loop 2200 to 8800, SC2's from loop 46 to 1145 with the first trips. So this table is not a like-for-like comparison, and with many workers its numbers jump: at 36 the mean fell from 4.997 to 4.358 with the push out to 1024 fp, which changes few steps, and rose to 5.046 with the path finder, which made 103 recorded walks exact and none wrong. The one that counts starts the emulator from the recording (§0, rungs 3 and 4).
+The emulator also starts with all workers at once, all sent to one patch, but not yet from the places and the loop of the recordings, and its trips are counted from loop 2200 to 8800, SC2's from loop 46 to 1145 with the first trips. So this table is not a like-for-like comparison, and with many workers its numbers jump: at 36 the mean fell from 4.997 to 4.358 with the push out to 1024 fp, which changes few steps, and rose to 5.046 with the path finder, which made 103 recorded walks exact and none wrong. **Since #924 the last two rows say nothing about walks:** the four small patches run out before loop 8800, and all workers go to the other four. The test gives them 750 minerals, and with that many workers every patch yields 870 to 950 in the time. SC2 gives them 900 (`decision-facts.py`, "minerals"). The one that counts starts the emulator from the recording (§0, rungs 3 and 4).
 
 At 24 workers the emulator sent a worker on (counted 2026-12-24, not again) during 61% of its trips (766 of 1257), SC2 during 14.1% (83 of 589, `like-for-like-24w` run 3 to 6). Its workers are mostly spread evenly, 3 on each patch, so an uneven spread is not the cause, as an earlier version of this section said. The cause is open: rungs 2 to 4.
 
@@ -1637,7 +1641,7 @@ How a worker walks, stops, stays or leaves: §0. Current accuracy: §Current Acc
 | Deposit | 0 loops | Cargo gone on landing, first step out on the next loop (#883, #895) | **Exact** | `starcraft.physics.worker.deposit-duration-loops` |
 | Outline of a patch | 2×1 tiles grown by 0.375, round corners | Rung 1a | **Exact** | `starcraft.physics.geometry.patch-hw`, `patch-hh`, `arrival-outline-radius` |
 | Outline of the nexus | 5×5 tiles, corners cut by 1.5, grown by 0.375 | Rung 1b. The octagon is also in SC2's data (`FootprintData.xml`) | **Exact** | `starcraft.physics.geometry.nexus-hw`, `nexus-hh`, `nexus-chamfer`, `worker-deposit-radius` |
-| Patch lock after a miner leaves | 22 loops, only for a worker that did not wait there | Delivery counts (#631) | **Calibrated**, not seen loop by loop | `starcraft.physics.minerals.patch-docking-overhead-loops` |
+| Patch free again | On the loop the miner has its cargo | 13243 of 13244 harvests (#924) | **Exact** | no setting |
 | Mineral cargo | 5, rich 7 | Liquipedia | **Published** | `starcraft.physics.minerals.cargo`, `rich-cargo` |
 | Miners per patch at a time | 1 | SC2 mechanics | **Published** | `MineralPatch.MAX_MINERS` |
 | Patches per base | 8, of them 4 close | SC2 map standard | **Published** | `MineralPatch` |
@@ -2686,7 +2690,7 @@ Current numbers: §Current Accuracy. Older result tables and the list of finishe
 | RateCadenceDiagnosticTest | PlayerStatsEvent cadence + rate MAPE at different windows | `-Pdiagnostic` |
 | ExpansionTransferDiagnosticTest | Expansion transfer delay, worker distribution per base | `-Pdiagnostic` |
 | ContentionCalibrationDiagnosticTest | Per-phase cycle timing (8w/12w), saturation curve accuracy, acceleration/threshold/reroute/dodge/stagger sweeps, waypoint counts, regression isolation. The reroute sweep has no effect (#856) | `-Pdiagnostic` |
-| ApproachDockingSweepTest | Phase duration, stagger, distance scale, gas harvest, and docking overhead sweeps | `-Pdiagnostic` |
+| ApproachDockingSweepTest | Phase duration, stagger, distance scale and gas harvest sweeps | `-Pdiagnostic` |
 | GasWorkerCycleDiagnosticTest | Per-phase gas cycle timing: walk, wait, inside, return, deposit | `-Pdiagnostic` |
 | CycleVarianceDiagnosticTest | Per-worker cycle σ: EM vs SC2 controlled + oracle replay phase decomposition | `-Pdiagnostic` |
 | WalkDistanceInstrumentationTest | Mean walk to the patch at all saturations vs SC2 | `-Pdiagnostic` (profile test), default suite (unit tests) |
@@ -2710,7 +2714,6 @@ starcraft.physics.minerals.mining-duration-loops=22.0          # §3
 starcraft.physics.steering.approach-animation-loops=24.0       # with mining 46 loops from landing to cargo
 starcraft.physics.worker.post-pickup-loops=8.0                 # §3
 starcraft.physics.worker.deposit-duration-loops=0              # §3
-starcraft.physics.minerals.patch-docking-overhead-loops=22.0   # §0 "EM as built"
 starcraft.physics.minerals.cargo=5                             # rich-cargo=7
 starcraft.physics.worker.speed=3.9375                          # gas entry distance only
 starcraft.physics.minerals.obstacle-radius=0.5                 # patches on the NavMesh grid, §13
