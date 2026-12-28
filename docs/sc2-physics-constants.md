@@ -608,6 +608,8 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 48 | A triangle whose middle lies on the target's side is shut on the left side only | 41 / 0, 528 wrong loops fewer, **and wrong all the same**: P5's right side is open then, and the two walks that pass it (`like-for-like-24w-run2` 3985 and 4537) lose the 21 loops from loop 25 on, all exact today. They were wrong before for another reason, so they do not count as lost | P0 side |
 | 49 | Corners are left out of the four small patches (750 minerals: P3, P5, P6, P7) when they lie on the side of a big one, whatever the order | 49 / 31: P0 to P3 from P0's left side goes in by P3's left side. With P3 taken out by hand: 41 / 0, but that is a special case. SC2's data give both kinds the same footprint | P0 side |
 | 50 | The middle is rounded, so that it falls beside the side at P0 and on it at P5 and P7 | 31 ways of rounding (whole fp, 1365 or 1366 for a third, 32 bit), all orders of the corners: none parts x = 125 and 126 from 130 | P0 side |
+| 51 | The search runs from the target to the worker, closing triangles on its way, and ends in the worker's triangle | 22 forms on the 1439 walks where SC2 chooses a way round: nearest point, line or middle of the edge; ending when the triangle is next, or as soon as it is touched; triangles or edges closed; three clearances. The best 23 / 75, the worst 28 / 188. Row 9 had compared whole lengths only. Tried because two change-overs on the bottom base lie on an edge of the mesh (P3 to P4 on the line between P3's and P5's corners, P0 to P3); those on the top base do not | **Twice**: 9, G1 |
+| 52 | One more cost, with one weight for all ways and both bases: for each triangle, turn, corner point, narrow edge, wall, small triangle, width, first or last leg, distance in x or in y | 105 pairs of a measure and a cost, 161 weights each, on 247 places where SC2 chooses. The best leaves 26 wrong (the last leg counts about half, close to rows 8 and 45), 52 at one cost for each triangle. No cost for a narrow gap or a wall does better than 50 | G1 |
 
 *Called a dead end once, right today.* A failure counts for the script of its day. These six failed because something else was still wrong:
 
@@ -1216,6 +1218,8 @@ To P6 and to P1 on the bottom base the two ways differ by the same amount, and S
 | P0 to P3 | -2931 / -2703 | -2198 / -1867 | 2763 / 1458 |
 
 Five of the ten change over at 0, five do not, and those are off in both directions. P1 to P6 on the bottom base and P4 to P6 on the top one have the same last legs and change over 1200 fp apart or more. So the way so far is wrong as well, and no rule for the last leg alone can be right.
+
+*Tried from the way so far on 2026-12-28 (second session):* rows 51 and 52, both failed, so G1 stays set aside.
 
 *Set aside with G1 and K.* Next time start from the way so far, on P0 to P3 and P1 to P6: there the whole difference comes from the way round one patch, and in three of the four cases (not P1 to P6, top) the way the script finds too cheap is the one on the outer side, by the edge of the ground.
 

@@ -143,7 +143,15 @@ IDEAS = [
     (47, "the search ends as soon as it reaches the target's triangle", [(REST, REST.replace("(far +", "(-1 if k in self.goals else far +"))]),
     (48, "only the target's left side is shut by a middle that lies on it", [("for a, b in ring(shape))\n\n\ndef corner_point", "for a, b in ring(shape) if b[1] < a[1])\n\n\ndef corner_point")]),
     (49, 'corners on the side of a patch of the other kind are left out of the small patches, whatever the order',
-     [("    earlier = MADE[bottom][:MADE[bottom].index('P%d' % patch)]\n", "    earlier = ['P0', 'P1', 'P2', 'P4'] if patch in (3, 5, 6, 7) else []\n")])]
+     [("    earlier = MADE[bottom][:MADE[bottom].index('P%d' % patch)]\n", "    earlier = ['P0', 'P1', 'P2', 'P4'] if patch in (3, 5, 6, 7) else []\n")]),
+    (51, "the search runs from the target back and ends as soon as it touches the worker's triangle",
+     [("        heap = [(0, next(count), i, (), pos, 0) for i, c in enumerate(self.cells) if self.inside(c, pos)]\n",
+       "        own, back = {i for i, c in enumerate(self.cells) if self.inside(c, pos)}, collections.defaultdict(list)\n"
+       "        for i in list(self.next):\n            for k, left, right in self.next[i]: back[k].append((i, left, right))\n"
+       "        heap = [(0, next(count), i, (), self.target, 0) for i in self.goals]\n"),
+      ("            if i in self.goals:\n                found = funnel(", "            if i in own:\n                found = funnel("),
+      ("            for k, left, right in self.next[i]:\n                if k in done", "            for k, left, right in back[i]:\n                if k in done"),
+      (REST + " next(count), k, gates + ((left, right),), to, far))", "heapq.heappush(heap, (-1 if k in own else far + math.dist(to, pos), next(count), k, ((left, right),) + gates, to, far))")])]
 
 # rows without code, and why
 NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 4: 'needs a number for each start; none fits', 9: 'a second search; measured by hand, 2026-12-27',
@@ -153,7 +161,8 @@ NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 
            26: 'read off from loops on which SC2 keeps its point, not a change of the script', 27: 'read off from the loops of the let go, not a change of the script',
            32: 'three ways of working back from a step, 3 of 57 right', 33: '56 measures, none without an exception', 34: 'the same value, so nothing to run',
            35: 'read off from four tipping points; TURNS in path-finder-facts.py holds them', 36: '44 points of the footprint for each of four targets',
-           50: '31 ways of rounding a mean, in all orders of the corners; none parts x = 125 and 126 (open) from 130 (shut)'}
+           50: '31 ways of rounding a mean, in all orders of the corners; none parts x = 125 and 126 (open) from 130 (shut)',
+           52: 'a screen of 105 measures on whole lengths, screen.py in the work notes; none explains the choices'}
 
 
 def changed(source, path, edits, name):
