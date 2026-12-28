@@ -6,7 +6,7 @@ The tests read recordings without an enemy only, so "held" means: held by eviden
 
   python3 break-rules.py             all rules, one Maven run each
   python3 break-rules.py braking     only the rules with this word in their name
-  python3 break-rules.py --cmd "..." another command to run the tests; it must exit with 0 only when they pass
+  python3 break-rules.py --cmd "..." another command to run the tests, after compiling; it must exit with 0 only when they pass
   python3 break-rules.py --check     only looks whether every rule in the list is still found in the code
   python3 break-rules.py --part 0 3  every third rule: three clones of the repo side by side need 11 minutes instead of 30
 
@@ -20,10 +20,12 @@ MAIN = 'quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/'
 WORKER, BLEND, SIM = MAIN + 'SimulatedWorker.java', MAIN + 'VelocityBlend.java', MAIN + 'WorkerSimulation.java'
 FINDER, TRIANGLES, PUSH = MAIN + 'PathFinder.java', MAIN + 'GroundTriangles.java', MAIN + 'ClearancePush.java'
 CONFIG = 'quarkmind-sc2/src/main/resources/application.properties'
-TESTS = ('RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest,'
-         'ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy,PathFinderTest')   # the last one alone reads walks sent on to another patch
-CMD = ('mvn -q -o resources:resources compiler:compile resources:testResources compiler:testCompile -pl quarkmind-sc2 && '
-       "mvn -q -o surefire:test@default-test -pl quarkmind-sc2 -Dtest='" + TESTS + "' -Dquarkus.http.test-port=0")
+# The slow tests run only when the quick ones stay green: one red test is enough for "held", and "not held" needs them all.
+QUICK = 'RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest'
+SLOW = 'ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy,PathFinderTest'   # the last one alone reads walks sent on to another patch
+RUN = "mvn -q -o surefire:test@default-test -pl quarkmind-sc2 -Dtest='%s' -Dquarkus.http.test-port=0"
+CMD = RUN % QUICK + ' && ' + RUN % SLOW
+COMPILE = 'mvn -q -o resources:resources compiler:compile %scompiler:testCompile -pl quarkmind-sc2'   # the recordings are copied once, no rule changes them
 # Assumptions: no recording says which way is right, so nothing can hold them. Take one out when a recording does.
 UNKNOWN = {'line that ends exactly at the clearance is clear': 'no recorded line ends exactly 1024 fp from a footprint'}
 
@@ -114,19 +116,21 @@ def main():
         return
     if subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--'] + sorted({r[1] for r in RULES}), cwd=ROOT).returncode:
         sys.exit('The emulator has open changes. Commit or stash them first.')
-    green = lambda: subprocess.run(cmd, shell=True, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
-    if not green(): sys.exit('The tests fail without any change. Run: ' + cmd)
+    works = lambda command: subprocess.run(command, shell=True, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if not works(COMPILE % 'resources:testResources '): sys.exit('The code does not compile without any change')
+    if not works(cmd): sys.exit('The tests fail without any change. Run: ' + cmd)
     loose = 0
     for name, file, old, new in rules:
         path = os.path.join(ROOT, file)
         with open(path, encoding='utf-8', newline='') as f: source = f.read()
         try:
             with open(path, 'w', encoding='utf-8', newline='') as f: f.write(source.replace(old, new))
-            held = not green()
+            compiles = works(COMPILE % '')
+            held = compiles and not works(cmd)
         finally:
             with open(path, 'w', encoding='utf-8', newline='') as f: f.write(source)
-        loose += held == (name in UNKNOWN)
-        print('%-60s %s' % (name, ('held' if held else 'NOT HELD') if name not in UNKNOWN else
+        loose += not compiles or held == (name in UNKNOWN)
+        print('%-60s %s' % (name, 'DOES NOT COMPILE, proves nothing' if not compiles else ('held' if held else 'NOT HELD') if name not in UNKNOWN else
                             'held now: take it out of UNKNOWN' if held else 'an assumption: ' + UNKNOWN[name]), flush=True)
     sys.exit('%d rules are not as they should be' % loose if loose else 0)
 
