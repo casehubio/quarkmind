@@ -48,7 +48,7 @@ RULES = [
     ('step longer by rounding not cut back', BLEND, 'if ((long) x * x + (long) y * y <= (long) CAP * CAP) {', 'if (true || x == y) {'),
     ('push: none', WORKER, 'for (int[] box : boxes) {end = ClearancePush.outOf(end[0], end[1], box);}', ''),
     ('push: search ends one place further in', PUSH, 'return new int[]{farX, farY};', 'return new int[]{nearX, nearY};'),
-    ('push: left side also at the corner of the top', PUSH, 'if (y <= high) {p', 'if (true) {p'),
+    ('push: bottom side also at the corner of the left', PUSH, 'if (x >= left) {p', 'if (true) {p'),
     ('push: too long a step not halved', WORKER, 'end[0] >> 1, end[1] >> 1', 'end[0], end[1]'),
     ('clearance +1 fp', FINDER, 'CLEARANCE_FP = SC2Fixed.fromString("0.25")', 'CLEARANCE_FP = 1025'),
     ('clearance -1 fp', FINDER, 'CLEARANCE_FP = SC2Fixed.fromString("0.25")', 'CLEARANCE_FP = 1023'),

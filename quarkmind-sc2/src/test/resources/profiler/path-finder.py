@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-One path finder in place of the small rules for walking round corners (#916), outside the game code, checked against every
+SC2's path finder (#916), the same as PathFinder.java in the game: ideas are tried here first. It is checked against every
 walk under one order recorded without an opponent (walks sent on to another patch: sent-on-walks.py, compare-walks.py). On each
 loop it stands where SC2 stood, says what to steer for, takes SC2's step and compares, in whole fp.
 
@@ -140,11 +140,11 @@ def pushed(p, box, far=CLEAR):
 
 def kept_off(p, box):
     """A worker's place after the push: off one side after the other, once round the footprint on the map, bottom, right, top, left.
-    A side pushes along its length and at the corner it shares with the next one, not at the one it shares with the side before."""
+    The lower left corner, where the round begins and ends, belongs to the left side: the bottom one does not push there."""
     x0, x1, y0, y1 = box
     if not PARTS['sides'] or x0 < p[0] < x1 and y0 < p[1] < y1: return pushed(p, box)
-    for side, before in (((x0, x1, y0, y0), p[0] < x0), ((x1, x1, y0, y1), p[1] < y0), ((x0, x1, y1, y1), p[0] > x1), ((x0, x0, y0, y1), p[1] > y1)):
-        if not before: p = pushed(p, side)
+    if p[0] >= x0: p = pushed(p, (x0, x1, y0, y0))
+    for side in ((x1, x1, y0, y1), (x0, x1, y1, y1), (x0, x0, y0, y1)): p = pushed(p, side)
     return p
 
 

@@ -3,7 +3,6 @@ package io.quarkmind.sc2.emulated;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkmind.domain.Point2d;
-import io.quarkmind.domain.Resource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -24,8 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class LiveWorkerCycleTest {
 
     /** TorchesAIE, top base. The bottom base is the same with y mirrored to 208 - y. */
-    private static final float[][] PATCHES = {{125, 165.5f}, {131, 159.5f}, {131, 161.5f}, {126, 166.5f},
-                                              {130, 164.5f}, {129, 165.5f}, {132, 160.5f}, {131, 163.5f}};
 
     /** One worker alone, one patch per launch, both bases, no enemy on the map: name, patch, loops after the first deposit. A second launch of each is the same. */
     private static final String RECORDINGS = """

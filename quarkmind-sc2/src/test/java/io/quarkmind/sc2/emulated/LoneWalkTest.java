@@ -3,7 +3,7 @@ package io.quarkmind.sc2.emulated;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkmind.domain.Point2d;
-import io.quarkmind.domain.Resource;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -20,8 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class LoneWalkTest {
 
-    private static final float[][] PATCHES = {{125, 165.5f}, {131, 159.5f}, {131, 161.5f}, {126, 166.5f},
-                                              {130, 164.5f}, {129, 165.5f}, {132, 160.5f}, {131, 163.5f}};
     private static final int       P4      = 4;
 
     /**
@@ -61,19 +59,22 @@ class LoneWalkTest {
 
 
     /**
-     * A worker lets go of a corner point when the point is nearer than its last step was long (rung 1i). The two closest calls
-     * of 846 on record, home from P3 round P0, last step 396.045 fp: at 396.081 fp (debug-create-4w-p5-bot-a loop 411) SC2 still
-     * steers for the corner, 1 fp further on at 395.081 (like-for-like-24w loop 4408) for the nexus.
+     * A worker lets go of a corner point when the point is nearer than its last step was long (rung 1i). The two closest calls of 56950
+     * loops recorded without an enemy: home from P3 on the bottom base, last step 396.045 fp, SC2 still steers for a corner point 396.081
+     * fp away; to P3 on the top base, last step 316.471 fp, it has let go of one 316.183 fp away and steers for the next.
      */
-    @ParameterizedTest
-    @CsvSource({"173542, 175732, 517376, 176128", "173543, 175733, 509952, 198656"})
-    void letsGoOfACornerPointNearerThanItsLastStep(int startY, int y, int aimX, int aimY) {
-        SimulatedWorker w = new RecordedWalks.Walk("closest-calls", 0, 0, true, true, 3, 1, new int[0][]).worker();
-        w.computeAim(517412, startY);
-        w.velXFp = -6;
-        w.velYFp = 396;
-        int[] aim = w.computeAim(517384, y);
-        assertEquals(List.of(aimX, aimY), List.of(aim[0], aim[1]));
+    @Test
+    void letsGoOfACornerPointNearerThanItsLastStep() {
+        PathFinder.Walk home = TorchesAIE.home(true).walk(), toP3 = TorchesAIE.toPatch(false, 3).walk();
+        assertEquals("517376,176128", aim(home, 517412, 173542, 0, 0));   // where the walk begins
+        assertEquals("517376,176128", aim(home, 517384, 175732, -6, 396));
+        assertEquals("517376,675840", aim(toP3, 516424, 674387, 0, 0));
+        assertEquals("517376,679936", aim(toP3, 517202, 675576, 173, 265));
+    }
+
+    private static String aim(PathFinder.Walk walk, int x, int y, long stepX, long stepY) {
+        int[] aim = walk.aim(x, y, stepX * stepX + stepY * stepY);
+        return aim[0] + "," + aim[1];
     }
 /**
      * SC2 brakes when position + velocity * n / 2 lies inside the target's outline, n being the loops needed to stop (rung

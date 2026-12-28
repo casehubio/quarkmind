@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkmind.domain.NavMeshBuilder;
 import io.quarkmind.domain.NavMeshPathfinder;
 import io.quarkmind.domain.Point2d;
-import io.quarkmind.domain.Resource;
 import io.quarkmind.domain.TerrainGrid;
 import io.quarkmind.sc2.replay.MapTerrainCache;
 import org.junit.jupiter.api.Test;

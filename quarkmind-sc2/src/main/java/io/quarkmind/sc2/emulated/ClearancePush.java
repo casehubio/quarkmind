@@ -14,18 +14,17 @@ final class ClearancePush {
 
     /**
      * Where a worker at (x, y) ends up beside the box {centre x, y, half width, half height}. SC2 pushes it off one side after the
-     * other, once round the box: bottom, right, top, left. A side pushes along its length and at the corner it shares with the
-     * next one, not at the one it shares with the side before (#916, chunk G2b). Inside the box it stays: not recorded.
+     * other, once round the box: bottom, right, top, left. The lower left corner, where the round begins and ends, belongs to the
+     * left side: the bottom one does not push there (#916, chunk G2b). Inside the box it stays: not recorded.
      */
     static int[] outOf(int x, int y, int[] box) {
         int   left = box[0] - box[2], right = box[0] + box[2], low = box[1] - box[3], high = box[1] + box[3];
         int[] p    = {x, y};
         if (left < x && x < right && low < y && y < high) {return p;}
         if (x >= left) {p = off(p, left, right, low, low, CLEARANCE_FP);}
-        if (y >= low) {p = off(p, right, right, low, high, CLEARANCE_FP);}
-        if (x <= right) {p = off(p, left, right, high, high, CLEARANCE_FP);}
-        if (y <= high) {p = off(p, left, left, low, high, CLEARANCE_FP);}
-        return p;
+        p = off(p, right, right, low, high, CLEARANCE_FP);
+        p = off(p, left, right, high, high, CLEARANCE_FP);
+        return off(p, left, left, low, high, CLEARANCE_FP);
     }
 
     /** p moved out to {@code distance} from a box, or from a side of one, by the nearest way. On or inside it p stays. */

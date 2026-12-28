@@ -11,7 +11,7 @@
 - **What the move brought:** of 9804 walks under one order 68 are wrong, before 171; 103 won, no exact walk lost; wrong loops 733, before 2595. On 29 of the 68, all from the right of P3 to P0 and wrong before too, more loops are wrong than before (fault "P0 side"). A step costs a tenth of the time it did (2 instead of 19 microseconds); a mesh is built once for each target, about 10 ms. New with it: a patch that is mined out is no longer in the way (not recorded), geysers and the edge of the ground count.
 - **Evidence.** Only recordings without an enemy count, at any loop (see "How to work"). They were made again for #899 on both bases: 674 files in `profiler/noenemy/`, all read by the path finder's gate and by the tests of the game code.
 - **Solved:** how SC2 cuts the mesh (corner by corner, in the order it made the footprints), why it never goes in by P7's left side, points near each other, steps that are too long by rounding, three of the four 1 fp corner points, in which triangle of the target the search ends (36 walks). From the same place SC2 always goes the same way.
-- **Set aside, each after two or more failed ideas:** G1, K and S (one fault: which way round, 85 of the 133 wrong walks), G2c, P (it holds the last 2 walks of level 1), the last 1 fp corner point (7 walks past it).
+- **Set aside, each after two or more failed ideas:** G1, K and S (one fault: which way round, 122 of the 268 wrong walks), G2c, P (it holds the last 2 walks of level 1), the last 1 fp corner point (7 walks past it).
 - **Nothing small is left.** The single walks are read off: six are G1, one is P2's corner point let go of one loop early. The recording for P0's side is made (`p3-right-*`, 40 starts, both bases): SC2 goes in there from every start, so our rule is wrong at P0, and three ideas for the reason failed. It also shows where SC2 changes over in K. The old recordings with a live enemy are all replaced and out of reach (#899). Chunk P was tried once more and is set aside; its limit at P4 is now known as one line, and the same fault was found at P2. **Next:** the faults left are all set aside but one single walk ("P6 point"), each until there is new evidence. So 1o rests, and the order below goes on.
 - **Every finding is a check and every failed idea is code:** `path-finder-facts.py`, `decision-facts.py`, `path-finder-ideas.py`. What holds which rule: "Settled rules and the tests that hold them", physics doc §0. What failed: "What does not work" and "Dead ends outside the path finder", same section.
 
@@ -186,6 +186,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [ ] 26 or more left, 182 differ: not looked into
 - [ ] Two or more at the patch, 421 differ: SC2 nearly always leaves with up to 17 workers (751 of 776), but stays on 1738 of 3203 with 24 and 36. When is not known; that part belongs to rung 4
 - [ ] With 22 to 39 workers the mean walk jumps by up to 2 tiles when one worker is added or taken away, before and after rung 1m, although the walks themselves changed by 0.2 at most
+- [ ] **One loop late, begin here:** a worker sent on from a taken patch makes its first step one loop later than in SC2, and so does a miner that leaves. At the game start 7 of the 12 workers then do all as SC2, one loop behind (`GameStartTest#afterTheFirstWalkTheEmulatorIsOneLoopLateOrGoesElsewhere`, both bases). One fault, many walks
 - [ ] The lock of 22 loops after a miner leaves: a fitted number, never seen in SC2
 
 **3 — #903: Share out 8, 12 and 16 workers over the patches exactly as SC2**
@@ -257,14 +258,14 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [ ] One Drone on all 8 patches
 - [ ] Outline of Command Center and Hatchery
 - [ ] Drone speed: our table says 2.95, the other workers have 3.94
-- [ ] A MULE loop by loop: its cargo and standing time were fitted to one total, which is now 21.9% too low
+- [ ] A MULE loop by loop: its cargo and standing time were fitted to one total, which is now 18.8% too low
 - [ ] New workers of each race: where they appear
 
 **11 — #911: Economies match SC2 without tuning**
 
 - [ ] 4 to 40 workers, all three races, minerals and gas. The figures of today: physics doc, "Current Accuracy"
-- [ ] The first 40 ticks with 12 workers: 29 are equal, on the other 11 the emulator is 5 or 10 minerals behind, never ahead (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`)
-- [ ] Own build times, one base: 3700 against 3090 now
+- [ ] The first 40 ticks with 12 workers: 22 are equal, on the other 18 the emulator is 5 to 15 minerals behind, never ahead (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`). Cause known: rung 2, "one loop late", and rung 3, the choice of patch
+- [ ] Own build times, one base: 3695 against 3070 now
 - [ ] Two bases, all three races. The second town hall of today's recordings does not stand at a mineral line: record them again at the real natural base
 - [ ] Exact worker counts written down for every playbook
 - [ ] Every limit in these tests replaced by equality

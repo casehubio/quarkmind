@@ -113,7 +113,7 @@ The second town hall of the two-base recordings does not stand at a mineral line
 
 ## Notes
 
-MULEs mine by trips (25 minerals, 20-loop overhead, #717). Both were fitted to one total, which the emulator now misses by 21.9%. `MuleCargoVerificationTest` only checks that the emulator uses its own constant.
+MULEs mine by trips (25 minerals, 20-loop overhead, #717). Both were fitted to one total, which the emulator now misses by 18.8%. `MuleCargoVerificationTest` only checks that the emulator uses its own constant.
 
 Buildings go through the normal build lifecycle (`BuildIntent`) at a placeholder position, because the EM does not use SC2's placement (#716).
 

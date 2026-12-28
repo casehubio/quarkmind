@@ -276,7 +276,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 - *The emulator repeats itself* (#843): two fresh games in one JVM are the same on every loop, and a mesh built twice has its triangles in the same order. `TwoFreshGamesTest`; with the old fault put back it turns red.
 - *A recorder writes no file when an enemy lives on:* a unit seen on a third loop (the kill takes two), a second town hall, or nothing seen at all. `EnemyWatchTest`.
 
-**Shown by breaking them.** `profiler/break-rules.py` changes each of 46 rules in the game code by the smallest amount and runs only tests that read recordings without an enemy (2026-12-28): 45 turn a test red. The last one is an *assumption*, not a rule: whether a line that *ends* exactly 1024 fp from a footprint is walked. No recorded line does. (A line that *passes* a corner at the limit is another thing, and held.)
+**Shown by breaking them.** `profiler/break-rules.py` changes each of 55 rules in the game code by the smallest amount and runs only tests that read recordings without an enemy (2026-12-28, after the path finder came into the game): 54 turn a test red. The last one is an *assumption*, not a rule: whether a line that *ends* exactly 1024 fp from a footprint is walked. No recorded line does. (A line that *passes* a corner at the limit is another thing, and held.)
 
 **A live opponent changes our recordings (settled, 2026-12-23).** Every game is played against SC2's computer player. The recorders meant to kill it, but SC2 only gives us the units in sight, so its base lived on. Six games of 12 workers on the top base, with the opponent alive and hidden: from loop 898 or 899 on, four of them show other first three steps home from P6 (towards a point near (517100, 658535) instead of P1's corner point). One of the four changed back by loop 1023. Three games of 3300 loops with the opponent killed, one against each race: none.
 
@@ -1232,7 +1232,7 @@ round a corner:
 the next step starts there, with the distance really covered as its velocity
 ```
 
-- **It pushes off one side after the other (found 2026-12-27, chunk G2b; in the script, not yet in `ClearancePush`).** The sides are taken once round the footprint as it lies on the map: bottom, right, top, left. Each side pushes along its own length and at the corner it shares with the *next* side, not at the one it shares with the side before. So every corner is handled once, as above; but a worker beside a side and nearer than 1024 fp to its corner can be pushed off that corner first and off the side afterwards, and then loses a few fp along the side:
+- **It pushes off one side after the other (found 2026-12-27, chunk G2b; `ClearancePush` and the script).** The sides are taken once round the footprint as it lies on the map: bottom, right, top, left. Each side pushes along its own length and at its corners. Only the lower left corner, where the round begins and ends, is left to the left side: the bottom side does not push there. (Until 2026-12-28 the rule said that no side pushes at the corner it shares with the side before. For the other three corners that changes nothing, at none of the 63 million places on and round a patch: whoever was pushed off a corner is far enough from it already.) So every corner is handled once, as above; but a worker beside a side and nearer than 1024 fp to its corner can be pushed off that corner first and off the side afterwards, and then loses a few fp along the side:
 
   | Corner on the map | Beside the left or right side | Beside the top or bottom side |
   |---|---|---|
@@ -1332,7 +1332,7 @@ python3 -m venv /tmp/mpsc2-env
 
 ## Current Accuracy
 
-**The SC2 columns, the EM columns and the route table were taken again on 2026-12-28** against recordings without an enemy (#899); the game code did not change for it. The text below on older runs: **Measured on 2026-12-25**, on TorchesAIE terrain. The routes and the balances with a fixed number of workers are from `5194c552`, 4 walks of rung 1j open; there "before" is after the push out to 1024 fp, earlier the same day. The mean walks are from `172c01d6` and were not measured again. Nothing was tuned. In the tables with a fixed number of workers and gas every number is the same with the physics engine off and on (`DualRunCalibrationTest#totalsAtTheLastTick`, `-Pdiagnostic`, prints both). The pinned runs and the walk distances were measured with the engine off. Elsewhere "before" is 2026-12-24 after rung 1m, `e9e4476e`; between the two only the way round corners changed.
+**Taken again on 2026-12-28 after SC2's path finder came into the game code (#916, `c8bbc7de`)**, against recordings without an enemy: the route table, the balances, the runs with SC2's own build times and the mean walks. Nothing was tuned. The text below on older runs: **Measured on 2026-12-25**, on TorchesAIE terrain. The routes and the balances with a fixed number of workers are from `5194c552`, 4 walks of rung 1j open; there "before" is after the push out to 1024 fp, earlier the same day. The mean walks are from `172c01d6` and were not measured again. Nothing was tuned. In the tables with a fixed number of workers and gas every number is the same with the physics engine off and on (`DualRunCalibrationTest#totalsAtTheLastTick`, `-Pdiagnostic`, prints both). The pinned runs and the walk distances were measured with the engine off. Elsewhere "before" is 2026-12-24 after rung 1m, `e9e4476e`; between the two only the way round corners changed.
 
 **Route** (the measure that counts, `RecordedWalkReplayTest`, no terrain):
 
@@ -1345,35 +1345,40 @@ python3 -m venv /tmp/mpsc2-env
 
 **Minerals, fixed number of workers, balance at tick 304** (playbooks `cal-mineral-*`; the first column is the name, the second the workers really there at the end):
 
-| Playbook | Workers | SC2 | EM | Difference | EM before |
+| Playbook | Workers | SC2 | EM | Difference | EM before the path finder |
 |---|---|---|---|---|---|
 | 4w | 4 | 1165 | 1165 | 0 | 1165 |
 | 6w | 6 | 1735 | 1745 | +0.6% | 1745 |
 | 8w | 8 | 2315 | 2270 | −1.9% | 2270 |
 | 10w | 10 | 2860 | 2865 | +0.2% | 2865 |
-| 12w Protoss | 12 | 3415 | 3395 | −0.6% | 3395 |
-| 12w Terran | 12 | 3415 | 3320 | −2.8% | 3320 |
-| 12w Zerg | 12 | 3460 | 3320 | −4.0% | 3320 |
-| 16w | 23 | 4345 | 3945 | −9.2% | 3935 |
-| 24w | 31 | 4065 | 3545 | −12.8% | 3550 |
-| 32w | 36 | 3725 | 3050 | −18.1% | 3060 |
-| 40w | 36 | 3705 | 2560 | −30.9% | 2560 |
-| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3555 | 2750 | −22.6% | 2770 |
+| 12w Protoss | 12 | 3415 | 3370 | −1.3% | 3395 |
+| 12w Terran | 12 | 3415 | 3370 | −1.3% | 3320, at the wrong place |
+| 12w Zerg | 12 | 3460 | 3410 | −1.4% | 3320, at the wrong place |
+| 16w | 23 | 4345 | 3945 | −9.2% | 3945 |
+| 24w | 31 | 4065 | 3525 | −13.3% | 3545 |
+| 32w | 36 | 3725 | 3060 | −17.9% | 3050 |
+| 40w | 36 | 3705 | 2565 | −30.8% | 2560 |
+| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3555 | 2885 | −18.8% | 2750, at the wrong place |
 
-At the start of the game 29 of the first 40 ticks are equal, on the others the emulator is 5 or 10 behind (12 workers, `DualRunCalibrationTest`). All 11 are open gaps, cause not known. It was 28 until 2026-12-24.
+Until this day the race models of Terran and Zerg put the town hall at (8, 8) whatever place they were given. Their runs, and the MULE's, stood on made-up patches off the map, so no older number of theirs says anything about SC2's base (`GameStartTest#everyRaceStartsWhereItIsTold`).
+
+Where Protoss lost 25 minerals (12 workers) and 20 (31 workers) with the path finder, errors cancelled before. **The start with 12 workers shows it:** 22 of the first 40 ticks are equal, on the others the emulator is 5 to 15 behind, never ahead (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`); before it was 29. But loop by loop the start is nearer to SC2 than it was: on 2024 (bottom) and 2008 (top) of 6000 loops a worker stands exactly where SC2's does, before on 1611 and 1831. The cause of what is left is known (`GameStartTest#afterTheFirstWalkTheEmulatorIsOneLoopLateOrGoesElsewhere`), it is a decision and no walk:
+
+- *One loop late.* A worker that comes to a taken patch on loop n and is sent on has made its first step to the next patch on loop n + 1 in SC2, on n + 2 in the emulator. Six of the 12 then go SC2's way exactly, one loop behind. The first miner leaves the patch one loop late too (202, SC2 201).
+- *Another patch.* Five of the 12 are sent elsewhere than in SC2, or on where SC2 lets them wait. Rungs 2 and 3.
 
 **Minerals and gas with SC2's own build times** (`pinned*` tests of `DualRunCalibrationTest`; last tick of the recording, 304 for one base, 449 for two):
 
 | Playbook | Minerals SC2 | EM | | Gas SC2 | EM | Workers SC2 / EM |
 |---|---|---|---|---|---|---|
-| One base, probes only | 3695 | 3090 | −16.4% | – | – | 36 / 36 |
-| Two bases, Protoss | 3560 | 2140 | −39.9% | 1700 | 992 | 75 / 75 |
-| Two bases, Terran | 2440 | 4785 | +96.1% | 1072 | 156 | 73 / 73 |
-| Two bases, Zerg | 3000 | 2615 | −12.8% | 1304 | 108 | 77 / 77 |
+| One base, probes only | 3695 | 3070 | −16.9% | – | – | 36 / 36 |
+| Two bases, Protoss | 3560 | 2030 | −43.0% | 1700 | 1220 | 75 / 75 |
+| Two bases, Terran | 2440 | 1670 | −31.6% | 1072 | 1028 | 73 / 73 |
+| Two bases, Zerg | 3000 | 2920 | −2.7% | 1304 | 1496 | 77 / 77 |
 
-The SC2 gas of the two-base runs is no evidence (building beside the geyser, §4). Against the old recordings the emulator had 2115, 6374 and 3765 minerals: it follows SC2's build times, which are others now. No gain and no loss of the emulator.
+The SC2 gas of the two-base runs is no evidence (building beside the geyser, §4). Against the old recordings the emulator had 2115, 6374 and 3765 minerals: it follows SC2's build times, which are others now. Terran had 4785 and Zerg 2615 minerals until they stood at the right place.
 
-The two-base numbers say little about the worker walk. The second town hall of these recordings does not stand at a mineral line, and SC2 lists no worker mining there at the end. The emulator gives it every patch within 12 tiles: none for Protoss (it then makes up 8), 11 for Terran, 2 for Zerg. At the end it has 46 (Terran) and 49 (Zerg) of its workers mining there. Terran rose by 1291 with rung 1m, by the straight walk to these far patches instead of the NavMesh (§0, "Cliffs"); how the rise is made up was not traced. The Terran and Zerg runs also hardly mine gas. Rung 11.
+The two-base numbers say little about the worker walk. The second town hall of these recordings does not stand at a mineral line, and SC2 lists no worker mining there at the end. The emulator gives it every patch within 12 tiles: none for Protoss (it then makes up 8), 11 for Terran, 2 for Zerg. At the end it has 46 (Terran) and 49 (Zerg) of its workers mining there. Rung 11. (Counted when Terran and Zerg stood at the wrong place; not again.)
 
 **No evidence (2026-12-28): in all these gas recordings the building stands beside the geyser, see §4 "What SC2 does, as far as recorded".** **Gas, fixed workers, at tick 304** (earlier versions of this document said 100 ticks, which was wrong): 3 workers SC2 552, EM 672 (+21.7%). 6 workers SC2 1204, EM 1252 (+4.0%; 1312 before the push out to 1024 fp, 1240 before #897; not traced: gas walks are rung 1l). SC2 itself gives 1044 or 1204 for 6 workers (five runs, #688).
 
@@ -1383,11 +1388,11 @@ The two-base numbers say little about the worker walk. The second town hall of t
 |---|---|---|---|---|---|---|
 | 1.0 | 8 | 2.935u | 2.92u | +0.5% | 6 | [1,1,1,1,2,1,0,1] |
 | 1.5 | 12 | 2.886u | 2.96u | −2.5% | 11 | [2,1,2,1,2,1,1,2] |
-| 2.0 | 16 | 2.937u | 3.162u | −7.1% | 26 | [2,2,2,2,2,2,2,2] |
-| 3.0 | 24 | 4.356u | 3.948u | +10.3% | 761 | [3,4,4,3,4,1,3,2] |
-| 4.5 | 36 | 4.358u | 4.296u | +1.4% | 966 | [5,5,6,4,5,4,4,3] |
+| 2.0 | 16 | 2.941u | 3.162u | −7.0% | 21 | [2,2,2,2,2,2,2,2] |
+| 3.0 | 24 | 4.301u | 3.948u | +8.9% | 793 | [5,4,5,1,5,1,2,1] |
+| 4.5 | 36 | 5.046u | 4.296u | +17.5% | 1131 | [6,6,6,3,6,3,3,3] |
 
-The emulator also starts with all workers at once, all sent to one patch, but not yet from the places and the loop of the recordings, and its trips are counted from loop 2200 to 8800, SC2's from loop 46 to 1145 with the first trips. So this table is not a like-for-like comparison, and with many workers its numbers jump: at 36 the mean fell from 4.997 to 4.358 with the push out to 1024 fp, which changes few steps. The one that counts starts the emulator from the recording (§0, rungs 3 and 4).
+The emulator also starts with all workers at once, all sent to one patch, but not yet from the places and the loop of the recordings, and its trips are counted from loop 2200 to 8800, SC2's from loop 46 to 1145 with the first trips. So this table is not a like-for-like comparison, and with many workers its numbers jump: at 36 the mean fell from 4.997 to 4.358 with the push out to 1024 fp, which changes few steps, and rose to 5.046 with the path finder, which made 103 recorded walks exact and none wrong. The one that counts starts the emulator from the recording (§0, rungs 3 and 4).
 
 At 24 workers the emulator sent a worker on (counted 2026-12-24, not again) during 61% of its trips (766 of 1257), SC2 during 14.1% (83 of 589, `like-for-like-24w` run 3 to 6). Its workers are mostly spread evenly, 3 on each patch, so an uneven spread is not the cause, as an earlier version of this section said. The cause is open: rungs 2 to 4.
 
@@ -1717,7 +1722,7 @@ The 1.43 and 2.68 are building radius minus arrival threshold (1.5 and 2.75 minu
 | Lifetime | 1452 loops (64.8s); Liquipedia 64s | Dual run (#613) |
 | How it mines | Walks to the nearest patch, mines beside a worker without taking the dock, brings the minerals home, until it expires | #717 |
 
-Both fitted values made up for worker walks that were wrong at the time. The playbook they were fitted to is now 21.9% too low, workers and MULE together (§Current Accuracy). No per-loop recording of a MULE exists.
+Both fitted values made up for worker walks that were wrong at the time. The playbook they were fitted to is now 18.8% too low, workers and MULE together (§Current Accuracy). No per-loop recording of a MULE exists.
 
 **Gas rate MAPE improvement (#675):** vespeneCollectionRate MAPE at 5-min dropped from 29.9% to 15.3% (aggregate, 236 player runs). Per-race: Protoss 16.1→15.2%, Terran 24.0→13.2%, Zerg 31.8→25.4%. Zerg residual is variance-driven (per-replay cycle differences), not systematic bias.
 
@@ -1735,8 +1740,7 @@ Both fitted values made up for worker walks that were wrong at the time. The pla
 |----------|-------|--------|------------|---------|
 | Close patch distance | avg 6.6 units | Oracle replay mineral positions | **Calibrated** — #567 | — |
 | Far patch distance | avg 7.6 units | Oracle replay mineral positions | **Calibrated** — #567 | — |
-| Default close patch distance | 7.0 units | #651 measured 6.7 on TorchesAIE_v4; raised to 7.0 with the larger patch radius in #825 | **Calibrated** — #651, #825 | `MineralPatch.CLOSE_PATCH_DISTANCE` |
-| Default far patch distance | 7.5 units | SC2 API positions (TorchesAIE_v4 mean of 4 far patches) | **Calibrated** — #651 | `MineralPatch.FAR_PATCH_DISTANCE` |
+| Patches where the map gives none | Those of the top start base of TorchesAIE, on the grid beside the town hall | Recorded positions; until #916 made up at 7.0 and 7.5 tiles, overlapping and off the grid | **Calibrated** — #916 | `MineralPatch.madeUp` |
 | Patch distance (config) | 7.0 units | Does nothing: loaded, and read by tests only | No effect | `starcraft.physics.minerals.patch-distance` |
 | SC2 API distances (TorchesAIE_v4) | 6.0–7.6u (center-to-center), mean 7.08u | SC2 observation API | **Calibrated** — #605 | — |
 | Close patch minerals | 1500 in the emulator, **1800 in SC2** | `patchObservations` of 288 recordings without an enemy, P0, P1, P2 and P4 (`RecordingScriptsTest#sc2DecidesAsWritten`) | **Wrong in the emulator** (`MineralPatch`, `WorkerSimulation`) | — |
@@ -2750,7 +2754,7 @@ starcraft.physics.worker.deceleration=4.9                      # gas entry dista
 - `PathFinder.CLEARANCE_FP`, `RADIUS_FP`: 1024 and 1280 fp (§0, rung 1o)
 - `BaseLayout.REACH`: the ground 16 tiles round the town hall. No constant of SC2; no recorded walk differs between 14 and 24
 - `WorkerSimulation.CONTENTION_REMAINING_THRESHOLD` (25 loops) and `RECENTLY_MINED_WINDOW` (170 loops): §0 "EM as built"
-- `MineralPatch.CLOSE_PATCH_DISTANCE` (7.0f), `FAR_PATCH_DISTANCE` (7.5f): made-up layouts in unit tests, #651, #825
+- `MineralPatch.madeUp`: the patches of TorchesAIE's top start base, where the map gives none (unit tests), #916. `starcraft.physics.minerals.close-patch-distance` and `far-patch-distance` are read by nothing
 - `GasSlot.MAX_INSIDE` (1), `GasSlot.ENTRY_LOCK_DURATION` (0): §4, §16
 - Left over from older models, no effect on the walk: `ACCEL_STEP_FP`, `DECEL_STEP_FP`, `DT_FP`, `discreteStopDist`, `PATCH_GATHER_RADIUS_FP`, `HARVEST_RANGE_FP`, `WORKER_DOCK_RADIUS`, `DEPOSIT_DISTANCE`, `WAIT_ABSORPTION_THRESHOLD`, `MIN_APPROACH_AFTER_WAIT`, `TILE_CENTER_SNAP`, `WAYPOINT_SPEED_RESET`, `WAYPOINT_SPEED_FACTOR` (#856, #894, #872)
 - `NavMeshBuilder.EPSILON` (0.25) — Douglas-Peucker contour simplification epsilon; limits passage narrowing to 0.5 tiles total; see §2b
