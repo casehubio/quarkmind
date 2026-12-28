@@ -3,7 +3,7 @@
 SC2's walking mesh round one TorchesAIE base, rebuilt from the footprints, and what it explains (physics doc section 0, #895).
 
   python3 walking-mesh.py --edges     the mesh edges that leave each footprint corner. "tie": the mesh can be cut two ways there
-  python3 walking-mesh.py             for every walk in walk-differences.txt: the mesh points that explain SC2's steps on the
+  python3 walking-mesh.py             for every walk in walk-differences-noenemy.txt: the mesh points that explain SC2's steps on the
                                       loops round the difference, as "first-last point". "?" = no mesh point does
 
 The mesh is the constrained Delaunay triangulation of all footprint corners, in whole numbers (quarter tiles, top base).
@@ -152,8 +152,9 @@ def explains(a, b, v, ax, ay):
 
 
 def rows(name, tag):
-    path = next(p for p in (os.path.join(HERE, name + s) for s in ('-run1.json', '.json')) if os.path.exists(p))
+    path = next(p for p in (os.path.join(HERE, folder, name + s) for folder in ('', 'noenemy') for s in ('-run1.json', '.json')) if os.path.exists(p))
     with open(path) as f: d = json.load(f)
+    if d.get('opponentRemoved') is not True: sys.exit(path + ': a live enemy, no evidence')
     return {o['gameLoop']: (round(o['x'] * 4096), round(o['y'] * 4096)) for o in d['observations'] if o['tag'] == tag}
 
 
@@ -161,7 +162,7 @@ def explain_open_walks():
     pts = points()
     names, ax, top = [p[0] for p in pts], np.array([p[1] for p in pts]), np.array([p[2] for p in pts])
     whole = total = 0
-    with open(os.path.join(HERE, 'walk-differences.txt')) as f: lines = f.read().splitlines()
+    with open(os.path.join(HERE, 'walk-differences-noenemy.txt')) as f: lines = f.read().splitlines()
     for line in lines:
         m = re.match(r'(\d+) on map, (\S+) worker (\d+) loop (\d+) (.*?): (.*)', line)
         if not m: continue

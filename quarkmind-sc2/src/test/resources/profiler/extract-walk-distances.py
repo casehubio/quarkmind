@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Extract deposit→pickup walk distances from like-for-like SC2 profiler recordings.
 
-Reproduces the 116 steady-state trips (118 total) from like-for-like-16w-run4-run1.json.
-Saved as part of #876 to provide a reproducible baseline alongside the unpreserved
-extraction code that produced the physics doc's 3.64u (23 trips) figure (commit 63f7d9a4).
+Written for #876. The figures it gave then came from recordings with a live enemy, which are no evidence (#899);
+it refuses such a file now.
 
 Usage:
-    python3 extract-walk-distances.py like-for-like-16w-run4-run1.json
-    python3 extract-walk-distances.py like-for-like-16w-run3-run1.json
+    python3 extract-walk-distances.py noenemy/gather-16w-p0-long-top-a-run1.json
 """
 import json
 import math
@@ -17,8 +15,10 @@ from collections import defaultdict
 
 def extract(path):
     d = json.load(open(path))
+    if d.get("opponentRemoved") is not True:
+        sys.exit(path + ": a live enemy, no evidence")
     obs = d["observations"]
-    th = d.get("thPosition", list(d.get("thPositions", {}).values())[0])
+    th = d.get("thPosition") or list(d["thPositions"].values())[0]
     patch_positions = {str(k): (v[0], v[1]) for k, v in d["patchPositions"].items()}
     patches_sorted = sorted(
         patch_positions.items(),

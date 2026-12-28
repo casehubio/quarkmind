@@ -62,8 +62,6 @@ SHAPES = {k: [(fp(a), fp(b)) for a, b in v] for k, v in SHAPES.items()}
 CORNERS = collections.defaultdict(list)
 for _k, _v in SHAPES.items():
     for _p, _n in zip(_v, NAMES[len(_v)]): CORNERS[_p].append(_k + _n)
-# SENT_TO: one-worker recordings that do not say where the worker was sent, as in RecordedWalks
-SENT_TO = {'debug-create-1w': 0, 'debug-create-1w-far': 7, 'debug-create-1w-mid': 6, 'mineral-1w-facing': 4, 'walk-crossing-patch-1w-p1': 6}
 
 sign = lambda v: (v > 0) - (v < 0)
 orient = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
@@ -457,7 +455,7 @@ def read(path):
         x, y = (v[0], v[1]) if isinstance(v, list) else (v['x'], v['y'])
         if (x, 208 - y if bottom else y) in PATCHES: patch_of[int(tag)] = PATCHES.index((x, 208 - y if bottom else y))
     if not orders and len(workers) > 1: return []
-    told = root.get('targetPatchIndex', SENT_TO.get(file, -1)) if not orders else -1
+    told = root.get('targetPatchIndex', -1) if not orders else -1
     out = []
     for tag, r in workers.items():
         i, source = 0, -1

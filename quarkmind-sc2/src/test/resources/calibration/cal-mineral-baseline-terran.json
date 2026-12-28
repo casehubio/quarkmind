@@ -1,8 +1,11 @@
 {
+  "opponentRemoved" : true,
+  "enemySeen" : [ "ZERG_EGG", "ZERG_HATCHERY", "ZERG_LARVA" ],
+  "enemyKilled" : [ [ "ZERG_EGG", 244, 245 ], [ "ZERG_EGG", 484, 485 ], [ "ZERG_LARVA", 724, 725 ], [ "ZERG_LARVA", 964, 965 ], [ "ZERG_LARVA", 1204, 1205 ], [ "ZERG_LARVA", 1444, 1445 ], [ "ZERG_LARVA", 1684, 1685 ], [ "ZERG_LARVA", 1924, 1925 ], [ "ZERG_LARVA", 2164, 2165 ], [ "ZERG_LARVA", 2404, 2405 ], [ "ZERG_LARVA", 2644, 2645 ], [ "ZERG_LARVA", 2884, 2885 ], [ "ZERG_LARVA", 3124, 3125 ], [ "ZERG_LARVA", 3364, 3365 ], [ "ZERG_LARVA", 3604, 3605 ], [ "ZERG_LARVA", 3844, 3845 ], [ "ZERG_LARVA", 4084, 4085 ], [ "ZERG_LARVA", 4324, 4325 ], [ "ZERG_LARVA", 4564, 4565 ], [ "ZERG_LARVA", 4804, 4805 ], [ "ZERG_LARVA", 5044, 5045 ], [ "ZERG_LARVA", 5284, 5285 ], [ "ZERG_LARVA", 5524, 5525 ], [ "ZERG_LARVA", 5764, 5765 ], [ "ZERG_EGG", 6004, 6005 ], [ "ZERG_EGG", 6244, 6245 ], [ "ZERG_LARVA", 6484, 6485 ] ],
   "playbook" : "cal-mineral-baseline-terran",
   "race" : "TERRAN",
   "sc2Build" : "Base96883",
-  "recordedAt" : "2026-11-26T08:36:31.845531Z",
+  "recordedAt" : "2026-12-28T20:46:58.115313Z",
   "tickCount" : 305,
   "snapshots" : [ {
     "tick" : 0,
@@ -426,7 +429,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 30,
-    "minerals" : 340,
+    "minerals" : 335,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -510,7 +513,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 36,
-    "minerals" : 405,
+    "minerals" : 410,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -706,7 +709,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 50,
-    "minerals" : 555,
+    "minerals" : 560,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -902,7 +905,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 64,
-    "minerals" : 715,
+    "minerals" : 720,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -1224,7 +1227,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 87,
-    "minerals" : 975,
+    "minerals" : 970,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -1952,7 +1955,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 139,
-    "minerals" : 1560,
+    "minerals" : 1565,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -2148,7 +2151,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 153,
-    "minerals" : 1720,
+    "minerals" : 1725,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -3394,7 +3397,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 242,
-    "minerals" : 2725,
+    "minerals" : 2730,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -3464,7 +3467,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 247,
-    "minerals" : 2790,
+    "minerals" : 2785,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -3590,7 +3593,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 256,
-    "minerals" : 2875,
+    "minerals" : 2880,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -3786,7 +3789,7 @@
     "workersPerBase" : [ 12 ]
   }, {
     "tick" : 270,
-    "minerals" : 3040,
+    "minerals" : 3045,
     "vespene" : 0,
     "supply" : 15,
     "supplyUsed" : 12,
@@ -4277,17 +4280,7 @@
   } ],
   "mineralPatches" : [ {
     "x" : 109.0,
-    "y" : 71.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 102.0,
-    "y" : 161.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 111.0,
-    "y" : 138.5,
+    "y" : 136.5,
     "amount" : 1500,
     "rich" : true
   }, {
@@ -4296,183 +4289,38 @@
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 98.0,
-    "y" : 132.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 98.0,
-    "y" : 75.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 68.0,
-    "y" : 43.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 61.0,
-    "y" : 104.5,
-    "amount" : 750,
-    "rich" : true
-  }, {
-    "x" : 131.0,
-    "y" : 135.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 25.0,
-    "y" : 162.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 105.0,
-    "y" : 135.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 113.0,
-    "y" : 69.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 30.0,
-    "y" : 167.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 44.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 96.0,
-    "y" : 70.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 98.0,
-    "y" : 44.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 72.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 30.0,
-    "y" : 127.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 57.0,
-    "y" : 43.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 129.0,
-    "y" : 137.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 92.0,
-    "y" : 68.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 101.0,
-    "y" : 162.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 27.0,
-    "y" : 132.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 56.0,
-    "y" : 44.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 92.0,
-    "y" : 139.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 102.0,
-    "y" : 46.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 105.0,
-    "y" : 72.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 107.0,
-    "y" : 71.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 56.0,
-    "y" : 163.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 129.0,
-    "y" : 165.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
     "x" : 125.0,
-    "y" : 137.5,
+    "y" : 165.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 27.0,
-    "y" : 166.5,
+    "x" : 63.0,
+    "y" : 103.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 98.0,
+    "y" : 163.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 65.0,
+    "y" : 42.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 72.5,
     "amount" : 750,
     "rich" : false
   }, {
     "x" : 98.0,
-    "y" : 73.5,
+    "y" : 132.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 91.0,
-    "y" : 138.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 24.0,
-    "y" : 161.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 111.0,
-    "y" : 71.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 68.0,
-    "y" : 164.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 111.0,
-    "y" : 137.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 64.0,
-    "y" : 41.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 103.0,
-    "y" : 49.5,
+    "x" : 131.0,
+    "y" : 44.5,
     "amount" : 750,
     "rich" : false
   }, {
@@ -4481,98 +4329,103 @@
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 29.0,
-    "y" : 79.5,
+    "x" : 92.0,
+    "y" : 68.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 96.0,
+    "y" : 43.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 133.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 54.0,
-    "y" : 103.5,
+    "x" : 111.0,
+    "y" : 138.5,
     "amount" : 1500,
     "rich" : true
+  }, {
+    "x" : 24.0,
+    "y" : 46.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 131.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 29.0,
+    "y" : 128.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 30.0,
+    "y" : 80.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 135.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 26.0,
+    "y" : 42.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 57.0,
+    "y" : 43.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 61.0,
+    "y" : 41.5,
+    "amount" : 750,
+    "rich" : false
   }, {
     "x" : 34.0,
     "y" : 127.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 113.0,
-    "y" : 70.5,
+    "x" : 69.0,
+    "y" : 163.5,
     "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 63.0,
-    "y" : 103.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 132.0,
-    "y" : 132.5,
-    "amount" : 750,
     "rich" : false
   }, {
-    "x" : 103.0,
-    "y" : 158.5,
-    "amount" : 750,
+    "x" : 95.0,
+    "y" : 44.5,
+    "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 115.0,
+    "x" : 111.0,
     "y" : 69.5,
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 109.0,
-    "y" : 136.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
     "x" : 131.0,
-    "y" : 74.5,
-    "amount" : 1500,
+    "y" : 163.5,
+    "amount" : 750,
     "rich" : false
-  }, {
-    "x" : 25.0,
-    "y" : 160.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 113.0,
-    "y" : 137.5,
-    "amount" : 1500,
-    "rich" : true
   }, {
     "x" : 27.0,
-    "y" : 75.5,
+    "y" : 166.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 30.0,
-    "y" : 40.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 107.0,
-    "y" : 72.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 107.0,
-    "y" : 135.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 124.0,
+    "x" : 56.0,
     "y" : 104.5,
     "amount" : 750,
     "rich" : true
   }, {
-    "x" : 34.0,
-    "y" : 80.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 96.0,
-    "y" : 164.5,
+    "x" : 68.0,
+    "y" : 43.5,
     "amount" : 750,
     "rich" : false
   }, {
@@ -4581,139 +4434,64 @@
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 125.0,
-    "y" : 165.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 163.5,
+    "x" : 25.0,
+    "y" : 164.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 109.0,
-    "y" : 70.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 28.0,
-    "y" : 129.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 97.0,
-    "y" : 76.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 129.0,
-    "y" : 42.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 107.0,
+    "x" : 98.0,
     "y" : 134.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 96.0,
-    "y" : 137.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 101.0,
-    "y" : 45.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 103.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 33.0,
-    "y" : 81.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 121.0,
+    "x" : 130.0,
     "y" : 104.5,
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 126.0,
-    "y" : 69.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 28.0,
-    "y" : 133.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 30.0,
-    "y" : 80.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 109.0,
-    "y" : 137.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 126.0,
-    "y" : 166.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 27.0,
-    "y" : 41.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 115.0,
-    "y" : 139.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 126.0,
-    "y" : 138.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 107.0,
-    "y" : 73.5,
+    "x" : 105.0,
+    "y" : 72.5,
     "amount" : 1500,
     "rich" : true
   }, {
     "x" : 31.0,
-    "y" : 41.5,
+    "y" : 166.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 128.0,
-    "y" : 103.5,
+    "x" : 103.0,
+    "y" : 49.5,
     "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 130.0,
+    "y" : 71.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 109.0,
+    "y" : 72.5,
+    "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 131.0,
-    "y" : 131.5,
-    "amount" : 1500,
+    "x" : 103.0,
+    "y" : 158.5,
+    "amount" : 750,
     "rich" : false
   }, {
-    "x" : 60.0,
+    "x" : 26.0,
     "y" : 165.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 31.0,
-    "y" : 166.5,
+    "x" : 29.0,
+    "y" : 79.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 61.0,
-    "y" : 166.5,
-    "amount" : 750,
+    "x" : 131.0,
+    "y" : 46.5,
+    "amount" : 1500,
     "rich" : false
   }, {
     "x" : 107.0,
@@ -4721,43 +4499,13 @@
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 26.0,
-    "y" : 42.5,
+    "x" : 28.0,
+    "y" : 76.5,
     "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 65.0,
-    "y" : 165.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 25.0,
-    "y" : 47.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 109.0,
-    "y" : 135.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 130.0,
-    "y" : 43.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 29.0,
-    "y" : 128.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 126.0,
-    "y" : 41.5,
-    "amount" : 750,
     "rich" : false
   }, {
     "x" : 131.0,
-    "y" : 48.5,
+    "y" : 76.5,
     "amount" : 1500,
     "rich" : false
   }, {
@@ -4771,58 +4519,173 @@
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 57.0,
-    "y" : 164.5,
-    "amount" : 750,
-    "rich" : false
+    "x" : 109.0,
+    "y" : 70.5,
+    "amount" : 1500,
+    "rich" : true
   }, {
     "x" : 60.0,
     "y" : 103.5,
     "amount" : 750,
     "rich" : true
   }, {
-    "x" : 111.0,
-    "y" : 136.5,
-    "amount" : 1500,
-    "rich" : true
-  }, {
-    "x" : 102.0,
-    "y" : 159.5,
+    "x" : 25.0,
+    "y" : 45.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 65.0,
+    "x" : 98.0,
+    "y" : 73.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 48.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 115.0,
+    "y" : 139.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 31.0,
+    "y" : 41.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 105.0,
+    "y" : 135.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 56.0,
+    "y" : 44.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 124.0,
+    "y" : 104.5,
+    "amount" : 750,
+    "rich" : true
+  }, {
+    "x" : 125.0,
     "y" : 42.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 132.0,
-    "y" : 160.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 115.0,
-    "y" : 138.5,
+    "x" : 131.0,
+    "y" : 159.5,
     "amount" : 1500,
-    "rich" : true
+    "rich" : false
   }, {
-    "x" : 25.0,
-    "y" : 43.5,
+    "x" : 30.0,
+    "y" : 127.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 111.0,
-    "y" : 69.5,
+    "x" : 33.0,
+    "y" : 81.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 107.0,
+    "y" : 134.5,
     "amount" : 1500,
     "rich" : true
   }, {
     "x" : 102.0,
-    "y" : 50.5,
+    "y" : 161.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 111.0,
+    "y" : 71.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 125.0,
+    "y" : 137.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 132.0,
+    "y" : 132.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 24.0,
+    "y" : 161.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 129.0,
+    "y" : 70.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 25.0,
+    "y" : 162.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 92.0,
+    "y" : 139.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 96.0,
+    "y" : 70.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 130.0,
+    "y" : 43.5,
     "amount" : 1500,
     "rich" : false
   }, {
     "x" : 113.0,
     "y" : 138.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 65.0,
+    "y" : 165.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 57.0,
+    "y" : 164.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 95.0,
+    "y" : 138.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 25.0,
+    "y" : 47.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 98.0,
+    "y" : 44.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 115.0,
+    "y" : 69.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 131.0,
+    "y" : 74.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 109.0,
+    "y" : 135.5,
     "amount" : 1500,
     "rich" : true
   }, {
@@ -4831,43 +4694,38 @@
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 91.0,
-    "y" : 69.5,
+    "x" : 64.0,
+    "y" : 41.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 27.0,
+    "y" : 132.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 30.0,
+    "y" : 167.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 111.0,
+    "y" : 136.5,
     "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 132.0,
-    "y" : 47.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 123.0,
-    "y" : 103.5,
-    "amount" : 750,
     "rich" : true
   }, {
     "x" : 56.0,
-    "y" : 104.5,
-    "amount" : 750,
+    "y" : 163.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 113.0,
+    "y" : 137.5,
+    "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 130.0,
-    "y" : 164.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 26.0,
-    "y" : 165.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 28.0,
-    "y" : 78.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 159.5,
+    "x" : 34.0,
+    "y" : 80.5,
     "amount" : 1500,
     "rich" : false
   }, {
@@ -4876,54 +4734,29 @@
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 25.0,
-    "y" : 45.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 96.0,
-    "y" : 43.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 125.0,
-    "y" : 42.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 95.0,
-    "y" : 44.5,
+    "x" : 130.0,
+    "y" : 164.5,
     "amount" : 1500,
     "rich" : false
   }, {
     "x" : 102.0,
-    "y" : 48.5,
-    "amount" : 1500,
+    "y" : 46.5,
+    "amount" : 750,
     "rich" : false
   }, {
-    "x" : 132.0,
+    "x" : 115.0,
+    "y" : 138.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 107.0,
+    "y" : 72.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 98.0,
     "y" : 75.5,
     "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 76.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 131.0,
-    "y" : 161.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 25.0,
-    "y" : 164.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 102.0,
-    "y" : 157.5,
-    "amount" : 1500,
     "rich" : false
   }, {
     "x" : 69.0,
@@ -4931,39 +4764,54 @@
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 61.0,
+    "x" : 27.0,
     "y" : 41.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 109.0,
-    "y" : 72.5,
+    "x" : 126.0,
+    "y" : 41.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 107.0,
+    "y" : 73.5,
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 28.0,
-    "y" : 131.5,
-    "amount" : 1500,
-    "rich" : false
-  }, {
-    "x" : 98.0,
-    "y" : 134.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 98.0,
-    "y" : 163.5,
-    "amount" : 750,
-    "rich" : false
-  }, {
-    "x" : 28.0,
+    "x" : 97.0,
     "y" : 76.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 95.0,
-    "y" : 138.5,
+    "x" : 30.0,
+    "y" : 40.5,
     "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 123.0,
+    "y" : 103.5,
+    "amount" : 750,
+    "rich" : true
+  }, {
+    "x" : 54.0,
+    "y" : 103.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 109.0,
+    "y" : 71.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 97.0,
+    "y" : 72.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 28.0,
+    "y" : 133.5,
+    "amount" : 1500,
     "rich" : false
   }, {
     "x" : 130.0,
@@ -4971,39 +4819,49 @@
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 129.0,
-    "y" : 70.5,
+    "x" : 132.0,
+    "y" : 47.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 111.0,
+    "x" : 97.0,
+    "y" : 131.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 126.0,
+    "y" : 69.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 113.0,
     "y" : 70.5,
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 131.0,
-    "y" : 133.5,
+    "x" : 91.0,
+    "y" : 69.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 97.0,
-    "y" : 72.5,
+    "x" : 91.0,
+    "y" : 138.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 53.0,
-    "y" : 104.5,
+    "x" : 107.0,
+    "y" : 135.5,
     "amount" : 1500,
     "rich" : true
   }, {
-    "x" : 131.0,
-    "y" : 46.5,
-    "amount" : 1500,
-    "rich" : false
+    "x" : 128.0,
+    "y" : 103.5,
+    "amount" : 750,
+    "rich" : true
   }, {
-    "x" : 130.0,
-    "y" : 71.5,
-    "amount" : 1500,
+    "x" : 129.0,
+    "y" : 165.5,
+    "amount" : 750,
     "rich" : false
   }, {
     "x" : 97.0,
@@ -5016,123 +4874,188 @@
     "amount" : 1500,
     "rich" : false
   }, {
+    "x" : 102.0,
+    "y" : 50.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 131.0,
+    "y" : 161.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 132.0,
+    "y" : 75.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
     "x" : 95.0,
     "y" : 69.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 24.0,
-    "y" : 46.5,
+    "x" : 28.0,
+    "y" : 129.5,
     "amount" : 750,
     "rich" : false
   }, {
-    "x" : 69.0,
-    "y" : 163.5,
+    "x" : 101.0,
+    "y" : 45.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 97.0,
+    "x" : 121.0,
+    "y" : 104.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 101.0,
+    "y" : 162.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 111.0,
+    "y" : 137.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 111.0,
+    "y" : 70.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 25.0,
+    "y" : 160.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 61.0,
+    "y" : 104.5,
+    "amount" : 750,
+    "rich" : true
+  }, {
+    "x" : 60.0,
+    "y" : 165.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 102.0,
+    "y" : 159.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 102.0,
+    "y" : 157.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 113.0,
+    "y" : 69.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 131.0,
+    "y" : 103.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 96.0,
+    "y" : 164.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 129.0,
+    "y" : 42.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 96.0,
+    "y" : 137.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 107.0,
+    "y" : 71.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 126.0,
+    "y" : 138.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 61.0,
+    "y" : 166.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 28.0,
+    "y" : 78.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 132.0,
+    "y" : 160.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 28.0,
     "y" : 131.5,
     "amount" : 1500,
     "rich" : false
   }, {
-    "x" : 130.0,
+    "x" : 102.0,
+    "y" : 48.5,
+    "amount" : 1500,
+    "rich" : false
+  }, {
+    "x" : 68.0,
+    "y" : 164.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 129.0,
+    "y" : 137.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 53.0,
     "y" : 104.5,
     "amount" : 1500,
     "rich" : true
+  }, {
+    "x" : 25.0,
+    "y" : 43.5,
+    "amount" : 750,
+    "rich" : false
+  }, {
+    "x" : 27.0,
+    "y" : 75.5,
+    "amount" : 750,
+    "rich" : false
   }, {
     "x" : 28.0,
     "y" : 74.5,
     "amount" : 1500,
     "rich" : false
+  }, {
+    "x" : 109.0,
+    "y" : 137.5,
+    "amount" : 1500,
+    "rich" : true
+  }, {
+    "x" : 126.0,
+    "y" : 166.5,
+    "amount" : 750,
+    "rich" : false
   } ],
   "geyserPositions" : [ {
-    "x" : 88.5,
-    "y" : 68.5,
-    "amount" : 2250
-  }, {
-    "x" : 131.5,
-    "y" : 156.5,
-    "amount" : 2250
-  }, {
-    "x" : 88.5,
-    "y" : 139.5,
-    "amount" : 2250
-  }, {
-    "x" : 91.5,
-    "y" : 43.5,
-    "amount" : 2250
-  }, {
-    "x" : 131.5,
-    "y" : 79.5,
-    "amount" : 2250
-  }, {
-    "x" : 88.5,
-    "y" : 47.5,
-    "amount" : 2250
-  }, {
-    "x" : 27.5,
-    "y" : 71.5,
-    "amount" : 2250
-  }, {
     "x" : 121.5,
-    "y" : 69.5,
-    "amount" : 2250
-  }, {
-    "x" : 31.5,
-    "y" : 140.5,
-    "amount" : 2250
-  }, {
-    "x" : 24.5,
-    "y" : 50.5,
-    "amount" : 2250
-  }, {
-    "x" : 55.5,
-    "y" : 47.5,
-    "amount" : 2250
-  }, {
-    "x" : 27.5,
-    "y" : 136.5,
+    "y" : 138.5,
     "amount" : 2250
   }, {
     "x" : 97.5,
-    "y" : 79.5,
-    "amount" : 2250
-  }, {
-    "x" : 91.5,
-    "y" : 164.5,
-    "amount" : 2250
-  }, {
-    "x" : 121.5,
-    "y" : 41.5,
-    "amount" : 2250
-  }, {
-    "x" : 50.5,
-    "y" : 108.5,
-    "amount" : 2250
-  }, {
-    "x" : 24.5,
-    "y" : 157.5,
-    "amount" : 2250
-  }, {
-    "x" : 88.5,
-    "y" : 160.5,
-    "amount" : 2250
-  }, {
-    "x" : 34.5,
-    "y" : 167.5,
-    "amount" : 2250
-  }, {
-    "x" : 131.5,
     "y" : 128.5,
-    "amount" : 2250
-  }, {
-    "x" : 132.5,
-    "y" : 108.5,
-    "amount" : 2250
-  }, {
-    "x" : 132.5,
-    "y" : 99.5,
     "amount" : 2250
   }, {
     "x" : 131.5,
@@ -5143,36 +5066,116 @@
     "y" : 160.5,
     "amount" : 2250
   }, {
-    "x" : 97.5,
-    "y" : 128.5,
+    "x" : 69.5,
+    "y" : 160.5,
     "amount" : 2250
   }, {
     "x" : 31.5,
     "y" : 67.5,
     "amount" : 2250
   }, {
-    "x" : 69.5,
-    "y" : 160.5,
-    "amount" : 2250
-  }, {
-    "x" : 69.5,
-    "y" : 47.5,
-    "amount" : 2250
-  }, {
-    "x" : 34.5,
-    "y" : 40.5,
-    "amount" : 2250
-  }, {
     "x" : 121.5,
-    "y" : 138.5,
+    "y" : 166.5,
     "amount" : 2250
   }, {
     "x" : 50.5,
     "y" : 99.5,
     "amount" : 2250
   }, {
+    "x" : 24.5,
+    "y" : 50.5,
+    "amount" : 2250
+  }, {
+    "x" : 88.5,
+    "y" : 160.5,
+    "amount" : 2250
+  }, {
+    "x" : 132.5,
+    "y" : 108.5,
+    "amount" : 2250
+  }, {
+    "x" : 88.5,
+    "y" : 47.5,
+    "amount" : 2250
+  }, {
+    "x" : 131.5,
+    "y" : 156.5,
+    "amount" : 2250
+  }, {
+    "x" : 91.5,
+    "y" : 43.5,
+    "amount" : 2250
+  }, {
+    "x" : 27.5,
+    "y" : 136.5,
+    "amount" : 2250
+  }, {
     "x" : 121.5,
-    "y" : 166.5,
+    "y" : 41.5,
+    "amount" : 2250
+  }, {
+    "x" : 97.5,
+    "y" : 79.5,
+    "amount" : 2250
+  }, {
+    "x" : 88.5,
+    "y" : 68.5,
+    "amount" : 2250
+  }, {
+    "x" : 121.5,
+    "y" : 69.5,
+    "amount" : 2250
+  }, {
+    "x" : 24.5,
+    "y" : 157.5,
+    "amount" : 2250
+  }, {
+    "x" : 34.5,
+    "y" : 167.5,
+    "amount" : 2250
+  }, {
+    "x" : 91.5,
+    "y" : 164.5,
+    "amount" : 2250
+  }, {
+    "x" : 27.5,
+    "y" : 71.5,
+    "amount" : 2250
+  }, {
+    "x" : 69.5,
+    "y" : 47.5,
+    "amount" : 2250
+  }, {
+    "x" : 50.5,
+    "y" : 108.5,
+    "amount" : 2250
+  }, {
+    "x" : 31.5,
+    "y" : 140.5,
+    "amount" : 2250
+  }, {
+    "x" : 88.5,
+    "y" : 139.5,
+    "amount" : 2250
+  }, {
+    "x" : 55.5,
+    "y" : 47.5,
+    "amount" : 2250
+  }, {
+    "x" : 131.5,
+    "y" : 128.5,
+    "amount" : 2250
+  }, {
+    "x" : 131.5,
+    "y" : 79.5,
+    "amount" : 2250
+  }, {
+    "x" : 132.5,
+    "y" : 99.5,
+    "amount" : 2250
+  }, {
+    "x" : 34.5,
+    "y" : 40.5,
     "amount" : 2250
   } ],
   "basePosition" : [ 124.5, 48.5 ]

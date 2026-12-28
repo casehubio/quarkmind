@@ -55,16 +55,16 @@ FAMILIES = [
      'probes are removed after every round, so no walk is complete. push-rest: 5 probes a round, 14 loops (the ones below P0 start on the wrong side and '
      'are of no use). push-alone: one probe a round, 20 loops. push-placed: 3 probes a round created inside the 1024 fp, one loop: where SC2 puts them.'),
     (r'(mineral-obstacle|nexus-obstacle)', 'One worker, moved past an obstacle',
-     'MOVE orders back and forth past a mineral patch or the nexus. No mining. Rows under `positions`.'),
+     'MOVE orders back and forth past a mineral patch or the nexus. No mining.'),
     (r'interrupt', 'One worker, pulled off a harvest',
      'The number is the loops of harvest before a MOVE order (-1: none). Shows that progress is lost.'),
     (r'start-12w', 'The real game start', 'SC2\'s own 12 workers from loop 0, nothing sent by us. A check, not a source of rules.'),
     (r'(gate1|group|repeat|side|gather)', 'N workers sent to one patch on one loop',
      'gate1: P0, one command each. group: one command for all. side: P1 to P7. repeat: five identical launches, to see '
      'what SC2 randomises. For who docks, who is sent on and to where.'),
-    (r'(debug-create|dock-slots|redistrib|contention|reroute|clean-\d+w)', 'N created workers, older recorder',
-     'As above but without order targets: which patch a worker is heading for is not recorded.'),
-    (r'pre-', 'Some patches taken first, then N workers to one patch', 'The name gives the taken patches, the target and N. No order targets.'),
+    (r'(debug-create|dock-slots|redistrib|contention|reroute|clean-\d+w)', 'N created workers sent to one patch, or left to themselves',
+     'debug-create-Nw: to P0, -mid to P6, -far to P7, -pN to that patch. contention and reroute: 2, 3 and 4 workers on one patch. clean-Nw: N created workers.'),
+    (r'pre-', 'Some patches taken first, then N workers to one patch', 'The name gives the taken patches, the target and N.'),
     (r'pick', 'Two workers: where does the second go', 'pick-pI-sS-baseN: patch I, start spot S. One leave per launch.'),
     (r'(arrive|timed|clean-chain)', 'Timed arrival at an occupied dock, other patches empty',
      'A test worker arrives with a chosen number of loops left on the harvest. unq: the occupant found the patch idle. chain: it had queued.'),
@@ -76,7 +76,7 @@ FAMILIES = [
      'A new test worker per arrival, removed after it. Names give the origin patch and base. The rows cover only the time around each '
      'arrival. pathdist: SC2\'s own path distances.'),
     (r'(like-for-like|sustained|order-trace|production|clean-|mineral-|rebalance|first-delivery)', 'Full mineral lines',
-     'Production or a full line. For checks of the finished emulator only. Like-for-like and sustained have order targets, the others do not.'),
+     'Production or a full line. For checks of the finished emulator only. The column Orders says which have order targets.'),
     (r'(em-traces|patch-geometry)', 'Not SC2 worker recordings', 'em-traces is output of the emulator. patch-geometry lists patch positions.'),
 ]
 
@@ -268,13 +268,16 @@ def write(rs, parts):
             'another launch in which every worker was at the same place on every loop; its walks are counted once in the table above. Do not count it as '
             'more evidence. A name that ends in top or bot stands for all launches of that set-up on that base (`-a-run1.json`, `-b-run1.json` and so on); its loops and '
             'walks are those of all of them. "Part at loop N": the first loop on which two of the launches differ, whoever is where. "Equal": they never do.', '',
-            GUESS, '', '`worker-legs-p0-p7.txt` holds the lone walks of `debug-create-1w-p0..p7` as steps per loop, for `RecordedLegReplayTest`.']
+            GUESS, '', '`worker-legs-p0-p7.txt` holds the lone walks of `one-worker-p0..p7` as steps per loop, for `RecordedLegReplayTest`; `derived-files.py` writes and checks it.']
     out += tables(rs, parts)
-    old = [r for r in everything if not r['clean']]
+    marked = lambda f: load(f).get('opponentRemoved') is True
+    old = sorted(glob.glob(os.path.join(HERE, 'live-enemy', '*.json')))
+    here = [r['name'] for r in everything if not r['clean'] and not r['name'].startswith('em-')]
+    if here or any(map(marked, old)): sys.exit('A recording with a live enemy belongs in live-enemy/, one without it does not: %s' % (here or [f for f in old if marked(f)]))
     out += ['', '## No evidence: a live enemy', '',
-            '**These %d files prove nothing, at any loop** (hard gate in `CLAUDE.md`, #899): `opponentRemoved` is false or missing in the file. In some of them the enemy changed our '
-            'workers\' ways. Never derive, score, confirm or reject a rule on them. They are kept so that older notes can be followed. Files without worker rows stand here too.' % len(old)]
-    out += tables(old, parts)
+            '**The %d files in the folder `live-enemy/` prove nothing, at any loop** (hard gate in `CLAUDE.md`, #899): `opponentRemoved` is false or missing in them. In some of them the '
+            'enemy changed our workers\' ways. No script and no test reads that folder. Never derive, score, confirm or reject a rule on it. The files are kept so that older notes can '
+            'be followed; every set-up was recorded again without an enemy. `em-traces-24w-torchesaie.json` is output of the emulator, not of SC2.' % len(old)]
     return '\n'.join(out) + '\n'
 
 

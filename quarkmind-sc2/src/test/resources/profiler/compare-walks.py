@@ -177,12 +177,12 @@ def progress(found):
     count = lambda kinds: (sum(bool(r) for c, r in zip(CASES, found) if c.kind in kinds), sum(c.kind in kinds for c in CASES))
     faults, loops = collections.Counter(named(found).values()), collections.Counter()
     for i, n in named(found).items(): loops[n] += len(found[i])
-    with open(os.path.join(HERE, 'walk-differences.txt')) as f: game = sum(bool(l.strip()) and l[0] != '#' for l in f)
+    with open(os.path.join(HERE, 'walk-differences-noenemy.txt')) as f: game = sum(bool(l.strip()) and l[0] != '#' for l in f)
     state = lambda n: '**reached**' if n == 0 else '%d to go' % n
     level = [('1', 'Nexus to patch and home', '%d of %d walks' % count(['one']), state(count(['one'])[0])),
              ('2', 'One worker alone, patch to patch', '%d of %d' % count(['rest', 'ours']), state(count(['rest', 'ours'])[0])),
              ('3', 'Sent on by SC2, up to 38 workers', '%d of %d' % count(['sc2']), state(count(['sc2'])[0])),
-             ('4', 'The same rules in the game code, small rules gone', '%d lines in `walk-differences.txt`' % game, state(game))]
+             ('4', 'The same rules in the game code, small rules gone', '%d lines in `walk-differences-noenemy.txt`' % game, state(game))]
     out = ['| Level | Reached when no walk is wrong any more | Wrong now | State |', '|---|---|---|---|'] + ['| %s | %s | %s | %s |' % l for l in level]
     out += ['', '| Fault | What is wrong | Walks | Loops | State |', '|---|---|---|---|---|']
     out += ['| %s | %s | %d | %d | %s |' % (n, what, faults[n], loops[n], s) for n, what, s, _ in facts.FAULTS if faults[n]]
