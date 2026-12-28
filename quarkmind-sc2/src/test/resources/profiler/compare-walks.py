@@ -11,6 +11,10 @@ Run it after every change, before the commit. A change that loses an exact walk 
                                           since, and names every line that is new. A new line is a lost walk or a new recording:
                                           name it in the commit message
 
+  python3 compare-walks.py --game         the script against the game code: the walks the game wins and loses when the script takes the
+                                          place of its rules. The game's wrong walks are walk-differences-noenemy.txt; it is measured on
+                                          walks under one order only, so walks sent on are not compared
+
   python3 compare-walks.py --parts        every rule of the script switched off or changed, one at a time (about 2 minutes): walks lost and
                                           won. Exit code 1 when one can go without a loss: then it is no rule, or no walk holds it
 
@@ -32,7 +36,7 @@ Of noenemy/ those held in path-finder-recordings.txt. A few walks are counted tw
 First step of a worker sent on: from rest at the dock it was sent to first; with the speed it had when we sent it on, or when SC2
 did so before it reached that dock.
 """
-import collections, glob, importlib.util, multiprocessing as mp, os, subprocess, sys, types
+import collections, glob, importlib.util, multiprocessing as mp, os, re, subprocess, sys, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.join(HERE, 'path-finder.py')
@@ -160,6 +164,40 @@ def by_point(found):
 OPEN = os.path.join(HERE, 'path-finder-open.txt')
 LADDER = os.path.normpath(os.path.join(HERE, *['..'] * 5, 'docs', 'sc2-worker-ladder.md'))
 BEGIN, END = '<!-- progress: written by compare-walks.py --pin -->', '<!-- end of progress -->'
+
+
+def against_game(found, tell=True):
+    """Both sides on the walks under one order. A walk recorded twice loop for loop counts once, and the two sides may name another copy.
+    Gives back what may not be: walks that are right in the game and wrong in the script, or in its list and not read here."""
+    at = lambda w: (w.bottom, w.home, w.patch, tuple(map(tuple, w.at)))
+    name = lambda w: (w.file.replace('-run1', ''), w.tag, w.loop, w.home, w.patch)
+    script, copies = {}, {}
+    for c, r in zip(CASES, found):
+        if c.kind in ('one', 'rest'): script[at(c.walk)] = (c, r)
+    game, unknown = {}, []
+    with open(os.path.join(HERE, 'walk-differences-noenemy.txt')) as f:
+        for l in f:
+            m = re.match(r'\d+ on map, (\S+) worker (\d+) loop (\d+) (to|home from) P(\d): (.*)', l)
+            if m: game[m[1], int(m[2]), int(m[3]), m[4] != 'to', int(m[5])] = len(m[6].split())
+    for c, _ in script.values(): copies[name(c.walk)] = at(c.walk)
+    wrong = {}
+    for k, loops in game.items():
+        if k in copies: wrong[copies[k]] = loops
+        else: unknown.append((k, loops))
+    won, lost = [k for k in wrong if not script[k][1]], [k for k in script if script[k][1] and k not in wrong]
+    both = [k for k in wrong if script[k][1]]
+    bad = ['LOST AGAINST THE GAME ' + line(*script[k]) for k in lost] + ['NOT AMONG THE WALKS OF THE SCRIPT %s' % (u,) for u in unknown]
+    if not tell: return len(won), len(both), bad
+    print('walks under one order: %d. Wrong in the game %d, in the script %d' % (len(script), len(game), sum(bool(r) for _, r in script.values())))
+    print('the game wins %d walks, loses %d; wrong in both %d, of these with fewer wrong loops %d, as many %d, more %d' % (
+        len(won), len(lost), len(both), *(sum(o(len(script[k][1]), wrong[k]) for k in both) for o in (int.__lt__, int.__eq__, int.__gt__))))
+    print('wrong loops on these walks: game %d, script %d' % (sum(game.values()), sum(len(r) for _, r in script.values())))
+    for title, ks in ('won', won), ('lost', lost), ('wrong in both', both):
+        print('  ', title + ':', ', '.join('%s %d' % x for x in collections.Counter(way(script[k][0]) for k in ks).most_common()) or '-')
+    for k in lost: print('   LOST', line(*script[k]))
+    for k in both:
+        if len(script[k][1]) > wrong[k]: print('   worse, game %d:' % wrong[k], line(*script[k]))
+    for k, n in unknown: print('   not among the walks of the script:', *k, '%d loops' % n)
 
 
 def named(found):
@@ -333,7 +371,7 @@ def main():
     if args[:1] == ['--ideas']: return try_ideas()
     parts, args = [a for a in args if '=' in a], [a for a in args if '=' not in a]
     if parts and args[:1] == ['--pin']: sys.exit('--pin takes the script as it is, with no part changed')
-    if args and args[0] in ('--ways', '--way', '--check', '--pin', '--progress'):
+    if args and args[0] in ('--ways', '--way', '--check', '--pin', '--progress', '--game'):
         names = ['now']
         now.PARTS.update(now.changed(parts))
     elif parts:
@@ -347,7 +385,12 @@ def main():
         print(n)
         score(found[n])
     if args and args[0] == '--progress': return print('\n'.join(progress(found['now'])))
-    if args and args[0] in ('--check', '--pin'): return check(found['now'], args[0] == '--pin')
+    if args and args[0] in ('--check', '--pin'):
+        won, both, bad = against_game(found['now'], tell=False)
+        print('   %s in place of the game code it wins %d walks and loses none; %d are wrong in both' % ('BROKEN' if bad else 'holds ', won, both))
+        if bad: sys.exit('FAILED\n' + '\n'.join(bad[:20]))
+        return check(found['now'], args[0] == '--pin')
+    if args and args[0] == '--game': return against_game(found['now']) and None
     if args and args[0] == '--ways':
         by_way(found['now'])
         return by_point(found['now'])
