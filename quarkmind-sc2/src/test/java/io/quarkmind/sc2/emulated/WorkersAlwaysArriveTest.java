@@ -39,7 +39,7 @@ class WorkersAlwaysArriveTest {
             SimulatedWorker w     = new SimulatedWorker("w", new Point2d(x, y), 0);
             w.setTarget(new Point2d(PATCHES[patch][0], PATCHES[patch][1]));
             w.setOutline(HW, HH, FP * 3 / 8, 0);
-            w.setNeighbourBoxes(boxesExcept(patch));
+            w.setPath(TorchesAIE.toPatch(false, patch));
             int loops = 0;
             while (loops < 600 && !w.moveOneLoop()) {loops++;}
             if (loops >= 600) {stuck.add("(%.2f, %.2f) to P%d".formatted(x, y, patch));}
@@ -77,13 +77,5 @@ class WorkersAlwaysArriveTest {
             if (Math.abs(x - p[0]) <= 1 && Math.abs(y - p[1]) <= 0.5) {return true;}
         }
         return false;
-    }
-
-    private static int[][] boxesExcept(int patch) {
-        List<int[]> boxes = new ArrayList<>();
-        for (int i = 0; i < PATCHES.length; i++) {
-            if (i != patch) {boxes.add(new int[]{(int) (PATCHES[i][0] * FP), (int) (PATCHES[i][1] * FP), OPEN[0], OPEN[1]});}
-        }
-        return boxes.toArray(new int[0][]);
     }
 }

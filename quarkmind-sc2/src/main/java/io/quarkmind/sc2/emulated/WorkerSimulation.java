@@ -207,23 +207,12 @@ class WorkerSimulation {
         int pcy = SC2Fixed.fromFloat(patch.position.y());
         if (!useEdgeToEdge) {
             w.clearOutline();
-            w.setNeighbourBoxes(null);
             return new int[]{pcx, pcy};
         }
         w.setOutline(PATCH_HW_FP, PATCH_HH_FP, ARRIVAL_OUTLINE_RADIUS_FP, 0);
-        w.setObstacles(buildNeighbourBoxes(w.baseIndex, patch), townHall(w.baseIndex));
+        w.setPath(pathTo(w.baseIndex, patch));
         return new int[]{pcx, pcy};
     }
-
-    /** The town hall as an obstacle on the way out. */
-    private int[][] townHall(int baseIndex) {
-        if (baseIndex < 0 || baseIndex >= bases.size()) {return null;}
-        Point2d p = bases.get(baseIndex).position();
-        return townHall(SC2Fixed.fromFloat(p.x()), SC2Fixed.fromFloat(p.y()));
-    }
-
-    static int[][] townHall(int x, int y) {return WalkingMesh.octagon(x, y, NEXUS_HW_FP, NEXUS_HH_FP, NEXUS_CHAMFER_FP);}
-
 
     private int[] depositTargetFp(SimulatedWorker w) {
         Point2d basePos = bases.get(w.baseIndex).position();
@@ -231,29 +220,67 @@ class WorkerSimulation {
         int     by      = SC2Fixed.fromFloat(basePos.y());
         if (!useEdgeToEdge) {
             w.clearOutline();
-            w.setNeighbourBoxes(null);
             return new int[]{bx, by};
         }
         w.setOutline(NEXUS_HW_FP, NEXUS_HH_FP, WORKER_DEPOSIT_RADIUS_FP, NEXUS_CHAMFER_FP);
-        w.setNeighbourBoxes(buildNeighbourBoxes(w.baseIndex, null));   // the patch it leaves is part of the mesh too
+        w.setPath(pathTo(w.baseIndex, null));
         return new int[]{bx, by};
     }
 
-    private int[][] buildNeighbourBoxes(int baseIndex, MineralPatch excludePatch) {
-        if (baseIndex < 0 || baseIndex >= bases.size()) {return null;}
-        List<MineralPatch>    patches = bases.get(baseIndex).patches();
-        java.util.List<int[]> boxes   = new java.util.ArrayList<>();
-        for (MineralPatch p : patches) {
-            if (p == excludePatch) {continue;}
-            boxes.add(new int[]{
-                    SC2Fixed.fromFloat(p.position.x()),
-                    SC2Fixed.fromFloat(p.position.y()),
-                    PATCH_HW_FP,
-                    PATCH_HH_FP
-            });
-        }
-        return boxes.toArray(new int[0][]);
+    /** What stands round a base, and which footprint is which patch. */
+    private record Site(BaseLayout layout, Map<MineralPatch, BaseLayout.Footprint> footprints) {}
+
+    private final Map<Integer, Site> sites   = new java.util.HashMap<>();   // by base; built when the first worker sets off
+    private List<Resource>           geysers = List.of();
+
+    /** All geysers of the map. Like the patches of {@link EmulatedGame} they stay when the game is reset. */
+    void setGeysers(List<Resource> geysers) {
+        this.geysers = List.copyOf(geysers);
+        sites.clear();
     }
+
+    /** SC2's way to a patch of the base, or home when patch is null. Null when the patch is mined out: nothing stands there. */
+    private PathFinder pathTo(int baseIndex, MineralPatch patch) {
+        if (baseIndex < 0 || baseIndex >= bases.size()) {return null;}
+        Site site = sites.computeIfAbsent(baseIndex, i -> site(bases.get(i)));
+        for (MineralPatch p : bases.get(baseIndex).patches()) {
+            if (p.isDepleted() && site.footprints.containsKey(p)) {
+                Map<MineralPatch, BaseLayout.Footprint> left = new java.util.IdentityHashMap<>(site.footprints);
+                site = new Site(site.layout.without(left.remove(p)), left);
+                sites.put(baseIndex, site);
+            }
+        }
+        if (patch == null) {return site.layout.to(site.layout.townHall());}
+        return site.footprints.containsKey(patch) ? site.layout.to(site.footprints.get(patch)) : null;
+    }
+
+    /**
+     * The order in which SC2 made patches and geysers decides ties in its mesh. Their tags hold it, as SC2 counts upwards. Without such
+     * tags: the patches as they are listed, then the geysers. The town hall comes last.
+     */
+    private Site site(BaseEntry base) {
+        record Made(String tag, BaseLayout.Footprint footprint) {}
+        Map<MineralPatch, BaseLayout.Footprint> footprints = new java.util.IdentityHashMap<>();
+        List<Made>                              made       = new ArrayList<>();
+        for (MineralPatch p : base.patches()) {
+            footprints.put(p, BaseLayout.Footprint.patch(p.posXFp, p.posYFp));
+            made.add(new Made(p.tag, footprints.get(p)));
+        }
+        for (Resource g : geysers) {
+            if (g.position().distanceTo(base.position()) <= RESOURCE_REACH) {
+                made.add(new Made(g.tag(), BaseLayout.Footprint.geyser(SC2Fixed.fromFloat(g.position().x()), SC2Fixed.fromFloat(g.position().y()))));
+            }
+        }
+        if (made.stream().allMatch(m -> m.tag != null && !m.tag.isEmpty() && m.tag.length() < 20 && m.tag.chars().allMatch(Character::isDigit))) {
+            made.sort(Comparator.comparing(m -> new java.math.BigInteger(m.tag)));
+        }
+        List<BaseLayout.Footprint> inOrder = new ArrayList<>(made.stream().map(Made::footprint).toList());
+        inOrder.add(BaseLayout.Footprint.townHall(SC2Fixed.fromFloat(base.position().x()), SC2Fixed.fromFloat(base.position().y())));
+        return new Site(BaseLayout.of(inOrder, terrainGrid), footprints);
+    }
+
+    /** Patches and geysers up to so many tiles from a town hall belong to it. */
+    static final int RESOURCE_REACH = 12;
 
 
     private Point2d gasTarget(GasSlot slot) {
@@ -365,6 +392,7 @@ class WorkerSimulation {
     void setTerrainGrid(io.quarkmind.domain.TerrainGrid grid) {
         this.terrainGrid = grid;
         this.pathfinder  = null;
+        sites.clear();
     }
 
     void setPathfinder(io.quarkmind.domain.NavMeshPathfinder p) {
@@ -515,7 +543,7 @@ class WorkerSimulation {
         List<MineralPatch> patches = new ArrayList<>();
         int                baseIdx = bases.size();
         for (Resource r : mineralResources) {
-            patches.add(new MineralPatch(r.position(), baseIdx, r.remaining(), r.rich()));
+            patches.add(new MineralPatch(r.tag(), r.position(), baseIdx, r.remaining(), r.rich()));
         }
         MineralPatch.computeApproachDocking(patches, position);
         bases.add(new BaseEntry(tag, position, patches));
@@ -1967,6 +1995,7 @@ class WorkerSimulation {
 
     void reset() {
         bases.clear();
+        sites.clear();
         gasSlots.clear();
         workers.clear();
         mules.clear();

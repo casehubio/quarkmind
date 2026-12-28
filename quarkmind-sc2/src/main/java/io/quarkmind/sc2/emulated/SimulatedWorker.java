@@ -168,399 +168,24 @@ class SimulatedWorker {
     }
 
     void clearOutline() {
-        setNeighbourBoxes(null);   // boxes belong to the outlined target; stale ones would steer later walks
+        setPath(null);   // the path belongs to the outlined target; a stale one would steer later walks
         outlineHwFp = outlineHhFp = outlineRadiusFp = outlineChamferFp = 0;
     }
 
-    /**
-     * Rules for walking round neighbouring patches, measured on 13105 recorded SC2 walks (physics doc §0, rung 1e):
-     * a straight line is walkable when it passes every footprint at a distance of more than {@link #PATH_CLEARANCE_FP};
-     * otherwise the worker steers for a point on an edge of the walking mesh, see {@link WalkingMesh}, until {@link #done} lets it
-     * go. {@link #WAYPOINT_SHIFT_FP}, straight beside or above a corner, is only used when no town hall is known.
-     */
-    static final int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25");
-    static final int WAYPOINT_SHIFT_FP = SC2Fixed.fromString("0.3125");
-    /** WAYPOINT_SHIFT at 45 degrees, by the rule for all corner points: 906, as in the eight walks it was first measured on. */
-    static final int DIAGONAL_SHIFT_FP = WalkingMesh.fromTheCorner(VelocityBlend.normalise(4096, 4096))[0];
-    /**
-     * NOT an SC2 value, a guess that has to go: a worker that starts from rest this near to a corner point does not go there first.
-     * One recorded start shows such a skip (corner-s2-a, 271 fp away), and that walk is still wrong. No exact walk needs it (#898).
-     */
-    private static final long SKIPPED_FROM_REST_FP = 395;
+    private static final int[][] NO_BOXES = {};
 
-    private static final int NO_ROUTE = -1, STRAIGHT = -2;
+    private PathFinder.Walk path;                  // null: straight to the target
+    private int[][]         keptOff = NO_BOXES;    // the patches in the way: centre x, y, half width, half height
 
-    private record Waypoint(int x, int y, int cornerX, int cornerY, boolean edgeEndsAtTarget) {
-        Waypoint(int x, int y, int cornerX, int cornerY) {this(x, y, cornerX, cornerY, false);}
-
-        /** Above or below its corner, as opposed to left or right of it. */
-        boolean offsetInY() {return x == cornerX;}
-
-        boolean sameCorner(Waypoint o) {return cornerX == o.cornerX && cornerY == o.cornerY;}
+    /** Sets off for the target of {@code to}, by SC2's way there and off the patches beside it. Null: straight, past nothing. */
+    void setPath(PathFinder to) {
+        path    = to == null ? null : to.walk();
+        keptOff = to == null ? NO_BOXES : to.patches();
     }
 
-    private int[][]    neighbourBoxesFp;  // footprints: centre x, y, half width, half height
-    private Waypoint[] waypointsFp;       // rebuilt when boxes, target or outline change
-    private int[]      nextWaypoint;      // after waypoint i: the next one, or STRAIGHT to the target
-    private long[]     waypointCostFp;    // shortest walk from waypoint i to the target; MAX_VALUE when there is none
-    private int[]      diagonalAfter;     // for waypoint i, beside a corner: the diagonal point of that corner, or NO_ROUTE
-    private int        heading = NO_ROUTE;
-    private boolean    secondTaken;       // the point after the last corner point, see nextRoundTheCorner
-    private boolean    legWasClear;       // when the worker began to steer for this point; a leg round one corner is not
-    private int        routedTargetX, routedTargetY;
-
-    private int[][] townHall;   // corners of the own town hall, on the way out; null on the way home
-
-    void setNeighbourBoxes(int[][] boxes) {setObstacles(boxes, null);}
-
-    void setObstacles(int[][] boxes, int[][] townHall) {
-        this.townHall         = townHall;
-        this.neighbourBoxesFp = boxes;
-        this.waypointsFp      = null;
-        this.heading          = NO_ROUTE;
-    }
-
-    /**
-     * The point to steer for. The route is chosen when the walk begins, and again on any loop on which the line is no longer clear:
-     * rounded steps can bring it nearer to a corner. No recorded walk needs a limit to some of the loops (#898).
-     */
+    /** The point to steer for: the next one of the path, or the target. */
     int[] computeAim(int posX, int posY) {
-        int[] target = {targetXFp, targetYFp};
-        if (neighbourBoxesFp == null || neighbourBoxesFp.length == 0 && townHall == null) {return target;}
-        if (waypointsFp == null || routedTargetX != targetXFp || routedTargetY != targetYFp) {
-            buildWaypoints();
-        }
-        int before = heading;
-        if (heading == NO_ROUTE || legWasClear && !legIsClear(posX, posY)) {heading = chooseHeading(posX, posY);}
-        while (heading != STRAIGHT && done(waypointsFp[heading], posX, posY)) {
-            boolean last = nextWaypoint[heading] == STRAIGHT && !secondTaken && townHall != null;
-            secondTaken |= last;
-            heading = last ? nextRoundTheCorner(heading) : nextWaypoint[heading];
-        }
-        if (heading != before) {legWasClear = legIsClear(posX, posY);}
-        return heading == STRAIGHT ? target : new int[]{waypointsFp[heading].x, waypointsFp[heading].y};
-    }
-
-    /**
-     * After the last corner point on the way out comes the point on the next mesh edge round the same corner, one only, then the
-     * target ({@code rot-p0-q25}, {@code p3rot-q25-b}, {@code like-for-like-36w-run3}, {@code -run4}). Not when that edge ends at
-     * the target itself ({@code like-for-like-24w-run6} to P1 and to P7, round P2). The nexus corner has two
-     * more edges that SC2 does not use; that it stores two steps of its path would explain it, but is not shown (#898).
-     */
-    private int nextRoundTheCorner(int from) {
-        Waypoint a    = waypointsFp[from];
-        // The side of the target, not the one away from the worker: it may have stepped across the first edge already.
-        int      side = Long.signum(turn(a.cornerX, a.cornerY, a.x, a.y, targetXFp, targetYFp)), next = STRAIGHT;
-        for (int i = 0; i < diagonalAfter.length; i++) {
-            Waypoint b = waypointsFp[i];
-            if (!a.sameCorner(b) || b.edgeEndsAtTarget || Long.signum(turn(a.cornerX, a.cornerY, a.x, a.y, b.x, b.y)) * side <= 0) {continue;}
-            if (Long.signum(turn(a.cornerX, a.cornerY, b.x, b.y, targetXFp, targetYFp)) * side <= 0) {continue;}   // beyond the target
-            if (next == STRAIGHT || Long.signum(turn(a.cornerX, a.cornerY, waypointsFp[next].x, waypointsFp[next].y, b.x, b.y)) == -side) {next = i;}
-        }
-        return next;
-    }
-
-    private boolean legIsClear(int posX, int posY) {
-        return heading == STRAIGHT ? clear(posX, posY, targetXFp, targetYFp) : clear(posX, posY, waypointsFp[heading].x, waypointsFp[heading].y);
-    }
-
-    private int chooseHeading(int posX, int posY) {
-        secondTaken = false;
-        // Choosing the route, SC2 measures the whole line to the target's centre: 555 of 556 recorded starts (#895, rung 1i).
-        if (clearToCentre(posX, posY)) {return STRAIGHT;}
-        int  best     = STRAIGHT;
-        long bestCost = Long.MAX_VALUE;
-        for (int i = 0; i < waypointsFp.length; i++) {
-            Waypoint wp = waypointsFp[i];
-            if (waypointCostFp[i] == Long.MAX_VALUE || !clear(posX, posY, wp.x, wp.y)) {continue;}
-            long cost = legLength(posX, posY, wp.x, wp.y) + waypointCostFp[i];
-            if (cost < bestCost) {
-                bestCost = cost;
-                best     = i;
-            }
-        }
-        if (best >= 0 && townHall != null) {best = firstRoundTheCorner(posX, posY, best);}
-        return best >= 0 && diagonalAfter[best] != NO_ROUTE && passesOutside(posX, posY, waypointsFp[diagonalAfter[best]], waypointsFp[best])
-               ? diagonalAfter[best] : best;
-    }
-
-    /**
-     * On the way home a corner point is let go when the line to the nearest point of the nexus cuts no mesh edge between a patch's
-     * corner and the point on it, see {@link #done}. That also decides a start whose line passes a corner of the nexus too close:
-     * the point is chosen and let go at once. Home from P3 {@code fill-unq-q26} and {@code fill-chain-d} pass P0 at 1210 fp and go
-     * round, {@code pick-p3-s1-bot1} at 1289 goes straight (#898).
-     */
-    private boolean openToTheNexus(int posX, int posY) {
-        int[] e = nearestPointOfTheNexus(posX, posY);
-        for (int i = 0; i < diagonalAfter.length; i++) {
-            Waypoint wp = waypointsFp[i];
-            if (Long.signum(turn(posX, posY, e[0], e[1], wp.cornerX, wp.cornerY)) * Long.signum(turn(posX, posY, e[0], e[1], wp.x, wp.y)) < 0
-                && Long.signum(turn(wp.cornerX, wp.cornerY, wp.x, wp.y, posX, posY)) * Long.signum(turn(wp.cornerX, wp.cornerY, wp.x, wp.y, e[0], e[1])) < 0) {return false;}
-        }
-        return true;
-    }
-
-    private int[] nearestPointOfTheNexus(int posX, int posY) {
-        int[][] shape  = WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp);
-        int[]   best   = null;
-        long    bestSq = Long.MAX_VALUE;
-        for (int i = 0; i < shape.length; i++) {
-            int[] a  = shape[i], b = shape[(i + 1) % shape.length];
-            long  dx = b[0] - a[0], dy = b[1] - a[1], lengthSq = dx * dx + dy * dy;
-            long  along = Math.clamp((posX - a[0]) * dx + (posY - a[1]) * dy, 0, lengthSq);
-            int[] p     = {a[0] + (int) (dx * along / lengthSq), a[1] + (int) (dy * along / lengthSq)};
-            long  px    = p[0] - posX, py = p[1] - posY;
-            if (px * px + py * py < bestSq) {
-                bestSq = px * px + py * py;
-                best   = p;
-            }
-        }
-        return best;
-    }
-
-    /**
-     * A corner has a point on every mesh edge that leaves it. When the straight line to one of them crosses another edge nearer
-     * to the corner than that edge's own point, SC2 goes to that point first ({@code rot-p0-q25}, {@code side-8w-p3}).
-     * Only on the way out: all three recorded walks home where the two differ ({@code side-5w-p3}, {@code fixunq-p3-q25-a},
-     * {@code like-for-like-16w-run2} from P2) go to the cheapest point. Why is not known (#898).
-     */
-    private int firstRoundTheCorner(int posX, int posY, int best) {
-        for (int i = 0; i < waypointsFp.length; i++) {
-            Waypoint a = waypointsFp[i], b = waypointsFp[best];
-            if (i == best || !a.sameCorner(b) || !clear(posX, posY, a.x, a.y)) {continue;}
-            long from = turn(a.cornerX, a.cornerY, a.x, a.y, posX, posY), to = turn(a.cornerX, a.cornerY, a.x, a.y, b.x, b.y);
-            if (Long.signum(from) * Long.signum(to) < 0 && !passesOutside(posX, posY, b, a)) {return firstRoundTheCorner(posX, posY, i);}
-        }
-        return best;
-    }
-
-    /** Whether the straight line to the diagonal point leaves the point beside the corner on the corner's side: it is not needed then. */
-    private static boolean passesOutside(int posX, int posY, Waypoint diagonal, Waypoint beside) {
-        long dx = diagonal.x - posX, dy = diagonal.y - posY;
-        long point  = dx * (beside.y - posY) - dy * (beside.x - posX);
-        long corner = dx * (beside.cornerY - posY) - dy * (beside.cornerX - posX);
-        return point == 0 || point > 0 == corner > 0;
-    }
-
-    /**
-     * The point on the mesh edge that crosses the target patch from the corner of a neighbour standing on its edge to the
-     * patch's far corner (#895, rung 1i). Null when there is no such edge. SC2 cuts the free half of the patch, a square,
-     * along this diagonal. Only when a neighbour's corner stands on the opposite edge too can the square be cut either way,
-     * and then the cut runs from upper left to lower right on the map: so for P4 on the top base, not on the bottom one.
-     */
-    private Waypoint diagonalPoint(int cornerX, int cornerY, int awayX, int awayY) {
-        int farX = targetXFp + awayX * outlineHwFp, farY = targetYFp + awayY * outlineHhFp;
-        if (cornerY != targetYFp - awayY * outlineHhFp || (farX - cornerX) * awayX != 2 * outlineHhFp) {return null;}
-        for (int[] box : neighbourBoxesFp) {
-            boolean opposite = SC2Fixed.abs(cornerX - box[0]) == box[2] && SC2Fixed.abs(farY - box[1]) == box[3];
-            if (opposite && awayX == awayY) {return null;}
-        }
-        return new Waypoint(cornerX + awayX * DIAGONAL_SHIFT_FP, cornerY + awayY * DIAGONAL_SHIFT_FP, cornerX, cornerY);
-    }
-
-    private boolean done(Waypoint wp, int posX, int posY) {
-        long dx = wp.x - posX, dy = wp.y - posY, leftSq = dx * dx + dy * dy;
-        // Nearer than the last step was long. 846 recorded switches, none against it: kept at 0.035 fp more, let go at 0.96 less.
-        long stepSq = (long) velXFp * velXFp + (long) velYFp * velYFp;
-        if (leftSq < (stepSq == 0 ? SKIPPED_FROM_REST_FP * SKIPPED_FROM_REST_FP : stepSq)) {return true;}
-        if (nextWaypoint[heading] != STRAIGHT) {return false;}
-        // At the last corner before a patch SC2 lets go within 1024 fp of the point, also when the line is not clear yet: kept at
-        // 1040 and more, let go at 977 and less. Not on the way home (kept down to 397) and not when another corner follows (574).
-        if (outlineChamferFp == 0 && leftSq < (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP) {return true;}
-        // Early when the way is open, on the way home as when setting off: all 309 different recorded decisions with the patches
-        // clear follow it, 76 let go and 232 held on, one of them with a corner of the nexus 1035 fp from the line (#898).
-        return clear(posX, posY, targetXFp, targetYFp) && (outlineChamferFp == 0 || openToTheNexus(posX, posY));
-    }
-
-    /**
-     * Setting off: the whole line to the target's centre is clear, on the way home also of the nexus's own corners. Then SC2 goes
-     * straight, also where {@link #openToTheNexus} says no: {@code like-for-like-36w-run3} home from P2, loop 671.
-     */
-    private boolean clearToCentre(int posX, int posY) {
-        if (!clear(posX, posY, targetXFp, targetYFp)) {return false;}
-        if (outlineChamferFp == 0) {return true;}
-        for (int[] c : WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp)) {
-            if (cornerTooClose(c[0], c[1], posX, posY, targetXFp, targetYFp)) {return false;}
-        }
-        return true;
-    }
-
-    /** Corner waypoints, each with the shortest walk from it to the target (may pass other waypoints). */
-    private void buildWaypoints() {
-        java.util.List<Waypoint> wps = new java.util.ArrayList<>();
-        if (townHall != null || outlineChamferFp > 0) {
-            java.util.List<int[][]> obstacles = new java.util.ArrayList<>();
-            for (int[] b : neighbourBoxesFp) {obstacles.add(WalkingMesh.box(b[0], b[1], b[2], b[3]));}
-            if (townHall != null) {obstacles.add(townHall);}
-            int[][] target = outlineChamferFp > 0 ? WalkingMesh.octagon(targetXFp, targetYFp, outlineHwFp, outlineHhFp, outlineChamferFp)
-                             : WalkingMesh.box(targetXFp, targetYFp, outlineHwFp, outlineHhFp);
-            for (int[] p : WalkingMesh.pointsOnTheWay(target, obstacles)) {
-                wps.add(new Waypoint(p[0], p[1], p[2], p[3], p[4] == 1));
-            }
-        } else for (int[] box : neighbourBoxesFp) {   // no town hall known: points exactly beside and above the corners
-            for (int sx = -1; sx <= 1; sx += 2) {
-                for (int sy = -1; sy <= 1; sy += 2) {
-                    int cx = box[0] + sx * box[2], cy = box[1] + sy * box[3];
-                    wps.add(new Waypoint(cx + sx * WAYPOINT_SHIFT_FP, cy, cx, cy));
-                    wps.add(new Waypoint(cx, cy + sy * WAYPOINT_SHIFT_FP, cx, cy));
-                }
-            }
-        }
-        wps.removeIf(wp -> {
-            for (int[] box : neighbourBoxesFp) {
-                if (closerThanClearance(wp.x, wp.y, box)) {return true;}
-            }
-            return townHall != null && endsTooClose(wp.x, wp.y, townHall);
-        });
-        int n = wps.size();
-        waypointsFp    = wps.toArray(new Waypoint[0]);
-        waypointCostFp = new long[n];
-        nextWaypoint   = new int[n];
-        heading        = NO_ROUTE;
-        for (int i = 0; i < n; i++) {
-            Waypoint w = waypointsFp[i];
-            int[]    e = footprintEntry(w.x, w.y);
-            nextWaypoint[i]   = STRAIGHT;
-            waypointCostFp[i] = clearToTarget(w.x, w.y) ? legLength(w.x, w.y, e[0], e[1]) : Long.MAX_VALUE;
-        }
-        for (boolean changed = true; changed; ) {
-            changed = false;
-            for (int i = 0; i < n; i++) {
-                for (int k = 0; k < n; k++) {
-                    // The last leg counts only up to the target's edge, so a detour can come out shorter than an open straight way.
-                    if (i == k || waypointCostFp[k] == Long.MAX_VALUE || nextWaypoint[i] == STRAIGHT && waypointCostFp[i] != Long.MAX_VALUE) {continue;}
-                    Waypoint a = waypointsFp[i], b = waypointsFp[k];
-                    long     c = legLength(a.x, a.y, b.x, b.y) + waypointCostFp[k];
-                    // The two points of one corner are always linked: that is how SC2 workers round it.
-                    if (c < waypointCostFp[i] && (a.sameCorner(b) || clear(a.x, a.y, b.x, b.y))) {
-                        waypointCostFp[i] = c;
-                        nextWaypoint[i]   = k;
-                        changed           = true;
-                    }
-                }
-            }
-        }
-        // The diagonal points come last. Only chooseHeading leads to them, from the point beside the same corner.
-        java.util.List<Waypoint> all = new java.util.ArrayList<>(wps);
-        diagonalAfter = new int[n];
-        for (int i = 0; i < n; i++) {
-            Waypoint w = waypointsFp[i];
-            Waypoint d = w.offsetInY() || nextWaypoint[i] != STRAIGHT ? null
-                         : diagonalPoint(w.cornerX, w.cornerY, Integer.signum(w.x - w.cornerX), Integer.signum(targetYFp - w.cornerY));
-            diagonalAfter[i] = d == null ? NO_ROUTE : all.size();
-            if (d != null) {all.add(d);}
-        }
-        waypointsFp  = all.toArray(new Waypoint[0]);
-        nextWaypoint = java.util.Arrays.copyOf(nextWaypoint, all.size());
-        java.util.Arrays.fill(nextWaypoint, n, all.size(), STRAIGHT);
-        waypointCostFp = java.util.Arrays.copyOf(waypointCostFp, all.size());
-        java.util.Arrays.fill(waypointCostFp, n, all.size(), Long.MAX_VALUE);
-        routedTargetX = targetXFp;
-        routedTargetY = targetYFp;
-    }
-
-    /** Measured up to the edge of the target's own footprint. Used for the way from a corner point to the target when routes are compared. */
-    private boolean clearToTarget(int x, int y) {
-        int[] e = footprintEntry(x, y);
-        return clear(x, y, e[0], e[1]);
-    }
-
-    /** Where the line from (x, y) to the target centre enters the target's own footprint. */
-    private int[] footprintEntry(int x, int y) {
-        long dx = x - targetXFp, dy = y - targetYFp, ax = Math.abs(dx), ay = Math.abs(dy);
-        if (ax <= outlineHwFp && ay <= outlineHhFp) {return new int[]{x, y};}
-        return ax * outlineHhFp >= ay * outlineHwFp
-               ? new int[]{targetXFp + (int) (dx * outlineHwFp / ax), targetYFp + (int) (dy * outlineHwFp / ax)}
-               : new int[]{targetXFp + (int) (dx * outlineHhFp / ay), targetYFp + (int) (dy * outlineHhFp / ay)};
-    }
-
-    private boolean clear(int x0, int y0, int x1, int y1) {
-        for (int[] box : neighbourBoxesFp) {
-            if (passesTooClose(x0, y0, x1, y1, box)) {return false;}
-        }
-        return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall);
-    }
-
-    /** The same rule as for a box, for any convex shape given by its corners in order. */
-    private static boolean passesTooClose(int x0, int y0, int x1, int y1, int[][] shape) {
-        if (endsTooClose(x1, y1, shape)) {return true;}
-        for (int i = 0; i < shape.length; i++) {
-            int[] a = shape[i], b = shape[(i + 1) % shape.length];
-            if (cornerTooClose(a[0], a[1], x0, y0, x1, y1)) {return true;}
-            if (Long.signum(turn(x0, y0, x1, y1, a[0], a[1])) * Long.signum(turn(x0, y0, x1, y1, b[0], b[1])) < 0
-                && Long.signum(turn(a[0], a[1], b[0], b[1], x0, y0)) * Long.signum(turn(a[0], a[1], b[0], b[1], x1, y1)) < 0) {return true;}
-        }
-        return false;
-    }
-
-    /** Inside the shape or within the clearance of it. */
-    private static boolean endsTooClose(int px, int py, int[][] shape) {
-        boolean left = false, right = false;
-        for (int i = 0; i < shape.length; i++) {
-            int[] a = shape[i], b = shape[(i + 1) % shape.length];
-            long  dx = px - a[0], dy = py - a[1];
-            if (cornerTooClose(px, py, a[0], a[1], b[0], b[1])) {return true;}
-            if (dx * dx + dy * dy <= (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP) {return true;}
-            long side = turn(a[0], a[1], b[0], b[1], px, py);
-            left |= side > 0;
-            right |= side < 0;
-        }
-        return !(left && right);
-    }
-
-    /**
-     * Whether the line from (x0, y0) to (x1, y1) passes the point within the clearance, its ends not counted. SC2 shifts the
-     * line sideways by the clearance, the shift in whole fp, and asks on which side of it the point lies: all 441 recorded
-     * positions round P1, P3 and P4 where a worker kept its corner point or let go of it, 0.07 fp apart at the limit (#898).
-     */
-    private static boolean cornerTooClose(int px, int py, int x0, int y0, int x1, int y1) {
-        long dx = x1 - x0, dy = y1 - y0, along = (px - x0) * dx + (py - y0) * dy;
-        if (along <= 0 || along >= dx * dx + dy * dy) {return false;}
-        int[] unit = VelocityBlend.normalise(dx, dy);
-        int   side = turn(x0, y0, x1, y1, px, py) > 0 ? 1 : -1;
-        int   sx   = -side * (unit[1] * PATH_CLEARANCE_FP >> 12), sy = side * (unit[0] * PATH_CLEARANCE_FP >> 12);   // rounds down, also below zero
-        return side * turn(x0 + sx, y0 + sy, x1 + sx, y1 + sy, px, py) <= 0;
-    }
-
-    private static long turn(int x0, int y0, int x1, int y1, int px, int py) {
-        return (long) (x1 - x0) * (py - y0) - (long) (y1 - y0) * (px - x0);
-    }
-
-    static boolean passesTooClose(int x0, int y0, int x1, int y1, int[] box) {
-        if (crosses(x0, y0, x1, y1, box) || closerThanClearance(x1, y1, box)) {return true;}
-        for (int sx = -1; sx <= 1; sx += 2) {
-            for (int sy = -1; sy <= 1; sy += 2) {
-                if (cornerTooClose(box[0] + sx * box[2], box[1] + sy * box[3], x0, y0, x1, y1)) {return true;}
-            }
-        }
-        return false;
-    }
-
-    private static boolean closerThanClearance(int px, int py, int[] box) {
-        long ox = Math.max(0, SC2Fixed.abs(px - box[0]) - box[2]), oy = Math.max(0, SC2Fixed.abs(py - box[1]) - box[3]);
-        return ox * ox + oy * oy <= (long) PATH_CLEARANCE_FP * PATH_CLEARANCE_FP;
-    }
-
-    /** Exact integer segment/box overlap (separating axes); touching an edge is not a hit. */
-    private static boolean crosses(int x0, int y0, int x1, int y1, int[] box) {
-        long ex = x1 - x0, ey = y1 - y0;
-        long mx = (long) x0 + x1 - 2L * box[0], my = (long) y0 + y1 - 2L * box[1];
-        long ax = Math.abs(ex), ay = Math.abs(ey);
-        return Math.abs(mx) < 2L * box[2] + ax
-               && Math.abs(my) < 2L * box[3] + ay
-               && Math.abs(ex * my - ey * mx) < 2L * (box[3] * ax + box[2] * ay);
-    }
-
-    /**
-     * Length of a leg, in 1024ths of an fp, rounded down. In whole fp a detour through a point next to the line can come out
-     * shorter than the line itself.
-     */
-    private static long legLength(int x0, int y0, int x1, int y1) {
-        long dx = x1 - x0, dy = y1 - y0, square = dx * dx + dy * dy << 20;
-        long root = (long) Math.sqrt((double) square);   // only a first guess; the two loops make it exact
-        while (root * root > square) {root--;}
-        while ((root + 1) * (root + 1) <= square) {root++;}
-        return root;
+        return path == null ? new int[]{targetXFp, targetYFp} : path.aim(posX, posY, (long) velXFp * velXFp + (long) velYFp * velYFp);
     }
 
     SimulatedWorker(String tag, Point2d position, int baseIndex) {
@@ -748,8 +373,8 @@ class SimulatedWorker {
             }
         }
 
-        // Accel/brake decision. The aim differs from the target while walking round a neighbour patch.
-        int[] aim = computeAim(posXFp, posYFp);
+        // Accel/brake decision. The aim differs from the target on the way round a footprint. On the NavMesh, coming from another base, the next waypoint is the aim.
+        int[] aim = isFinalTarget ? computeAim(posXFp, posYFp) : new int[]{targetXFp, targetYFp};
         int   op;
         if (hasOutline) {
             braking = brakes();
@@ -758,12 +383,9 @@ class SimulatedWorker {
             op = gapFp <= stopDistVB(speedPerLoop) ? -1 : 1;
         }
 
-        int aimToX = aim[0] - posXFp;
-        int aimToY = aim[1] - posYFp;
-        int[] v = VelocityBlend.step(velXFp, velYFp, aimToX, aimToY, op);
+        int[] v = displacement(posXFp, posYFp, velXFp, velYFp, aim, op, keptOff);
         velXFp       = v[0];
         velYFp       = v[1];
-        pushOutOfClearance();
         currentSpeed = SC2Fixed.fromDouble(currentSpeedFromVelocity());
 
         // Waypoint arrival: if we'd overshoot the immediate target, snap to it
@@ -826,17 +448,6 @@ class SimulatedWorker {
         return new int[]{end[0] - x, end[1] - y};
     }
 
-    /**
-     * The step ends where SC2 pushes the worker to; the next step starts from there with the distance really covered.
-     */
-    private void pushOutOfClearance() {
-        if (neighbourBoxesFp == null) {return;}
-        for (int[] box : neighbourBoxesFp) {
-            int[] end = ClearancePush.outOf(posXFp + velXFp, posYFp + velYFp, box);
-            velXFp = end[0] - posXFp;
-            velYFp = end[1] - posYFp;
-        }
-    }
 
 
     /** Distance along the ray to the target centre until the worker is within outlineRadius of the footprint; 0 = docked. */

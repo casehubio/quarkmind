@@ -41,6 +41,12 @@ final class TorchesAIE {
 
     static PathFinder home(boolean bottom) {return layout(bottom).to(layout(bottom).townHall());}
 
+    /** To the patch or the nexus with its centre there. */
+    static PathFinder to(float x, float y) {
+        BaseLayout layout = layout(y < 104);
+        return layout.to(layout.footprints().stream().filter(f -> f.x() == fp(x) && f.y() == fp(y)).findFirst().orElseThrow());
+    }
+
     private static BaseLayout layout(boolean bottom, TerrainGrid grid) {
         List<Footprint> made = new ArrayList<>();
         for (String name : bottom ? MADE_BOTTOM : MADE_TOP) {

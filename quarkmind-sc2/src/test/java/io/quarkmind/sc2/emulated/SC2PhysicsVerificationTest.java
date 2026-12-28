@@ -505,24 +505,6 @@ class SC2PhysicsVerificationTest {
                      "far back must be 33 steps");
     }
 
-    private static final float[][] BOTTOM_PATCHES = {
-            {125.0f, 42.5f}, {131.0f, 48.5f}, {131.0f, 46.5f}, {126.0f, 41.5f},
-            {130.0f, 43.5f}, {129.0f, 42.5f}, {132.0f, 47.5f}, {131.0f, 44.5f}
-    };
-
-    private static int[][] bottomNeighbourBoxes(float excludeX, float excludeY) {
-        java.util.List<int[]> boxes = new java.util.ArrayList<>();
-        for (float[] p : BOTTOM_PATCHES) {
-            if (p[0] == excludeX && p[1] == excludeY) {continue;}
-            boxes.add(new int[]{
-                    SC2Fixed.fromFloat(p[0]), SC2Fixed.fromFloat(p[1]),
-                    WorkerSimulation.PATCH_HW_FP,
-                    WorkerSimulation.PATCH_HH_FP
-            });
-        }
-        return boxes.toArray(new int[0][]);
-    }
-
     /**
      * P6 out with back-row waypoint. SC2: 35 steps, dock at (130.6277, 47.6719).
      */
@@ -533,7 +515,7 @@ class SC2PhysicsVerificationTest {
         w.syncTargetFpFromPosition();
         w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
                      WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);
-        w.setNeighbourBoxes(bottomNeighbourBoxes(132.0f, 47.5f));
+        w.setPath(TorchesAIE.toPatch(true, 6));
         w.resetVelocity();
         int steps = 0;
         while (!w.moveOneLoop() && steps < 200) {steps++;}
@@ -555,7 +537,7 @@ class SC2PhysicsVerificationTest {
         w.syncTargetFpFromPosition();
         w.setOutline(WorkerSimulation.NEXUS_HW_FP, WorkerSimulation.NEXUS_HH_FP,
                      WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP, WorkerSimulation.NEXUS_CHAMFER_FP);
-        w.setNeighbourBoxes(bottomNeighbourBoxes(132.0f, 47.5f));
+        w.setPath(TorchesAIE.home(true));
         w.resetVelocity();
         int steps = 0;
         while (!w.moveOneLoop() && steps < 200) {steps++;}

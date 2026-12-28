@@ -91,12 +91,6 @@ class BrakeDecisionTest {
         w.targetXFp = target[0];
         w.targetYFp = target[1];
         if (home) {w.setOutline(10240, 10240, 1536, 6144);} else {w.setOutline(4096, 2048, 1536, 0);}
-        List<int[]> neighbours = new ArrayList<>();
-        for (int j = 0; j < PATCHES.length; j++) {
-            int[] c = mirrored(PATCHES[j], bottom);
-            if (j != patch) {neighbours.add(new int[]{c[0], c[1], 4096, 2048});}
-        }
-        w.setNeighbourBoxes(neighbours.toArray(new int[0][]));
         return w;
     }
 

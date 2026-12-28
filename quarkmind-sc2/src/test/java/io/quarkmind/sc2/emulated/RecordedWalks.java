@@ -62,14 +62,7 @@ final class RecordedWalks {
             } else {
                 w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);
             }
-            List<int[]> boxes = new ArrayList<>();
-            for (int i = 0; i < PATCHES.length; i++) {
-                if (home || i != patch) {
-                    boxes.add(new int[]{PATCHES[i][0], bottom ? MIRROR - PATCHES[i][1] : PATCHES[i][1],
-                                        WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP});
-                }
-            }
-            w.setObstacles(boxes.toArray(new int[0][]), home ? null : WorkerSimulation.townHall(NEXUS[0], bottom ? MIRROR - NEXUS[1] : NEXUS[1]));
+            w.setPath(home ? TorchesAIE.home(bottom) : TorchesAIE.toPatch(bottom, patch));
             w.resetVelocity();
             return w;
         }

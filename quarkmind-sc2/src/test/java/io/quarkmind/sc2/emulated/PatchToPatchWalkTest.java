@@ -34,15 +34,7 @@ class PatchToPatchWalkTest {
         w.syncTargetFpFromPosition();
         w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
                      WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);
-        List<int[]> boxes = new ArrayList<>();
-        for (int i = 0; i < PATCHES.length; i++) {
-            if (i != patch) {
-                boxes.add(new int[]{SC2Fixed.fromFloat(PATCHES[i][0]), SC2Fixed.fromFloat(PATCHES[i][1]),
-                                    WorkerSimulation.PATCH_HW_FP,
-                                    WorkerSimulation.PATCH_HH_FP});
-            }
-        }
-        w.setNeighbourBoxes(boxes.toArray(new int[0][]));
+        w.setPath(TorchesAIE.toPatch(false, patch));
 
         double walked = 0;
         for (int loop = 0; loop < 400; loop++) {

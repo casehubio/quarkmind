@@ -1,14 +1,14 @@
 package io.quarkmind.sc2.emulated;
 
 /**
- * Nobody ends a loop nearer than {@link SimulatedWorker#PATH_CLEARANCE_FP} to a footprint that is not its target: SC2 pushes it out.
+ * Nobody ends a loop nearer than {@link PathFinder#CLEARANCE_FP} to a footprint that is not its target: SC2 pushes it out.
  * Beside a flat side only the coordinate across it changes. Round a corner SC2 searches along the ray from the corner, in whole
  * fp: it doubles the distance until that is far enough, then halves between where the step ended and there. All 5230 recorded
  * ends are exact (#898).
  */
 final class ClearancePush {
 
-    private static final int CLEARANCE_FP = SimulatedWorker.PATH_CLEARANCE_FP;
+    private static final int CLEARANCE_FP = PathFinder.CLEARANCE_FP;
 
     private ClearancePush() {}
 

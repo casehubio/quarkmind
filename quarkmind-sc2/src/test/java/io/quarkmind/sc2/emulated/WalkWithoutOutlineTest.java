@@ -23,9 +23,8 @@ class WalkWithoutOutlineTest {
         SimulatedWorker w = new SimulatedWorker("test", new Point2d(50f, 50f), 0);
         w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP,
                      WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);
-        w.setNeighbourBoxes(new int[][]{{SC2Fixed.fromFloat(leftoverPatch.x()), SC2Fixed.fromFloat(leftoverPatch.y()),
-                                         WorkerSimulation.PATCH_HW_FP,
-                                         WorkerSimulation.PATCH_HH_FP}});
+        var patch = BaseLayout.Footprint.patch(SC2Fixed.fromFloat(leftoverPatch.x()), SC2Fixed.fromFloat(leftoverPatch.y()));
+        w.setPath(BaseLayout.of(java.util.List.of(patch, BaseLayout.Footprint.townHall(SC2Fixed.fromFloat(56f), SC2Fixed.fromFloat(40f))), null).to(patch));
         w.clearOutline();   // docked
 
         w.targetPosition = target;

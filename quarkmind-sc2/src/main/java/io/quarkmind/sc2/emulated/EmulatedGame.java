@@ -145,6 +145,7 @@ public class EmulatedGame {
         }
         geysers.clear();
         geysers.addAll(resources);
+        workerSimulation.setGeysers(resources);   // the real ones only: those a race model makes up stand where they like
         if (terrainGrid != null) {
             for (Resource g : geysers) {
                 terrainGrid.markRectangularObstacle(g.position().x(), g.position().y(), GEYSER_OBSTACLE_HALF_EXTENT, GEYSER_OBSTACLE_HALF_EXTENT);

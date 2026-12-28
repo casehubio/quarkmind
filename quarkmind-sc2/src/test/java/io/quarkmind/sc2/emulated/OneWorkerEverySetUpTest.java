@@ -28,10 +28,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  */
 class OneWorkerEverySetUpTest {
 
-    /** TorchesAIE, top base. The bottom base is the same with y mirrored to 208 - y. */
-    private static final float[][] PATCHES = {{125, 165.5f}, {131, 159.5f}, {131, 161.5f}, {126, 166.5f},
-                                              {130, 164.5f}, {129, 165.5f}, {132, 160.5f}, {131, 163.5f}};
-
     /** Patch, base, loops after the first deposit, of {@code noenemy/one-worker-p*}: no enemy on the map. */
     private static final String RECORDINGS = """
             0, top, 687
@@ -102,8 +98,8 @@ class OneWorkerEverySetUpTest {
         sim.setTerrainGrid(grid);
         sim.setPathfinder(new NavMeshPathfinder(NavMeshBuilder.build(grid), grid));
         sim.setAutoTransferEnabled(false);
-        sim.onTownHallCompleted("top", new Point2d(124.5f, 159.5f), patches(false));
-        sim.onTownHallCompleted("bottom", new Point2d(124.5f, 48.5f), patches(true));
+        sim.onTownHallCompleted("top", new Point2d(124.5f, 159.5f), TorchesAIE.patches(false));
+        sim.onTownHallCompleted("bottom", new Point2d(124.5f, 48.5f), TorchesAIE.patches(true));
         sim.onInitialWorkers(List.of("w"), new Point2d(124.5f, 159.5f), "top");
         sim.syncMineralWorkersFromGt(new int[]{0, 1});
         SimulatedWorker w = sim.worker("w");
@@ -180,18 +176,11 @@ class OneWorkerEverySetUpTest {
             sim.setTerrainGrid(grid);
             sim.setPathfinder(new NavMeshPathfinder(NavMeshBuilder.build(grid), grid));
         }
-        sim.onTownHallCompleted("nexus", base, patches(bottom));
+        sim.setGeysers(TorchesAIE.geysers(bottom));
+        sim.onTownHallCompleted("nexus", base, TorchesAIE.patches(bottom));
         sim.onInitialWorkers(List.of("w"), base, "nexus");
         sim.placeAtDeposit("w", patch, start.x, start.y);
         return sim;
-    }
-
-    private static List<Resource> patches(boolean bottom) {
-        List<Resource> patches = new ArrayList<>();
-        for (float[] p : PATCHES) {
-            patches.add(new Resource("p-" + patches.size(), new Point2d(p[0], bottom ? 208 - p[1] : p[1]), 1500, false));
-        }
-        return patches;
     }
 
     private static TerrainGrid torchesAIE() {
@@ -204,7 +193,8 @@ class OneWorkerEverySetUpTest {
     static EmulatedGame gameWithTerrainAndEngine(boolean bottom) {
         EmulatedGame game = new EmulatedGame();
         game.setTerrainGrid(torchesAIE());
-        game.setMineralPatchResources(patches(bottom));
+        game.setMineralPatchResources(TorchesAIE.patches(bottom));
+        game.setGeyserResources(TorchesAIE.geysers(bottom));
         game.setInitialBasePosition(new Point2d(124.5f, bottom ? 48.5f : 159.5f));
         game.enablePhysicsEngine();
         game.reset();

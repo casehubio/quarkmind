@@ -148,13 +148,10 @@ class LiveWorkerCycleTest {
         }
 
         boolean        bottom  = sc2.get(0).y < 104 * 4096;
-        Point2d        base    = new Point2d(124.5f, bottom ? 48.5f : 159.5f);
-        List<Resource> patches = new ArrayList<>();
-        for (float[] p : PATCHES) {
-            patches.add(new Resource("p-" + patches.size(), new Point2d(p[0], bottom ? 208 - p[1] : p[1]), 1500, false));
-        }
+        Point2d        base    = TorchesAIE.nexus(bottom);
         WorkerSimulation sim = new WorkerSimulation();
-        sim.onTownHallCompleted("nexus", base, patches);
+        sim.setGeysers(TorchesAIE.geysers(bottom));
+        sim.onTownHallCompleted("nexus", base, TorchesAIE.patches(bottom));
         sim.onInitialWorkers(List.of("w"), base, "nexus");
         sim.placeAtDeposit("w", patch, sc2.get(0).x, sc2.get(0).y);
 

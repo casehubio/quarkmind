@@ -14,6 +14,7 @@ class MineralPatch {
     static final float CLOSE_PATCH_DISTANCE = 7.0f;
     static final float  FAR_PATCH_DISTANCE     = 7.5f;
 
+    final   String  tag;   // SC2's, null when the patch was made up here
     final   Point2d position;
     final   int     posXFp;
     final   int     posYFp;
@@ -28,7 +29,10 @@ class MineralPatch {
     double approachDockingLoops = SimulatedWorker.APPROACH_ANIMATION_LOOPS;
 
 
-    MineralPatch(Point2d position, int baseIndex, double initialMinerals, boolean rich) {
+    MineralPatch(Point2d position, int baseIndex, double initialMinerals, boolean rich) {this(null, position, baseIndex, initialMinerals, rich);}
+
+    MineralPatch(String tag, Point2d position, int baseIndex, double initialMinerals, boolean rich) {
+        this.tag               = tag;
         this.position          = position;
         this.posXFp            = SC2Fixed.fromFloat(position.x());
         this.posYFp            = SC2Fixed.fromFloat(position.y());

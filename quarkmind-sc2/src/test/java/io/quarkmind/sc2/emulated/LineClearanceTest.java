@@ -32,7 +32,7 @@ class LineClearanceTest {
             "534687, 656696, 509952, 653312, false, gate1-16w-p0-top-a worker 4358144002 loop 605",
             "534686, 656696, 509952, 653312, false, like-for-like-24w-run2 worker 4355784705 loop 3667"})
     void tooCloseExactlyWhereSc2KeepsTheCornerPoint(int x, int y, int toX, int toY, boolean kept, String recording) {
-        int[] p1 = {P1_X, y < MIRROR / 2 ? MIRROR - P1_Y : P1_Y, WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP};
-        assertEquals(kept, SimulatedWorker.passesTooClose(x, y, toX, toY, p1), recording);
+        var p1 = BaseLayout.Footprint.patch(P1_X, y < MIRROR / 2 ? MIRROR - P1_Y : P1_Y);
+        assertEquals(kept, PathFinder.blocks(new int[]{x, y}, new int[]{toX, toY}, p1.ring()), recording);
     }
 }

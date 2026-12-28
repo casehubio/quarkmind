@@ -115,7 +115,7 @@ class RecordedLegReplayTest {
             w.setOutline(WorkerSimulation.NEXUS_HW_FP, WorkerSimulation.NEXUS_HH_FP,
                          WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP, WorkerSimulation.NEXUS_CHAMFER_FP);
         }
-        w.setNeighbourBoxes(leg.boxes);
+        w.setPath(TorchesAIE.to(leg.targetX, leg.targetY));
         w.resetVelocity();
         return w;
     }

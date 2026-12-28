@@ -106,7 +106,8 @@ class RecordedWalkReplayTest {
             else if (Math.abs(VelocityBlend.lengthRounded(emX, emY) - next) > VelocityBlend.ACCEL / 2) {v.brake++;}
             else {v.turn++;}
             // Not braking gives min(speed + 40, 720); braking 40 less, but never below 40. So 60 to 40 is braking too.
-            braking = speed > 0 && next < Math.min(speed + VelocityBlend.ACCEL, 720) - VelocityBlend.ACCEL / 2;
+            // A push off a footprint shortens a step too: where the worker took SC2's step, it knows itself whether it braked.
+            braking = off == 0 ? w.braking : speed > 0 && next < Math.min(speed + VelocityBlend.ACCEL, 720) - VelocityBlend.ACCEL / 2;
             vx      = dx;
             vy      = dy;
             if (arrived && i + 1 < last) {
