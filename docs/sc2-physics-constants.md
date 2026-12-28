@@ -509,7 +509,7 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 
 | No. | Idea | Result | Tried |
 |---|---|---|---|
-| 6 | Another way of measuring in A\*: funnel, path pulled tight, middles of edges, centres of triangles, nearest points, number of triangles, Demyen's lower bound; to the centre or to the side; the first or the best way to a triangle | None makes SC2's side of P7 the shorter one. 70 to 145 of 370 sampled walks wrong; the measures that depend on triangles lose 153 to 482. Best: centres by the middles of the edges, 104 / 65. Without an opponent (2026-12-28), 37 forms on 595 walks where SC2 chooses a side, won / lost: middles of the edges 51 / 47, where the straight line to the target crosses the edge 32 / 10 and 3 / 20 on a third of all others, from the target back 33 / 22 and 2 / 25; distance as the longer axis plus a part of the shorter 1 / 4. None meets the four tipping points. On the mesh cut as SC2 does (chunk I), 30 forms: where the line to the target meets the edge 28 / 10, a lead; no other is worth it | **8 times**: "choice of side" b, d and g, F2, F3, G1 |
+| 6 | Another way of measuring in A\*: funnel, path pulled tight, middles of edges, centres of triangles, nearest points, number of triangles, Demyen's lower bound; to the centre or to the side; the first or the best way to a triangle | None makes SC2's side of P7 the shorter one. 70 to 145 of 370 sampled walks wrong; the measures that depend on triangles lose 153 to 482. Best: centres by the middles of the edges, 104 / 65. Without an opponent (2026-12-28), 37 forms on 595 walks where SC2 chooses a side, won / lost: middles of the edges 51 / 47, where the straight line to the target crosses the edge 32 / 10 and 3 / 20 on a third of all others, from the target back 33 / 22 and 2 / 25; distance as the longer axis plus a part of the shorter 1 / 4. None meets the four tipping points. On the mesh cut as SC2 does (chunk I), 30 forms: where the line to the target meets the edge 28 / 10, on all walks 28 / 21; no other is worth it | **8 times**: "choice of side" b, d and g, F2, F3, G1 |
 | 7 | Tight path only up to the edge | 20 / 6 (P0 to P3 and to P6). Not a dead end, only not good enough. P7 stays wrong | F2 |
 | 8 | More weight on the straight distance to the target (1.5, 2, 4 times), or that distance alone | 5 to 15 won, 17 to 64 lost of every third walk | "choice of side" |
 | 9 | Searching from the target to the worker | 181 of 464 wrong, 138 without it | F3 |
@@ -555,6 +555,8 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 34 | `normalise` with the edge the other way round, for 210 or 211 at P2 | The same value | before A |
 | 35 | The triangle the worker starts in decides which way round the patch it leaves | Of four tipping points (P0 to P3, P1 to P6, both bases) one lies on an edge of the mesh, three inside a triangle | recorded again |
 | 36 | The search goes to another point of the target than its centre | P3 and P6, both bases, 44 points of the footprint each: the centre is best three times. Only for P6 on the top base a point 0.25 tiles to the right is better (23 / 2), on the bottom base the same point is worse (5 / 7) | G1 |
+| 37 | The point of each edge that gives the shortest way from the last point over it to the target | On all 9280 clean walks 15 / 27. Measured to where the straight line meets the edge (row 6), it is 28 / 21 on all of them: the 28 / 10 were on a part | G1 on the new mesh |
+| 38 | The two corners of P6 in the gap between P1 and P2 stay in the mesh, or one of them | Both: 14 / 17. One: the gap is shut, 42 / 612. The cut in the gap the other way: see chunk I | G1 on the new mesh |
 
 *Called a dead end once, right today.* A failure counts for the script of its day. These five failed because something else was still wrong:
 
@@ -1047,7 +1049,27 @@ Of the 3299: 71 wrong before, 53 now, won 24, lost 6; 754 wrong loops before, 56
 
 *Why it failed before (row 13).* 144 orders were tried, of patches and corners, against a list of 12 cuts, half of them read off from the ways to P6 and with a live opponent. The geysers' place in the order was not known.
 
-*The measures of length once more on this mesh (row 6).* The places where the four tipping points were read off are cut otherwise now. 30 forms on 595 walks with a choice and every third of the others. One is better than the script: **measured to the place where the straight line from the last point to the target meets the next edge: 28 won, 10 lost.** Not in the script; it is where G1 goes on.
+*The measures of length once more on this mesh (row 6).* The places where the four tipping points were read off are cut otherwise now. 30 forms on 595 walks with a choice and every third of the others. One is better than the script: **measured to the place where the straight line from the last point to the target meets the next edge: 28 won, 10 lost.** On all walks it is 28 / 21, so it is no rule either.
+
+##### G1 on the mesh as it is now: the measure is wrong by a constant, not by its shape
+
+*2026-12-28, open.* Every clean place where SC2 chose a side on the way to P6, on the mesh of chunk I. The number is how much longer the way left round P2 and in by the gap at P1 is than the way between P2 and P7, in fp, by the script's own measure (nearest point of each edge, then the centre). The script goes left below 0:
+
+| From, base | SC2 goes left up to | SC2 goes right from | Places |
+|---|---|---|---|
+| P4, top | -1188 | -1039 | 26 |
+| P5, top | -2626 | -1039 | 13 |
+| P7, top | never | -64 | 19 |
+| P4, bottom | -1930 | -1668 | 21 |
+| P5, bottom | -2236 | never | 9 |
+| P7, bottom | never | -1247 | 11 |
+| P2, bottom | -3627 | -2297 | 4, **against it** |
+
+**One limit for each base fits all 99 places from P4, P5 and P7:** between -1188 and -1039 on the top base, between -1930 and -1668 on the bottom one. So the measure changes from place to place as SC2's does, and is wrong by a constant. A constant comes from a stretch that all these ways share: the gap between P1 and P2 with the way into P6, or the way round between P2 and P7. The two bases differ there by one cut only, in the gap. P2 does not fit; its starts lie above P2, so part of the way is another one. No number is taken from this: a constant put in by hand is no rule.
+
+*P0 and P1:* the four tipping points on this mesh are, left up to / right from: P0 to P3 top -1625 / -1397, bottom -893 / -561; P1 to P6 top -1746 / -1322, bottom +199 / +537. Three of the four lie inside a triangle of the mesh, one (P0 to P3, bottom) on an edge.
+
+*Tried and failed:* rows 37 and 38.
 
 #### Nobody comes nearer than 1024 fp to a footprint
 
