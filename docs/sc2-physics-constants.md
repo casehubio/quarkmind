@@ -593,13 +593,13 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 33 | One number that decides between cut and halved | 56 measures, none without an exception. One splits all 77 loops (how near the footprint the unpushed step passes), but its limit can be anywhere from 1003 to 1014 fp | **Twice**: G2c, from Q |
 | 34 | `normalise` with the edge the other way round, for 210 or 211 at P2 | The same value | before A |
 | 35 | The triangle the worker starts in decides which way round the patch it leaves | Of four tipping points (P0 to P3, P1 to P6, both bases) one lies on an edge of the mesh, three inside a triangle | recorded again |
-| 36 | The search goes to another point of the target than its centre | P3 and P6, both bases, 44 points of the footprint each: the centre is best three times. Only for P6 on the top base a point 0.25 tiles to the right is better (23 / 2), on the bottom base the same point is worse (5 / 7). On the mesh of today, only for the length: a point about 0.25 tiles to the right leaves 3 of 115 choices wrong on the top base and 3 of 97 on the bottom one, but not the same point on both. Each patch would need its own, and at P6 two numbers meet two conditions: a fit, not taken | **Twice**: G1, K |
+| 36 | The search goes to another point of the target than its centre | P3 and P6, both bases, 44 points of the footprint each: the centre is best three times. Only for P6 on the top base a point 0.25 tiles to the right is better (23 / 2), on the bottom base the same point is worse (5 / 7). On the mesh of today, only for the length: a point about 0.25 tiles to the right leaves 3 of 115 choices wrong on the top base and 3 of 97 on the bottom one, but not the same point on both. Each patch would need its own, and at P6 two numbers meet two conditions: a fit, not taken. What was right in it: the triangle right of the centre is the goal, "One triangle holds the target" in the log | **Twice**: G1, K |
 | 37 | The point of each edge that gives the shortest way from the last point over it to the target | On all 9280 clean walks 15 / 27. Measured to where the straight line meets the edge (row 6), it is 28 / 21 on all of them: the 28 / 10 were on a part | G1 on the new mesh |
 | 38 | The two corners of P6 in the gap between P1 and P2 stay in the mesh, or one of them | Both: 14 / 17. One: the gap is shut, 42 / 612. The cut in the gap the other way: see chunk I | G1 on the new mesh |
 | 39 | Smoothing takes out only points the worker itself sees past, never a later one | 0 / 48: P5 to P7 20, P6 to P3 15, others 13 | P |
 | 40 | Fault P by one distance from P4: let go within about 1226 fp when the line to the next point passes P4 by 795 fp or more | Fits all 24 let go loops at P4, but 265 loops of the same kind keep the point: P2 137, P0 73, P7 24, P4 19, P5 6, P6 6 | P |
 | 41 | A corner point is pushed off the whole patch, one side after the other, as a worker is | 1 / 7. All 7 lost go past P7's corner on the bottom base (upper left on the map), where it gives 906 and SC2 has 905 | the 1 fp walks |
-| 42 | The same, starting with the left side | 1 / 0, and still not taken: it fits four corners with four orders to choose from, and workers are pushed off the top before the left at that very corner (25 loops). A second order for points would describe the four places, not the mechanism | the 1 fp walks |
+| 42 | The same, starting with the left side | 1 / 0, since 2026-12-28 7 / 0 (six more walks past the same corner, P2's on the bottom base, that went the wrong way before), and still not taken: it fits four corners with four orders to choose from, and workers are pushed off the top before the left at that very corner (25 loops). A second order for points would describe the four places, not the mechanism | the 1 fp walks |
 | 43 | The way is measured over edges shortened by another clearance than the 1280 fp of the points (a Probe has more than one radius) | 1536: 2 / 10. Nine clearances from 0 to 2048 fp on the 212 places where SC2 chooses a side: none brings the change-over to 0 in every family ("Chunk K" in the log) | K |
 | 44 | The way is measured over edge ends that are pushed off the footprints, as the points are | 7 / 26. But it is the only form in which all errors have one sign: the way in by the inner corner is too cheap, by 82 to 2103 fp | K |
 
@@ -1166,6 +1166,37 @@ Of the 3299: 71 wrong before, 53 now, won 24, lost 6; 754 wrong loops before, 56
 
 *P0 and P1:* the four tipping points on this mesh are, left up to / right from: P0 to P3 top -1625 / -1397, bottom -893 / -561; P1 to P6 top -1746 / -1322, bottom +199 / +537. Three of the four lie inside a triangle of the mesh, one (P0 to P3, bottom) on an edge.
 
+##### One triangle holds the target: the right one
+
+*2026-12-28, in the script (part `one`).* The centres of P4 and P6 lie on an upright edge of the mesh, so two triangles hold them. The script ended its search in either; SC2 ends it in one. Each of the two alone, exact walks won / lost:
+
+| Target | Only the left triangle | Only the right triangle |
+|---|---|---|
+| P4, top | 1 / 0 | 3 / 0 |
+| P4, bottom | 0 / 1 | 6 / 0 |
+| P6, top | 0 / 8 | 13 / 0 |
+| P6, bottom | 0 / 0 | 14 / 2 |
+
+The right one is better in all four cases, by one rule for both patches and both bases. The centres of the other patches lie inside one triangle, so nothing changes there. Together 36 / 2, and 398 wrong loops fewer: 133 walks wrong, not 167.
+
+*Lost, both P1 to P6 on the bottom base, both by the choice of way round (G1):* `sweep-c2-bot-a` 10457 and `sweep-c3-bot-a` 409. SC2 goes left round P1 there, the script right.
+
+*What it does to G1 and K.* The measure is less wrong, not right. The way in by the inner corner less the other one, SC2 takes the first up to / the second from: P3 to P4 -1211 top, -508 bottom; P0 to P3 -1625 / -1397 and -893 / -561, as before; P1 to P6 -1096 / -671 and 849 / 1187; P4, P5 and P7 to P6 -538 / -389 and -1280 / -1017. The table in "G1 on the mesh as it is now" holds the numbers of the day it was written.
+
+*Tried with it:* the search ends as soon as it reaches the target's triangle, not when that triangle is taken from the queue: 1 / 36. The start in one triangle only: no walk changes.
+
+##### Chunk S: out of P3 is a choice of way round too
+
+*2026-12-28.* The 3 wrong walks start on the left side of P3, where the way down round P0 and the way up over P3 are nearly as long. The 4 starts on each base, by their height over P3's centre in fp:
+
+| To | SC2 goes down round P0 | SC2 goes over P3 | Way down less way over, script |
+|---|---|---|---|
+| P7, top | -106, 291 | 826, 1221 | 691, 1296; 2093, 2711 |
+| P6, bottom | none | -106, 292, 829, 1223 | 143, 752, 1535, 2158 |
+| P1, bottom | -106, 292 | 829, 1223 | 143, 752; 1535, 2158 |
+
+To P6 and to P1 on the bottom base the two ways differ by the same amount, and SC2 still chooses differently. So the choice is not the difference of two whole lengths: it depends on how the search goes through the triangles, the first way to a triangle closing it. The script's search does that and is right on P1's four walks, though the pure lengths are not.
+
 ##### Chunk K: P3 to P4 is a choice of way round too
 
 *2026-12-28, set aside with G1.* The 28 wrong walks are 28 different starts, all close together on the right side of P3 (5458 to 5625 fp right of its centre, -228 to 779 above it). SC2 goes over P5's top from all 29 clean starts there; the 29th (`sweep-map-p3-p4-bot-a` 12352) is right in the script, because from there the way over P5 is the shorter one by its measure.
@@ -1184,6 +1215,8 @@ Of the 3299: 71 wrong before, 53 now, won 24, lost 6; 754 wrong loops before, 56
 - About 550 forms went through it: the point taken on each edge, the ends of the edge, the metric, the clearance, the direction of the search. None changes over at 0 everywhere. Of the first 350 forms 31 part every family at some value; all but four of them search forwards over shortened edges, by the nearest point or by where the line to the target crosses. The second kind is off by more than 6000 fp for P3 to P4, the first by at most 2300. So the script's kind of measure is the best one, and its error is a constant for each way, as found for P6.
 - In all four families the way SC2 avoids goes in by an *inner corner*, where the target stands against a neighbour: P3's left side on P0, P4's left side under P5, P6's between P1 and P2. With pushed ends the script finds that way too cheap in all eight cases.
 - No surcharge is taken from this (row 4): the eight constants differ.
+
+*The numbers of the script in this table and the 1803 and 1073 above are those before "One triangle holds the target"; with it they are 1211 and 508, and 19 of the 28 walks are left.*
 
 *Failed ideas:* 43, 44, and 6, 9 and 36 once more. `path-finder-facts.py`, "over P5", holds the 29 starts. The scripts of the test: `.notes/queue/916-one-rule-round-corners/scripts/`, `lib.py`, `fam.py` and `m1.py`.
 

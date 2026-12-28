@@ -15,7 +15,8 @@ The path (Net.route), one way for every search, on the way out and on the way ho
      So nobody enters P7 or P5 by the side that stands against P4, but P6 by the gap between P1 and P2.
      Where four or more corners lie on one circle, the mesh is cut as if it was built corner by corner: a new corner on the circle of
      a triangle leaves it as it is. Footprints in the order SC2 made them, corners in the order of its FootprintData.xml.
-  2. A* through the triangles, from edge to edge by the nearest point, then pulled tight (funnel). Every edge is shortened by 1280 fp
+  2. A* through the triangles to the one that holds the target's centre (the right one when it lies on an upright edge: P4, P6),
+     from edge to edge by the nearest point, then pulled tight (funnel). Every edge is shortened by 1280 fp
      at a footprint's corner, the target's too. So the place where the target is entered can be a point, and it is one like any
      other. Only the points of the finished path are pushed off the footprints that are in the way.
   3. Points nearer than 1024 fp to the worker, or to the point before, are left out; not the one the worker is on its way to, unless
@@ -36,9 +37,9 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, cap=1, slant=1, made=1, middle=1, order=1, rounding='map')
+PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, cap=1, slant=1, made=1, middle=1, order=1, one=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='back'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0), dict(chain=0),
-          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(cap=0), dict(slant=0), dict(made=0), dict(middle=0), dict(order=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(cap=0), dict(slant=0), dict(made=0), dict(middle=0), dict(order=0), dict(one=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -338,6 +339,7 @@ class Net:
             if (left[0] - right[0]) * (b[0] - a[0]) + (left[1] - right[1]) * (b[1] - a[1]) > 0:
                 self.next[i].append((edges[(b, a)], left, right))
         self.goals = {i for i, c in enumerate(self.cells) if self.inside(c, self.target)}
+        if PARTS['one']: self.goals = {max(self.goals, key=lambda i: sum(p[0] for p in self.cells[i]) / len(self.cells[i]))}   # on an upright edge: the right one
         self.known = {}
 
     @staticmethod

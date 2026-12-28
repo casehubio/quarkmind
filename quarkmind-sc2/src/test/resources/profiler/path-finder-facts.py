@@ -64,6 +64,9 @@ LEFT_OUT = {5: [(130, 165)], 6: [(131, 160), (131, 161)], 7: [(130, 164)]}
 # sides of a patch: can a worker sent to that patch walk in there?
 SIDES = [(7, (130, 163), (130, 164), False), (5, (130, 165), (130, 166), False), (4, (129, 164), (129, 165), True)]
 
+# patches whose centre lies on an upright edge: the triangle right of it holds it, on both bases. Walks won and lost by that, top and bottom
+HOLDS = {4: '3 / 0 and 6 / 0 walks', 6: '13 / 0 and 14 / 2 walks'}
+
 
 def mesh(pf):
     wrong, f = [], lambda p: tuple(pf.fp(v) for v in p)
@@ -81,7 +84,10 @@ def mesh(pf):
             (ax, ay), (bx, by) = f(a), f(b)
             through = any(pf.Net.inside(c, ((ax + bx) // 2, (ay + by) // 2)) for c in pf.net(bottom, False, patch).cells)
             if through != is_open: wrong.append('P%d, %s base: the side %s to %s is %s, but SC2 %s' % (patch, base, a, b, 'open' if through else 'shut', 'goes in there' if is_open else 'never goes in there'))
-    return wrong, 'mesh: 5 cuts, 3 sides and 4 corners on both bases'
+        for patch, shown in HOLDS.items():   # the centre lies on an upright edge of the mesh
+            n = pf.net(bottom, False, patch)
+            if len(n.goals) != 1 or any(min(p[0] for p in n.cells[i]) < n.target[0] for i in n.goals): wrong.append('P%d, %s base: the triangle right of the centre must be the only goal; %s show it' % (patch, base, shown))
+    return wrong, 'mesh: 5 cuts, 3 sides, 4 corners and 2 goal triangles on both bases'
 
 
 # ---- same way ----
@@ -167,7 +173,7 @@ def sides(pf, cases):
 # ---- over P5 ----
 
 # Fault K. From the right side of P3 to P4: how many starts, and how much longer the way over P5's top is than the one below it, at most
-OVER_P5 = {False: (15, 1803), True: (14, 1073)}
+OVER_P5 = {False: (15, 1211), True: (14, 508)}
 
 
 def over_p5(pf, cases):
@@ -268,7 +274,7 @@ FAULTS = [
     ('G2c', 'a step that is too long: cut back to 720 or halved', 'set aside', lambda way, at, wrong, cut: cut),
     ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3),
     ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
-    ('S', 'out of P3, the wrong way at the start', 'open', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
+    ('S', 'out of P3: down round P0 or over P3, as G1', 'open', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
     ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905", 'set aside', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
     ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
     ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts", 'open', lambda way, at, wrong, cut: way == 'P3 to P0'),
