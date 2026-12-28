@@ -123,7 +123,11 @@ def changed(source, path, edits, name):
 
 
 def state(path):
-    with open(path, 'rb') as f: return hashlib.sha256(f.read()).hexdigest()[:16]
+    """Of the script and of the list of recordings it reads."""
+    said = hashlib.sha256()
+    for p in (path, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'path-finder-recordings.txt')):
+        with open(p, 'rb') as f: said.update(f.read())
+    return said.hexdigest()[:16]
 
 
 def table_rows(doc):
@@ -140,5 +144,5 @@ def check(path, doc, pins):
     for n in sorted(here - rows): wrong.append('row %d of path-finder-ideas.py is not in "What does not work"' % n)
     if len(rows) < 30: wrong.append('the table "What does not work" was not found')
     first = open(pins).readline() if os.path.exists(pins) else ''
-    if state(path) not in first: wrong.append('the failed ideas were counted with another state of path-finder.py: run compare-walks.py --ideas')
+    if state(path) not in first: wrong.append('the failed ideas were counted with another state of path-finder.py or of path-finder-recordings.txt: run compare-walks.py --ideas')
     return wrong, 'ideas: %d rows of "What does not work", %d ideas as code, %d rows without' % (len(rows), len(IDEAS), len(NO_CODE))

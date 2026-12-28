@@ -315,9 +315,10 @@ def main():
     if missing: sys.exit('FAILED: %d held recordings are missing, first %s' % (len(missing), missing[0]))
     fresh = sorted(set(committed()) - {os.path.relpath(f, HERE) for f in now.recordings()})
     if fresh and args[:1] == ['--pin']:
+        held = [os.path.relpath(p, HERE) for p in now.recordings() if os.sep + 'noenemy' + os.sep in p]   # read before the file is opened, which empties it
         with open(now.HELD, 'w') as f:
             f.write('# Recordings of noenemy/ that path-finder.py and compare-walks.py read. Written by compare-walks.py --pin, which adds what is committed.\n')
-            f.writelines(p + '\n' for p in sorted(fresh + [os.path.relpath(p, HERE) for p in now.recordings() if os.sep + 'noenemy' + os.sep in p]))
+            f.writelines(p + '\n' for p in sorted(fresh + held))
         print('%d recordings added to %s' % (len(fresh), os.path.basename(now.HELD)))
     elif fresh: print('%d committed recordings of noenemy/ are not held yet: compare-walks.py --pin' % len(fresh))
     with fork.Pool(max(2, mp.cpu_count() - 2)) as pool: CASES.extend(map(start, cases(pool)))

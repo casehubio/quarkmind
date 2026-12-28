@@ -1,6 +1,6 @@
 # Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | fault | wrong loops.
 # All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk or a new recording.
-walks read | all | 9280
+walks read | all | 10006
 P0 to P3 | bottom | sweep-c3-bot-a | loop 5358 | tag 4356046895 | sent on by SC2 | G1 | 2
 P0 to P3 | bottom | sweep-c3-bot-a | loop 6723 | tag 4356046908 | sent on by SC2 | G1 | 3
 P0 to P3 | bottom | sweep-c3-bot-a | loop 8088 | tag 4356046921 | sent on by SC2 | G1 | 3
@@ -101,6 +101,7 @@ P6 to P5 | top | like-for-like-24w-run2 | loop 3985 | tag 4358668291 | sent on b
 P6 to P5 | top | like-for-like-24w-run2 | loop 4537 | tag 4359454723 | sent on by SC2 | single | 16
 P6 to P7 | bottom | like-for-like-24w | loop 3806 | tag 4355784705 | sent on by SC2 | 1 fp | 1
 P7 to P0 | bottom | like-for-like-24w | loop 3432 | tag 4354211841 | sent on by SC2 | P | 3
+P7 to P4 | bottom | pick-p7-s0-bot-a | loop 78 | tag 4356046850 | sent on by SC2 | 1 fp | 1
 P7 to P4 | top | gather-36w-p0-long-top-a | loop 554 | tag 4360503298 | sent on by SC2 | single | 21
 P7 to P6 | bottom | gate1-12w-p0-bot-b | loop 247 | tag 4357095426 | sent on by SC2 | G1 | 16
 P7 to P6 | bottom | gather-24w-p0-long-bot-b | loop 247 | tag 4354473986 | sent on by SC2 | 1 fp | 1

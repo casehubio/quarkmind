@@ -13,9 +13,9 @@
 <!-- progress: written by compare-walks.py --pin -->
 | Level | Reached when no walk is wrong any more | Wrong now | State |
 |---|---|---|---|
-| 1 | Nexus to patch and home | 2 of 5992 walks | 2 to go |
+| 1 | Nexus to patch and home | 2 of 6498 walks | 2 to go |
 | 2 | One worker alone, patch to patch | 9 of 216 | 9 to go |
-| 3 | Sent on by SC2, up to 38 workers | 112 of 3072 | 112 to go |
+| 3 | Sent on by SC2, up to 38 workers | 113 of 3292 | 113 to go |
 | 4 | The same rules in the game code, small rules gone | 56 lines in `walk-differences.txt` | 56 to go |
 
 | Fault | What is wrong | Walks | Loops | State |
@@ -24,11 +24,11 @@
 | G1 | which way round a patch | 71 | 927 | set aside |
 | P | P4's corner point is let go of before the worker is there | 20 | 42 | set aside |
 | S | out of P3, the wrong way at the start | 3 | 9 | open |
-| 1 fp | one loop, 1 fp | 3 | 3 | open |
+| 1 fp | one loop, 1 fp | 4 | 4 | open |
 | K | P3 to P4 from behind the minerals: over P5's top | 1 | 9 | set aside |
 | P0 side | P3 to P0: goes in by P0's right side, which the rule shuts | 1 | 7 | open |
 | single | not looked into yet | 6 | 70 | open |
-| **All** | 9157 of 9280 recorded walks are exact | **123** | **1085** | |
+| **All** | 9882 of 10006 recorded walks are exact | **124** | **1086** | |
 <!-- end of progress -->
 
 `--ways` sorts the wrong walks by way and by corner point. Until 2026-12-28 the score was counted on 3299 walks ("53 of 3299"), before that on 8978 with recordings of a live opponent; neither can be compared with this one.

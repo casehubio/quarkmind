@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-Index of the per-loop SC2 recordings in this directory. Everything in it is counted from the rows, not taken from the
-file names: some names are wrong (sustained-order-16w holds 23 workers).
+Index of the per-loop SC2 recordings: this directory, and noenemy/ as far as path-finder-recordings.txt holds it. Everything in
+it is counted from the rows, not taken from the file names: some names are wrong (sustained-order-16w holds 23 workers).
+A recording with a live enemy is no evidence (hard gate in CLAUDE.md): such files stand in a part of their own, their walks are
+not counted, and --walks leaves them out.
 
   python3 index-recordings.py                          rewrite docs/sc2-recordings-index.md
-  python3 index-recordings.py --check                  exit 1 if a recording has no place in the index
+  python3 index-recordings.py --check                  exit 1 if the index is not the one of today (RecordingScriptsTest runs it)
   python3 index-recordings.py --walks [filters]        list the walks that match, one per line, for analysis
 
 Filters:  --alone            nobody else on the map during the walk
@@ -19,16 +21,20 @@ A walk is complete: it starts from rest or at a deposit or pickup, ends at rest 
 and its order (where recorded) names one patch throughout. Positions print in tiles, loops as SC2's game loops.
 Bottom-base rows are mirrored (y -> 208 - y) so both bases compare directly.
 """
-import argparse, collections, glob, hashlib, json, math, os, re, signal, sys
+import argparse, collections, glob, hashlib, importlib.util, json, math, os, re, signal, sys
 from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location('check_recordings', os.path.join(HERE, 'check-recordings.py'))
+checked = importlib.util.module_from_spec(_spec)
+sys.modules['check_recordings'] = checked   # its functions run in forked workers, which look them up by this name
+_spec.loader.exec_module(checked)
 OUT = os.path.join(HERE, '../../../../../docs/sc2-recordings-index.md')
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
 
 # (name pattern, title, what was done and what it is for). First match wins.
 FAMILIES = [
-    (r'(debug-create-1w|lone)', 'One worker, one patch',
+    (r'(debug-create-1w|lone|one-worker)', 'One worker, one patch',
      'One created probe, sent once to one patch, then left alone for whole mining cycles. p0..p7 cover every patch. The '
      'base for walking, rounding, braking, aim, stopping and deposit. `far` goes to P7, `mid` to P6. lone: from a chosen start tile.'),
     (r'p2p-', 'One worker, from patch to patch',
@@ -44,13 +50,13 @@ FAMILIES = [
     (r'push-', 'Many short rounds: probes created beside a patch corner',
      'For the push out to 1024 fp from a footprint (physics doc, "Nobody comes nearer", #898; `ClearancePushProfilerTest`). Each row names its `round`; the '
      'probes are removed after every round, so no walk is complete. push-rest: 5 probes a round, 14 loops (the ones below P0 start on the wrong side and '
-     'are of no use). push-alone: one probe a round, 20 loops. push-placed: 3 probes a round created inside the 1024 fp, one loop: where SC2 puts them. The three -a files say "opponent alive" only because the recorder did not write the field yet; the profile removed it.'),
+     'are of no use). push-alone: one probe a round, 20 loops. push-placed: 3 probes a round created inside the 1024 fp, one loop: where SC2 puts them.'),
     (r'(mineral-obstacle|nexus-obstacle)', 'One worker, moved past an obstacle',
      'MOVE orders back and forth past a mineral patch or the nexus. No mining. Rows under `positions`.'),
     (r'interrupt', 'One worker, pulled off a harvest',
      'The number is the loops of harvest before a MOVE order (-1: none). Shows that progress is lost.'),
     (r'start-12w', 'The real game start', 'SC2\'s own 12 workers from loop 0, nothing sent by us. A check, not a source of rules.'),
-    (r'(gate1|group|repeat|side)', 'N workers sent to one patch on one loop',
+    (r'(gate1|group|repeat|side|gather)', 'N workers sent to one patch on one loop',
      'gate1: P0, one command each. group: one command for all. side: P1 to P7. repeat: five identical launches, to see '
      'what SC2 randomises. For who docks, who is sent on and to where.'),
     (r'(debug-create|dock-slots|redistrib|contention|reroute|clean-\d+w)', 'N created workers, older recorder',
@@ -173,7 +179,17 @@ def analyse(path):
 
 
 def all_files(part=''):
-    return [f for f in sorted(glob.glob(os.path.join(HERE, '*.json'))) if part in os.path.basename(f)]
+    """This directory, and of noenemy/ what is held: a recording session that is still writing there changes nothing."""
+    return [f for f in sorted(glob.glob(os.path.join(HERE, '*.json'))) + checked.held() if part in os.path.basename(f)]
+
+
+def set_ups(rs):
+    """Several launches of one set-up on one base in one row, those of noenemy/ only; the others keep a row each."""
+    rows = collections.defaultdict(list)
+    for r in rs:
+        m = checked.NAME.match(r['name'])
+        rows['%s-%s' % m.groups()[:2] if m else stem(r['name'])].append(r)
+    return sorted(rows.items(), key=lambda kv: natural(kv[0]))
 
 
 def family(name):
@@ -188,13 +204,42 @@ def stem(name): return re.sub(r'(-run1)?\.json$', '', name)
 def natural(name): return [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', name)]
 
 
-def write(rs):
+def tables(rs, parts):
+    out = []
+    for i, (pat, title, text) in enumerate(FAMILIES):
+        g = set_ups([r for r in rs if family(r['name']) == i])
+        if not g: continue
+        out += ['', '### ' + title, '', text, '', '| Recording | Base | Launches | Loops | Workers | Orders | Walks | Note |', '|---|---|---|---|---|---|---|---|']
+        for name, launches in g:
+            r = launches[0]
+            if not r['rows']:
+                out.append('| `%s` | - | %d | - | - | - | - | %s |' % (name, len(launches), r['note']))
+                continue
+            c = collections.Counter(w[0] for q in launches for w in q['walks'])
+            most, tags, note = max(q['most'] for q in launches), max(q['tags'] for q in launches), []
+            m = re.search(r'(\d+)w(?!\d)', name)
+            if m and int(m[1]) != most and not name.startswith('pre-'): note.append('**name says %s workers**' % m[1])
+            key = checked.NAME.match(r['name'])
+            if key and parts[key.groups()[:2]][0] > 1:
+                at = parts[key.groups()[:2]][1]
+                note.append('equal' if at is None else 'part at loop %d' % at)
+            elif r.get('same'): note.append('same positions as `%s`' % stem(r['same']))
+            if any(q.get('unsure') for q in launches): note.append('%d walks to an uncertain patch left out' % sum(q.get('unsure', 0) for q in launches))
+            if any(q['gaps'] for q in launches): note.append('%d breaks in the loops' % sum(q['gaps'] for q in launches))
+            out.append('| `%s` | %s | %d | %d-%d | %d%s | %s | %s | %s |' % (
+                name, r['base'], len(launches), min(q['first'] for q in launches), max(q['last'] for q in launches), most, ' (%d)' % tags if tags > most else '',
+                'yes' if r['orders'] else 'no', ', '.join('%s x%d' % (k, c[k]) for k in sorted(c)) or '-', '; '.join(note)))
+    return out
+
+
+def write(rs, parts):
+    everything, rs = rs, [r for r in rs if r['clean']]
     g = sum((r['guess'] for r in rs if 'guess' in r), collections.Counter())
     GUESS = ('Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right %d, wrong %d, '
              'uncertain %d. Uncertain walks are left out.' % (g[True], g[False], g[None]))
     out = ['# SC2 recordings index', '',
-           'Per-loop recordings in `quarkmind-sc2/src/test/resources/profiler/`. **Generated: do not edit.** Regenerate after adding a '
-           'recording:', '', '```bash', 'python3 quarkmind-sc2/src/test/resources/profiler/index-recordings.py', '```', '',
+           'Per-loop recordings in `quarkmind-sc2/src/test/resources/profiler/` and its folder `noenemy/`. **Generated: do not edit.** Regenerate after '
+           'adding a recording:', '', '```bash', 'python3 quarkmind-sc2/src/test/resources/profiler/index-recordings.py', '```', '',
            'The numbers are counted from the rows; only the text under each heading is written by hand (in the script). Start here before '
            'asking for a new recording. Per-tick economy recordings are in `calibration-catalogue.md`.', '',
            '## Which one do I need', '', '| Question | Recordings | Lookup |', '|---|---|---|']
@@ -203,7 +248,7 @@ def write(rs):
             '`index-recordings.py --walks` lists single walks with file, worker tag, loops, start and end, ready to compare with the '
             'emulator. Filters: `--alone`, `--max-workers N`, `--to P4` or `--to home`, `--from x,y`, `--base top`, `--file TEXT`.', '',
             '## Complete walks on record', '',
-            'Every loop recorded, one destination throughout. In brackets: different start points, both bases taken together. The '
+            'Recordings without an enemy only. Every loop recorded, one destination throughout. In brackets: different start points, both bases taken together. The '
             'columns are the most workers on the map during the walk.', '',
             '| To | 1 | 2 | 3 to 5 | 6 to 12 | 13 or more |', '|---|---|---|---|---|---|']
     band = lambda n: 0 if n == 1 else 1 if n == 2 else 2 if n <= 5 else 3 if n <= 12 else 4
@@ -218,30 +263,15 @@ def write(rs):
             'Workers: the most on the map on one loop; in brackets the number of different ones when that is more. Walks: complete ones, by '
             'destination. Orders: SC2\'s own target patch is recorded. "Same positions": '
             'another launch in which every worker was at the same place on every loop; its walks are counted once in the table above. Do not count it as '
-            'more evidence.', '',
-            '"Opponent alive": made before 2026-12-23, when the recorders did not kill the computer player out of sight, and running past loop 400. It '
-            'starts to build at about loop 420, and from about loop 850 that can change how our workers walk (physics doc, rung 1j). To be recorded '
-            'again. Shorter recordings end before it builds anything.', '',
+            'more evidence. A name that ends in top or bot stands for all launches of that set-up on that base (`-a-run1.json`, `-b-run1.json` and so on); its loops and '
+            'walks are those of all of them. "Part at loop N": the first loop on which two of the launches differ, whoever is where. "Equal": they never do.', '',
             GUESS, '', '`worker-legs-p0-p7.txt` holds the lone walks of `debug-create-1w-p0..p7` as steps per loop, for `RecordedLegReplayTest`.']
-    for i, (pat, title, text) in enumerate(FAMILIES):
-        g = sorted((r for r in rs if family(r['name']) == i), key=lambda r: natural(r['name']))
-        if not g: continue
-        out += ['', '### ' + title, '', text, '', '| Recording | Base | Loops | Workers | Orders | Walks | Note |', '|---|---|---|---|---|---|---|']
-        for r in g:
-            if not r['rows']:
-                out.append('| `%s` | - | - | - | - | - | %s |' % (stem(r['name']), r['note']))
-                continue
-            c = collections.Counter(w[0] for w in r['walks'])
-            note = []
-            m = re.search(r'(\d+)w(?!\d)', r['name'])
-            if m and int(m[1]) != r['most'] and not r['name'].startswith('pre-'): note.append('**name says %s workers**' % m[1])
-            if r['last'] > 400 and not r['clean'] and 'em-' not in r['name']: note.append('opponent alive')
-            if r.get('same'): note.append('same positions as `%s`' % stem(r['same']))
-            if r.get('unsure'): note.append('%d walks to an uncertain patch left out' % r['unsure'])
-            if r['gaps']: note.append('%d breaks in the loops' % r['gaps'])
-            out.append('| `%s` | %s | %d-%d | %d%s | %s | %s | %s |' % (
-                stem(r['name']), r['base'], r['first'], r['last'], r['most'], ' (%d)' % r['tags'] if r['tags'] > r['most'] else '',
-                'yes' if r['orders'] else 'no', ', '.join('%s x%d' % (k, c[k]) for k in sorted(c)) or '-', '; '.join(note)))
+    out += tables(rs, parts)
+    old = [r for r in everything if not r['clean']]
+    out += ['', '## No evidence: a live enemy', '',
+            '**These %d files prove nothing, at any loop** (hard gate in `CLAUDE.md`, #899): `opponentRemoved` is false or missing in the file. In some of them the enemy changed our '
+            'workers\' ways. Never derive, score, confirm or reject a rule on them. They are kept so that older notes can be followed. Files without worker rows stand here too.' % len(old)]
+    out += tables(old, parts)
     return '\n'.join(out) + '\n'
 
 
@@ -260,22 +290,23 @@ def main():
     files = all_files(a.file)
     lost = [os.path.basename(f) for f in files if family(os.path.basename(f)) is None]
     if lost: sys.exit('No family for: ' + ', '.join(lost) + '. Add one to FAMILIES in index-recordings.py')
-    if a.check:
-        text = open(OUT).read()
-        new = [os.path.basename(f) for f in files if '| `%s` |' % stem(os.path.basename(f)) not in text]
-        sys.exit('Not in the index: ' + ', '.join(new) if new else 0)
     with ProcessPoolExecutor() as pool: rs = list(pool.map(analyse, files, chunksize=4))
     seen = {}
     for r in rs:
         if r.get('hash') and seen.setdefault(r['hash'], r['name']) != r['name']: r['same'] = seen[r['hash']]
     if not a.walks:
-        with open(OUT, 'w') as f: f.write(write(rs))
-        print('%d recordings, %d walks' % (len(rs), sum(len(r['walks']) for r in rs)))
+        if a.file: sys.exit('--file goes with --walks: the index always covers all recordings')
+        text = write(rs, checked.launches(checked.read_all(checked.held())))
+        clean = [r for r in rs if r['clean']]
+        print('%d recordings without an enemy, %d walks; %d files are no evidence' % (len(clean), sum(len(r['walks']) for r in clean), len(rs) - len(clean)))
+        if a.check:
+            with open(OUT) as f: sys.exit(0 if f.read() == text else 'FAILED: docs/sc2-recordings-index.md is not the one of today: run index-recordings.py and commit it')
+        with open(OUT, 'w') as f: f.write(text)
         return
     at = tuple(map(float, a.start.split(','))) if a.start else None
     print('# file base tag firstLoop lastLoop to startX startY endX endY workersOnMap')
     for r in rs:
-        if r.get('same') and not a.repeats: continue
+        if not r['clean'] or r.get('same') and not a.repeats: continue
         for w in r['walks']:
             if w[8] > (1 if a.alone else a.max_workers) or a.to and w[0].lower() != a.to.lower() or a.base and r['base'] != a.base: continue
             if at and math.dist(at, w[4:6]) > .05: continue

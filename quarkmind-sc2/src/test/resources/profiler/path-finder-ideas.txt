@@ -1,24 +1,24 @@
-# Failed ideas on path-finder.py 523f69f34f15a0b9, 4037 walks: row of "What does not work" | idea | exact walks won | lost | wrong loops. Written by compare-walks.py --ideas.
-1 | every side of the target that touches another footprint is shut | won 5 | lost 1298 | wrong loops +22146
-3 | corners on the side of an earlier patch left out of every patch, not only the target | won 0 | lost 634 | wrong loops +8191
-5 | the target patch as one open area | won 0 | lost 42 | wrong loops +413
-6 | measured over the middles of the edges | won 48 | lost 164 | wrong loops +954
+# Failed ideas on path-finder.py d25c4434d3371895, 4321 walks: row of "What does not work" | idea | exact walks won | lost | wrong loops. Written by compare-walks.py --ideas.
+1 | every side of the target that touches another footprint is shut | won 5 | lost 1354 | wrong loops +22780
+3 | corners on the side of an earlier patch left out of every patch, not only the target | won 0 | lost 672 | wrong loops +8567
+5 | the target patch as one open area | won 0 | lost 52 | wrong loops +492
+6 | measured over the middles of the edges | won 48 | lost 175 | wrong loops +991
 6 | measured to where the straight line to the target meets the edge | won 28 | lost 21 | wrong loops -361
-7 | the way so far is the tight path up to the edge | won 15 | lost 236 | wrong loops +2602
-8 | the straight distance to the target counts 1.5 times | won 8 | lost 70 | wrong loops +891
-8 | only the straight distance to the target counts | won 31 | lost 375 | wrong loops +3257
+7 | the way so far is the tight path up to the edge | won 15 | lost 242 | wrong loops +2755
+8 | the straight distance to the target counts 1.5 times | won 8 | lost 78 | wrong loops +906
+8 | only the straight distance to the target counts | won 31 | lost 414 | wrong loops +3820
 11 | cuts on a circle by one diagonal, mirrored: upper left to lower right | won 5 | lost 35 | wrong loops +392
-12 | cuts on a circle by one diagonal, mirrored: lower left to upper right | won 24 | lost 136 | wrong loops +1045
-17 | a near point is left out only if it is the last | won 0 | lost 515 | wrong loops +1817
-18 | search again only when no point is left | won 0 | lost 49 | wrong loops +1557
-20 | only points the worker steers for count as the last one | won 0 | lost 107 | wrong loops +197
-22 | let go when the line to the nearest point of the target is clear | won 0 | lost 82 | wrong loops +684
-23 | the target's own corners count while walking too | won 0 | lost 34 | wrong loops +1048
-25 | points too near each other go after smoothing, not before | won 0 | lost 161 | wrong loops +896
+12 | cuts on a circle by one diagonal, mirrored: lower left to upper right | won 24 | lost 158 | wrong loops +1281
+17 | a near point is left out only if it is the last | won 0 | lost 558 | wrong loops +1940
+18 | search again only when no point is left | won 0 | lost 50 | wrong loops +1556
+20 | only points the worker steers for count as the last one | won 0 | lost 131 | wrong loops +239
+22 | let go when the line to the nearest point of the target is clear | won 0 | lost 100 | wrong loops +865
+23 | the target's own corners count while walking too | won 0 | lost 35 | wrong loops +1066
+25 | points too near each other go after smoothing, not before | won 0 | lost 165 | wrong loops +972
 29 | on arrival the target at once when it is in sight | won 0 | lost 2 | wrong loops -12
-30 | the speed may grow to 760, the step is cut back to 720 | won 0 | lost 981 | wrong loops +6553
+30 | the speed may grow to 760, the step is cut back to 720 | won 0 | lost 1108 | wrong loops +7411
 31 | a step made too long by a push is always cut back, never halved | won 18 | lost 24 | wrong loops +45
 37 | measured over the place on the edge with the shortest way over it to the target | won 15 | lost 27 | wrong loops -198
 38 | P6's corners in the gap between P1 and P2 stay in the mesh | won 14 | lost 17 | wrong loops -43
-39 | smoothing takes out only points the worker itself sees past | won 0 | lost 142 | wrong loops +344
-40 | let go within 1226 fp of a footprint when the line ahead passes it by 795 fp | won 14 | lost 206 | wrong loops +588
+39 | smoothing takes out only points the worker itself sees past | won 0 | lost 166 | wrong loops +368
+40 | let go within 1226 fp of a footprint when the line ahead passes it by 795 fp | won 14 | lost 221 | wrong loops +607

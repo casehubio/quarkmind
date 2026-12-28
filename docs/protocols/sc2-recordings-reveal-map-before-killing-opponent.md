@@ -8,9 +8,9 @@ severity: important
 refs:
   - docs/sc2-physics-constants.md
   - docs/sc2-worker-ladder.md
-violation_hint: 'A recorder that kills the enemy units it finds in the first observation, or a recording used without checking whether it is marked "opponent alive"'
+violation_hint: 'A recorder that kills the enemy units it finds in the first observation, or a recording used without checking `opponentRemoved` in the file'
 garden_ref: "GE-20261224-092d43"
 created: 2026-12-24
 ---
 
-SC2 lists only the units in sight, so killing what the first observation shows leaves the opponent's base alive in the fog, and from about loop 900 our own workers can take other paths. Use `QuarkusSC2Transport.removeOpponent` (Maven profile `sc2`): it reveals the map and then kills everything but one town hall, since a player without buildings loses and the game ends. One trial per launch. Recordings marked "opponent alive" in `docs/sc2-recordings-index.md` are no evidence, at any loop: never derive, score or reject a rule on them (#899). Check `opponentRemoved` in the file itself. A missing field counts as a live opponent. That includes the three `push-*-a` files, although the index says the profile removed it there. Hard gate in `CLAUDE.md`, to be repeated in every prompt.
+SC2 lists only the units in sight, so killing what the first observation shows leaves the opponent's base alive in the fog, and from about loop 900 our own workers can take other paths. Use `QuarkusSC2Transport.removeOpponent` (Maven profile `sc2`): it reveals the map and then kills everything but one town hall, since a player without buildings loses and the game ends. One trial per launch. The recorders list every enemy unit with its loops and refuse to write a file in which one lives on (`EnemyWatch`); `profiler/check-recordings.py` checks all files, in the Maven build too (`RecordingScriptsTest`). The files under "No evidence: a live enemy" in `docs/sc2-recordings-index.md` are none, at any loop: never derive, score or reject a rule on them (#899). Check `opponentRemoved` in the file itself. A missing field counts as a live opponent. Hard gate in `CLAUDE.md`, to be repeated in every prompt.

@@ -255,6 +255,8 @@ Not by these rules yet:
 - *Without an opponent SC2 repeats itself exactly:* two launches on one base are equal on all 3300 loops for all 12 workers, or differ from loop 47 on by one swap of two workers.
 - Of 1377 starting places recorded more than once, 12 gave two different walks. All 12 are home from P6 on the top base, before and after such a change. Of walks sent on from patch to patch 7 of 19 such places split (2026-12-28; "Chunks R, S and P0 to P3" in the log of the path finder), all with a live opponent after loop 400.
 - The eight long recordings with a playbook were made again: 43 of their walks differed from the emulator, now 6 do. The emulator was not changed.
+- **What is left of the enemy has no effect (2026-12-28, 626 files of #899).** Its town hall trains one unit from the minerals it starts with, a probe or SCV at loop 290, an egg at about 245, later larvae. SC2 carries a kill out one loop later, so such a unit is seen on two loops (290 and 291). Launches against different races, where that happens on different loops, are equal on every loop: 48 pairs that run past loop 300. Launches of one set-up do part, 275 of 420 pairs, but always before loop 239, when no such unit has been there yet, and as often against one race as against two: then chance decides who is first at a dock. `check-recordings.py` holds this; the recorders list each enemy unit with its loops (`enemyKilled`) and write no file when one is there for longer (`EnemyWatch`).
+- *Dead end:* "a kill works before the next step, so nobody sees the unit twice". The first recorder with that rule refused every launch that ran past loop 290 to its end.
 - *Not known:* how the opponent does it. A building changing the walking mesh is likely, but not shown. One launch (`sweep-c3-bot`) uses two points at P1's lower right corner that belong to two different cuts of the mesh. With the opponent alive and the map revealed, six games on the top base against all three races showed nothing up to loop 1023, although it built in all of them. So it is also open whether revealing or killing is what cures it.
 - *Dead ends:* our own workers' places at departure, the worker's own history, a pylon of ours, an idle worker.
 
@@ -1139,7 +1141,7 @@ A lone worker can have more than one stable cycle: on P0, bottom base, it settle
 
 ### Recording SC2 Baselines
 
-**Always record with `-Psc2`.** The profile also removes the opponent (see "A live opponent changes our recordings" above). Recordings marked "opponent alive" in `sc2-recordings-index.md` were made without that and are to be made again (rung 1n, #899) before a rule is drawn from their later loops.
+**Always record with `-Psc2`.** The profile also removes the opponent (see "A live opponent changes our recordings" above). The files under "No evidence: a live enemy" in `sc2-recordings-index.md` were made without that: draw no rule from them, at any loop. After recording: `check-recordings.py --all`, commit, `compare-walks.py --pin` and `--ideas`, `index-recordings.py`.
 
 **Record SC2 profiler data (per-loop worker positions for calibration):**
 ```bash
