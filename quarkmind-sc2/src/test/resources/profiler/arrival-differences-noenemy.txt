@@ -1,0 +1,2244 @@
+# Arrivals at a taken dock on which the emulator decides differently from SC2, only from recordings in which no enemy lived
+# (ArrivalDecisionTest, emDecisionMatchesSC2ArrivalsWithoutAnEnemy). Written as in arrival-differences.txt, by recording and loop.
+# When a gap closes, delete its line. A change of the emulator must never add one; only a new recording may.
+25 order-trace-16w-dockface-run1.json L1120 SC2=S EM=L
+patch order-trace-16w-dockface-run1.json L1161 from P0 SC2=P4 EM=P5
+patch order-trace-16w-dockface-run1.json L1762 from P2 SC2=P7 EM=P5
+patch order-trace-16w-dockface-run1.json L1789 from P7 SC2=P4 EM=P1
+patch order-trace-16w-dockface-run1.json L1849 from P4 SC2=P1 EM=P3
+late order-trace-16w-dockface-run1.json L1925 SC2=leaves after 2 loops EM=at once
+hi order-trace-16w-dockface-run1.json L1925 lr=67 SC2=stay EM=leave
+hi order-trace-16w-dockface-run1.json L2135 lr=45 SC2=stay EM=leave
+patch order-trace-16w-dockface-run1.json L2201 from P5 SC2=P4 EM=P3
+hi order-trace-16w-dockface-run1.json L2241 lr=44 SC2=stay EM=leave
+patch order-trace-16w-dockface-run1.json L2349 from P7 SC2=P6 EM=P0
+hi order-trace-16w-dockface-run1.json L2349 lr=45 SC2=stay EM=leave
+patch order-trace-16w-dockface-run1.json L2387 from P6 SC2=P2 EM=P5
+patch order-trace-16w-dockface-run1.json L2422 from P2 SC2=P7 EM=P4
+25 order-trace-16w-dockface-run1.json L2483 SC2=S EM=L
+patch order-trace-16w-dockface-run1.json L2496 from P6 SC2=P7 EM=P5
+hi order-trace-16w-dockface-run1.json L2616 lr=45 SC2=leave EM=stay
+hi sustained-order-16w-run1.json L3301 lr=50 SC2=stay EM=leave
+hi sustained-order-16w-run1.json L3301 lr=55 SC2=stay EM=leave
+patch sustained-order-16w-run1.json L3313 from P4 SC2=P5 EM=P7
+patch sustained-order-16w-run1.json L3399 from P2 SC2=P5 EM=P1
+patch sustained-order-16w-run1.json L3436 from P7 SC2=P0 EM=P1
+hi sustained-order-16w-run1.json L3555 lr=62 SC2=stay EM=leave
+hi sustained-order-16w-run1.json L3613 lr=46 SC2=stay EM=leave
+patch sustained-order-16w-run1.json L3640 from P7 SC2=P2 EM=P1
+2+ sustained-order-16w-run1.json L3793 SC2=stay EM=leave
+patch sustained-order-16w-run1.json L4087 from P2 SC2=P0 EM=P5
+patch sustained-order-16w-run1.json L4281 from P5 SC2=P1 EM=P7
+patch sustained-order-16w-run1.json L4350 from P2 SC2=P3 EM=P6
+patch sustained-order-16w-run1.json L4377 from P3 SC2=P4 EM=P7
+hi sustained-order-16w-run1.json L4378 lr=45 SC2=stay EM=leave
+patch sustained-order-16w-run1.json L4385 from P4 SC2=P3 EM=P2
+hi sustained-order-16w-run1.json L4393 lr=45 SC2=stay EM=leave
+lo aband-chain-q12-bot-a-run1.json L314 lr=12 SC2=L EM=S
+lo aband-chain-q12-bot-b-run1.json L327 lr=12 SC2=L EM=S
+lo aband-chain-q12-top-a-run1.json L328 lr=12 SC2=L EM=S
+lo aband-chain-q12-top-b-run1.json L320 lr=12 SC2=L EM=S
+lo aband-chain-q20-bot-a-run1.json L281 lr=12 SC2=L EM=S
+lo aband-chain-q20-bot-b-run1.json L312 lr=20 SC2=L EM=S
+hi aband-chain-q20-bot-b-run1.json L391 lr=45 SC2=stay EM=leave
+lo aband-chain-q20-top-a-run1.json L312 lr=20 SC2=L EM=S
+patch aband-chain-q20-top-b-run1.json L212 from P4 SC2=P7 EM=P5
+lo aband-chain-q20-top-b-run1.json L324 lr=20 SC2=L EM=S
+25 cal-p3-a-bot-a-run1.json L107 SC2=S EM=L
+patch cal-p3-a-bot-a-run1.json L109 from P0 SC2=P5 EM=P7
+patch cal-p3-a-bot-a-run1.json L112 from P0 SC2=P6 EM=P1
+patch cal-p3-a-bot-a-run1.json L117 from P0 SC2=P2 EM=P4
+patch cal-p3-a-bot-b-run1.json L108 from P0 SC2=P5 EM=P7
+patch cal-p3-a-bot-b-run1.json L111 from P0 SC2=P6 EM=P1
+patch cal-p3-a-bot-b-run1.json L116 from P0 SC2=P2 EM=P4
+patch cal-p3-a-top-a-run1.json L111 from P0 SC2=P3 EM=P5
+patch cal-p3-a-top-a-run1.json L116 from P0 SC2=P4 EM=P5
+patch cal-p3-a-top-a-run1.json L121 from P0 SC2=P7 EM=P6
+patch cal-p3-a-top-b-run1.json L114 from P0 SC2=P3 EM=P5
+patch cal-p3-a-top-b-run1.json L116 from P0 SC2=P4 EM=P5
+2+ cal-p3-a-top-b-run1.json L119 SC2=stay EM=leave
+patch cal-p3-a-top-b-run1.json L119 from P0 SC2=P7 EM=P6
+lo clean-chain-q10-bot-a-run1.json L172 lr=10 SC2=L EM=S
+lo clean-chain-q10-bot-b-run1.json L168 lr=10 SC2=L EM=S
+lo clean-chain-q10-top-a-run1.json L166 lr=10 SC2=L EM=S
+lo clean-chain-q10-top-b-run1.json L166 lr=10 SC2=L EM=S
+lo clean-chain-q10-top-b-run1.json L237 lr=1 SC2=L EM=S
+lo clean-chain-q20-bot-a-run1.json L162 lr=20 SC2=L EM=S
+patch corner-s1-bot-a-run1.json L83 from P3 SC2=P4 EM=P7
+patch corner-s1-bot-a-run1.json L85 from P4 SC2=P5 EM=P2
+hi corner-s1-bot-a-run1.json L102 lr=45 SC2=leave EM=stay
+2+ corner-s1-bot-a-run1.json L107 SC2=stay EM=leave
+2+ corner-s1-bot-a-run1.json L107 SC2=stay EM=leave
+patch corner-s1-bot-b-run1.json L83 from P3 SC2=P4 EM=P7
+patch corner-s1-bot-b-run1.json L85 from P4 SC2=P5 EM=P2
+hi corner-s1-bot-b-run1.json L102 lr=45 SC2=leave EM=stay
+2+ corner-s1-bot-b-run1.json L107 SC2=stay EM=leave
+2+ corner-s1-bot-b-run1.json L107 SC2=stay EM=leave
+patch corner-s1-top-a-run1.json L85 from P0 SC2=P1 EM=P7
+patch corner-s1-top-a-run1.json L88 from P6 SC2=P4 EM=P3
+patch corner-s1-top-a-run1.json L98 from P0 SC2=P2 EM=P7
+2+ corner-s1-top-a-run1.json L107 SC2=stay EM=leave
+2+ corner-s1-top-a-run1.json L107 SC2=stay EM=leave
+patch corner-s1-top-b-run1.json L85 from P6 SC2=P1 EM=P7
+patch corner-s1-top-b-run1.json L88 from P6 SC2=P4 EM=P3
+patch corner-s1-top-b-run1.json L98 from P0 SC2=P2 EM=P1
+2+ corner-s1-top-b-run1.json L107 SC2=stay EM=leave
+2+ corner-s1-top-b-run1.json L107 SC2=stay EM=leave
+patch corner-s2-bot-a-run1.json L81 from P3 SC2=P2 EM=P5
+patch corner-s2-bot-a-run1.json L89 from P3 SC2=P1 EM=P6
+patch corner-s2-bot-a-run1.json L93 from P3 SC2=P7 EM=P4
+patch corner-s2-bot-b-run1.json L81 from P3 SC2=P2 EM=P5
+patch corner-s2-bot-b-run1.json L89 from P3 SC2=P1 EM=P6
+patch corner-s2-bot-b-run1.json L93 from P3 SC2=P7 EM=P4
+patch corner-s2-top-a-run1.json L81 from P2 SC2=P7 EM=P1
+patch corner-s2-top-a-run1.json L82 from P2 SC2=P3 EM=P0
+patch corner-s2-top-a-run1.json L89 from P2 SC2=P0 EM=P4
+patch corner-s2-top-a-run1.json L93 from P2 SC2=P5 EM=P6
+patch corner-s2-top-b-run1.json L81 from P2 SC2=P7 EM=P1
+patch corner-s2-top-b-run1.json L82 from P2 SC2=P3 EM=P0
+patch corner-s2-top-b-run1.json L89 from P2 SC2=P0 EM=P4
+patch corner-s2-top-b-run1.json L93 from P2 SC2=P5 EM=P6
+hi corner-s3-bot-a-run1.json L94 lr=45 SC2=stay EM=leave
+hi corner-s3-bot-b-run1.json L94 lr=45 SC2=stay EM=leave
+patch corner-s3-top-a-run1.json L90 from P2 SC2=P3 EM=P4
+hi corner-s3-top-a-run1.json L94 lr=45 SC2=stay EM=leave
+patch corner-s3-top-b-run1.json L90 from P2 SC2=P3 EM=P4
+hi corner-s3-top-b-run1.json L94 lr=45 SC2=stay EM=leave
+2+ ctl-unq-w1-c-bot-b-run1.json L135 SC2=stay EM=leave
+hi ctl-unq-w1-c-top-b-run1.json L127 lr=46 SC2=stay EM=leave
+patch fill-chain-a-bot-b-run1.json L245 from P2 SC2=P4 EM=P7
+hi fill-chain-b-bot-a-run1.json L230 lr=45 SC2=stay EM=leave
+patch fill-chain-b-top-a-run1.json L235 from P7 SC2=P0 EM=P1
+hi fill-chain-b-top-b-run1.json L244 lr=45 SC2=stay EM=leave
+25 fill-chain-q25-bot-a-run1.json L162 SC2=S EM=L
+25 fill-chain-q25-bot-b-run1.json L157 SC2=S EM=L
+25 fill-chain-q25-bot-c-run1.json L153 SC2=S EM=L
+25 fill-chain-q25-bot-d-run1.json L162 SC2=S EM=L
+25 fill-chain-q25-top-d-run1.json L144 SC2=S EM=L
+late fill-chain-q26-bot-a-run1.json L199 SC2=leaves after 2 loops EM=at once
+hi fill-chain-q26-bot-a-run1.json L199 lr=45 SC2=stay EM=leave
+2+ fill-chain-w1-a-bot-a-run1.json L181 SC2=stay EM=leave
+hi fill-chain-w1-a-bot-b-run1.json L232 lr=45 SC2=stay EM=leave
+hi fill-chain-w1-a-top-a-run1.json L230 lr=45 SC2=stay EM=leave
+hi fill-chain-w1-a-top-b-run1.json L222 lr=45 SC2=stay EM=leave
+25 fill-unq-q25-bot-a-run1.json L104 SC2=S EM=L
+25 fill-unq-q25-bot-c-run1.json L104 SC2=S EM=L
+25 fill-unq-q25-bot-d-run1.json L102 SC2=S EM=L
+25 fill-unq-q25-top-a-run1.json L104 SC2=S EM=L
+25 fill-unq-q25-top-b-run1.json L111 SC2=S EM=L
+25 fill-unq-q25-top-c-run1.json L111 SC2=S EM=L
+2+ fill-unq-w1-d-bot-a-run1.json L101 SC2=stay EM=leave
+hi fill-unq-w1-d-top-a-run1.json L198 lr=45 SC2=stay EM=leave
+patch fill-unq-w1-d-top-b-run1.json L180 from P1 SC2=P2 EM=P4
+hi fill-unq-w1-e-bot-b-run1.json L178 lr=45 SC2=stay EM=leave
+patch fill-unq-w2-a-bot-a-run1.json L131 from P2 SC2=P3 EM=P4
+hi fill-unq-w2-a-bot-a-run1.json L194 lr=45 SC2=stay EM=leave
+hi fill-unq-w2-a-bot-a-run1.json L198 lr=45 SC2=stay EM=leave
+2+ fill-unq-w2-a-top-a-run1.json L119 SC2=stay EM=leave
+hi fill-unq-w2-a-top-b-run1.json L203 lr=45 SC2=stay EM=leave
+hi fill-unq-w2-b-bot-a-run1.json L190 lr=45 SC2=stay EM=leave
+patch fill-unq-w2-b-bot-b-run1.json L120 from P2 SC2=P0 EM=P5
+patch fill-unq-w2-b-bot-b-run1.json L180 from P5 SC2=P1 EM=P7
+2+ fill-unq-w2-b-top-b-run1.json L107 SC2=stay EM=leave
+hi fill-unq-w2-c-bot-b-run1.json L198 lr=45 SC2=stay EM=leave
+lo fill6-chain-q12-bot-a-run1.json L159 lr=12 SC2=L EM=S
+lo fill6-chain-q12-top-a-run1.json L163 lr=12 SC2=L EM=S
+lo fill6-chain-q12-top-b-run1.json L171 lr=12 SC2=L EM=S
+lo fill6-chain-q20-bot-a-run1.json L167 lr=20 SC2=L EM=S
+lo fill6-chain-q20-top-a-run1.json L167 lr=20 SC2=L EM=S
+25 fix-p0-q25-bot-b-run1.json L190 SC2=S EM=L
+25 fix-p0-q25-bot-d-run1.json L190 SC2=S EM=L
+patch fix-p0-q25-top-b-run1.json L220 from P6 SC2=P7 EM=P1
+patch fix-p0-q25-top-b-run1.json L235 from P7 SC2=P1 EM=P3
+25 fix-p0-q25-top-c-run1.json L196 SC2=S EM=L
+25 fix-p0-q25-top-d-run1.json L196 SC2=S EM=L
+25 fix-p3-q25-bot-a-run1.json L195 SC2=S EM=L
+25 fix-p3-q25-bot-b-run1.json L195 SC2=S EM=L
+25 fix-p3-q25-bot-d-run1.json L195 SC2=S EM=L
+25 fix-p3-q25-top-a-run1.json L201 SC2=S EM=L
+25 fix-p3-q25-top-b-run1.json L201 SC2=S EM=L
+25 fix-p3-q25-top-d-run1.json L201 SC2=S EM=L
+25 fixunq-p3-q25-bot-b-run1.json L103 SC2=S EM=L
+25 fixunq-p3-q25-top-a-run1.json L109 SC2=S EM=L
+25 fixunq-p3-q25-top-b-run1.json L109 SC2=S EM=L
+patch four-p3-q22-top-b-run1.json L211 from P0 SC2=P2 EM=P1
+hi gate1-12w-p0-bot-a-run1.json L72 lr=67 SC2=stay EM=leave
+patch gate1-12w-p0-bot-a-run1.json L78 from P2 SC2=P5 EM=P7
+patch gate1-12w-p0-bot-a-run1.json L81 from P2 SC2=P6 EM=P1
+2+ gate1-12w-p0-bot-a-run1.json L85 SC2=stay EM=leave
+patch gate1-12w-p0-bot-a-run1.json L90 from P2 SC2=P3 EM=P4
+hi gate1-12w-p0-bot-a-run1.json L118 lr=28 SC2=leave EM=stay
+hi gate1-12w-p0-bot-b-run1.json L72 lr=65 SC2=stay EM=leave
+patch gate1-12w-p0-bot-b-run1.json L78 from P2 SC2=P5 EM=P7
+patch gate1-12w-p0-bot-b-run1.json L81 from P2 SC2=P6 EM=P1
+2+ gate1-12w-p0-bot-b-run1.json L85 SC2=stay EM=leave
+patch gate1-12w-p0-bot-b-run1.json L90 from P2 SC2=P3 EM=P4
+hi gate1-12w-p0-bot-b-run1.json L118 lr=28 SC2=leave EM=stay
+patch gate1-12w-p0-bot-b-run1.json L137 from P2 SC2=P0 EM=P3
+patch gate1-12w-p0-bot-b-run1.json L147 from P0 SC2=P2 EM=P3
+patch gate1-12w-p0-top-a-run1.json L78 from P7 SC2=P5 EM=P2
+2+ gate1-12w-p0-top-a-run1.json L85 SC2=stay EM=leave
+patch gate1-12w-p0-top-a-run1.json L90 from P7 SC2=P2 EM=P6
+patch gate1-12w-p0-top-b-run1.json L78 from P7 SC2=P5 EM=P2
+2+ gate1-12w-p0-top-b-run1.json L85 SC2=stay EM=leave
+patch gate1-12w-p0-top-b-run1.json L90 from P7 SC2=P2 EM=P6
+hi gate1-16w-p0-bot-a-run1.json L72 lr=67 SC2=stay EM=leave
+patch gate1-16w-p0-bot-a-run1.json L78 from P2 SC2=P6 EM=P5
+patch gate1-16w-p0-bot-a-run1.json L85 from P2 SC2=P4 EM=P0
+patch gate1-16w-p0-bot-a-run1.json L90 from P2 SC2=P5 EM=P7
+patch gate1-16w-p0-bot-a-run1.json L92 from P2 SC2=P6 EM=P1
+hi gate1-16w-p0-bot-a-run1.json L284 lr=46 SC2=stay EM=leave
+hi gate1-16w-p0-bot-b-run1.json L72 lr=65 SC2=stay EM=leave
+patch gate1-16w-p0-bot-b-run1.json L78 from P2 SC2=P6 EM=P5
+patch gate1-16w-p0-bot-b-run1.json L85 from P2 SC2=P4 EM=P0
+patch gate1-16w-p0-bot-b-run1.json L90 from P2 SC2=P5 EM=P7
+patch gate1-16w-p0-bot-b-run1.json L92 from P2 SC2=P6 EM=P1
+hi gate1-16w-p0-bot-b-run1.json L118 lr=38 SC2=leave EM=stay
+patch gate1-16w-p0-top-a-run1.json L72 from P7 SC2=P6 EM=P0
+patch gate1-16w-p0-top-a-run1.json L78 from P7 SC2=P4 EM=P3
+patch gate1-16w-p0-top-a-run1.json L85 from P7 SC2=P2 EM=P6
+patch gate1-16w-p0-top-a-run1.json L90 from P7 SC2=P3 EM=P1
+hi gate1-16w-p0-top-a-run1.json L114 lr=30 SC2=leave EM=stay
+patch gate1-16w-p0-top-b-run1.json L72 from P7 SC2=P6 EM=P0
+patch gate1-16w-p0-top-b-run1.json L78 from P7 SC2=P4 EM=P3
+patch gate1-16w-p0-top-b-run1.json L85 from P7 SC2=P2 EM=P6
+patch gate1-16w-p0-top-b-run1.json L90 from P7 SC2=P3 EM=P1
+patch gate1-16w-p0-top-b-run1.json L285 from P5 SC2=P4 EM=P3
+patch gate1-4w-p0-top-a-run1.json L85 from P7 SC2=P2 EM=P6
+patch gate1-4w-p0-top-b-run1.json L85 from P7 SC2=P2 EM=P6
+patch gate1-5w-p0-bot-a-run1.json L85 from P2 SC2=P7 EM=P3
+patch gate1-5w-p0-bot-b-run1.json L85 from P2 SC2=P7 EM=P3
+patch gate1-5w-p0-top-a-run1.json L85 from P7 SC2=P5 EM=P2
+patch gate1-5w-p0-top-b-run1.json L85 from P7 SC2=P5 EM=P2
+patch gate1-8w-p0-bot-a-run1.json L78 from P2 SC2=P3 EM=P4
+patch gate1-8w-p0-bot-a-run1.json L85 from P2 SC2=P6 EM=P5
+patch gate1-8w-p0-bot-b-run1.json L78 from P2 SC2=P3 EM=P4
+patch gate1-8w-p0-bot-b-run1.json L85 from P2 SC2=P6 EM=P5
+patch gate1-8w-p0-long-bot-a-run1.json L78 from P2 SC2=P3 EM=P4
+patch gate1-8w-p0-long-bot-a-run1.json L85 from P2 SC2=P6 EM=P5
+patch gate1-8w-p0-long-bot-b-run1.json L78 from P2 SC2=P3 EM=P4
+patch gate1-8w-p0-long-bot-b-run1.json L85 from P2 SC2=P6 EM=P5
+patch gate1-8w-p0-long-top-a-run1.json L78 from P7 SC2=P2 EM=P6
+patch gate1-8w-p0-long-top-a-run1.json L85 from P7 SC2=P3 EM=P1
+patch gate1-8w-p0-long-top-b-run1.json L78 from P7 SC2=P2 EM=P6
+patch gate1-8w-p0-long-top-b-run1.json L85 from P7 SC2=P3 EM=P1
+patch gate1-8w-p0-top-a-run1.json L78 from P7 SC2=P2 EM=P6
+patch gate1-8w-p0-top-a-run1.json L85 from P7 SC2=P3 EM=P1
+patch gate1-8w-p0-top-b-run1.json L78 from P7 SC2=P2 EM=P6
+patch gate1-8w-p0-top-b-run1.json L85 from P7 SC2=P3 EM=P1
+patch gate1-9w-p0-bot-a-run1.json L78 from P2 SC2=P7 EM=P3
+patch gate1-9w-p0-bot-a-run1.json L85 from P2 SC2=P6 EM=P1
+patch gate1-9w-p0-bot-b-run1.json L78 from P2 SC2=P7 EM=P3
+patch gate1-9w-p0-bot-b-run1.json L85 from P2 SC2=P6 EM=P1
+patch gate1-9w-p0-top-a-run1.json L78 from P7 SC2=P2 EM=P6
+patch gate1-9w-p0-top-a-run1.json L85 from P7 SC2=P3 EM=P1
+patch gate1-9w-p0-top-b-run1.json L78 from P7 SC2=P2 EM=P6
+patch gate1-9w-p0-top-b-run1.json L85 from P7 SC2=P3 EM=P1
+hi gather-16w-p0-long-bot-a-run1.json L72 lr=65 SC2=stay EM=leave
+patch gather-16w-p0-long-bot-a-run1.json L78 from P2 SC2=P6 EM=P5
+patch gather-16w-p0-long-bot-a-run1.json L85 from P2 SC2=P4 EM=P0
+patch gather-16w-p0-long-bot-a-run1.json L90 from P2 SC2=P5 EM=P7
+patch gather-16w-p0-long-bot-a-run1.json L92 from P2 SC2=P6 EM=P1
+hi gather-16w-p0-long-bot-a-run1.json L118 lr=38 SC2=leave EM=stay
+hi gather-16w-p0-long-bot-b-run1.json L72 lr=65 SC2=stay EM=leave
+patch gather-16w-p0-long-bot-b-run1.json L78 from P2 SC2=P6 EM=P5
+patch gather-16w-p0-long-bot-b-run1.json L85 from P2 SC2=P4 EM=P0
+patch gather-16w-p0-long-bot-b-run1.json L90 from P2 SC2=P5 EM=P7
+patch gather-16w-p0-long-bot-b-run1.json L92 from P2 SC2=P6 EM=P1
+hi gather-16w-p0-long-bot-b-run1.json L118 lr=38 SC2=leave EM=stay
+hi gather-16w-p0-long-bot-b-run1.json L145 lr=30 SC2=leave EM=stay
+hi gather-16w-p0-long-bot-b-run1.json L1141 lr=45 SC2=stay EM=leave
+patch gather-16w-p0-long-top-a-run1.json L72 from P7 SC2=P6 EM=P0
+patch gather-16w-p0-long-top-a-run1.json L78 from P7 SC2=P4 EM=P3
+patch gather-16w-p0-long-top-a-run1.json L85 from P7 SC2=P2 EM=P6
+patch gather-16w-p0-long-top-a-run1.json L90 from P7 SC2=P3 EM=P1
+hi gather-16w-p0-long-top-a-run1.json L143 lr=30 SC2=leave EM=stay
+patch gather-16w-p0-long-top-a-run1.json L214 from P0 SC2=P1 EM=P2
+patch gather-16w-p0-long-top-a-run1.json L278 from P1 SC2=P7 EM=P3
+hi gather-16w-p0-long-top-a-run1.json L1139 lr=45 SC2=stay EM=leave
+patch gather-16w-p0-long-top-b-run1.json L72 from P7 SC2=P6 EM=P0
+patch gather-16w-p0-long-top-b-run1.json L78 from P7 SC2=P4 EM=P3
+patch gather-16w-p0-long-top-b-run1.json L85 from P7 SC2=P2 EM=P6
+patch gather-16w-p0-long-top-b-run1.json L90 from P7 SC2=P3 EM=P1
+patch gather-24w-p0-long-bot-a-run1.json L72 from P2 SC2=P7 EM=P3
+patch gather-24w-p0-long-bot-a-run1.json L75 from P2 SC2=P6 EM=P1
+2+ gather-24w-p0-long-bot-a-run1.json L75 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-a-run1.json L78 from P2 SC2=P3 EM=P4
+patch gather-24w-p0-long-bot-a-run1.json L84 from P2 SC2=P6 EM=P1
+2+ gather-24w-p0-long-bot-a-run1.json L85 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-a-run1.json L90 from P2 SC2=P7 EM=P3
+patch gather-24w-p0-long-bot-a-run1.json L93 from P2 SC2=P6 EM=P1
+2+ gather-24w-p0-long-bot-a-run1.json L105 SC2=stay EM=leave
+2+ gather-24w-p0-long-bot-a-run1.json L111 SC2=stay EM=leave
+2+ gather-24w-p0-long-bot-a-run1.json L124 SC2=stay EM=leave
+2+ gather-24w-p0-long-bot-a-run1.json L128 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-a-run1.json L247 from P7 SC2=P2 EM=P1
+hi gather-24w-p0-long-bot-a-run1.json L308 lr=46 SC2=stay EM=leave
+hi gather-24w-p0-long-bot-a-run1.json L332 lr=46 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-a-run1.json L367 from P2 SC2=P4 EM=P7
+patch gather-24w-p0-long-bot-a-run1.json L459 from P2 SC2=P4 EM=P7
+patch gather-24w-p0-long-bot-a-run1.json L624 from P5 SC2=P4 EM=P1
+patch gather-24w-p0-long-bot-a-run1.json L624 from P2 SC2=P0 EM=P4
+patch gather-24w-p0-long-bot-a-run1.json L714 from P7 SC2=P0 EM=P4
+2+ gather-24w-p0-long-bot-a-run1.json L720 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-a-run1.json L736 from P5 SC2=P1 EM=P7
+late gather-24w-p0-long-bot-a-run1.json L816 SC2=leaves after 2 loops EM=at once
+patch gather-24w-p0-long-bot-a-run1.json L831 from P3 SC2=P1 EM=P2
+hi gather-24w-p0-long-bot-a-run1.json L891 lr=42 SC2=leave EM=stay
+patch gather-24w-p0-long-bot-a-run1.json L942 from P5 SC2=P1 EM=P2
+late gather-24w-p0-long-bot-a-run1.json L999 SC2=leaves after 2 loops EM=at once
+late gather-24w-p0-long-bot-a-run1.json L1076 SC2=leaves after 2 loops EM=at once
+hi gather-24w-p0-long-bot-a-run1.json L1076 lr=28 SC2=leave EM=stay
+hi gather-24w-p0-long-bot-a-run1.json L1114 lr=45 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-a-run1.json L1133 from P6 SC2=P4 EM=P1
+patch gather-24w-p0-long-bot-b-run1.json L72 from P2 SC2=P7 EM=P3
+2+ gather-24w-p0-long-bot-b-run1.json L75 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-b-run1.json L75 from P2 SC2=P6 EM=P1
+patch gather-24w-p0-long-bot-b-run1.json L78 from P2 SC2=P3 EM=P4
+patch gather-24w-p0-long-bot-b-run1.json L84 from P2 SC2=P6 EM=P1
+2+ gather-24w-p0-long-bot-b-run1.json L85 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-b-run1.json L90 from P2 SC2=P7 EM=P3
+patch gather-24w-p0-long-bot-b-run1.json L93 from P2 SC2=P6 EM=P1
+2+ gather-24w-p0-long-bot-b-run1.json L105 SC2=stay EM=leave
+2+ gather-24w-p0-long-bot-b-run1.json L111 SC2=stay EM=leave
+2+ gather-24w-p0-long-bot-b-run1.json L121 SC2=stay EM=leave
+2+ gather-24w-p0-long-bot-b-run1.json L132 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-b-run1.json L247 from P7 SC2=P6 EM=P1
+hi gather-24w-p0-long-bot-b-run1.json L308 lr=46 SC2=stay EM=leave
+patch gather-24w-p0-long-bot-b-run1.json L318 from P5 SC2=P1 EM=P7
+late gather-24w-p0-long-bot-b-run1.json L405 SC2=leaves after 2 loops EM=at once
+patch gather-24w-p0-long-bot-b-run1.json L595 from P5 SC2=P3 EM=P7
+late gather-24w-p0-long-bot-b-run1.json L668 SC2=leaves after 2 loops EM=at once
+patch gather-24w-p0-long-bot-b-run1.json L687 from P5 SC2=P1 EM=P7
+patch gather-24w-p0-long-bot-b-run1.json L779 from P2 SC2=P0 EM=P7
+patch gather-24w-p0-long-bot-b-run1.json L802 from P3 SC2=P2 EM=P6
+patch gather-24w-p0-long-bot-b-run1.json L879 from P5 SC2=P6 EM=P1
+2+ gather-24w-p0-long-bot-b-run1.json L910 SC2=stay EM=leave
+2+ gather-24w-p0-long-bot-b-run1.json L910 SC2=stay EM=leave
+hi gather-24w-p0-long-bot-b-run1.json L1112 lr=45 SC2=leave EM=stay
+hi gather-24w-p0-long-bot-b-run1.json L1130 lr=45 SC2=stay EM=leave
+hi gather-24w-p0-long-bot-b-run1.json L1133 lr=45 SC2=stay EM=leave
+patch gather-24w-p0-long-top-a-run1.json L72 from P7 SC2=P5 EM=P2
+patch gather-24w-p0-long-top-a-run1.json L75 from P7 SC2=P4 EM=P3
+2+ gather-24w-p0-long-top-a-run1.json L75 SC2=stay EM=leave
+patch gather-24w-p0-long-top-a-run1.json L78 from P7 SC2=P2 EM=P6
+2+ gather-24w-p0-long-top-a-run1.json L85 SC2=stay EM=leave
+patch gather-24w-p0-long-top-a-run1.json L86 from P7 SC2=P6 EM=P0
+patch gather-24w-p0-long-top-a-run1.json L90 from P7 SC2=P5 EM=P2
+2+ gather-24w-p0-long-top-a-run1.json L105 SC2=stay EM=leave
+2+ gather-24w-p0-long-top-a-run1.json L110 SC2=stay EM=leave
+2+ gather-24w-p0-long-top-a-run1.json L124 SC2=stay EM=leave
+2+ gather-24w-p0-long-top-a-run1.json L128 SC2=stay EM=leave
+hi gather-24w-p0-long-top-a-run1.json L218 lr=31 SC2=leave EM=stay
+patch gather-24w-p0-long-top-a-run1.json L226 from P1 SC2=P2 EM=P5
+patch gather-24w-p0-long-top-a-run1.json L308 from P7 SC2=P6 EM=P3
+patch gather-24w-p0-long-top-a-run1.json L367 from P7 SC2=P6 EM=P5
+2+ gather-24w-p0-long-top-a-run1.json L400 SC2=stay EM=leave
+patch gather-24w-p0-long-top-a-run1.json L489 from P6 SC2=P2 EM=P3
+patch gather-24w-p0-long-top-a-run1.json L506 from P2 SC2=P6 EM=P3
+25 gather-24w-p0-long-top-a-run1.json L527 SC2=S EM=L
+patch gather-24w-p0-long-top-a-run1.json L669 from P5 SC2=P6 EM=P3
+hi gather-24w-p0-long-top-a-run1.json L724 lr=28 SC2=leave EM=stay
+patch gather-24w-p0-long-top-a-run1.json L752 from P2 SC2=P7 EM=P4
+hi gather-24w-p0-long-top-a-run1.json L777 lr=60 SC2=stay EM=leave
+patch gather-24w-p0-long-top-a-run1.json L886 from P1 SC2=P2 EM=P4
+late gather-24w-p0-long-top-a-run1.json L1001 SC2=leaves after 2 loops EM=at once
+hi gather-24w-p0-long-top-a-run1.json L1094 lr=46 SC2=stay EM=leave
+hi gather-24w-p0-long-top-a-run1.json L1131 lr=45 SC2=leave EM=stay
+patch gather-24w-p0-long-top-b-run1.json L72 from P7 SC2=P5 EM=P2
+patch gather-24w-p0-long-top-b-run1.json L75 from P7 SC2=P4 EM=P3
+2+ gather-24w-p0-long-top-b-run1.json L75 SC2=stay EM=leave
+patch gather-24w-p0-long-top-b-run1.json L78 from P7 SC2=P2 EM=P6
+2+ gather-24w-p0-long-top-b-run1.json L85 SC2=stay EM=leave
+patch gather-24w-p0-long-top-b-run1.json L86 from P7 SC2=P6 EM=P0
+patch gather-24w-p0-long-top-b-run1.json L90 from P7 SC2=P5 EM=P2
+2+ gather-24w-p0-long-top-b-run1.json L105 SC2=stay EM=leave
+2+ gather-24w-p0-long-top-b-run1.json L111 SC2=stay EM=leave
+2+ gather-24w-p0-long-top-b-run1.json L121 SC2=stay EM=leave
+2+ gather-24w-p0-long-top-b-run1.json L132 SC2=stay EM=leave
+hi gather-24w-p0-long-top-b-run1.json L218 lr=31 SC2=leave EM=stay
+hi gather-24w-p0-long-top-b-run1.json L308 lr=46 SC2=stay EM=leave
+patch gather-24w-p0-long-top-b-run1.json L367 from P7 SC2=P6 EM=P5
+patch gather-24w-p0-long-top-b-run1.json L401 from P6 SC2=P2 EM=P3
+patch gather-24w-p0-long-top-b-run1.json L427 from P5 SC2=P2 EM=P1
+patch gather-24w-p0-long-top-b-run1.json L459 from P7 SC2=P0 EM=P3
+patch gather-24w-p0-long-top-b-run1.json L471 from P1 SC2=P4 EM=P3
+hi gather-24w-p0-long-top-b-run1.json L582 lr=32 SC2=stay EM=leave
+patch gather-24w-p0-long-top-b-run1.json L595 from P1 SC2=P2 EM=P5
+hi gather-24w-p0-long-top-b-run1.json L724 lr=45 SC2=stay EM=leave
+patch gather-24w-p0-long-top-b-run1.json L724 from P7 SC2=P2 EM=P3
+patch gather-24w-p0-long-top-b-run1.json L765 from P6 SC2=P2 EM=P3
+hi gather-24w-p0-long-top-b-run1.json L933 lr=46 SC2=stay EM=leave
+patch gather-24w-p0-long-top-b-run1.json L1034 from P1 SC2=P4 EM=P3
+hi gather-24w-p0-long-top-b-run1.json L1058 lr=46 SC2=stay EM=leave
+patch gather-24w-p0-long-top-b-run1.json L1091 from P6 SC2=P7 EM=P1
+hi gather-36w-p0-long-bot-a-run1.json L60 lr=62 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L68 from P2 SC2=P5 EM=P7
+patch gather-36w-p0-long-bot-a-run1.json L70 from P2 SC2=P6 EM=P1
+2+ gather-36w-p0-long-bot-a-run1.json L72 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L74 from P2 SC2=P3 EM=P4
+patch gather-36w-p0-long-bot-a-run1.json L75 from P2 SC2=P5 EM=P7
+patch gather-36w-p0-long-bot-a-run1.json L75 from P2 SC2=P1 EM=P7
+patch gather-36w-p0-long-bot-a-run1.json L78 from P2 SC2=P0 EM=P4
+2+ gather-36w-p0-long-bot-a-run1.json L78 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L81 from P2 SC2=P7 EM=P3
+patch gather-36w-p0-long-bot-a-run1.json L85 from P2 SC2=P6 EM=P1
+2+ gather-36w-p0-long-bot-a-run1.json L86 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L87 from P2 SC2=P0 EM=P4
+patch gather-36w-p0-long-bot-a-run1.json L90 from P2 SC2=P4 EM=P3
+patch gather-36w-p0-long-bot-a-run1.json L93 from P2 SC2=P6 EM=P1
+2+ gather-36w-p0-long-bot-a-run1.json L97 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L97 from P2 SC2=P0 EM=P7
+patch gather-36w-p0-long-bot-a-run1.json L97 from P2 SC2=P4 EM=P7
+2+ gather-36w-p0-long-bot-a-run1.json L98 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L98 from P2 SC2=P3 EM=P7
+2+ gather-36w-p0-long-bot-a-run1.json L105 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L106 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L111 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L118 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L118 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L120 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L123 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L124 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L124 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L129 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L131 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L243 from P0 SC2=P2 EM=P4
+patch gather-36w-p0-long-bot-a-run1.json L266 from P5 SC2=P1 EM=P6
+patch gather-36w-p0-long-bot-a-run1.json L314 from P2 SC2=P5 EM=P7
+2+ gather-36w-p0-long-bot-a-run1.json L335 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-a-run1.json L359 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L381 from P0 SC2=P2 EM=P4
+patch gather-36w-p0-long-bot-a-run1.json L460 from P7 SC2=P3 EM=P4
+2+ gather-36w-p0-long-bot-a-run1.json L474 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L490 from P4 SC2=P5 EM=P7
+patch gather-36w-p0-long-bot-a-run1.json L522 from P5 SC2=P7 EM=P6
+patch gather-36w-p0-long-bot-a-run1.json L539 from P4 SC2=P1 EM=P6
+patch gather-36w-p0-long-bot-a-run1.json L634 from P3 SC2=P6 EM=P0
+2+ gather-36w-p0-long-bot-a-run1.json L676 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L698 from P5 SC2=P4 EM=P3
+patch gather-36w-p0-long-bot-a-run1.json L735 from P3 SC2=P6 EM=P4
+patch gather-36w-p0-long-bot-a-run1.json L770 from P3 SC2=P0 EM=P7
+patch gather-36w-p0-long-bot-a-run1.json L772 from P5 SC2=P1 EM=P7
+patch gather-36w-p0-long-bot-a-run1.json L857 from P4 SC2=P5 EM=P7
+patch gather-36w-p0-long-bot-a-run1.json L887 from P0 SC2=P2 EM=P4
+patch gather-36w-p0-long-bot-a-run1.json L966 from P7 SC2=P3 EM=P6
+patch gather-36w-p0-long-bot-a-run1.json L979 from P0 SC2=P2 EM=P3
+patch gather-36w-p0-long-bot-a-run1.json L994 from P4 SC2=P5 EM=P7
+2+ gather-36w-p0-long-bot-a-run1.json L1024 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L1085 from P4 SC2=P5 EM=P7
+2+ gather-36w-p0-long-bot-a-run1.json L1115 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-a-run1.json L1141 from P5 SC2=P1 EM=P6
+hi gather-36w-p0-long-bot-b-run1.json L60 lr=62 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-b-run1.json L68 from P2 SC2=P5 EM=P7
+patch gather-36w-p0-long-bot-b-run1.json L70 from P2 SC2=P6 EM=P1
+2+ gather-36w-p0-long-bot-b-run1.json L72 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-b-run1.json L74 from P2 SC2=P3 EM=P4
+patch gather-36w-p0-long-bot-b-run1.json L75 from P2 SC2=P6 EM=P7
+patch gather-36w-p0-long-bot-b-run1.json L75 from P2 SC2=P5 EM=P7
+2+ gather-36w-p0-long-bot-b-run1.json L78 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-b-run1.json L78 from P2 SC2=P0 EM=P4
+patch gather-36w-p0-long-bot-b-run1.json L81 from P2 SC2=P7 EM=P3
+patch gather-36w-p0-long-bot-b-run1.json L85 from P2 SC2=P6 EM=P1
+2+ gather-36w-p0-long-bot-b-run1.json L86 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-b-run1.json L87 from P2 SC2=P0 EM=P4
+patch gather-36w-p0-long-bot-b-run1.json L90 from P2 SC2=P4 EM=P3
+patch gather-36w-p0-long-bot-b-run1.json L93 from P2 SC2=P6 EM=P1
+patch gather-36w-p0-long-bot-b-run1.json L97 from P2 SC2=P4 EM=P7
+patch gather-36w-p0-long-bot-b-run1.json L97 from P2 SC2=P0 EM=P7
+2+ gather-36w-p0-long-bot-b-run1.json L97 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-b-run1.json L98 from P2 SC2=P3 EM=P7
+2+ gather-36w-p0-long-bot-b-run1.json L100 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L105 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L106 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L111 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L116 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L118 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L120 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L121 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L121 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L124 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L129 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L131 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-b-run1.json L267 from P5 SC2=P1 EM=P6
+patch gather-36w-p0-long-bot-b-run1.json L406 from P5 SC2=P1 EM=P6
+2+ gather-36w-p0-long-bot-b-run1.json L562 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L608 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-b-run1.json L608 from P6 SC2=P4 EM=P3
+2+ gather-36w-p0-long-bot-b-run1.json L611 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L656 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-b-run1.json L681 from P5 SC2=P1 EM=P6
+2+ gather-36w-p0-long-bot-b-run1.json L700 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L701 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L841 SC2=stay EM=leave
+patch gather-36w-p0-long-bot-b-run1.json L857 from P4 SC2=P5 EM=P7
+patch gather-36w-p0-long-bot-b-run1.json L887 from P5 SC2=P2 EM=P3
+2+ gather-36w-p0-long-bot-b-run1.json L887 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L977 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L1022 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L1114 SC2=stay EM=leave
+2+ gather-36w-p0-long-bot-b-run1.json L1117 SC2=stay EM=leave
+hi gather-36w-p0-long-top-a-run1.json L60 lr=67 SC2=stay EM=leave
+patch gather-36w-p0-long-top-a-run1.json L65 from P7 SC2=P2 EM=P6
+patch gather-36w-p0-long-top-a-run1.json L65 from P7 SC2=P5 EM=P6
+2+ gather-36w-p0-long-top-a-run1.json L72 SC2=stay EM=leave
+patch gather-36w-p0-long-top-a-run1.json L74 from P7 SC2=P6 EM=P0
+patch gather-36w-p0-long-top-a-run1.json L75 from P7 SC2=P5 EM=P2
+patch gather-36w-p0-long-top-a-run1.json L75 from P7 SC2=P1 EM=P2
+2+ gather-36w-p0-long-top-a-run1.json L78 SC2=stay EM=leave
+patch gather-36w-p0-long-top-a-run1.json L85 from P7 SC2=P3 EM=P5
+2+ gather-36w-p0-long-top-a-run1.json L86 SC2=stay EM=leave
+patch gather-36w-p0-long-top-a-run1.json L89 from P7 SC2=P0 EM=P6
+patch gather-36w-p0-long-top-a-run1.json L90 from P7 SC2=P2 EM=P6
+patch gather-36w-p0-long-top-a-run1.json L94 from P7 SC2=P4 EM=P3
+2+ gather-36w-p0-long-top-a-run1.json L97 SC2=stay EM=leave
+patch gather-36w-p0-long-top-a-run1.json L97 from P7 SC2=P0 EM=P5
+patch gather-36w-p0-long-top-a-run1.json L97 from P7 SC2=P6 EM=P5
+patch gather-36w-p0-long-top-a-run1.json L98 from P7 SC2=P2 EM=P5
+2+ gather-36w-p0-long-top-a-run1.json L101 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L105 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L106 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L111 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L116 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L119 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L121 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L123 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L123 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L124 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L131 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L132 SC2=stay EM=leave
+patch gather-36w-p0-long-top-a-run1.json L213 from P2 SC2=P4 EM=P3
+patch gather-36w-p0-long-top-a-run1.json L277 from P3 SC2=P0 EM=P2
+2+ gather-36w-p0-long-top-a-run1.json L288 SC2=stay EM=leave
+patch gather-36w-p0-long-top-a-run1.json L312 from P6 SC2=P4 EM=P3
+patch gather-36w-p0-long-top-a-run1.json L402 from P6 SC2=P0 EM=P1
+patch gather-36w-p0-long-top-a-run1.json L410 from P5 SC2=P4 EM=P3
+patch gather-36w-p0-long-top-a-run1.json L583 from P6 SC2=P4 EM=P3
+2+ gather-36w-p0-long-top-a-run1.json L641 SC2=stay EM=leave
+patch gather-36w-p0-long-top-a-run1.json L659 from P4 SC2=P7 EM=P6
+patch gather-36w-p0-long-top-a-run1.json L684 from P5 SC2=P4 EM=P3
+patch gather-36w-p0-long-top-a-run1.json L776 from P5 SC2=P4 EM=P3
+patch gather-36w-p0-long-top-a-run1.json L811 from P2 SC2=P3 EM=P5
+patch gather-36w-p0-long-top-a-run1.json L862 from P2 SC2=P6 EM=P3
+patch gather-36w-p0-long-top-a-run1.json L874 from P5 SC2=P2 EM=P0
+patch gather-36w-p0-long-top-a-run1.json L906 from P2 SC2=P4 EM=P3
+2+ gather-36w-p0-long-top-a-run1.json L959 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L962 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L1011 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-a-run1.json L1056 SC2=stay EM=leave
+patch gather-36w-p0-long-top-a-run1.json L1097 from P5 SC2=P4 EM=P3
+hi gather-36w-p0-long-top-b-run1.json L60 lr=62 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L65 from P7 SC2=P1 EM=P6
+patch gather-36w-p0-long-top-b-run1.json L65 from P7 SC2=P2 EM=P6
+2+ gather-36w-p0-long-top-b-run1.json L72 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L74 from P7 SC2=P6 EM=P0
+patch gather-36w-p0-long-top-b-run1.json L75 from P7 SC2=P5 EM=P2
+patch gather-36w-p0-long-top-b-run1.json L75 from P7 SC2=P1 EM=P2
+2+ gather-36w-p0-long-top-b-run1.json L78 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L79 from P7 SC2=P0 EM=P6
+patch gather-36w-p0-long-top-b-run1.json L85 from P7 SC2=P3 EM=P5
+2+ gather-36w-p0-long-top-b-run1.json L86 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L89 from P7 SC2=P0 EM=P6
+patch gather-36w-p0-long-top-b-run1.json L90 from P7 SC2=P2 EM=P6
+patch gather-36w-p0-long-top-b-run1.json L94 from P7 SC2=P4 EM=P3
+2+ gather-36w-p0-long-top-b-run1.json L97 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L97 from P7 SC2=P0 EM=P5
+patch gather-36w-p0-long-top-b-run1.json L97 from P7 SC2=P6 EM=P5
+patch gather-36w-p0-long-top-b-run1.json L98 from P7 SC2=P2 EM=P5
+2+ gather-36w-p0-long-top-b-run1.json L101 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L105 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L106 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L111 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L111 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L119 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L119 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L123 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L123 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L124 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L124 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L131 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L132 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L215 from P6 SC2=P4 EM=P3
+2+ gather-36w-p0-long-top-b-run1.json L290 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L369 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L400 from P2 SC2=P4 EM=P0
+patch gather-36w-p0-long-top-b-run1.json L473 from P0 SC2=P7 EM=P6
+2+ gather-36w-p0-long-top-b-run1.json L585 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L613 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L657 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L660 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L732 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L749 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L749 from P0 SC2=P7 EM=P6
+patch gather-36w-p0-long-top-b-run1.json L815 from P2 SC2=P4 EM=P0
+2+ gather-36w-p0-long-top-b-run1.json L829 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L841 from P0 SC2=P7 EM=P6
+patch gather-36w-p0-long-top-b-run1.json L860 from P2 SC2=P4 EM=P0
+2+ gather-36w-p0-long-top-b-run1.json L933 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L933 SC2=stay EM=leave
+2+ gather-36w-p0-long-top-b-run1.json L969 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L979 from P0 SC2=P7 EM=P6
+2+ gather-36w-p0-long-top-b-run1.json L1071 SC2=stay EM=leave
+patch gather-36w-p0-long-top-b-run1.json L1117 from P0 SC2=P7 EM=P6
+2+ gather-36w-p0-long-top-b-run1.json L1120 SC2=stay EM=leave
+patch group-5w-p0-bot-a-run1.json L85 from P2 SC2=P7 EM=P3
+patch group-5w-p0-bot-b-run1.json L85 from P2 SC2=P7 EM=P3
+patch group-5w-p0-top-a-run1.json L85 from P7 SC2=P5 EM=P2
+patch group-5w-p0-top-b-run1.json L85 from P7 SC2=P5 EM=P2
+patch group-8w-p0-bot-a-run1.json L78 from P2 SC2=P3 EM=P4
+patch group-8w-p0-bot-a-run1.json L85 from P2 SC2=P6 EM=P5
+patch group-8w-p0-bot-b-run1.json L78 from P2 SC2=P3 EM=P4
+patch group-8w-p0-bot-b-run1.json L85 from P2 SC2=P6 EM=P5
+patch group-8w-p0-top-a-run1.json L78 from P7 SC2=P2 EM=P6
+patch group-8w-p0-top-a-run1.json L85 from P7 SC2=P3 EM=P1
+patch group-8w-p0-top-b-run1.json L78 from P7 SC2=P2 EM=P6
+patch group-8w-p0-top-b-run1.json L85 from P7 SC2=P3 EM=P1
+25 p3chain-q25-bot-c-run1.json L160 SC2=S EM=L
+25 p3chain-q25-bot-d-run1.json L149 SC2=S EM=L
+25 p3rot-q25-bot-a-run1.json L203 SC2=S EM=L
+25 p3rot-q25-bot-d-run1.json L211 SC2=S EM=L
+patch p3rot-q25-top-a-run1.json L203 from P0 SC2=P6 EM=P5
+hi p3rot-q25-top-a-run1.json L283 lr=45 SC2=stay EM=leave
+hi pick-p0-s2-top-a-run1.json L74 lr=66 SC2=stay EM=leave
+hi pick-p0-s2-top-b-run1.json L74 lr=66 SC2=stay EM=leave
+hi pick-p2-s0-bot-a-run1.json L74 lr=69 SC2=stay EM=leave
+hi pick-p2-s0-bot-b-run1.json L74 lr=69 SC2=stay EM=leave
+patch pick-p2-s0-bot-b-run1.json L74 from P5 SC2=P1 EM=P7
+hi pick-p2-s0-top-a-run1.json L74 lr=67 SC2=stay EM=leave
+hi pick-p2-s0-top-b-run1.json L74 lr=67 SC2=stay EM=leave
+hi pick-p2-s1-bot-a-run1.json L66 lr=65 SC2=stay EM=leave
+patch pick-p2-s1-bot-a-run1.json L66 from P5 SC2=P1 EM=P7
+hi pick-p2-s1-bot-b-run1.json L66 lr=65 SC2=stay EM=leave
+patch pick-p2-s1-bot-b-run1.json L66 from P5 SC2=P1 EM=P7
+patch pick-p2-s2-top-a-run1.json L75 from P1 SC2=P4 EM=P3
+patch pick-p2-s2-top-b-run1.json L75 from P1 SC2=P4 EM=P3
+hi pick-p3-s0-top-a-run1.json L85 lr=49 SC2=stay EM=leave
+hi pick-p3-s0-top-b-run1.json L85 lr=49 SC2=stay EM=leave
+hi pick-p3-s2-bot-a-run1.json L74 lr=48 SC2=stay EM=leave
+hi pick-p3-s2-bot-b-run1.json L74 lr=48 SC2=stay EM=leave
+hi pick-p4-s2-bot-a-run1.json L72 lr=58 SC2=stay EM=leave
+hi pick-p4-s2-bot-b-run1.json L72 lr=58 SC2=stay EM=leave
+hi pick-p6-s2-top-a-run1.json L84 lr=48 SC2=stay EM=leave
+hi pick-p6-s2-top-b-run1.json L84 lr=48 SC2=stay EM=leave
+patch rot-p0-q24-bot-b-run1.json L207 from P0 SC2=P6 EM=P5
+25 rot-p0-q25-bot-a-run1.json L199 SC2=S EM=L
+25 rot-p0-q25-bot-b-run1.json L199 SC2=S EM=L
+patch rot-p0-q25-top-a-run1.json L209 from P0 SC2=P5 EM=P7
+25 rot-p0-q25-top-b-run1.json L203 SC2=S EM=L
+patch rot-p0-q25-top-c-run1.json L222 from P6 SC2=P1 EM=P2
+25 rot-p0-q25-top-d-run1.json L192 SC2=S EM=L
+patch rot-p0-q25-top-d-run1.json L209 from P0 SC2=P5 EM=P3
+patch rot-p0-q26-bot-b-run1.json L248 from P2 SC2=P0 EM=P4
+2+ side-3w-p2-bot-a-run1.json L74 SC2=stay EM=leave
+patch side-3w-p2-bot-b-run1.json L74 from P5 SC2=P1 EM=P7
+2+ side-3w-p2-bot-b-run1.json L74 SC2=stay EM=leave
+2+ side-3w-p2-top-a-run1.json L74 SC2=stay EM=leave
+patch side-3w-p2-top-a-run1.json L74 from P1 SC2=P5 EM=P3
+patch side-3w-p2-top-b-run1.json L74 from P1 SC2=P5 EM=P3
+2+ side-3w-p2-top-b-run1.json L74 SC2=stay EM=leave
+patch side-3w-p3-bot-a-run1.json L85 from P0 SC2=P4 EM=P2
+patch side-3w-p3-bot-b-run1.json L85 from P0 SC2=P4 EM=P2
+patch side-3w-p3-top-a-run1.json L85 from P0 SC2=P6 EM=P7
+patch side-3w-p3-top-b-run1.json L85 from P0 SC2=P6 EM=P7
+patch side-3w-p5-top-a-run1.json L84 from P6 SC2=P7 EM=P5
+patch side-3w-p5-top-b-run1.json L84 from P6 SC2=P7 EM=P5
+patch side-5w-p1-bot-a-run1.json L82 from P1 SC2=P4 EM=P3
+patch side-5w-p1-bot-b-run1.json L82 from P1 SC2=P4 EM=P3
+patch side-5w-p1-top-a-run1.json L82 from P3 SC2=P2 EM=P5
+patch side-5w-p1-top-b-run1.json L82 from P3 SC2=P2 EM=P5
+patch side-5w-p2-bot-a-run1.json L74 from P5 SC2=P1 EM=P7
+patch side-5w-p2-bot-a-run1.json L80 from P5 SC2=P4 EM=P6
+patch side-5w-p2-bot-b-run1.json L74 from P5 SC2=P1 EM=P7
+patch side-5w-p2-bot-b-run1.json L80 from P5 SC2=P4 EM=P6
+patch side-5w-p2-top-a-run1.json L74 from P1 SC2=P5 EM=P3
+patch side-5w-p2-top-a-run1.json L74 from P1 SC2=P4 EM=P3
+patch side-5w-p2-top-b-run1.json L74 from P1 SC2=P5 EM=P3
+patch side-5w-p2-top-b-run1.json L74 from P1 SC2=P4 EM=P3
+patch side-5w-p3-bot-a-run1.json L85 from P0 SC2=P3 EM=P4
+patch side-5w-p3-bot-a-run1.json L88 from P0 SC2=P5 EM=P7
+patch side-5w-p3-bot-b-run1.json L85 from P0 SC2=P3 EM=P4
+patch side-5w-p3-bot-b-run1.json L88 from P0 SC2=P5 EM=P7
+patch side-5w-p3-top-a-run1.json L85 from P0 SC2=P2 EM=P6
+patch side-5w-p3-top-b-run1.json L85 from P0 SC2=P2 EM=P6
+patch side-5w-p4-bot-a-run1.json L81 from P3 SC2=P0 EM=P5
+patch side-5w-p4-bot-b-run1.json L81 from P3 SC2=P0 EM=P5
+patch side-5w-p4-top-a-run1.json L81 from P2 SC2=P4 EM=P1
+patch side-5w-p4-top-b-run1.json L81 from P2 SC2=P4 EM=P1
+patch side-5w-p5-bot-a-run1.json L84 from P4 SC2=P2 EM=P0
+patch side-5w-p5-bot-a-run1.json L85 from P4 SC2=P5 EM=P7
+patch side-5w-p5-bot-b-run1.json L84 from P4 SC2=P2 EM=P0
+patch side-5w-p5-bot-b-run1.json L85 from P4 SC2=P5 EM=P7
+patch side-5w-p5-top-a-run1.json L84 from P6 SC2=P7 EM=P5
+patch side-5w-p5-top-b-run1.json L84 from P6 SC2=P0 EM=P5
+patch side-5w-p5-top-b-run1.json L84 from P6 SC2=P1 EM=P0
+patch side-5w-p5-top-b-run1.json L84 from P6 SC2=P7 EM=P5
+patch side-5w-p6-bot-a-run1.json L81 from P6 SC2=P1 EM=P5
+patch side-5w-p6-bot-a-run1.json L83 from P6 SC2=P3 EM=P7
+patch side-5w-p6-bot-b-run1.json L81 from P6 SC2=P1 EM=P5
+patch side-5w-p6-bot-b-run1.json L83 from P6 SC2=P3 EM=P7
+patch side-5w-p7-top-a-run1.json L82 from P5 SC2=P4 EM=P3
+patch side-5w-p7-top-b-run1.json L82 from P5 SC2=P4 EM=P3
+patch side-7w-p0-bot-a-run1.json L78 from P2 SC2=P4 EM=P0
+patch side-7w-p0-bot-a-run1.json L85 from P2 SC2=P5 EM=P7
+patch side-7w-p0-bot-a-run1.json L90 from P2 SC2=P6 EM=P1
+patch side-7w-p0-bot-b-run1.json L78 from P2 SC2=P4 EM=P0
+patch side-7w-p0-bot-b-run1.json L85 from P2 SC2=P5 EM=P7
+patch side-7w-p0-bot-b-run1.json L90 from P2 SC2=P6 EM=P1
+patch side-7w-p0-top-a-run1.json L78 from P7 SC2=P2 EM=P6
+patch side-7w-p0-top-a-run1.json L85 from P7 SC2=P3 EM=P1
+patch side-7w-p0-top-b-run1.json L78 from P7 SC2=P2 EM=P6
+patch side-7w-p0-top-b-run1.json L85 from P7 SC2=P3 EM=P1
+patch side-7w-p1-bot-a-run1.json L76 from P1 SC2=P3 EM=P6
+patch side-7w-p1-bot-a-run1.json L78 from P1 SC2=P4 EM=P7
+patch side-7w-p1-bot-a-run1.json L82 from P1 SC2=P0 EM=P7
+patch side-7w-p1-bot-b-run1.json L76 from P1 SC2=P3 EM=P6
+patch side-7w-p1-bot-b-run1.json L78 from P1 SC2=P4 EM=P7
+patch side-7w-p1-bot-b-run1.json L82 from P1 SC2=P0 EM=P7
+patch side-7w-p1-top-a-run1.json L79 from P3 SC2=P2 EM=P5
+patch side-7w-p1-top-a-run1.json L82 from P3 SC2=P6 EM=P5
+patch side-7w-p1-top-b-run1.json L79 from P3 SC2=P2 EM=P5
+patch side-7w-p1-top-b-run1.json L82 from P3 SC2=P6 EM=P5
+patch side-7w-p2-bot-a-run1.json L72 from P5 SC2=P1 EM=P7
+patch side-7w-p2-bot-a-run1.json L74 from P5 SC2=P6 EM=P7
+patch side-7w-p2-bot-a-run1.json L74 from P5 SC2=P4 EM=P7
+patch side-7w-p2-bot-b-run1.json L72 from P5 SC2=P1 EM=P7
+patch side-7w-p2-bot-b-run1.json L74 from P5 SC2=P6 EM=P7
+patch side-7w-p2-bot-b-run1.json L74 from P5 SC2=P4 EM=P7
+patch side-7w-p2-top-a-run1.json L74 from P1 SC2=P5 EM=P4
+patch side-7w-p2-top-a-run1.json L74 from P1 SC2=P2 EM=P4
+patch side-7w-p2-top-b-run1.json L74 from P1 SC2=P2 EM=P4
+patch side-7w-p2-top-b-run1.json L74 from P1 SC2=P5 EM=P4
+patch side-7w-p3-bot-a-run1.json L85 from P0 SC2=P5 EM=P3
+patch side-7w-p3-bot-a-run1.json L93 from P0 SC2=P6 EM=P1
+patch side-7w-p3-bot-b-run1.json L85 from P0 SC2=P5 EM=P3
+patch side-7w-p3-bot-b-run1.json L93 from P0 SC2=P6 EM=P1
+patch side-7w-p3-top-a-run1.json L83 from P0 SC2=P1 EM=P2
+patch side-7w-p3-top-a-run1.json L85 from P0 SC2=P3 EM=P2
+patch side-7w-p3-top-a-run1.json L88 from P0 SC2=P4 EM=P5
+patch side-7w-p3-top-b-run1.json L83 from P0 SC2=P1 EM=P2
+patch side-7w-p3-top-b-run1.json L85 from P0 SC2=P3 EM=P2
+patch side-7w-p3-top-b-run1.json L88 from P0 SC2=P4 EM=P5
+patch side-7w-p4-bot-a-run1.json L75 from P3 SC2=P7 EM=P4
+patch side-7w-p4-bot-a-run1.json L79 from P3 SC2=P2 EM=P5
+patch side-7w-p4-bot-a-run1.json L81 from P3 SC2=P6 EM=P0
+patch side-7w-p4-bot-b-run1.json L75 from P3 SC2=P7 EM=P4
+patch side-7w-p4-bot-b-run1.json L79 from P3 SC2=P0 EM=P5
+patch side-7w-p4-bot-b-run1.json L81 from P3 SC2=P6 EM=P2
+patch side-7w-p4-top-a-run1.json L75 from P2 SC2=P6 EM=P5
+patch side-7w-p4-top-a-run1.json L79 from P2 SC2=P4 EM=P7
+patch side-7w-p4-top-a-run1.json L81 from P2 SC2=P0 EM=P7
+patch side-7w-p4-top-b-run1.json L75 from P2 SC2=P6 EM=P5
+patch side-7w-p4-top-b-run1.json L79 from P2 SC2=P4 EM=P7
+patch side-7w-p4-top-b-run1.json L81 from P2 SC2=P0 EM=P7
+patch side-7w-p5-bot-a-run1.json L80 from P4 SC2=P2 EM=P0
+patch side-7w-p5-bot-a-run1.json L84 from P4 SC2=P5 EM=P7
+patch side-7w-p5-bot-b-run1.json L80 from P4 SC2=P2 EM=P0
+patch side-7w-p5-bot-b-run1.json L84 from P4 SC2=P5 EM=P7
+patch side-7w-p5-top-a-run1.json L78 from P6 SC2=P7 EM=P5
+patch side-7w-p5-top-a-run1.json L84 from P6 SC2=P1 EM=P0
+patch side-7w-p5-top-a-run1.json L84 from P6 SC2=P4 EM=P0
+patch side-7w-p5-top-b-run1.json L78 from P6 SC2=P7 EM=P5
+patch side-7w-p5-top-b-run1.json L84 from P6 SC2=P4 EM=P0
+patch side-7w-p5-top-b-run1.json L84 from P6 SC2=P1 EM=P0
+patch side-7w-p6-bot-a-run1.json L78 from P6 SC2=P1 EM=P5
+patch side-7w-p6-bot-a-run1.json L81 from P6 SC2=P3 EM=P7
+patch side-7w-p6-bot-b-run1.json L78 from P6 SC2=P1 EM=P5
+patch side-7w-p6-bot-b-run1.json L81 from P6 SC2=P3 EM=P7
+hi side-7w-p6-top-a-run1.json L78 lr=48 SC2=stay EM=leave
+patch side-7w-p6-top-a-run1.json L81 from P4 SC2=P5 EM=P3
+patch side-7w-p6-top-a-run1.json L88 from P4 SC2=P7 EM=P6
+hi side-7w-p6-top-b-run1.json L78 lr=48 SC2=stay EM=leave
+patch side-7w-p6-top-b-run1.json L81 from P4 SC2=P5 EM=P3
+patch side-7w-p6-top-b-run1.json L88 from P4 SC2=P7 EM=P6
+patch side-7w-p7-bot-a-run1.json L76 from P7 SC2=P4 EM=P5
+patch side-7w-p7-bot-a-run1.json L79 from P7 SC2=P0 EM=P1
+patch side-7w-p7-bot-a-run1.json L82 from P7 SC2=P2 EM=P1
+patch side-7w-p7-bot-b-run1.json L76 from P7 SC2=P4 EM=P5
+patch side-7w-p7-bot-b-run1.json L79 from P7 SC2=P0 EM=P1
+patch side-7w-p7-bot-b-run1.json L82 from P7 SC2=P2 EM=P1
+patch side-7w-p7-top-a-run1.json L79 from P5 SC2=P4 EM=P3
+patch side-7w-p7-top-a-run1.json L82 from P5 SC2=P0 EM=P3
+patch side-7w-p7-top-b-run1.json L79 from P5 SC2=P4 EM=P3
+patch side-7w-p7-top-b-run1.json L82 from P5 SC2=P0 EM=P3
+patch side-8w-p1-bot-a-run1.json L76 from P1 SC2=P3 EM=P6
+patch side-8w-p1-bot-a-run1.json L78 from P1 SC2=P4 EM=P7
+patch side-8w-p1-bot-a-run1.json L82 from P1 SC2=P0 EM=P7
+patch side-8w-p1-bot-b-run1.json L76 from P1 SC2=P3 EM=P6
+patch side-8w-p1-bot-b-run1.json L78 from P1 SC2=P4 EM=P7
+patch side-8w-p1-bot-b-run1.json L82 from P1 SC2=P0 EM=P7
+patch side-8w-p1-top-a-run1.json L77 from P3 SC2=P2 EM=P5
+patch side-8w-p1-top-a-run1.json L82 from P3 SC2=P7 EM=P6
+patch side-8w-p1-top-b-run1.json L77 from P3 SC2=P2 EM=P5
+patch side-8w-p1-top-b-run1.json L82 from P3 SC2=P7 EM=P6
+patch side-8w-p2-bot-a-run1.json L72 from P5 SC2=P1 EM=P7
+patch side-8w-p2-bot-a-run1.json L74 from P5 SC2=P6 EM=P7
+patch side-8w-p2-bot-a-run1.json L74 from P5 SC2=P4 EM=P7
+patch side-8w-p2-bot-b-run1.json L72 from P5 SC2=P1 EM=P7
+patch side-8w-p2-bot-b-run1.json L74 from P5 SC2=P6 EM=P7
+patch side-8w-p2-bot-b-run1.json L74 from P5 SC2=P4 EM=P7
+patch side-8w-p2-top-a-run1.json L71 from P1 SC2=P4 EM=P3
+patch side-8w-p2-top-a-run1.json L74 from P1 SC2=P2 EM=P5
+patch side-8w-p2-top-a-run1.json L74 from P1 SC2=P6 EM=P5
+patch side-8w-p2-top-b-run1.json L71 from P1 SC2=P4 EM=P3
+patch side-8w-p2-top-b-run1.json L74 from P1 SC2=P2 EM=P5
+patch side-8w-p2-top-b-run1.json L74 from P1 SC2=P6 EM=P5
+patch side-8w-p3-bot-a-run1.json L85 from P0 SC2=P5 EM=P7
+patch side-8w-p3-bot-a-run1.json L88 from P0 SC2=P6 EM=P1
+patch side-8w-p3-bot-b-run1.json L85 from P0 SC2=P5 EM=P7
+patch side-8w-p3-bot-b-run1.json L88 from P0 SC2=P6 EM=P1
+patch side-8w-p3-top-a-run1.json L83 from P0 SC2=P1 EM=P2
+patch side-8w-p3-top-a-run1.json L85 from P0 SC2=P3 EM=P2
+patch side-8w-p3-top-a-run1.json L88 from P0 SC2=P4 EM=P5
+patch side-8w-p3-top-b-run1.json L83 from P0 SC2=P1 EM=P2
+patch side-8w-p3-top-b-run1.json L85 from P0 SC2=P3 EM=P2
+patch side-8w-p3-top-b-run1.json L88 from P0 SC2=P4 EM=P5
+patch side-8w-p4-bot-a-run1.json L75 from P3 SC2=P7 EM=P4
+patch side-8w-p4-bot-a-run1.json L79 from P3 SC2=P2 EM=P5
+patch side-8w-p4-bot-a-run1.json L81 from P3 SC2=P1 EM=P6
+patch side-8w-p4-bot-b-run1.json L75 from P3 SC2=P7 EM=P4
+patch side-8w-p4-bot-b-run1.json L79 from P3 SC2=P2 EM=P5
+patch side-8w-p4-bot-b-run1.json L81 from P3 SC2=P1 EM=P6
+patch side-8w-p4-top-a-run1.json L75 from P2 SC2=P6 EM=P5
+patch side-8w-p4-top-a-run1.json L79 from P2 SC2=P4 EM=P7
+patch side-8w-p4-top-a-run1.json L81 from P2 SC2=P3 EM=P0
+patch side-8w-p4-top-b-run1.json L75 from P2 SC2=P6 EM=P5
+patch side-8w-p4-top-b-run1.json L79 from P2 SC2=P4 EM=P7
+patch side-8w-p4-top-b-run1.json L81 from P2 SC2=P3 EM=P0
+patch side-8w-p5-bot-a-run1.json L84 from P4 SC2=P1 EM=P5
+patch side-8w-p5-bot-b-run1.json L84 from P4 SC2=P1 EM=P5
+patch side-8w-p5-top-a-run1.json L78 from P6 SC2=P7 EM=P5
+patch side-8w-p5-top-a-run1.json L84 from P6 SC2=P4 EM=P1
+patch side-8w-p5-top-a-run1.json L84 from P6 SC2=P3 EM=P1
+patch side-8w-p5-top-b-run1.json L78 from P6 SC2=P7 EM=P5
+patch side-8w-p5-top-b-run1.json L84 from P6 SC2=P4 EM=P1
+patch side-8w-p5-top-b-run1.json L84 from P6 SC2=P3 EM=P1
+patch side-8w-p6-bot-a-run1.json L78 from P6 SC2=P1 EM=P5
+patch side-8w-p6-bot-a-run1.json L81 from P6 SC2=P3 EM=P7
+patch side-8w-p6-bot-a-run1.json L88 from P6 SC2=P2 EM=P0
+patch side-8w-p6-bot-b-run1.json L78 from P6 SC2=P1 EM=P5
+patch side-8w-p6-bot-b-run1.json L81 from P6 SC2=P3 EM=P7
+patch side-8w-p6-bot-b-run1.json L88 from P6 SC2=P2 EM=P0
+patch side-8w-p6-top-a-run1.json L78 from P4 SC2=P3 EM=P1
+patch side-8w-p6-top-a-run1.json L81 from P4 SC2=P2 EM=P5
+patch side-8w-p6-top-a-run1.json L88 from P4 SC2=P0 EM=P7
+patch side-8w-p6-top-b-run1.json L78 from P4 SC2=P3 EM=P1
+patch side-8w-p6-top-b-run1.json L81 from P4 SC2=P2 EM=P5
+patch side-8w-p6-top-b-run1.json L88 from P4 SC2=P0 EM=P7
+patch side-8w-p7-bot-a-run1.json L76 from P7 SC2=P4 EM=P5
+patch side-8w-p7-bot-a-run1.json L79 from P7 SC2=P0 EM=P1
+patch side-8w-p7-bot-a-run1.json L82 from P7 SC2=P2 EM=P1
+patch side-8w-p7-bot-b-run1.json L76 from P7 SC2=P4 EM=P5
+patch side-8w-p7-bot-b-run1.json L79 from P7 SC2=P0 EM=P1
+patch side-8w-p7-bot-b-run1.json L82 from P7 SC2=P2 EM=P1
+patch side-8w-p7-top-a-run1.json L76 from P5 SC2=P4 EM=P2
+patch side-8w-p7-top-b-run1.json L76 from P5 SC2=P6 EM=P2
+patch side-8w-p7-top-b-run1.json L78 from P5 SC2=P4 EM=P3
+2+ start-12w-bot-a-run1.json L46 SC2=stay EM=leave
+patch start-12w-bot-a-run1.json L50 from P3 SC2=P4 EM=P0
+patch start-12w-bot-a-run1.json L54 from P3 SC2=P7 EM=P5
+patch start-12w-bot-a-run1.json L57 from P3 SC2=P5 EM=P0
+2+ start-12w-bot-b-run1.json L46 SC2=stay EM=leave
+patch start-12w-bot-b-run1.json L50 from P3 SC2=P4 EM=P0
+patch start-12w-bot-b-run1.json L54 from P3 SC2=P7 EM=P5
+patch start-12w-bot-b-run1.json L57 from P3 SC2=P5 EM=P0
+2+ start-12w-top-a-run1.json L46 SC2=stay EM=leave
+patch start-12w-top-a-run1.json L50 from P2 SC2=P6 EM=P1
+patch start-12w-top-a-run1.json L54 from P2 SC2=P5 EM=P1
+patch start-12w-top-a-run1.json L57 from P2 SC2=P1 EM=P4
+2+ start-12w-top-b-run1.json L46 SC2=stay EM=leave
+patch start-12w-top-b-run1.json L50 from P2 SC2=P6 EM=P1
+patch start-12w-top-b-run1.json L54 from P2 SC2=P5 EM=P1
+patch start-12w-top-b-run1.json L57 from P2 SC2=P1 EM=P4
+patch sweep-c0-bot-a-run1.json L744 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L853 from P5 SC2=P6 EM=P7
+patch sweep-c0-bot-a-run1.json L1507 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L1616 from P5 SC2=P6 EM=P7
+patch sweep-c0-bot-a-run1.json L2270 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L2924 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L3033 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L3688 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L3796 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L4450 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L4559 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L5213 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L5322 from P5 SC2=P6 EM=P7
+patch sweep-c0-bot-a-run1.json L6083 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L6520 from P5 SC2=P1 EM=P7
+patch sweep-c0-bot-a-run1.json L6630 from P5 SC2=P1 EM=P7
+patch sweep-c0-top-a-run1.json L527 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L635 from P1 SC2=P5 EM=P3
+patch sweep-c0-top-a-run1.json L1289 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L1399 from P1 SC2=P5 EM=P3
+patch sweep-c0-top-a-run1.json L2052 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L2161 from P1 SC2=P5 EM=P3
+patch sweep-c0-top-a-run1.json L2815 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L3467 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L3578 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L4232 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L4341 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L4995 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L5104 from P1 SC2=P5 EM=P3
+patch sweep-c0-top-a-run1.json L5539 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L5646 from P1 SC2=P5 EM=P3
+patch sweep-c0-top-a-run1.json L5864 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L5973 from P1 SC2=P4 EM=P3
+patch sweep-c0-top-a-run1.json L6413 from P1 SC2=P4 EM=P3
+patch sweep-c2-bot-a-run1.json L1056 from P4 SC2=P2 EM=P0
+patch sweep-c2-bot-a-run1.json L5272 from P0 SC2=P2 EM=P4
+patch sweep-c2-bot-a-run1.json L5758 from P0 SC2=P2 EM=P4
+patch sweep-c2-bot-a-run1.json L5996 from P0 SC2=P2 EM=P4
+patch sweep-c2-bot-a-run1.json L6861 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L6966 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L7078 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L7623 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L7732 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L8059 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L8168 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L8277 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L8822 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L8931 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L9038 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L9258 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L9367 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L9476 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L9580 from P1 SC2=P5 EM=P6
+patch sweep-c2-bot-a-run1.json L10130 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L10237 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L10457 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L10566 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L10674 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L10778 from P1 SC2=P5 EM=P6
+patch sweep-c2-bot-a-run1.json L11329 from P1 SC2=P6 EM=P5
+patch sweep-c2-bot-a-run1.json L11438 from P1 SC2=P6 EM=P5
+patch sweep-c2-top-a-run1.json L1048 from P6 SC2=P7 EM=P5
+patch sweep-c2-top-a-run1.json L5261 from P0 SC2=P7 EM=P6
+patch sweep-c2-top-a-run1.json L5990 from P0 SC2=P7 EM=P6
+patch sweep-c2-top-a-run1.json L6851 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L6956 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L7068 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L7613 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L7722 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L8049 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L8158 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L8267 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L8812 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L8921 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L9028 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L9248 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L9357 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L9466 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L9570 from P3 SC2=P1 EM=P4
+patch sweep-c2-top-a-run1.json L10120 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L10227 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L10447 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L10556 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L10664 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L10769 from P3 SC2=P1 EM=P4
+patch sweep-c2-top-a-run1.json L11319 from P3 SC2=P4 EM=P1
+patch sweep-c2-top-a-run1.json L11428 from P3 SC2=P4 EM=P1
+patch sweep-c3-bot-a-run1.json L409 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L514 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L625 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L734 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L1280 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L1389 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L1607 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L1716 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L1825 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L1933 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L2479 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L2588 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L2915 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L3024 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L3132 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L3678 from P1 SC2=P6 EM=P5
+patch sweep-c3-bot-a-run1.json L3787 from P1 SC2=P6 EM=P5
+patch sweep-c3-top-a-run1.json L409 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L514 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L625 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L734 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L1280 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L1389 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L1607 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L1716 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L1825 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L1933 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L2479 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L2588 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L2915 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L3024 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L3132 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L3678 from P3 SC2=P4 EM=P1
+patch sweep-c3-top-a-run1.json L3787 from P3 SC2=P4 EM=P1
+patch sweep-map-p3-p4-bot-a-run1.json L453 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L697 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L943 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L1184 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L1424 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L1671 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L1909 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L2153 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L2393 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L2639 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L2879 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L3123 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L3368 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L3612 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L3853 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L4098 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L4339 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L4581 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L4822 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L5068 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L5311 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L5552 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L5794 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L6035 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L6280 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L6525 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L6764 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L7014 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L7250 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L7495 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L7735 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L7980 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L8223 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L8467 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L8709 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L8953 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L9197 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L9437 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L9681 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L9925 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L10165 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L10411 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L10653 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L10895 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L11141 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L11381 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L11619 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L11860 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L12108 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L12352 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L12598 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L12836 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L13079 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L13325 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L13564 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L13811 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L14054 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L14295 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L14533 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L14780 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L15023 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L15266 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L15509 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L15754 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L15995 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L16238 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L16480 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L16723 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L16966 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L17205 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L17445 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L17694 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L17937 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L18180 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L18426 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L18664 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L18907 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L19152 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L19394 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L19636 from P0 SC2=P3 EM=P4
+patch sweep-map-p3-p4-bot-a-run1.json L19878 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L20121 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L20367 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L20610 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L20851 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L21097 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L21337 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L21578 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-bot-a-run1.json L21822 from P0 SC2=P3 EM=P2
+patch sweep-map-p3-p4-top-a-run1.json L453 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L697 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L940 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L1183 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L1423 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L1667 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L1907 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L2150 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L2391 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L2636 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L2879 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L3124 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L3366 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L3607 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L3850 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L4092 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L4336 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L4574 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L4818 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L5062 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L5305 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L5547 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L5790 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L6034 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L6273 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L6520 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L6759 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L7009 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L7245 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L7489 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L7729 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L7972 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L8214 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L8460 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L8703 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L8948 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L9188 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L9428 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L9674 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L9915 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L10160 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L10403 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L10648 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L10885 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L11133 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L11372 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L11611 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L11852 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L12097 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L12341 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L12587 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L12824 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L13070 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L13315 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L13554 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L13801 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L14044 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L14287 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L14523 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L14773 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L15010 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L15253 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L15495 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L15740 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L15984 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L16224 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L16468 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L16709 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L16954 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L17191 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L17435 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L17685 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L17925 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L18165 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L18414 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L18648 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L18894 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L19135 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L19381 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L19620 from P0 SC2=P2 EM=P6
+patch sweep-map-p3-p4-top-a-run1.json L19862 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L20106 from P0 SC2=P2 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L20353 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L20598 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L20832 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L21082 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L21322 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L21563 from P0 SC2=P1 EM=P7
+patch sweep-map-p3-p4-top-a-run1.json L21807 from P0 SC2=P1 EM=P7
+patch sweep-mix-p3-p4-bot-a-run1.json L455 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L698 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L939 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L1179 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L1424 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L1667 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L1909 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L2154 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L2395 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L2637 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L2878 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L3123 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L3371 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L3612 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L3856 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L4096 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L4339 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L4580 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L4819 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L5066 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L5311 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L5549 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L5793 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L6037 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L6284 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L6524 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L6765 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L7010 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L7253 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L7494 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L7736 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L7983 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L8222 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L8470 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L8707 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L8952 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L9195 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L9440 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L9685 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L9926 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L10164 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L10407 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L10652 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L10894 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L11139 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L11380 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L11620 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L11863 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L12108 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L12354 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L12599 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L12840 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L13081 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L13324 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L13567 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L13807 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L14049 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L14292 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L14536 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L14775 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L15023 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L15268 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L15512 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L15752 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L15990 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L16238 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L16481 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L16721 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L16966 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L17209 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L17447 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L17696 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L17937 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L18183 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L18423 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-bot-a-run1.json L18668 from P0 SC2=P3 EM=P2
+patch sweep-mix-p3-p4-top-a-run1.json L455 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L698 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L937 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L1178 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L1423 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L1663 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L1907 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L2150 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L2393 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L2634 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L2878 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L3124 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L3369 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L3607 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L3853 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L4090 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L4336 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L4573 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L4815 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L5060 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L5305 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L5544 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L5789 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L6036 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L6277 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L6519 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L6759 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L7005 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L7249 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L7488 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L7730 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L7976 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L8213 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L8462 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L8699 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L8947 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L9186 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L9431 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L9678 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L9916 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L10160 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L10399 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L10647 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L10884 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L11131 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L11371 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L11612 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L11855 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L12097 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L12343 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L12588 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L12828 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L13072 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L13314 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L13557 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L13797 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L14039 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L14284 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L14526 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L14768 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L15010 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L15255 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L15498 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L15738 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L15978 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L16224 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L16470 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L16707 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L16954 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L17197 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L17437 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L17686 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L17923 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L18168 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L18410 from P0 SC2=P2 EM=P7
+patch sweep-mix-p3-p4-top-a-run1.json L18652 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-bot-a-run1.json L455 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L698 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L939 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L1179 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L1424 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L1667 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L1909 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L2154 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L2395 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L2637 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L2878 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L3123 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L3371 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L3612 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L3856 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L4096 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L4339 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L4580 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L4819 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L5066 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L5311 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L5549 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L5793 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L6037 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L6284 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L6524 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L6765 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L7010 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L7253 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L7494 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L7736 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L7983 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L8222 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L8470 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L8707 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L8952 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L9195 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L9440 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L9685 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L9926 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L10164 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L10407 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L10652 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L10894 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L11139 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L11380 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L11620 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L11863 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L12108 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L12354 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L12599 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L12840 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L13081 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L13324 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L13567 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L13807 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L14049 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L14292 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L14536 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L14775 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L15023 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L15268 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L15512 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L15752 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L15990 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L16238 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L16481 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L16721 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L16966 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L17209 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L17447 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L17696 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L17937 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L18183 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L18423 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-bot-a-run1.json L18668 from P0 SC2=P3 EM=P2
+patch sweep-mix2-p3-p4-top-a-run1.json L455 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L698 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L937 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L1178 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L1423 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L1663 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L1907 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L2150 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L2393 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L2634 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L2878 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L3124 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L3369 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L3607 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L3853 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L4090 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L4336 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L4573 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L4815 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L5060 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L5305 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L5544 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L5789 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L6036 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L6277 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L6519 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L6759 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L7005 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L7249 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L7488 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L7730 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L7976 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L8213 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L8462 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L8699 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L8947 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L9186 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L9431 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L9678 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L9916 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L10160 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L10399 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L10647 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L10884 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L11131 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L11371 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L11612 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L11855 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L12097 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L12343 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L12588 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L12828 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L13072 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L13314 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L13557 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L13797 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L14039 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L14284 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L14526 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L14768 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L15010 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L15255 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L15498 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L15738 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L15978 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L16224 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L16470 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L16707 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L16954 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L17197 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L17437 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L17686 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L17923 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L18168 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L18410 from P0 SC2=P2 EM=P7
+patch sweep-mix2-p3-p4-top-a-run1.json L18652 from P0 SC2=P2 EM=P7
+patch sweep-pilot-bot-a-run1.json L1180 from P5 SC2=P6 EM=P7
+patch sweep-pilot-bot-a-run1.json L1398 from P5 SC2=P1 EM=P7
+patch sweep-pilot-bot-a-run1.json L1616 from P5 SC2=P1 EM=P7
+patch sweep-pilot-bot-a-run1.json L1834 from P5 SC2=P1 EM=P7
+patch sweep-pilot-top-a-run1.json L635 from P1 SC2=P5 EM=P3
+patch sweep-pilot-top-a-run1.json L853 from P1 SC2=P4 EM=P3
+patch sweep-pilot-top-a-run1.json L1071 from P1 SC2=P4 EM=P3
+patch sweep-pilot-top-a-run1.json L1287 from P1 SC2=P4 EM=P3
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L454 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L699 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L942 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L1185 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L1425 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L1671 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L1911 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L2156 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L2399 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L2640 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L2882 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L3124 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L3370 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L3613 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L3856 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L4099 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L4339 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L4585 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L4825 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L5070 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L5313 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L5554 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L5796 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L6038 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L6284 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L6527 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L6770 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L7013 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L7253 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L7499 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L7739 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L7984 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L8227 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L8468 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L8710 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L8952 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L9198 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L9441 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L9684 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L9927 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L10167 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L10413 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L10653 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L10898 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L11141 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L11382 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L11624 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L11866 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L12112 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L12355 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L12598 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L12841 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L13081 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L13327 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L13567 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L13812 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L14055 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L14296 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L14538 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L14780 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L15026 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L15269 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L15512 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L15755 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L15995 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L16241 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L16481 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L16726 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L16969 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L17210 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L17452 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L17694 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L17940 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L18183 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L18426 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L18669 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L18909 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-bot-a-run1.json L19155 from P0 SC2=P3 EM=P2
+patch sweep-pylon-near-p3-p4-top-a-run1.json L454 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L699 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L939 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L1184 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L1424 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L1667 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L1909 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L2152 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L2397 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L2637 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L2882 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L3125 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L3368 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L3608 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L3853 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L4093 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L4336 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L4578 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L4821 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L5064 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L5307 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L5549 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L5792 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L6037 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L6277 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L6522 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L6765 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L7008 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L7248 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L7493 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L7733 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L7976 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L8218 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L8461 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L8704 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L8947 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L9189 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L9432 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L9677 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L9917 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L10162 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L10405 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L10648 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L10888 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L11133 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L11373 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L11616 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L11858 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L12101 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L12344 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L12587 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L12829 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L13072 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L13317 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L13557 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L13802 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L14045 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L14288 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L14528 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L14773 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L15013 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L15256 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L15498 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L15741 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L15984 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L16227 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L16469 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L16712 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L16957 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L17197 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L17442 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L17685 from P0 SC2=P2 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L17928 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L18168 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L18413 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L18653 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L18896 from P0 SC2=P1 EM=P7
+patch sweep-pylon-near-p3-p4-top-a-run1.json L19138 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-bot-a-run1.json L454 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L699 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L942 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L1185 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L1425 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L1671 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L1911 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L2156 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L2399 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L2640 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L2882 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L3124 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L3370 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L3613 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L3856 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L4099 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L4339 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L4585 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L4825 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L5070 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L5313 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L5554 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L5796 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L6038 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L6284 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L6527 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L6770 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L7013 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L7253 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L7499 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L7739 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L7984 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L8227 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L8468 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L8710 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L8952 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L9198 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L9441 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L9684 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L9927 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L10167 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L10413 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L10653 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L10898 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L11141 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L11382 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L11624 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L11866 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L12112 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L12355 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L12598 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L12841 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L13081 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L13327 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L13567 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L13812 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L14055 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L14296 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L14538 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L14780 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L15026 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L15269 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L15512 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L15755 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L15995 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L16241 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L16481 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L16726 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L16969 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L17210 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L17452 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L17694 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L17940 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L18183 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L18426 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L18669 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L18909 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-bot-a-run1.json L19155 from P0 SC2=P3 EM=P2
+patch sweep-pylon-p3-p4-top-a-run1.json L454 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L699 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L939 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L1184 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L1424 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L1667 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L1909 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L2152 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L2397 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L2637 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L2882 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L3125 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L3368 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L3608 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L3853 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L4093 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L4336 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L4578 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L4821 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L5064 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L5307 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L5549 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L5792 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L6037 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L6277 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L6522 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L6765 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L7008 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L7248 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L7493 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L7733 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L7976 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L8218 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L8461 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L8704 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L8947 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L9189 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L9432 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L9677 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L9917 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L10162 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L10405 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L10648 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L10888 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L11133 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L11373 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L11616 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L11858 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L12101 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L12344 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L12587 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L12829 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L13072 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L13317 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L13557 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L13802 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L14045 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L14288 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L14528 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L14773 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L15013 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L15256 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L15498 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L15741 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L15984 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L16227 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L16469 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L16712 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L16957 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L17197 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L17442 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L17685 from P0 SC2=P1 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L17928 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L18168 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L18413 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L18653 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L18896 from P0 SC2=P2 EM=P7
+patch sweep-pylon-p3-p4-top-a-run1.json L19138 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-bot-a-run1.json L573 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L816 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L1059 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L1302 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L1547 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L1788 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L2397 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L2638 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L2880 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L3122 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L3368 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L3611 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L4216 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L4461 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L4702 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L4944 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L5187 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L5433 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L6036 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L6282 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L6525 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L6768 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L7011 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L7251 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L7858 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L8101 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L8347 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L8587 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L8829 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L9074 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L9682 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L9925 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L10165 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L10411 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L10651 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L10896 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L11501 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L11743 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L11988 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L12229 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L12472 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L12715 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L13325 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L13565 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L13810 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L14053 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L14294 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L14536 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L15143 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L15386 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L15629 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L15872 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L16117 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L16358 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L16967 from P0 SC2=P4 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L17208 from P0 SC2=P3 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L17450 from P0 SC2=P5 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L17692 from P0 SC2=P7 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L17938 from P0 SC2=P6 EM=P2
+patch sweep-rank-ghost-p3-bot-a-run1.json L18181 from P0 SC2=P1 EM=P2
+patch sweep-rank-ghost-p3-top-a-run1.json L573 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L816 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L1058 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L1301 from P0 SC2=P5 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L1546 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L1786 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L2395 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L2635 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L2880 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L3123 from P0 SC2=P5 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L3366 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L3606 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L4215 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L4455 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L4700 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L4943 from P0 SC2=P5 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L5186 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L5426 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L6035 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L6275 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L6520 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L6763 from P0 SC2=P5 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L7006 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L7246 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L7855 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L8095 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L8340 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L8583 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L8826 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L9066 from P0 SC2=P5 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L9675 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L9915 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L10160 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L10403 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L10646 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L10886 from P0 SC2=P5 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L11495 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L11735 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L11980 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L12223 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L12466 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L12706 from P0 SC2=P5 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L13315 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L13555 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L13800 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L14043 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L14286 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L14526 from P0 SC2=P5 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L15135 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L15375 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L15620 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L15863 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L16106 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L16346 from P0 SC2=P5 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L16955 from P0 SC2=P6 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L17195 from P0 SC2=P2 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L17440 from P0 SC2=P1 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L17683 from P0 SC2=P3 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L17926 from P0 SC2=P4 EM=P7
+patch sweep-rank-ghost-p3-top-a-run1.json L18166 from P0 SC2=P5 EM=P7
+patch sweep-rank-p0-bot-a-run1.json L611 from P2 SC2=P1 EM=P7
+patch sweep-rank-p0-bot-a-run1.json L1030 from P2 SC2=P6 EM=P0
+patch sweep-rank-p0-bot-a-run1.json L1346 from P2 SC2=P5 EM=P3
+patch sweep-rank-p0-bot-a-run1.json L1556 from P2 SC2=P1 EM=P7
+patch sweep-rank-p0-bot-a-run1.json L1765 from P2 SC2=P7 EM=P0
+patch sweep-rank-p0-bot-a-run1.json L1976 from P2 SC2=P3 EM=P4
+patch sweep-rank-p0-bot-a-run1.json L2501 from P2 SC2=P6 EM=P0
+patch sweep-rank-p0-bot-a-run1.json L3237 from P2 SC2=P1 EM=P0
+patch sweep-rank-p0-bot-a-run1.json L3971 from P2 SC2=P6 EM=P0
+patch sweep-rank-p0-bot-a-run1.json L4707 from P2 SC2=P1 EM=P0
+patch sweep-rank-p0-bot-a-run1.json L5441 from P2 SC2=P6 EM=P0
+patch sweep-rank-p0-bot-a-run1.json L6175 from P2 SC2=P1 EM=P0
+patch sweep-rank-p0-bot-a-run1.json L6911 from P2 SC2=P6 EM=P0
+patch sweep-rank-p0-bot-a-run1.json L7331 from P2 SC2=P5 EM=P7
+patch sweep-rank-p0-top-a-run1.json L505 from P7 SC2=P3 EM=P2
+patch sweep-rank-p0-top-a-run1.json L715 from P7 SC2=P1 EM=P5
+patch sweep-rank-p0-top-a-run1.json L1029 from P7 SC2=P4 EM=P0
+patch sweep-rank-p0-top-a-run1.json L1240 from P7 SC2=P1 EM=P6
+patch sweep-rank-p0-top-a-run1.json L1450 from P7 SC2=P3 EM=P2
+patch sweep-rank-p0-top-a-run1.json L1764 from P7 SC2=P5 EM=P0
+patch sweep-rank-p0-top-a-run1.json L1975 from P7 SC2=P2 EM=P6
+patch sweep-rank-p0-top-a-run1.json L2080 from P7 SC2=P1 EM=P6
+patch sweep-rank-p0-top-a-run1.json L2500 from P7 SC2=P4 EM=P0
+patch sweep-rank-p0-top-a-run1.json L3236 from P7 SC2=P3 EM=P0
+patch sweep-rank-p0-top-a-run1.json L3970 from P7 SC2=P4 EM=P0
+patch sweep-rank-p0-top-a-run1.json L4706 from P7 SC2=P3 EM=P0
+patch sweep-rank-p0-top-a-run1.json L5440 from P7 SC2=P4 EM=P0
+patch sweep-rank-p0-top-a-run1.json L6174 from P7 SC2=P3 EM=P0
+patch sweep-rank-p0-top-a-run1.json L6910 from P7 SC2=P4 EM=P0
+patch sweep-rank-p1-bot-a-run1.json L624 from P1 SC2=P4 EM=P7
+patch sweep-rank-p1-bot-a-run1.json L1058 from P1 SC2=P2 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L1496 from P1 SC2=P4 EM=P7
+patch sweep-rank-p1-bot-a-run1.json L1823 from P1 SC2=P0 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L2259 from P1 SC2=P4 EM=P7
+patch sweep-rank-p1-bot-a-run1.json L2586 from P1 SC2=P2 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L2804 from P1 SC2=P3 EM=P6
+patch sweep-rank-p1-bot-a-run1.json L3022 from P1 SC2=P4 EM=P7
+patch sweep-rank-p1-bot-a-run1.json L3349 from P1 SC2=P0 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L3458 from P1 SC2=P6 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L3785 from P1 SC2=P4 EM=P7
+patch sweep-rank-p1-bot-a-run1.json L4112 from P1 SC2=P2 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L4221 from P1 SC2=P6 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L4548 from P1 SC2=P4 EM=P7
+patch sweep-rank-p1-bot-a-run1.json L4874 from P1 SC2=P0 EM=P6
+patch sweep-rank-p1-bot-a-run1.json L5311 from P1 SC2=P4 EM=P7
+patch sweep-rank-p1-bot-a-run1.json L5638 from P1 SC2=P2 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L5747 from P1 SC2=P6 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L5965 from P1 SC2=P3 EM=P7
+patch sweep-rank-p1-bot-a-run1.json L6400 from P1 SC2=P0 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L6510 from P1 SC2=P6 EM=P5
+patch sweep-rank-p1-bot-a-run1.json L6728 from P1 SC2=P3 EM=P7
+patch sweep-rank-p1-bot-a-run1.json L6946 from P1 SC2=P4 EM=P2
+patch sweep-rank-p1-bot-a-run1.json L7158 from P1 SC2=P2 EM=P6
+patch sweep-rank-p1-bot-a-run1.json L7273 from P1 SC2=P5 EM=P6
+patch sweep-rank-p1-top-a-run1.json L512 from P3 SC2=P2 EM=P5
+patch sweep-rank-p1-top-a-run1.json L1058 from P3 SC2=P0 EM=P1
+patch sweep-rank-p1-top-a-run1.json L1387 from P3 SC2=P2 EM=P5
+patch sweep-rank-p1-top-a-run1.json L1823 from P3 SC2=P7 EM=P1
+patch sweep-rank-p1-top-a-run1.json L2150 from P3 SC2=P2 EM=P5
+patch sweep-rank-p1-top-a-run1.json L2586 from P3 SC2=P0 EM=P1
+patch sweep-rank-p1-top-a-run1.json L3349 from P3 SC2=P7 EM=P1
+patch sweep-rank-p1-top-a-run1.json L3458 from P3 SC2=P4 EM=P1
+patch sweep-rank-p1-top-a-run1.json L3676 from P3 SC2=P2 EM=P5
+patch sweep-rank-p1-top-a-run1.json L4112 from P3 SC2=P0 EM=P1
+patch sweep-rank-p1-top-a-run1.json L4221 from P3 SC2=P4 EM=P1
+patch sweep-rank-p1-top-a-run1.json L4439 from P3 SC2=P2 EM=P5
+patch sweep-rank-p1-top-a-run1.json L4874 from P3 SC2=P7 EM=P4
+patch sweep-rank-p1-top-a-run1.json L5202 from P3 SC2=P2 EM=P5
+patch sweep-rank-p1-top-a-run1.json L5311 from P3 SC2=P6 EM=P5
+patch sweep-rank-p1-top-a-run1.json L5638 from P3 SC2=P0 EM=P1
+patch sweep-rank-p1-top-a-run1.json L5747 from P3 SC2=P4 EM=P1
+patch sweep-rank-p1-top-a-run1.json L6074 from P3 SC2=P7 EM=P2
+patch sweep-rank-p1-top-a-run1.json L6400 from P3 SC2=P6 EM=P1
+patch sweep-rank-p1-top-a-run1.json L6510 from P3 SC2=P4 EM=P1
+patch sweep-rank-p1-top-a-run1.json L7159 from P3 SC2=P0 EM=P4
+patch sweep-rank-p1-top-a-run1.json L7273 from P3 SC2=P1 EM=P4
+patch sweep-rank-p2-bot-a-run1.json L633 from P5 SC2=P4 EM=P1
+patch sweep-rank-p2-bot-a-run1.json L1067 from P5 SC2=P2 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L1505 from P5 SC2=P4 EM=P1
+patch sweep-rank-p2-bot-a-run1.json L1829 from P5 SC2=P0 EM=P3
+patch sweep-rank-p2-bot-a-run1.json L2268 from P5 SC2=P4 EM=P1
+patch sweep-rank-p2-bot-a-run1.json L2595 from P5 SC2=P2 EM=P3
+patch sweep-rank-p2-bot-a-run1.json L3031 from P5 SC2=P4 EM=P1
+patch sweep-rank-p2-bot-a-run1.json L3355 from P5 SC2=P0 EM=P3
+patch sweep-rank-p2-bot-a-run1.json L3685 from P5 SC2=P4 EM=P6
+patch sweep-rank-p2-bot-a-run1.json L3794 from P5 SC2=P1 EM=P6
+patch sweep-rank-p2-bot-a-run1.json L4122 from P5 SC2=P2 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L4230 from P5 SC2=P1 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L4339 from P5 SC2=P3 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L4557 from P5 SC2=P4 EM=P6
+patch sweep-rank-p2-bot-a-run1.json L4884 from P5 SC2=P0 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L4993 from P5 SC2=P1 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L5102 from P5 SC2=P3 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L5211 from P5 SC2=P4 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L5647 from P5 SC2=P2 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L5756 from P5 SC2=P6 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L5865 from P5 SC2=P1 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L5974 from P5 SC2=P3 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L6083 from P5 SC2=P4 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L6408 from P5 SC2=P0 EM=P1
+patch sweep-rank-p2-bot-a-run1.json L6628 from P5 SC2=P6 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L6737 from P5 SC2=P3 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L6846 from P5 SC2=P4 EM=P7
+patch sweep-rank-p2-bot-a-run1.json L7172 from P5 SC2=P2 EM=P1
+patch sweep-rank-p2-bot-a-run1.json L7609 from P5 SC2=P4 EM=P7
+patch sweep-rank-p2-top-a-run1.json L633 from P1 SC2=P6 EM=P3
+patch sweep-rank-p2-top-a-run1.json L1067 from P1 SC2=P0 EM=P5
+patch sweep-rank-p2-top-a-run1.json L1287 from P1 SC2=P4 EM=P3
+patch sweep-rank-p2-top-a-run1.json L1396 from P1 SC2=P2 EM=P3
+patch sweep-rank-p2-top-a-run1.json L1505 from P1 SC2=P6 EM=P3
+patch sweep-rank-p2-top-a-run1.json L1829 from P1 SC2=P7 EM=P3
+patch sweep-rank-p2-top-a-run1.json L1941 from P1 SC2=P4 EM=P3
+patch sweep-rank-p2-top-a-run1.json L2050 from P1 SC2=P5 EM=P3
+patch sweep-rank-p2-top-a-run1.json L2159 from P1 SC2=P2 EM=P3
+patch sweep-rank-p2-top-a-run1.json L2268 from P1 SC2=P6 EM=P3
+patch sweep-rank-p2-top-a-run1.json L2595 from P1 SC2=P0 EM=P3
+patch sweep-rank-p2-top-a-run1.json L2704 from P1 SC2=P4 EM=P3
+patch sweep-rank-p2-top-a-run1.json L2813 from P1 SC2=P5 EM=P3
+patch sweep-rank-p2-top-a-run1.json L2922 from P1 SC2=P2 EM=P3
+patch sweep-rank-p2-top-a-run1.json L3355 from P1 SC2=P7 EM=P3
+patch sweep-rank-p2-top-a-run1.json L3467 from P1 SC2=P5 EM=P3
+patch sweep-rank-p2-top-a-run1.json L3576 from P1 SC2=P2 EM=P3
+patch sweep-rank-p2-top-a-run1.json L3794 from P1 SC2=P6 EM=P4
+patch sweep-rank-p2-top-a-run1.json L4122 from P1 SC2=P0 EM=P3
+patch sweep-rank-p2-top-a-run1.json L4339 from P1 SC2=P5 EM=P4
+patch sweep-rank-p2-top-a-run1.json L4448 from P1 SC2=P2 EM=P4
+patch sweep-rank-p2-top-a-run1.json L4884 from P1 SC2=P7 EM=P3
+patch sweep-rank-p2-top-a-run1.json L5102 from P1 SC2=P2 EM=P4
+patch sweep-rank-p2-top-a-run1.json L5647 from P1 SC2=P0 EM=P3
+patch sweep-rank-p2-top-a-run1.json L5974 from P1 SC2=P2 EM=P5
+patch sweep-rank-p2-top-a-run1.json L6408 from P1 SC2=P7 EM=P3
+patch sweep-rank-p2-top-a-run1.json L6737 from P1 SC2=P2 EM=P5
+patch sweep-rank-p2-top-a-run1.json L7172 from P1 SC2=P0 EM=P3
+patch sweep-rank-p2-top-a-run1.json L7500 from P1 SC2=P2 EM=P5
+patch sweep-rank-p3-bot-a-run1.json L938 from P0 SC2=P1 EM=P6
+patch sweep-rank-p3-bot-a-run1.json L1179 from P0 SC2=P6 EM=P2
+patch sweep-rank-p3-bot-a-run1.json L2031 from P0 SC2=P1 EM=P2
+patch sweep-rank-p3-bot-a-run1.json L2878 from P0 SC2=P6 EM=P2
+patch sweep-rank-p3-bot-a-run1.json L3726 from P0 SC2=P1 EM=P2
+patch sweep-rank-p3-bot-a-run1.json L4216 from P0 SC2=P5 EM=P7
+patch sweep-rank-p3-bot-a-run1.json L4578 from P0 SC2=P6 EM=P2
+patch sweep-rank-p3-bot-a-run1.json L5189 from P0 SC2=P5 EM=P7
+patch sweep-rank-p3-bot-a-run1.json L5551 from P0 SC2=P1 EM=P2
+patch sweep-rank-p3-bot-a-run1.json L6038 from P0 SC2=P5 EM=P7
+patch sweep-rank-p3-bot-a-run1.json L6401 from P0 SC2=P6 EM=P2
+patch sweep-rank-p3-bot-a-run1.json L6889 from P0 SC2=P5 EM=P7
+patch sweep-rank-p3-bot-a-run1.json L7253 from P0 SC2=P1 EM=P2
+patch sweep-rank-p3-bot-a-run1.json L7737 from P0 SC2=P5 EM=P7
+patch sweep-rank-p3-bot-a-run1.json L8103 from P0 SC2=P6 EM=P2
+patch sweep-rank-p3-bot-a-run1.json L8587 from P0 SC2=P5 EM=P7
+patch sweep-rank-p3-top-a-run1.json L695 from P0 SC2=P1 EM=P5
+patch sweep-rank-p3-top-a-run1.json L1178 from P0 SC2=P4 EM=P7
+patch sweep-rank-p3-top-a-run1.json L1665 from P0 SC2=P1 EM=P5
+patch sweep-rank-p3-top-a-run1.json L2028 from P0 SC2=P3 EM=P7
+patch sweep-rank-p3-top-a-run1.json L2514 from P0 SC2=P1 EM=P5
+patch sweep-rank-p3-top-a-run1.json L2876 from P0 SC2=P4 EM=P7
+patch sweep-rank-p3-top-a-run1.json L3364 from P0 SC2=P1 EM=P5
+patch sweep-rank-p3-top-a-run1.json L3723 from P0 SC2=P3 EM=P7
+patch sweep-rank-p3-top-a-run1.json L4093 from P0 SC2=P1 EM=P2
+patch sweep-rank-p3-top-a-run1.json L4334 from P0 SC2=P4 EM=P5
+patch sweep-rank-p3-top-a-run1.json L4575 from P0 SC2=P5 EM=P7
+patch sweep-rank-p3-top-a-run1.json L4941 from P0 SC2=P1 EM=P2
+patch sweep-rank-p3-top-a-run1.json L5424 from P0 SC2=P4 EM=P7
+patch sweep-rank-p3-top-a-run1.json L6033 from P0 SC2=P3 EM=P5
+patch sweep-rank-p3-top-a-run1.json L6273 from P0 SC2=P5 EM=P7
+patch sweep-rank-p3-top-a-run1.json L7125 from P0 SC2=P4 EM=P7
+patch sweep-rank-p3-top-a-run1.json L7610 from P0 SC2=P1 EM=P5
+patch sweep-rank-p3-top-a-run1.json L7733 from P0 SC2=P3 EM=P5
+patch sweep-rank-p3-top-a-run1.json L7974 from P0 SC2=P5 EM=P7
+patch sweep-rank-p4-bot-a-run1.json L458 from P3 SC2=P2 EM=P7
+patch sweep-rank-p4-bot-a-run1.json L582 from P3 SC2=P0 EM=P7
+patch sweep-rank-p4-bot-a-run1.json L957 from P3 SC2=P1 EM=P6
+patch sweep-rank-p4-bot-a-run1.json L1206 from P3 SC2=P6 EM=P4
+patch sweep-rank-p4-bot-a-run1.json L1457 from P3 SC2=P0 EM=P7
+patch sweep-rank-p4-bot-a-run1.json L1582 from P3 SC2=P2 EM=P7
+patch sweep-rank-p4-bot-a-run1.json L1707 from P3 SC2=P5 EM=P7
+patch sweep-rank-p4-bot-a-run1.json L2081 from P3 SC2=P1 EM=P4
+patch sweep-rank-p4-bot-a-run1.json L2955 from P3 SC2=P6 EM=P4
+patch sweep-rank-p4-bot-a-run1.json L3832 from P3 SC2=P1 EM=P4
+patch sweep-rank-p4-bot-a-run1.json L4706 from P3 SC2=P6 EM=P4
+patch sweep-rank-p4-bot-a-run1.json L5581 from P3 SC2=P1 EM=P4
+patch sweep-rank-p4-bot-a-run1.json L6457 from P3 SC2=P6 EM=P4
+patch sweep-rank-p4-bot-a-run1.json L7332 from P3 SC2=P1 EM=P4
+patch sweep-rank-p4-bot-a-run1.json L8207 from P3 SC2=P6 EM=P4
+patch sweep-rank-p4-bot-a-run1.json L8707 from P3 SC2=P2 EM=P0
+patch sweep-rank-p4-top-a-run1.json L458 from P2 SC2=P7 EM=P5
+patch sweep-rank-p4-top-a-run1.json L705 from P2 SC2=P0 EM=P1
+patch sweep-rank-p4-top-a-run1.json L1204 from P2 SC2=P4 EM=P6
+patch sweep-rank-p4-top-a-run1.json L1453 from P2 SC2=P1 EM=P5
+patch sweep-rank-p4-top-a-run1.json L1579 from P2 SC2=P7 EM=P5
+patch sweep-rank-p4-top-a-run1.json L1704 from P2 SC2=P0 EM=P5
+patch sweep-rank-p4-top-a-run1.json L2077 from P2 SC2=P3 EM=P6
+patch sweep-rank-p4-top-a-run1.json L2947 from P2 SC2=P4 EM=P6
+patch sweep-rank-p4-top-a-run1.json L3823 from P2 SC2=P3 EM=P6
+patch sweep-rank-p4-top-a-run1.json L4445 from P2 SC2=P4 EM=P7
+patch sweep-rank-p4-top-a-run1.json L4695 from P2 SC2=P7 EM=P6
+patch sweep-rank-p4-top-a-run1.json L5193 from P2 SC2=P4 EM=P0
+patch sweep-rank-p4-top-a-run1.json L5566 from P2 SC2=P3 EM=P5
+patch sweep-rank-p4-top-a-run1.json L6067 from P2 SC2=P4 EM=P7
+patch sweep-rank-p4-top-a-run1.json L6441 from P2 SC2=P0 EM=P5
+patch sweep-rank-p4-top-a-run1.json L6940 from P2 SC2=P4 EM=P7
+patch sweep-rank-p4-top-a-run1.json L7314 from P2 SC2=P3 EM=P5
+patch sweep-rank-p4-top-a-run1.json L7811 from P2 SC2=P4 EM=P7
+patch sweep-rank-p4-top-a-run1.json L8185 from P2 SC2=P0 EM=P5
+patch sweep-rank-p5-bot-a-run1.json L691 from P4 SC2=P5 EM=P7
+patch sweep-rank-p5-bot-a-run1.json L1173 from P4 SC2=P1 EM=P0
+patch sweep-rank-p5-bot-a-run1.json L1659 from P4 SC2=P5 EM=P7
+patch sweep-rank-p5-bot-a-run1.json L2021 from P4 SC2=P6 EM=P0
+patch sweep-rank-p5-bot-a-run1.json L2506 from P4 SC2=P5 EM=P7
+patch sweep-rank-p5-bot-a-run1.json L2868 from P4 SC2=P1 EM=P0
+patch sweep-rank-p5-bot-a-run1.json L3353 from P4 SC2=P5 EM=P7
+patch sweep-rank-p5-bot-a-run1.json L3716 from P4 SC2=P6 EM=P3
+patch sweep-rank-p5-bot-a-run1.json L4200 from P4 SC2=P5 EM=P7
+patch sweep-rank-p5-bot-a-run1.json L4563 from P4 SC2=P1 EM=P3
+patch sweep-rank-p5-bot-a-run1.json L5047 from P4 SC2=P5 EM=P7
+patch sweep-rank-p5-bot-a-run1.json L5411 from P4 SC2=P6 EM=P3
+patch sweep-rank-p5-bot-a-run1.json L5894 from P4 SC2=P5 EM=P7
+patch sweep-rank-p5-bot-a-run1.json L6257 from P4 SC2=P1 EM=P3
+patch sweep-rank-p5-bot-a-run1.json L6499 from P4 SC2=P2 EM=P0
+patch sweep-rank-p5-bot-a-run1.json L7101 from P4 SC2=P6 EM=P3
+patch sweep-rank-p5-bot-a-run1.json L7346 from P4 SC2=P2 EM=P0
+patch sweep-rank-p5-bot-a-run1.json L7951 from P4 SC2=P1 EM=P3
+patch sweep-rank-p5-bot-a-run1.json L8193 from P4 SC2=P2 EM=P0
+patch sweep-rank-p5-top-a-run1.json L927 from P6 SC2=P4 EM=P3
+patch sweep-rank-p5-top-a-run1.json L1163 from P6 SC2=P3 EM=P7
+patch sweep-rank-p5-top-a-run1.json L1997 from P6 SC2=P4 EM=P7
+patch sweep-rank-p5-top-a-run1.json L2830 from P6 SC2=P3 EM=P2
+patch sweep-rank-p5-top-a-run1.json L3426 from P6 SC2=P4 EM=P5
+patch sweep-rank-p5-top-a-run1.json L3664 from P6 SC2=P5 EM=P2
+patch sweep-rank-p5-top-a-run1.json L4259 from P6 SC2=P4 EM=P3
+patch sweep-rank-p5-top-a-run1.json L4497 from P6 SC2=P3 EM=P2
+patch sweep-rank-p5-top-a-run1.json L4854 from P6 SC2=P7 EM=P5
+patch sweep-rank-p5-top-a-run1.json L4973 from P6 SC2=P1 EM=P5
+patch sweep-rank-p5-top-a-run1.json L5092 from P6 SC2=P4 EM=P5
+patch sweep-rank-p5-top-a-run1.json L5331 from P6 SC2=P5 EM=P2
+patch sweep-rank-p5-top-a-run1.json L5925 from P6 SC2=P4 EM=P3
+patch sweep-rank-p5-top-a-run1.json L6163 from P6 SC2=P3 EM=P2
+patch sweep-rank-p5-top-a-run1.json L6401 from P6 SC2=P7 EM=P5
+patch sweep-rank-p5-top-a-run1.json L6520 from P6 SC2=P0 EM=P5
+patch sweep-rank-p5-top-a-run1.json L6639 from P6 SC2=P1 EM=P5
+patch sweep-rank-p5-top-a-run1.json L6993 from P6 SC2=P4 EM=P2
+patch sweep-rank-p5-top-a-run1.json L7234 from P6 SC2=P7 EM=P5
+patch sweep-rank-p5-top-a-run1.json L7829 from P6 SC2=P3 EM=P2
+patch sweep-rank-p5-top-a-run1.json L8067 from P6 SC2=P7 EM=P5
+patch sweep-rank-p6-bot-a-run1.json L583 from P6 SC2=P3 EM=P7
+patch sweep-rank-p6-bot-a-run1.json L1202 from P6 SC2=P2 EM=P5
+patch sweep-rank-p6-bot-a-run1.json L1578 from P6 SC2=P3 EM=P7
+patch sweep-rank-p6-bot-a-run1.json L2072 from P6 SC2=P0 EM=P5
+patch sweep-rank-p6-bot-a-run1.json L2448 from P6 SC2=P3 EM=P7
+patch sweep-rank-p6-bot-a-run1.json L2942 from P6 SC2=P2 EM=P5
+patch sweep-rank-p6-bot-a-run1.json L3320 from P6 SC2=P3 EM=P7
+patch sweep-rank-p6-bot-a-run1.json L3813 from P6 SC2=P0 EM=P5
+patch sweep-rank-p6-bot-a-run1.json L4189 from P6 SC2=P3 EM=P7
+patch sweep-rank-p6-bot-a-run1.json L4681 from P6 SC2=P2 EM=P5
+patch sweep-rank-p6-bot-a-run1.json L5059 from P6 SC2=P3 EM=P7
+patch sweep-rank-p6-bot-a-run1.json L5559 from P6 SC2=P0 EM=P5
+patch sweep-rank-p6-bot-a-run1.json L5931 from P6 SC2=P3 EM=P7
+patch sweep-rank-p6-bot-a-run1.json L6426 from P6 SC2=P2 EM=P5
+patch sweep-rank-p6-bot-a-run1.json L6800 from P6 SC2=P3 EM=P7
+patch sweep-rank-p6-bot-a-run1.json L7294 from P6 SC2=P0 EM=P5
+patch sweep-rank-p6-bot-a-run1.json L8167 from P6 SC2=P2 EM=P1
+patch sweep-rank-p6-top-a-run1.json L1204 from P4 SC2=P0 EM=P1
+patch sweep-rank-p6-top-a-run1.json L2076 from P4 SC2=P7 EM=P1
+patch sweep-rank-p6-top-a-run1.json L2943 from P4 SC2=P0 EM=P1
+patch sweep-rank-p6-top-a-run1.json L3815 from P4 SC2=P7 EM=P1
+patch sweep-rank-p6-top-a-run1.json L4685 from P4 SC2=P0 EM=P1
+patch sweep-rank-p6-top-a-run1.json L5560 from P4 SC2=P7 EM=P3
+patch sweep-rank-p6-top-a-run1.json L6428 from P4 SC2=P0 EM=P3
+patch sweep-rank-p6-top-a-run1.json L7298 from P4 SC2=P7 EM=P3
+patch sweep-rank-p6-top-a-run1.json L8168 from P4 SC2=P0 EM=P3
+patch sweep-rank-p6-top-a-run1.json L8793 from P4 SC2=P7 EM=P6
+patch sweep-rank-p7-bot-a-run1.json L444 from P7 SC2=P4 EM=P5
+patch sweep-rank-p7-bot-a-run1.json L682 from P7 SC2=P2 EM=P6
+patch sweep-rank-p7-bot-a-run1.json L801 from P7 SC2=P0 EM=P6
+patch sweep-rank-p7-bot-a-run1.json L1156 from P7 SC2=P1 EM=P3
+patch sweep-rank-p7-bot-a-run1.json L1396 from P7 SC2=P4 EM=P5
+patch sweep-rank-p7-bot-a-run1.json L1634 from P7 SC2=P6 EM=P0
+patch sweep-rank-p7-bot-a-run1.json L1990 from P7 SC2=P2 EM=P3
+patch sweep-rank-p7-bot-a-run1.json L2229 from P7 SC2=P4 EM=P5
+patch sweep-rank-p7-bot-a-run1.json L2467 from P7 SC2=P6 EM=P0
+patch sweep-rank-p7-bot-a-run1.json L2824 from P7 SC2=P1 EM=P3
+patch sweep-rank-p7-bot-a-run1.json L3062 from P7 SC2=P4 EM=P5
+patch sweep-rank-p7-bot-a-run1.json L3300 from P7 SC2=P6 EM=P0
+patch sweep-rank-p7-bot-a-run1.json L3653 from P7 SC2=P2 EM=P3
+patch sweep-rank-p7-bot-a-run1.json L3895 from P7 SC2=P4 EM=P5
+patch sweep-rank-p7-bot-a-run1.json L4252 from P7 SC2=P0 EM=P1
+patch sweep-rank-p7-bot-a-run1.json L4488 from P7 SC2=P1 EM=P3
+patch sweep-rank-p7-bot-a-run1.json L5321 from P7 SC2=P2 EM=P3
+patch sweep-rank-p7-bot-a-run1.json L5918 from P7 SC2=P0 EM=P1
+patch sweep-rank-p7-bot-a-run1.json L6154 from P7 SC2=P1 EM=P3
+patch sweep-rank-p7-bot-a-run1.json L6988 from P7 SC2=P2 EM=P3
+patch sweep-rank-p7-bot-a-run1.json L7584 from P7 SC2=P0 EM=P1
+patch sweep-rank-p7-bot-a-run1.json L7822 from P7 SC2=P1 EM=P3
+patch sweep-rank-p7-top-a-run1.json L682 from P5 SC2=P7 EM=P4
+patch sweep-rank-p7-top-a-run1.json L801 from P5 SC2=P3 EM=P4
+patch sweep-rank-p7-top-a-run1.json L1158 from P5 SC2=P0 EM=P2
+patch sweep-rank-p7-top-a-run1.json L2003 from P5 SC2=P7 EM=P2
+patch sweep-rank-p7-top-a-run1.json L2480 from P5 SC2=P4 EM=P3
+patch sweep-rank-p7-top-a-run1.json L2599 from P5 SC2=P0 EM=P3
+patch sweep-rank-p7-top-a-run1.json L2837 from P5 SC2=P3 EM=P2
+patch sweep-rank-p7-top-a-run1.json L3666 from P5 SC2=P7 EM=P2
+patch sweep-rank-p7-top-a-run1.json L4146 from P5 SC2=P4 EM=P3
+patch sweep-rank-p7-top-a-run1.json L4501 from P5 SC2=P0 EM=P1
+patch sweep-rank-p7-top-a-run1.json L4979 from P5 SC2=P4 EM=P3
+patch sweep-rank-p7-top-a-run1.json L5334 from P5 SC2=P7 EM=P1
+patch sweep-rank-p7-top-a-run1.json L5812 from P5 SC2=P4 EM=P3
+patch sweep-rank-p7-top-a-run1.json L6167 from P5 SC2=P0 EM=P1
+patch sweep-rank-p7-top-a-run1.json L6654 from P5 SC2=P4 EM=P3
+patch sweep-rank-p7-top-a-run1.json L7008 from P5 SC2=P7 EM=P1
+patch sweep-rank-p7-top-a-run1.json L7485 from P5 SC2=P4 EM=P3
+patch sweep-rank-p7-top-a-run1.json L7842 from P5 SC2=P0 EM=P1
+patch sweep-rank-p7-top-a-run1.json L8318 from P5 SC2=P6 EM=P3
+lo timed-chain-r24-top-a-run1.json L158 lr=24 SC2=L EM=S
+25 timed-chain-r25-bot-c-run1.json L148 SC2=S EM=L
+25 timed-chain-r25-bot-d-run1.json L148 SC2=S EM=L
+25 timed-chain-r25-top-b-run1.json L151 SC2=S EM=L
+25 timed-chain-r25-top-c-run1.json L157 SC2=S EM=L
+25 timed-unq-r25-bot-c-run1.json L102 SC2=S EM=L
+25 timed-unq-r25-top-d-run1.json L105 SC2=S EM=L
+25 wait-p0-w80-bot-a-run1.json L194 SC2=S EM=L
+patch wait-p0-w80-bot-b-run1.json L205 from P2 SC2=P4 EM=P5
+25 wait-p0-w80-bot-c-run1.json L203 SC2=S EM=L
+25 wait-p0-w80-top-a-run1.json L197 SC2=S EM=L
+25 wait-p0-w80-top-b-run1.json L196 SC2=S EM=L
+25 wait-p0-w80-top-c-run1.json L194 SC2=S EM=L
+25 wait-p0-w80-top-d-run1.json L204 SC2=S EM=L
+patch wait-p0-w80-top-d-run1.json L220 from P0 SC2=P1 EM=P2
+patch wait-p0-w86-bot-c-run1.json L223 from P4 SC2=P3 EM=P7
+patch wait-p0-w86-top-a-run1.json L199 from P7 SC2=P6 EM=P0
+25 wait-p0-w86-top-b-run1.json L208 SC2=S EM=L
+25 wait-p0-w86-top-d-run1.json L208 SC2=S EM=L
+patch wait-p0-w86-top-d-run1.json L249 from P7 SC2=P6 EM=P2
+25 wait-p0-w88-bot-a-run1.json L196 SC2=S EM=L
+25 wait-p0-w88-bot-b-run1.json L208 SC2=S EM=L
+25 wait-p0-w88-bot-c-run1.json L199 SC2=S EM=L
+25 wait-p0-w88-top-a-run1.json L196 SC2=S EM=L
+25 wait-p0-w88-top-b-run1.json L197 SC2=S EM=L
+patch wait-p0-w88-top-c-run1.json L223 from P6 SC2=P1 EM=P2
+patch wait-p0-w88-top-d-run1.json L221 from P6 SC2=P1 EM=P2
+25 wait-p0-w90-bot-a-run1.json L196 SC2=S EM=L
+25 wait-p0-w90-bot-b-run1.json L199 SC2=S EM=L
+25 wait-p0-w90-bot-c-run1.json L196 SC2=S EM=L
+25 wait-p0-w90-top-a-run1.json L208 SC2=S EM=L
+patch wait-p0-w90-top-d-run1.json L228 from P6 SC2=P7 EM=P2
+25 x25-bot-a-run1.json L208 SC2=S EM=L
+patch x25-bot-a-run1.json L286 from P5 SC2=P6 EM=P7
+25 x25-bot-b-run1.json L196 SC2=S EM=L
+25 x25-bot-c-run1.json L208 SC2=S EM=L
+patch x25-top-a-run1.json L217 from P6 SC2=P1 EM=P2
+patch x25-top-d-run1.json L227 from P6 SC2=P7 EM=P2

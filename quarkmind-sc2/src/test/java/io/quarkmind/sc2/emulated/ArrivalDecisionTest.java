@@ -27,8 +27,73 @@ class ArrivalDecisionTest {
 
     record WS(Long target, boolean atDock, boolean carrying, float x, float y, boolean retargeted) {}
 
+    /**
+     * Every arrival at a taken dock in the old recordings. Most of them had a live enemy, which is no evidence (CLAUDE.md, first gotcha);
+     * the test below is the one that shows something. This one stays because its list may only get shorter.
+     */
     @Test
     void emDecisionMatchesSC2Arrivals() throws IOException {
+        compare(files(PROFILER_DIR), false, "arrival-differences.txt", List.of("corner-s1-a-run1.json L98"), """
+                arrivals at a taken dock 3807
+                one worker there, 24 loops or fewer left: same 526, differs 11
+                one worker there, 25 left: same 33, differs 29
+                one worker there, 26 or more left: same 2944, differs 31
+                two or more there: same 223, differs 10
+                no acceptable patch left: 31""", """
+                02 workers on map: same patch 70, other patch 3
+                03-05: same patch 48, other patch 17
+                06-08: same patch 99, other patch 54
+                09-12: same patch 247, other patch 36
+                13 or more: same patch 127, other patch 26
+                sweep: same patch 1541, other patch 897""");
+    }
+
+    /**
+     * What it proves: which of SC2's decisions at a taken dock the emulator takes too, shown only by recordings in which no enemy lived
+     * (the file says {@code "opponentRemoved": true}): one worker there with 24 loops or fewer left, stay; 26 or more, leave.
+     * What it does not prove: that SC2 always leaves a dock with two or more workers. With 24 and 36 workers on the map it stays 131 times
+     * where the emulator leaves; the old recordings hold no such crowd, because the test above leaves out like-for-like-*.
+     * Rung 2 is open: every arrival that differs stands in the list with its loop.
+     */
+    @Test
+    void emDecisionMatchesSC2ArrivalsWithoutAnEnemy() throws IOException {
+        List<Path> files = new ArrayList<>(files(PROFILER_DIR));
+        Files.readAllLines(PROFILER_DIR.resolve("path-finder-recordings.txt")).stream().filter(l -> !l.isBlank() && !l.startsWith("#"))
+             .map(l -> PROFILER_DIR.resolve(l.strip())).filter(ArrivalDecisionTest::hasArrivals).sorted().forEach(files::add);
+        compare(files, true, "arrival-differences-noenemy.txt", List.of(
+                "corner-s1-top-a-run1.json L98", "corner-s1-top-b-run1.json L98",
+                "gather-24w-p0-long-bot-a-run1.json L1133", "gather-24w-p0-long-bot-b-run1.json L879", "gather-24w-p0-long-top-a-run1.json L489",
+                "gather-24w-p0-long-top-b-run1.json L401", "gather-24w-p0-long-top-b-run1.json L459", "gather-24w-p0-long-top-b-run1.json L765",
+                "gather-36w-p0-long-bot-a-run1.json L381", "gather-36w-p0-long-bot-a-run1.json L460", "gather-36w-p0-long-bot-a-run1.json L979",
+                "gather-36w-p0-long-bot-b-run1.json L887", "gather-36w-p0-long-top-a-run1.json L402", "gather-36w-p0-long-top-a-run1.json L583",
+                "gather-36w-p0-long-top-b-run1.json L473", "gather-36w-p0-long-top-b-run1.json L841", "gather-36w-p0-long-top-b-run1.json L979"), """
+                arrivals at a taken dock 8252
+                one worker there, 24 loops or fewer left: same 1455, differs 20
+                one worker there, 25 left: same 71, differs 62
+                one worker there, 26 or more left: same 4454, differs 92
+                two or more there: same 1940, differs 158
+                no acceptable patch left: 690""", """
+                02 workers on map: same patch 105, other patch 5
+                03-05: same patch 203, other patch 55
+                06-08: same patch 295, other patch 177
+                09-12: same patch 571, other patch 87
+                13 or more: same patch 989, other patch 222
+                sweep: same patch 1565, other patch 1355""");
+    }
+
+    private static List<Path> files(Path folder) throws IOException {
+        try (Stream<Path> s = Files.list(folder)) {
+            return s.filter(p -> p.toString().endsWith(".json")).filter(ArrivalDecisionTest::hasArrivals).sorted().toList();
+        }
+    }
+
+    private static boolean hasArrivals(Path file) {
+        String name = file.getFileName().toString();
+        return !SKIP.contains(name) && !name.startsWith("like-for-like-") && !name.startsWith("push-");   // push-*: probes beside a footprint, nobody mines
+    }
+
+    private void compare(List<Path> files, boolean onlyWithoutEnemy, String list, List<String> skippedTheFewest, String expectedCounts,
+                         String expectedPatches) throws IOException {
         int oneStayAgree = 0, oneStayDisagree = 0;
         int oneLeaveAgree = 0, oneLeaveDisagree = 0;
         int oneStayHiAgree = 0, oneStayHiDisagree = 0;
@@ -42,17 +107,9 @@ class ArrivalDecisionTest {
         List<String> exc = new ArrayList<>();
         Map<String, int[]> picks = new TreeMap<>();
 
-        List<Path> files;
-        try (Stream<Path> s = Files.list(PROFILER_DIR)) {
-            files = s.filter(p -> p.toString().endsWith(".json"))
-                    .filter(p -> !SKIP.contains(p.getFileName().toString()))
-                    .filter(p -> !p.getFileName().toString().startsWith("like-for-like-"))
-                    .filter(p -> !p.getFileName().toString().startsWith("push-"))   // probes beside a footprint, nobody mines
-                    .sorted().toList();
-        }
-
         for (Path path : files) {
             JsonNode root = MAPPER.readTree(path.toFile());
+            if (onlyWithoutEnemy && !root.path("opponentRemoved").asBoolean()) {continue;}
             String name = path.getFileName().toString();
             boolean ftOnly = FIRST_TRIAL.contains(name);
 
@@ -261,7 +318,7 @@ class ArrivalDecisionTest {
         }
 
         List<String> known;
-        try (var in = getClass().getResourceAsStream("/profiler/arrival-differences.txt")) {
+        try (var in = getClass().getResourceAsStream("/profiler/" + list)) {
             known = new String(in.readAllBytes()).lines().filter(l -> !l.isBlank() && !l.startsWith("#")).toList();
         }
         // Every arrival on which SC2 and the emulator differ, about staying or leaving or about the patch, by recording and loop.
@@ -270,18 +327,12 @@ class ArrivalDecisionTest {
         // A claimed or busy patch is only chosen when no acceptable one exists
         assertThat(unacceptablePicks).as("2+dock picks of an unacceptable patch").isEmpty();
         // One recorded arrival goes against this, with 17 workers sent out from far apart. Open, on the ladder at rung 3.
-        assertThat(forcedNotFewest).as("forced leaves where SC2 or the EM skipped the fewest-worker patch").containsExactly("corner-s1-a-run1.json L98");
+        assertThat(forcedNotFewest).as("forced leaves where SC2 or the EM skipped the fewest-worker patch").containsExactlyElementsOf(skippedTheFewest);
 
         // The sweep rows cover only the time around each arrival, so what was mined shortly before is missing there.
         // Exact, not limits: an open gap must not move unnoticed. A new recording may change them; a change of the
         // emulator may only move an arrival from "differs" to "same".
-        assertEquals("""
-                arrivals at a taken dock 3807
-                one worker there, 24 loops or fewer left: same 526, differs 11
-                one worker there, 25 left: same 33, differs 29
-                one worker there, 26 or more left: same 2944, differs 31
-                two or more there: same 223, differs 10
-                no acceptable patch left: 31""", """
+        assertEquals(expectedCounts, """
                 arrivals at a taken dock %d
                 one worker there, 24 loops or fewer left: same %d, differs %d
                 one worker there, 25 left: same %d, differs %d
@@ -291,13 +342,7 @@ class ArrivalDecisionTest {
                 """.formatted(total, oneStayAgree, oneStayDisagree, at25Agree, at25Disagree, oneLeaveAgree + oneStayHiAgree,
                               oneLeaveDisagree + oneStayHiDisagree, twoLeaveAgree + twoStayAgree,
                               twoLeaveDisagree + twoStayDisagree, forcedLeaves).strip());
-        assertEquals("""
-                02 workers on map: same patch 70, other patch 3
-                03-05: same patch 48, other patch 17
-                06-08: same patch 99, other patch 54
-                09-12: same patch 247, other patch 36
-                13 or more: same patch 127, other patch 26
-                sweep: same patch 1541, other patch 897""", picks.entrySet().stream().map(e -> e.getKey() + ": same patch " + e.getValue()[0] + ", other patch " + e.getValue()[1])
+        assertEquals(expectedPatches, picks.entrySet().stream().map(e -> e.getKey() + ": same patch " + e.getValue()[0] + ", other patch " + e.getValue()[1])
                                       .collect(java.util.stream.Collectors.joining("\n")));
     }
 
