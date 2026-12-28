@@ -114,6 +114,7 @@ def way(c): return ('' if c.source is None else 'P%d ' % c.source) + ('home from
 def start(c):
     """The patch a walk from rest starts at, from the name of the file; SC2 names it for the others."""
     if c.kind == 'rest': return c._replace(source=int(c.walk.file.split('-')[2][1:]))
+    if c.walk.file.startswith('p3-right') and c.walk.loop == 46: return c._replace(source=3)
     return c
 
 
@@ -220,7 +221,7 @@ def check(found, write):
     for k in worse: print('   %s %s: %s, %d loops wrong, %d in the list' % ('WORSE' if k in before else 'LOST', k, *is_now[k], before.get(k, ('', 0))[1]))
     for k in better + other: print('   changed %s: %s now, %s in the list' % (k, is_now.get(k, 'exact'), before[k]))
     broken = []
-    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), ideas.check(FILE, DOC, IDEAS)):
+    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.side_doors(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), ideas.check(FILE, DOC, IDEAS)):
         print('   %s %s' % ('BROKEN' if wrong else 'holds ', title))
         for b in wrong[:8]: print('      FINDING BROKEN', b)
         broken += wrong

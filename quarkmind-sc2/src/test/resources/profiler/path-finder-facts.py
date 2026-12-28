@@ -175,31 +175,65 @@ def sides(pf, cases):
 
 # ---- over P5 ----
 
-# Fault K. From the right side of P3 to P4: how many starts, and how much longer the way over P5's top is than the one below it, at most
-OVER_P5 = {False: (15, 1211), True: (14, 508)}
+# Fault K. From the right side of P3 to P4: SC2 goes below P5 up to the first height and over its top from the second, fp from P3's centre;
+# then how many starts, and how much longer the way over the top is than the one below, at most
+OVER_P5 = {False: (-549, -228, 19, 1211), True: (-2099, -1948, 32, 3292)}
 
 
 def over_p5(pf, cases):
-    """SC2 goes over P5's top from every place right of P3, though the way below P5 is shorter by the script's measure. That way is open: one
-    worker takes the gap between P3 and P5 (P3 to P1, bottom base), so this is a choice of way round, as to P6. No start lies near enough to
-    the change from one way to the other to show where it is."""
-    wrong, longer, top, through = [], collections.defaultdict(list), pf.fp(166), 0
+    """SC2 goes over P5's top from most places right of P3, though the way below P5 is shorter by the script's measure. That way is open: one
+    worker takes the gap between P3 and P5 (P3 to P1, bottom base), so this is a choice of way round, as to P6. Where it changes was
+    recorded on 2026-12-28 (p3-right-*), and it is not at the same height on both bases."""
+    wrong, longer, went, top, through = [], collections.defaultdict(list), collections.defaultdict(lambda: ([], [])), pf.fp(166), 0
     for c in cases:
         w = c.walk
         if w.home or c.source != 3: continue
         line = [(x, pf.MIRROR - y) if w.bottom else (x, y) for x, y in w.at]
         through += any(pf.cross(a, b, (pf.fp(127), top), (pf.fp(128), top)) for a, b in zip(line, line[1:]))
         x, y = line[0][0] - pf.fp(126), line[0][1] - pf.fp(166.5)
-        if w.patch != 4 or not (5400 < x < 5700 and -2048 < y < 2048): continue
+        if w.patch != 4 or not (5400 < x < 5700 and -2600 < y < 2048): continue
         ahead = line[min(3, len(line) - 1)]
-        if line[0][1] - ahead[1] > (ahead[0] - line[0][0]) / 5: wrong.append('P3 to P4: %s %d does not go over the top of P5' % (w.file, w.loop))
+        over = any(q[1] > top and q[0] > pf.fp(128.5) for q in line) or line[0][1] - ahead[1] <= (ahead[0] - line[0][0]) / 5
+        went[w.bottom][over].append(y)
+        if not over: continue
         best = lengths(pf, pf.net(w.bottom, False, 4), line[0], lambda way: 'over' if any(q[1] > top and q[0] > pf.fp(129) for q in way) else 'below')
         longer[w.bottom].append(round(best['over'] - best['below']))
     for bottom, expected in OVER_P5.items():
-        found = len(longer[bottom]), max(longer[bottom], default=None)
-        if found != expected: wrong.append('P3 to P4, %s base: %s starts, over P5 longer by up to %s; expected %d and %d' % ('bottom' if bottom else 'top', *found, *expected))
+        below, over = went[bottom]
+        found = max(below, default=None), min(over, default=None), len(over), max(longer[bottom], default=None)
+        if found != expected: wrong.append('P3 to P4, %s base: below P5 up to %s, over it from %s, %s starts, longer by up to %s; expected %s' % ('bottom' if bottom else 'top', *found, expected))
     if not through: wrong.append('no worker walks between P3 and P5 any more')
-    return wrong, 'over P5: from %d places right of P3 to P4, though up to %d (top) and %d fp (bottom) longer' % (sum(map(len, longer.values())), OVER_P5[False][1], OVER_P5[True][1])
+    return wrong, 'over P5: from %d places right of P3 to P4, from %d (top) and %d fp (bottom) on, though up to %d and %d fp longer' % (
+        sum(map(len, longer.values())), OVER_P5[False][1], OVER_P5[True][1], OVER_P5[False][3], OVER_P5[True][3])
+
+
+# ---- the sides of a target that stand against another patch ----
+
+# starts right of P3 (p3-right-*) to P0 on each base; walks from P6 to P5 that go past its right side
+SIDE_DOORS = 33, 2
+
+
+def side_doors(pf, cases):
+    """By which side SC2 goes in where a corner of another patch stands on it. P0's right side, beside P3, is open: every walk from P3's right
+    ends there. P5's right side, beside P4, is shut: nobody ends there, and two walks go past it, close by, to the point above P5.
+    So "the middle of a triangle on the side shuts it" is right at P5 and P7 (both x = 130) and wrong at P0 (x = 126)."""
+    wrong, into, past, ends, all5 = [], collections.Counter(), 0, 0, 0
+    for c in cases:
+        w = c.walk
+        if w.home or w.patch not in (0, 5): continue
+        line = [(x, pf.MIRROR - y) if w.bottom else (x, y) for x, y in w.at]
+        x, y = line[-1][0] - pf.fp(pf.PATCHES[w.patch][0]), line[-1][1] - pf.fp(pf.PATCHES[w.patch][1])
+        right = x > 4096 and abs(y) < 2048
+        if w.patch == 0 and w.file.startswith('p3-right') and c.source == 3:
+            into[w.bottom] += 1
+            if not right: wrong.append("P3 to P0: %s does not end at P0's right side" % w.file)
+        if w.patch == 5:
+            all5 += 1
+            ends += right
+            past += x > 0 and y >= 2048 and any(p[0] > pf.fp(130) and abs(p[1] - pf.fp(165.5)) < 2048 for p in line)
+    if (into[False], into[True], past) != (SIDE_DOORS[0], *SIDE_DOORS): wrong.append('into P0 by the right side %d (top) and %d (bottom), past P5 %d; expected %d on each base, %d' % (into[False], into[True], past, *SIDE_DOORS))
+    if ends: wrong.append("%d walks end at P5's right side, none before" % ends)
+    return wrong, "side doors: P0's right side is open (%d walks), P5's is shut (%d of %d end there, %d go past it to the point above)" % (sum(into.values()), ends, all5, past)
 
 
 # ---- out of P3 ----
@@ -363,7 +397,7 @@ FAULTS = [
     ('S', 'out of P3: down round P0 or over P3, as G1', 'set aside', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
     ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905", 'set aside', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
     ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
-    ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts; the only start that shows it", 'needs a recording', lambda way, at, wrong, cut: way == 'P3 to P0'),
+    ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts; the same rule is right at P5 and P7", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P0'),
     ('P2 point', "P2 to P6: P2's corner point is let go of one loop early, at 660 fp; the only walk that shows it", 'set aside', lambda way, at, wrong, cut: way == 'P2 to P6' and at.startswith('P2NW(') and len(wrong) == 1),
     ('new', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
 

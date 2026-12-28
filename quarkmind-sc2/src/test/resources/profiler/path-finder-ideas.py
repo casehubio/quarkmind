@@ -140,7 +140,10 @@ IDEAS = [
      [("gates, at, gone = heapq.heappop(heap)\n            if i in done: continue\n            done.add(i)\n",
        "gates, at, gone = heapq.heappop(heap)\n            came, i = i if isinstance(i, tuple) else (i, i)\n            if frozenset((came, i)) in done: continue\n            done.add(frozenset((came, i)))\n"),
       ("                if k in done: continue\n", "                if frozenset((i, k)) in done: continue\n"), ("next(count), k, gates +", "next(count), (i, k), gates +")]),
-    (47, "the search ends as soon as it reaches the target's triangle", [(REST, REST.replace("(far +", "(-1 if k in self.goals else far +"))])]
+    (47, "the search ends as soon as it reaches the target's triangle", [(REST, REST.replace("(far +", "(-1 if k in self.goals else far +"))]),
+    (48, "only the target's left side is shut by a middle that lies on it", [("for a, b in ring(shape))\n\n\ndef corner_point", "for a, b in ring(shape) if b[1] < a[1])\n\n\ndef corner_point")]),
+    (49, 'corners on the side of a patch of the other kind are left out of the small patches, whatever the order',
+     [("    earlier = MADE[bottom][:MADE[bottom].index('P%d' % patch)]\n", "    earlier = ['P0', 'P1', 'P2', 'P4'] if patch in (3, 5, 6, 7) else []\n")])]
 
 # rows without code, and why
 NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 4: 'needs a number for each start; none fits', 9: 'a second search; measured by hand, 2026-12-27',
@@ -149,7 +152,8 @@ NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 
            16: 'a way of working, not a rule', 19: 'two forms, 84 and 85 lost, measured by hand', 21: 'in the script it changes no walk (tried 2026-12-28): the path is still bent on the loops of the let go', 24: '923 lost, measured by hand',
            26: 'read off from loops on which SC2 keeps its point, not a change of the script', 27: 'read off from the loops of the let go, not a change of the script',
            32: 'three ways of working back from a step, 3 of 57 right', 33: '56 measures, none without an exception', 34: 'the same value, so nothing to run',
-           35: 'read off from four tipping points; TURNS in path-finder-facts.py holds them', 36: '44 points of the footprint for each of four targets'}
+           35: 'read off from four tipping points; TURNS in path-finder-facts.py holds them', 36: '44 points of the footprint for each of four targets',
+           50: '31 ways of rounding a mean, in all orders of the corners; none parts x = 125 and 126 (open) from 130 (shut)'}
 
 
 def changed(source, path, edits, name):

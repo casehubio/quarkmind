@@ -605,6 +605,9 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 45 | The straight distance to the target counts at least 1536 fp (the 0.375 tiles by which the outline of a walk's end is grown) | **The best idea so far for G1, K and S, and still wrong**: 48 / 7, 549 wrong loops fewer. Any number from 1472 to 1664 does nearly the same; 1024: 20 / 0, 1280: 38 / 2, 2048: 52 / 11. It was found by going through numbers, and it cannot be the mechanism: "What the last leg can and cannot explain" in the log. Lost: P4 to P6 top 4, P1 to P6 bottom 2, P0 to P3 top 1 | S |
 | 46 | The search closes edges, not triangles | 1 / 0, `sweep-rank-ghost-p3-bot-a` 7251 (P3 to P6). Not taken: the two ways differ by 25 fp there, and the measure is wrong by hundreds, so this one walk proves nothing. Each direction of an edge on its own: 1 / 2 | S |
 | 47 | The search ends as soon as it reaches the target's triangle, not when that triangle is next | 1 / 36. As soon as it is within 1536 fp of the centre: 33 / 563 | S |
+| 48 | A triangle whose middle lies on the target's side is shut on the left side only | 41 / 0, 528 wrong loops fewer, **and wrong all the same**: P5's right side is open then, and the two walks that pass it (`like-for-like-24w-run2` 3985 and 4537) lose the 21 loops from loop 25 on, all exact today. They were wrong before for another reason, so they do not count as lost | P0 side |
+| 49 | Corners are left out of the four small patches (750 minerals: P3, P5, P6, P7) when they lie on the side of a big one, whatever the order | 49 / 31: P0 to P3 from P0's left side goes in by P3's left side. With P3 taken out by hand: 41 / 0, but that is a special case. SC2's data give both kinds the same footprint | P0 side |
+| 50 | The middle is rounded, so that it falls beside the side at P0 and on it at P5 and P7 | 31 ways of rounding (whole fp, 1365 or 1366 for a third, 32 bit), all orders of the corners: none parts x = 125 and 126 from 130 | P0 side |
 
 *Called a dead end once, right today.* A failure counts for the script of its day. These six failed because something else was still wrong:
 
@@ -1106,9 +1109,9 @@ Without its corner, P7 has one triangle across its left side: P7's lower left co
 
 Of the 3299: 86 wrong before, 71 now, won 16, lost 1; 1123 wrong loops before, 754 now. All 26 wrong walks from P0 to P7 on the top base are right.
 
-*Lost:* `like-for-like-24w-run2` 4541, P3 to P0, 7 of 19 loops: SC2 goes straight in by P0's right side, along P3's lower side. **It speaks against the rule at P0**, and it is the only walk that tells. `sweep-rank-ghost-p3-top-a` 6763, P3 to P7, goes the other way round P3 (chunk S).
+*Lost:* `like-for-like-24w-run2` 4541, P3 to P0, 7 of 19 loops: SC2 goes straight in by P0's right side, along P3's lower side. **It speaks against the rule at P0**; 40 more starts say the same since ("P0's right side is open" below). `sweep-rank-ghost-p3-top-a` 6763, P3 to P7, goes the other way round P3 (chunk S).
 
-*How far it is shown:* P7 by 57 walks on both bases, P5 by two walks (26 loops), P6 by hundreds, P0 by none and against by one.
+*How far it is shown:* P7 by 57 walks on both bases, P5 by two walks (26 loops), P6 by hundreds. At P0 it is wrong.
 
 *Tried beside it, won / lost:* corners on the side of any patch, not only of an earlier one: 5 / 4 without the second point, 72 / 67 with it. Corners of every footprint left out, not only the target's: 62 / 944; except those on the target's own side: 47 / 495. So obstacles keep all their corners.
 
@@ -1234,12 +1237,31 @@ Five of the ten change over at 0, five do not, and those are off in both directi
 - About 550 forms went through it: the point taken on each edge, the ends of the edge, the metric, the clearance, the direction of the search. None changes over at 0 everywhere. Of the first 350 forms 31 part every family at some value; all but four of them search forwards over shortened edges, by the nearest point or by where the line to the target crosses. The second kind is off by more than 6000 fp for P3 to P4, the first by at most 2300. So the script's kind of measure is the best one, and its error is a constant for each way, as found for P6.
 - In all four families the way SC2 avoids goes in by an *inner corner*, where the target stands against a neighbour: P3's left side on P0, P4's left side under P5, P6's between P1 and P2. With pushed ends the script finds that way too cheap in all eight cases.
 - No surcharge is taken from this (row 4): the eight constants differ.
+- **Where SC2 changes over (recorded 2026-12-28, `p3-right-*`, both bases, no enemy).** From starts 5575 fp right of P3's centre: top base below P5 up to -549 fp from the centre's height and over P5 from -228 on; bottom base below up to -2099, over from -1948 on. So the bases differ here too, by 1400 to 1870 fp, as at P6. At -1948 the way over P5 is 3292 fp longer by the script's measure, and SC2 takes it. 10 or 11 loops of the starts from -1948 to 252 on the bottom base are wrong for that reason.
 
 *The numbers of the script in this table and the 1803 and 1073 above are those before "One triangle holds the target"; with it they are 1211 and 508, and 19 of the 28 walks are left.*
 
-*Failed ideas:* 43, 44, and 6, 9 and 36 once more. `path-finder-facts.py`, "over P5", holds the 29 starts. The scripts of the test: `.notes/queue/916-one-rule-round-corners/scripts/`, `lib.py`, `fam.py` and `m1.py`.
+*Failed ideas:* 43, 44, and 6, 9 and 36 once more. `path-finder-facts.py`, "over P5", holds them and the change-over. The scripts of the test: `.notes/queue/916-one-rule-round-corners/scripts/`, `lib.py`, `fam.py` and `m1.py`.
 
 *Tried and failed:* rows 37 and 38, and 5 and 7 again (chunk U). Row 5 takes every edge out of the target and changes no walk of G1, so the constant does not come from inside P6. What is left is the gap between P1 and P2, or the way round between P2 and P7.
+
+##### P0's right side is open: the rule about the middle is not the whole truth
+
+*2026-12-28, set aside after three failed ideas (rows 48 to 50).* Forty starts on each base at P3's lower right corner and right side (`p3-right-*`, one trial per launch, no enemy). All 33 starts to P0 on each base end at P0's right side, from the lower side of P3 to 1201 fp above the height of its centre. The script shuts that side and goes round below, 20 starts per base.
+
+| Side that stands against a neighbour | x | In SC2 | Seen in |
+|---|---|---|---|
+| P7's left, under P4 | 130 | shut | 57 walks |
+| P5's right, above P4 | 130 | shut | nobody of 987 ends there; two walks pass it, exact on 21 loops only when it is shut |
+| P0's right, under P3 | 126 | **open** | 66 of 66 starts |
+| P3's left, above P0 | 125 | open | P0 to P3 from P0's left side, 31 walks |
+
+- P0 and P3 on one side, P4 and P5 on the other: the same shape, turned by 180 degrees, and SC2 treats them differently. So the shape alone cannot decide.
+- Keeping P0's corner (126, 166) in the mesh, or opening the triangle, both give 41 walks and lose none. It is not in the script: a rule for one patch is no rule.
+- **Do not trust "won 41, lost 0" alone.** Row 48 had it and was wrong: a walk that is wrong already cannot be lost, only its loops show it.
+- *What could decide:* the same shape in another mineral line. The bases at (102, 159.5) and (102, 48.5) have small and big patches in other places.
+
+`path-finder-facts.py`, "side doors", holds the two sides.
 
 #### Nobody comes nearer than 1024 fp to a footprint
 
