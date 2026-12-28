@@ -304,12 +304,15 @@ class WorkerPhysicsProfilerTest {
         boolean[]                 done      = {false};
 
         SC2FrameCallback callback = new SC2FrameCallback() {
+            private int loop;
+
             @Override
             public void onGameStart(com.github.ocraft.s2client.protocol.response.ResponseGameInfo gi) {}
 
             @Override
             public void onStep(com.github.ocraft.s2client.protocol.observation.Observation obs) throws InterruptedException {
                 if (done[0]) {return;}
+                if (loop++ < 30) {return;}   // the enemy is gone and looked for by then
                 var raw = obs.getRaw().orElseThrow();
                 for (var u : raw.getUnits()) {
                     if (!(u.getType() instanceof Units type)) {continue;}
