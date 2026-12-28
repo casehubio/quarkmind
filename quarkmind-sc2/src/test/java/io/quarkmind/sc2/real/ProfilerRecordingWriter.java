@@ -1,0 +1,68 @@
+package io.quarkmind.sc2.real;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+class ProfilerRecordingWriter {
+
+    static Path write(boolean removeOpponent, String setupName, float[] thPosition,
+                      LinkedHashMap<String, Object> data, Set<String> enemyTypesSeen) throws IOException {
+        return write(removeOpponent, setupName, thPosition, data, enemyTypesSeen,
+                     Path.of(System.getProperty("user.dir")).resolve("src/test/resources/profiler/noenemy"));
+    }
+
+    static Path write(boolean removeOpponent, String setupName, float[] thPosition,
+                      LinkedHashMap<String, Object> data, Set<String> enemyTypesSeen, Path dir) throws IOException {
+        if (!removeOpponent) {
+            throw new IllegalStateException(
+                    "removeOpponent is false — the recording is useless. Use -Psc2.");
+        }
+
+        var ordered = new LinkedHashMap<String, Object>();
+        for (var e : data.entrySet()) {
+            if ("opponentRemoved".equals(e.getKey())) { continue; }
+            ordered.put(e.getKey(), e.getValue());
+            if ("map".equals(e.getKey())) {
+                ordered.put("opponentRemoved", true);
+                ordered.put("enemySeen", new ArrayList<>(new TreeSet<>(enemyTypesSeen)));
+                ordered.put("options", collectOptions());
+            }
+        }
+
+        boolean top = thPosition[1] > 104;
+        String baseSuffix = top ? "top" : "bot";
+
+        Files.createDirectories(dir);
+
+        char letter = 'a';
+        while (Files.exists(dir.resolve(setupName + "-" + baseSuffix + "-" + letter + "-run1.json"))) {
+            letter++;
+            if (letter > 'z') {
+                throw new IllegalStateException("Too many recordings for " + setupName + "-" + baseSuffix);
+            }
+        }
+
+        Path path = dir.resolve(setupName + "-" + baseSuffix + "-" + letter + "-run1.json");
+        new ObjectMapper().writeValue(path.toFile(), ordered);
+        return path;
+    }
+
+    static Map<String, String> collectOptions() {
+        var options = new TreeMap<String, String>();
+        for (String key : System.getProperties().stringPropertyNames()) {
+            if (key.startsWith("trace.") || key.startsWith("pick.") || key.startsWith("push.")) {
+                options.put(key, System.getProperty(key));
+            }
+        }
+        return options;
+    }
+}

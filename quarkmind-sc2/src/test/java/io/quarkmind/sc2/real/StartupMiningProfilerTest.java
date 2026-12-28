@@ -18,7 +18,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * Records the initial 12-worker startup from loop 0. SC2's own initial probes,
  * no debug-create. Captures positions + order targets every loop.
  *
- * Run with: mvn test -Psc2 -Dtest="StartupMiningProfilerTest#recordStartup_a"
+ * <ul>
+ * <li>{@code -Dtrace.name=NAME} output file stem (default start-12w)</li>
+ * </ul>
+ *
+ * Run with: mvn test -Psc2 -Dtest="StartupMiningProfilerTest#recordStartup"
  */
 @Tag("sc2")
 class StartupMiningProfilerTest {
@@ -32,12 +36,11 @@ class StartupMiningProfilerTest {
             Units.NEUTRAL_PURIFIER_MINERAL_FIELD, Units.NEUTRAL_PURIFIER_MINERAL_FIELD750,
             Units.NEUTRAL_PURIFIER_RICH_MINERAL_FIELD, Units.NEUTRAL_PURIFIER_RICH_MINERAL_FIELD750);
 
-    @Test void recordStartup_a() throws Exception { recordStartup("start-12w-a"); }
-    @Test void recordStartup_b() throws Exception { recordStartup("start-12w-b"); }
-    @Test void recordStartup_c() throws Exception { recordStartup("start-12w-c"); }
-    @Test void recordStartup_d() throws Exception { recordStartup("start-12w-d"); }
-    @Test void recordStartup_e() throws Exception { recordStartup("start-12w-e"); }
-    @Test void recordStartup_f() throws Exception { recordStartup("start-12w-f"); }
+    @Test
+    void recordStartup() throws Exception {
+        String name = System.getProperty("trace.name", "start-12w");
+        recordStartup(name);
+    }
 
     private void recordStartup(String name) throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available(),
@@ -63,6 +66,7 @@ class StartupMiningProfilerTest {
         float[][]                 thPos          = {null};
         int[]                     loopRef        = {0};
         boolean[]                 enemiesKilled  = {false};
+        Set<String>               enemyTypesSeen = new java.util.HashSet<>();
 
         transport.runGameLoop(new SC2FrameCallback() {
             @Override
@@ -84,6 +88,14 @@ class StartupMiningProfilerTest {
                     }
                     if (u.getAlliance() == Alliance.SELF && type == Units.PROTOSS_NEXUS && thPos[0] == null) {
                         thPos[0] = new float[]{u.getPosition().getX(), u.getPosition().getY()};
+                    }
+                }
+
+                if (loop >= 5) {
+                    for (var u : allUnits) {
+                        if (u.getAlliance() == Alliance.ENEMY && u.getType() instanceof Units et) {
+                            enemyTypesSeen.add(et.toString());
+                        }
                     }
                 }
 
@@ -160,11 +172,7 @@ class StartupMiningProfilerTest {
         out.put("totalObservations", obsList.size());
         out.put("observations", obsList);
 
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        java.nio.file.Path outPath = java.nio.file.Path.of(System.getProperty("user.dir"))
-                .resolve("src/test/resources/profiler/" + name + "-run1.json");
-        java.nio.file.Files.createDirectories(outPath.getParent());
-        mapper.writeValue(outPath.toFile(), out);
+        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], out, enemyTypesSeen);
         System.out.printf("[%s] Wrote %d observations to %s%n", name, obsList.size(), outPath);
     }
 }

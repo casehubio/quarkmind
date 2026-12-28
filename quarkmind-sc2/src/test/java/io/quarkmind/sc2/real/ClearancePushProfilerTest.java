@@ -72,6 +72,7 @@ class ClearancePushProfilerTest {
         int[]                     loopRef = {0};
         int[]                     round   = {-1};   // -1 = clearing the map
         int[]                     since   = {0};    // loops since this round began
+        java.util.Set<String>     enemyTypesSeen = new java.util.HashSet<>();
 
         transport.runGameLoop(new SC2FrameCallback() {
             @Override
@@ -87,6 +88,11 @@ class ClearancePushProfilerTest {
                          .sorted(Comparator.comparingDouble(u -> distance(at(u), nexus[0]))).forEach(u -> patches.put(u.getTag().getValue(), at(u)));
                 }
                 if (loop < 22) {return;}
+                for (Unit u : units) {
+                    if (u.getAlliance() == Alliance.ENEMY && u.getType() instanceof Units et) {
+                        enemyTypesSeen.add(et.toString());
+                    }
+                }
                 List<Unit> probes = units.stream().filter(u -> u.getAlliance() == Alliance.SELF && u.getType() == Units.PROTOSS_PROBE).toList();
                 int        s      = since[0]++;
                 if (round[0] < 0) {
@@ -129,13 +135,11 @@ class ClearancePushProfilerTest {
         var out = new LinkedHashMap<String, Object>();
         out.put("scenario", name);
         out.put("map", "TorchesAIE_v4");
-        out.put("opponentRemoved", transport.removeOpponent);
         out.put("rounds", rounds.size());
         out.put("thPosition", nexus[0]);
         out.put("patchPositions", patches);
         out.put("observations", rows);
-        Path path = Path.of(System.getProperty("user.dir")).resolve("src/test/resources/profiler/" + name + "-run1.json");
-        new com.fasterxml.jackson.databind.ObjectMapper().writeValue(path.toFile(), out);
+        Path path = ProfilerRecordingWriter.write(transport.removeOpponent, name, nexus[0], out, enemyTypesSeen);
         System.out.printf("[ClearancePush-%s] %d rounds, %d observations to %s%n", name, rounds.size(), rows.size(), path);
     }
 
