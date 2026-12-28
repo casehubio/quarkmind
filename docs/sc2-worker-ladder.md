@@ -44,7 +44,7 @@
 
 - **Game code:** one worker is exact on all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). Of 9804 walks under one order, recorded without an enemy, 9736 are exact; the other 68 are listed in `walk-differences-noenemy.txt`: 62 from the right of P3 (`p3-right-*`), 3 from patch to patch, `corner-s1` on both bases and one walk of `mineral-16w-bot-a`.
 - **No rule for a single walk.** The path finder is one rule for all walks. A walk that is still wrong waits for the reason; it gets no rule of its own.
-- **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result. Rung 2a (#924, workers that left one loop late) was put before #918 on 2026-12-28 and is done. Next is #918 (train times, saving for a Hatchery), then the rest of the ladder.
+- **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result. Rung 2a (#924, workers that left one loop late) was put before #918 on 2026-12-28 and is done. Then, also decided on 2026-12-28, the choice of patch before #918: rung 3 (#903) first, because it has a fresh lead and holds most of what still differs at the game start, then rung 2 (#902), then #918 (train times, saving for a Hatchery: its effect is easier to measure once the workers go where SC2's go), then the rest of the ladder.
 - **Working branch:** `issue-916-one-rule-round-corners`, cut from `main` on 2026-12-26. Everything before it is on `main`.
 
 Update this section at the end of every session: score before and after, next step. Replace, do not add: what was found goes to the physics doc, what is left goes under its rung.
@@ -73,7 +73,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
 | 2 | Decide stay or leave exactly as SC2 for two workers on one patch | Open. 696 of 12644 arrivals differ | #902 | `ArrivalDecisionTest` |
 | 2a | Let a worker leave a patch on the same loop as SC2 | **Closed.** | — | `NextHarvestTest`, `GameStartTest` |
-| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | Waits for 2. 821 of 4291 choices of patch differ (outside the sweeps) | #903 | `ArrivalDecisionTest` |
+| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. 821 of 4291 choices of patch differ (outside the sweeps) | #903 | `ArrivalDecisionTest` |
 | 4 | Match SC2 at 24 and 36 workers, where being sent on cascades | Waits for 3 | #904 | `ArrivalDecisionTest` |
 | 5 | Several workers on gas: who goes in, who waits, where | Waits for 1l and 2 | #905 | to be written |
 | 6 | Workers taken off or added: rebalancing as SC2 does it | Waits for 3 to 5 | #906 | to be written |
