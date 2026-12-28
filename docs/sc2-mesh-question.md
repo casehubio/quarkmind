@@ -6,7 +6,7 @@ I am writing an emulator that must put a worker (Probe) where StarCraft II puts 
 
 The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What was missing is the rule that chooses the aim.** Most of it is found now (2026-12-27): a constrained Delaunay mesh, an ordinary A\*, a funnel, and leaving out points by line of sight. What is left are the questions at the end.
 
-As a script this is exact on every loop of 3228 of 3299 recorded walks, 2321 of 2322 between the main building and the minerals. The 71 others are nearly all from one mineral patch to another. Only games without a live opponent count (since 2026-12-28).
+As a script this is exact on every loop of 3246 of 3299 recorded walks, 2321 of 2322 between the main building and the minerals. The 53 others are nearly all from one mineral patch to another. Only games without a live opponent count (since 2026-12-28).
 
 ## What I believe SC2 does
 
@@ -47,16 +47,7 @@ Rebuilt from the footprints alone, with nothing fitted, this mesh contains every
 ## What does not fit
 
 1. **Which side of the target is open: nearly solved** (2026-12-28). SC2 never enters P7 by its left side, nor P5 by its right one, though that is shorter; it does enter P4 and P6 by such sides. The two rules under "The ground" give all of it but one walk, P3 to P0, which goes in by P0's right side, where the same triangle should be shut.
-2. **Ties.** Where four or more corners lie on one circle the mesh can be cut either way. SC2's cuts, read off from the walks (corners as on the base above, NW = upper left):
-
-   | Place | This base | Mirrored base |
-   |---|---|---|
-   | P2 and P7 | P7SW–P2NE | the same |
-   | P1, P2, P6, walking to P6 | P1NW–P6NW | the same |
-   | inside P6, walking to P6 | P6SW–P2SE | P6NW–P1NE |
-   | inside P4, walking to P4 | P4NW–P7NW | P4SW–P5SE |
-
-   The cuts at P6 are read off from the way SC2 takes, not from a point it steers for, so they are less sure. No order of building the mesh out of 144 gives all of them, and no fixed diagonal does.
+2. **Ties: solved** (2026-12-28). Where four or more corners lie on one circle, SC2's cuts are those of a mesh built corner by corner, where a new corner exactly on the circle of a triangle leaves it alone. Footprints come in the order of their unit numbers (this base P3 P2 P4 P1 geyser P6 P7 P5 geyser P0 nexus, mirrored base P3 P1 P0 P4 geyser P5 P2 P6 geyser P7 nexus), corners in the order of `Shape/Offsets` in SC2's FootprintData.xml, then the edge of the ground, clockwise. This gives every cut that a point tells.
 3. **A step that is too long.** The push that keeps a worker 1024 fp away from a footprint can make a step longer than the top speed of 720 fp. (A step that is longer by rounding alone, without a push, is always cut back, 74 loops.) After a push SC2 does one of two things, both exact in whole fp: it cuts the step back to 720 along its direction (20 loops), or takes the middle between start and pushed end (57 loops). Starts nearer than 1025.7 fp to the corner are all halved, starts from 1033.5 fp on are all cut; between them both occur.
 4. **Round the main building (walks D and E), move orders to a point.** On walk D the first aim lies on a line that passes the corner (123.5, 46), in the coordinates of that walk, at 1266 fp, less than 1280. If the point is 1280 from the corner, it lies 21.2 degrees from the vertical. No mesh edge I know leaves the corner in that direction. On walk E, round the open side at corner (125.5, 51), it would be 2.9 to 3.0 degrees. Not looked at again since the rules above were found.
 
@@ -115,7 +106,7 @@ Walk E, move order to (485376, 198656), start (531456, 198656):
 ## Questions
 
 1. Is it known that an engine leaves out a corner that lies on an edge already in the mesh, and decides by a triangle's middle whose it is? That gives the shut sides of P7 and P5 and the open ones of P4 and P6, but one walk from P3 to P0 speaks against it.
-2. Which rule cuts the mesh where corners lie on one circle, if neither a fixed diagonal nor the order of building fits?
+2. Which length does the A\* compare? The mesh is known now, but SC2 still goes the other way round a patch than an A\* that measures to the nearest point of each edge, nearly always on the way to P6. Measuring to where the straight line to the target meets the edge is better, not right.
 3. When would an engine halve a step that is too long, and when cut it back to the top speed?
 4. Which mesh corner gives the first aim of walks D and E?
 5. Do you know a source that describes SC2's own handling of the radius in the funnel?

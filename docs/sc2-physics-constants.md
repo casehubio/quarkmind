@@ -49,7 +49,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 | **sc2-arcade-watcher**, file formats: https://github.com/sc2-arcade-watcher/sc2-file-format-docs | Has notes on ground movement and pathing | Those notes, for path finding |
 | **Simulating Starcraft**: https://walnut356.github.io/posts/simulating-starcraft-p1/ and [part 2](https://walnut356.github.io/posts/simulating-starcraft-p2/) | Fixed point with 12 fractional bits | Movement, if later parts exist |
 | **cis5603**, a clone measured through the API: https://github.com/liyihai-official/cis5603 (`docs/en/fixed-point.rst`, `sc2_pathing/sim/navmesh.py`) | Positions are multiples of 1/4096. Shortens each triangle edge along itself: right at the patches, wrong where an edge runs back along a side. Turns the steps of a cliff into slanted edges: right (chunk T) | — |
-| **SC2GameData**: https://github.com/SC2Mapster/SC2GameData (`UnitData.xml`, `FootprintData.xml`; read all layers, `void.xml` replaces parts of `liberty.xml`) | Footprint shapes, unit speeds, acceleration | Fields on path finding |
+| **SC2GameData**: https://github.com/SC2Mapster/SC2GameData (`UnitData.xml`, `FootprintData.xml`; read all layers, `void.xml` replaces parts of `liberty.xml`) | Footprint shapes, unit speeds, acceleration; the order of a footprint's corners, which decides how the mesh is cut (chunk I) | Fields on path finding; `Shape/Borders` |
 | **Galaxy reference**: https://mapster.talv.space/galaxy/reference and https://mapster.talv.space/data/class_c_unit.html | `SquareRoot` and its fixed type; meaning of the unit fields | Pathing functions |
 | **SC2Mapster**: [square root thread](https://web.archive.org/web/20190720204110/https://www.sc2mapster.com/forums/general/general-chat/232596-starcraft-2-square-root-function-behaviour), [type Fixed](https://sc2mapster.fandom.com/wiki/Types/Fixed), [chat logs](https://infobot.rikers.org/%23sc2mapster/) | Script square root is exact, cut down to 1/4096 | — |
 | **SC2 editor guides**: https://s2editor-guides.readthedocs.io ([maths functions](https://s2editor-guides.readthedocs.io/New_Tutorials/03_Trigger_Editor/045_Math_Functions/)) | Rounding of script reals; does not apply to unit steps | — |
@@ -416,11 +416,11 @@ What this means: the step, the braking, the stop at the outline and the push out
 
 **Rung 1o, #916, found 2026-12-25; in a script, not yet in the game code.** `profiler/path-finder.py` replays every recorded walk without any of the small rules above. It is the way games usually do it: a mesh, a funnel, smoothing by line of sight, and following the points.
 
-*State on 2026-12-28:* right on 3228 of the 3299 walks recorded without an opponent: all but 1 of 2322 under one order (nexus to patch, and home), all but 70 of 977 from patch to patch; 754 loops are wrong (`profiler/compare-walks.py`). Recordings with a live opponent are not read since that day ("Only recordings without an opponent" in the log). Numbers of walks with an earlier date, here, in the log and in "What does not work", were counted on up to 8978 walks, 5679 of them with an opponent. What is open: `docs/sc2-worker-ladder.md`, rung 1o. This part says how the rule stands now; the log after it says how each part was found, with the dead ends.
+*State on 2026-12-28:* right on 3246 of the 3299 walks recorded without an opponent: all but 1 of 2322 under one order (nexus to patch, and home), all but 52 of 977 from patch to patch; 563 loops are wrong (`profiler/compare-walks.py`). Recordings with a live opponent are not read since that day ("Only recordings without an opponent" in the log). Numbers of walks with an earlier date, here, in the log and in "What does not work", were counted on up to 8978 walks, 5679 of them with an opponent. What is open: `docs/sc2-worker-ladder.md`, rung 1o. This part says how the rule stands now; the log after it says how each part was found, with the dead ends.
 
 *The path*, one way for every search, out and home:
 
-1. Triangles between the corners of all footprints and of the ground's edge (constrained Delaunay). The edge comes from the pathing grid SC2 gave us, in whole tiles (since 2026-12-26; before, a coarse frame drawn by hand). **Every inner corner of that edge is cut at 45 degrees, one tile along each wall** (since 2026-12-28, chunk T), so a staircase of single tiles becomes one slanted line through its outer corners. The target can be walked through. **Its corners on the side of a patch made earlier are left out, and a triangle whose middle lies exactly on its side is shut** (since 2026-12-28, chunk F).
+1. Triangles between the corners of all footprints and of the ground's edge (constrained Delaunay). The edge comes from the pathing grid SC2 gave us, in whole tiles (since 2026-12-26; before, a coarse frame drawn by hand). **Every inner corner of that edge is cut at 45 degrees, one tile along each wall** (since 2026-12-28, chunk T), so a staircase of single tiles becomes one slanted line through its outer corners. The target can be walked through. **Its corners on the side of a patch made earlier are left out, and a triangle whose middle lies exactly on its side is shut** (since 2026-12-28, chunk F). **Where four or more corners lie on one circle, the one that came into the mesh last is cut off by itself** (since 2026-12-28, chunk I): footprints in the order SC2 made them, corners in the order of its `FootprintData.xml`, then the ground's edge.
 2. A\* through the triangles, pulled tight (funnel). It goes from edge to edge by the nearest point of the next (shortened) edge, adds the straight distance to the target, and a triangle is done when the first way to it comes up in the search, as in any A\* (since 2026-12-28; before, it was done as soon as a neighbour had seen it). Every edge is shortened by 1280 fp at a footprint's corner, the target's too. So the place where the target is entered can be a point of the path. The worker steers for the centre then, not for that place. Only the points of the finished path are pushed off the footprints in the way, to 1280 fp (since 2026-12-26, chunk D2 below; before, the ends of the edges were pushed first and the path pulled tight round them).
 3. Points nearer than 1024 fp to the worker are left out, and so is every point nearer than 1024 fp to the one before it (the second half since 2026-12-27, chunk O). Not the point the worker is on its way to, unless it is the last one (chunk A). "The last point" is the last one after this step.
 4. A point goes when its neighbours see each other (the clear line of rung 1e). The line must pass the target's own corners at 1024 fp too (since 2026-12-26, chunk F2). From the worker on (since 2026-12-27, chunk P).
@@ -450,33 +450,34 @@ In short: only the *last* point is let go of early; every other one is kept unti
 | Looking again while walking | A blocked leg is searched again |
 | A point within 395 fp skipped from rest | Points within 1024 fp are left out |
 
-| Part switched off or changed (2026-12-28, without an opponent) | Exact walks lost, of 3299 (`compare-walks.py stay=0` and so on) | Wrong loops, against 754 with the rule |
+| Part switched off or changed (2026-12-28, without an opponent) | Exact walks lost, of 3299 (`compare-walks.py stay=0` and so on) | Wrong loops, against 563 with the rule |
 |---|---|---|
-| Take the next point on arrival: never (`arrive=0`) | 627 | +9184 |
-| No smoothing (`smooth=none`) | 449 | +5277 |
-| Entry into the nexus is no point (`entry=0`) | 223, 1 won | +772 |
-| Points rounded away from the corner, not on the map's axes (`rounding=away`) | 103 | +158 |
-| Points pushed off before the path is pulled tight (`late=0`) | 65, 1 won | +517 |
-| 1024 fp for near points: 1000 or 1060 | 19 or 40 | +36 or +40 |
-| Points near the one before stay (`chain=0`) | 32 | +319 |
+| Take the next point on arrival: never (`arrive=0`) | 633 | +9130 |
+| No smoothing (`smooth=none`) | 467 | +8390 |
+| Entry into the nexus is no point (`entry=0`) | 258 | +1073 |
+| Points rounded away from the corner, not on the map's axes (`rounding=away`) | 104 | +158 |
+| Points pushed off before the path is pulled tight (`late=0`) | 67 | +630 |
+| 1024 fp for near points: 1000 or 1060 | 19 or 40 | +34 or +41 |
+| Points near the one before stay (`chain=0`) | 38 | +336 |
 | A step longer than 720 fp by rounding stays (`cut=0`) | 19 | +52 |
-| Never search again when the line is blocked (`research=0`) | 22 | +652 |
-| Search again even if only this point is left out (`stay=0`) | 16 | +127 |
-| The target's corners on an earlier patch stay in the mesh (`made=0`) | 16, 1 won | +369 |
-| A triangle with its middle on the target's side stays open (`middle=0`) | 14, 1 won | +342 |
-| Push off the whole footprint at once (`sides=0`) | 9 | +13 |
+| Never search again when the line is blocked (`research=0`) | 24 | +878 |
+| Search again even if only this point is left out (`stay=0`) | 12 | +127 |
+| The target's corners on an earlier patch stay in the mesh (`made=0`) | 37, 4 won | +545 |
+| A triangle with its middle on the target's side stays open (`middle=0`) | 35, 1 won | +560 |
+| Corners on one circle cut from upper left to lower right on the map (`order=0`) | 24, 6 won | +191 |
+| Push off the whole footprint at once (`sides=0`) | 8 | +9 |
 | The point the worker is on its way to is left out when near (`keep=0`) | 7 | +8 |
-| Never halve a step (`half=0`) | 8 | +31 |
+| Never halve a step (`half=0`) | 4 | +31 |
 | The target's own corners do not count (`own=0`) | 2 | -2 |
 | The inner corners of the ground's edge are not cut (`slant=0`) | 0 | +68 |
 | The next step may start from more than 720 fp (`cap=0`) | 0 | +10 |
-| Smoothing from the end backwards (`smooth=back`) | 0 | +90 |
+| Smoothing from the end backwards (`smooth=back`) | 3 | +128 |
 
 *What limits it.*
 
 - No walk is needed from P3 to P0, nor from P6 to P1 (`rest`) or P2 (`sent`): the worker already stands inside the outline of the second patch. At P6 that depends on the side it stands on.
 - *Thin.* The rule was worked out on recordings from one map.
-- *Where four or more corners lie on one circle*, the script's tie rule, upper left to lower right on the map, is a guess and right only in part: chunk I in the log below lists SC2's own cuts at six places. The rule behind them is not known. `fix-p0-q25-a` 46, between the nexus and P1 on the top base, seemed to speak against it; it is exact since chunk D2.
+- *Where four or more corners lie on one circle*, five places on both bases show SC2's cuts. That the ground's edge comes after P3 and runs clockwise rests on two of them.
 - *Still open:* (`corner-s2-a` 46 and `like-for-like-24w-run6` to P7 are exact since 2026-12-26, `like-for-like-24w-run6` to P1 since 2026-12-27.) `corner-s1-a` 2 loops instead of 46, both past P4 (22 before chunk T: the cliffs were the cause after all). `p2p-rest-p5-p6-top` 141, home from P6, one loop (chunk N).
 - *What failed:* the table "What does not work" below.
 
@@ -502,7 +503,7 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 
 | No. | Idea | Result | Tried |
 |---|---|---|---|
-| 6 | Another way of measuring in A\*: funnel, path pulled tight, middles of edges, centres of triangles, nearest points, number of triangles, Demyen's lower bound; to the centre or to the side; the first or the best way to a triangle | None makes SC2's side of P7 the shorter one. 70 to 145 of 370 sampled walks wrong; the measures that depend on triangles lose 153 to 482. Best: centres by the middles of the edges, 104 / 65. Without an opponent (2026-12-28), 37 forms on 595 walks where SC2 chooses a side, won / lost: middles of the edges 51 / 47, where the straight line to the target crosses the edge 32 / 10 and 3 / 20 on a third of all others, from the target back 33 / 22 and 2 / 25; distance as the longer axis plus a part of the shorter 1 / 4. None meets the four tipping points | **7 times**: "choice of side" b, d and g, F2, F3, G1 |
+| 6 | Another way of measuring in A\*: funnel, path pulled tight, middles of edges, centres of triangles, nearest points, number of triangles, Demyen's lower bound; to the centre or to the side; the first or the best way to a triangle | None makes SC2's side of P7 the shorter one. 70 to 145 of 370 sampled walks wrong; the measures that depend on triangles lose 153 to 482. Best: centres by the middles of the edges, 104 / 65. Without an opponent (2026-12-28), 37 forms on 595 walks where SC2 chooses a side, won / lost: middles of the edges 51 / 47, where the straight line to the target crosses the edge 32 / 10 and 3 / 20 on a third of all others, from the target back 33 / 22 and 2 / 25; distance as the longer axis plus a part of the shorter 1 / 4. None meets the four tipping points. On the mesh cut as SC2 does (chunk I), 30 forms: where the line to the target meets the edge 28 / 10, a lead; no other is worth it | **8 times**: "choice of side" b, d and g, F2, F3, G1 |
 | 7 | Tight path only up to the edge | 20 / 6 (P0 to P3 and to P6). Not a dead end, only not good enough. P7 stays wrong | F2 |
 | 8 | More weight on the straight distance to the target (1.5, 2, 4 times), or that distance alone | 5 to 15 won, 17 to 64 lost of every third walk | "choice of side" |
 | 9 | Searching from the target to the worker | 181 of 464 wrong, 138 without it | F3 |
@@ -512,9 +513,9 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 
 | No. | Idea | Result | Tried |
 |---|---|---|---|
-| 11 | One diagonal for both bases, mirrored: upper left to lower right | 4 / 20; on the bottom base again 9 / 29. 25 of the 29 by another way, 4 to P4 by a point, so it is really wrong inside P4. Without an opponent 8 / 28, and 72 / 29 since chunk F is solved in part: better, but the 4 to P4 are still lost by a point | **Twice**: I, 2026-12-27 |
+| 11 | One diagonal for both bases, mirrored: upper left to lower right | 4 / 20; on the bottom base again 9 / 29. 25 of the 29 by another way, 4 to P4 by a point, so it is really wrong inside P4. Without an opponent 8 / 28, and 72 / 29 after the first cause of chunk F; the rule is the order of building (chunk I) | **Twice**: I, 2026-12-27 |
 | 12 | The same, lower left to upper right | 12 / 11, 5 of them whole walks to P4. Without an opponent 18 / 17, 16 of the lost ones on the top base | I |
-| 13 | The order in which SC2 made the patches | 144 orders of building: at best 8 of the 12 cuts of chunk I. No order can shut P7's side: there is only one Delaunay triangulation round it | I; for the diagonal point also rung 1i |
+| 13 | The order in which SC2 made the patches, alone | Right, together with the geysers and the order of the corners (table below). It cannot shut P7's side: there is only one Delaunay triangulation round it | I, I again |
 | 14 | Turning the cut between P2 and P7 alone | No walk to P7 changes as long as the script goes in by the left side | **4 times**: D, "choice of side" g, I, 2026-12-27 |
 | 15 | Turning any other cut, for the ways to P6 | 673 variants; on the top base never fewer than 26 of the walks go the wrong way | G1 |
 | 16 | Reading a cut off from walks won and lost | A cut changes the way the search takes as well as the points, so this gave a wrong result at P2 and P7. Read it off from points that exist with one cut only | I, 2026-12-27 |
@@ -549,11 +550,12 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 35 | The triangle the worker starts in decides which way round the patch it leaves | Of four tipping points (P0 to P3, P1 to P6, both bases) one lies on an edge of the mesh, three inside a triangle | recorded again |
 | 36 | The search goes to another point of the target than its centre | P3 and P6, both bases, 44 points of the footprint each: the centre is best three times. Only for P6 on the top base a point 0.25 tiles to the right is better (23 / 2), on the bottom base the same point is worse (5 / 7) | G1 |
 
-*Called a dead end once, right today.* A failure counts for the script of its day. These four failed because something else was still wrong:
+*Called a dead end once, right today.* A failure counts for the script of its day. These five failed because something else was still wrong:
 
 | Idea | Failed | Became right |
 |---|---|---|
 | A corner of the target on the side of an earlier patch is left out (was row 3) | 67 / 2 and 8 / 1, one lost walk with a live opponent | Chunk U, together with the triangle whose middle lies on the side |
+| The mesh is cut in the order SC2 made the patches (was row 13) | 144 orders, at best 8 of 12 cuts | Chunk I again: with the geysers in the order, the corners as in SC2's data, and cuts read off without an opponent |
 | Leaving out points from the worker on instead of from the end | F2: 158 lost | Chunk P, after chunk O had removed the points that stand too close together |
 | "The last point" is judged on the path before smoothing, for both rules | D2: 13 / 4 | Chunk O |
 | The target's sides are shortened by 1280 fp as well | Before A: 68 / 1307, but the test had a mistake: a corner of P0 lies on P3's outline and was taken for the entrance | Chunk D |
@@ -588,8 +590,9 @@ What each chunk found. Its failed ideas are in the table above, by number. The c
 | T | The inner corners of the ground's edge are cut at 45 degrees | 1 / 1, 78 loops fewer |
 | E again | A triangle is done when it comes up in the search, not when it is first seen | 5 / 1, 16 loops more |
 | F, first cause | The target's corners on the side of an earlier patch are left out; a triangle with its middle on the target's side is shut | 62 / 2 |
+| I, and F's second cause | Corners on one circle: cut as if the mesh was built corner by corner, in SC2's order | 97 / 21 |
 | R, S, P0 to P3 | Real, shown by recordings without an opponent; those with one contradicted each other. P0 to P3 and most of R are the same fault as G1 | – |
-| F (second cause: the cut between P2 and P7), I, G1, G2c, K, P | Open, read off as far as it goes | – |
+| G1, G2c, K, P | Open, read off as far as it goes | – |
 
 ##### First test on walks it was not made from (2026-12-26)
 
@@ -753,7 +756,7 @@ With (1), (3) and all touching sides but P6's shut, 129 more walks are exact (P5
 
 *Open: how SC2 cuts the mesh where more than four corners lie on one circle.* The 9 walks lost by 1 fp are all on the top base, from P3. The script has an edge there from P0's upper left corner to the geyser's (122.5, 167); SC2 does not. On the bottom base our tie rule leaves that edge out, and the walks from the same places are right. Five corners lie on that circle: P0's and the geyser's (122.75, 165.75), (122.5, 166), (122.5, 167), (122.75, 167.25).
 
-##### Chunk I, open: how SC2 cuts the mesh where corners lie on one circle
+##### Chunk I: how SC2 cuts the mesh where corners lie on one circle (solved later, see the end of this log)
 
 *Chunk I (2026-12-26): SC2's own cuts, read from the walks.* Each place was cut the other way, one at a time, and the walks counted. Names as on the top base; the script's tie rule is a guess and is right only in part:
 
@@ -1054,7 +1057,42 @@ Of the 3299: 86 wrong before, 71 now, won 16, lost 1; 1123 wrong loops before, 7
 
 *Why it took so long.* Row 3 was given up on 2026-12-27 because its mild form lost one walk, `sweep-rank-p2-bot` 525, recorded with a live opponent; and its other form shut every triangle across the side, which loses 606 walks at P6.
 
-*Left of chunk F:* the cut between P2 and P7 on the bottom base. The mirrored diagonal (row 11) now wins 72 and loses 29, 4 of them to P4 by a point.
+*Left of chunk F:* the cut between P2 and P7 on the bottom base; solved in the next entry.
+
+##### How SC2 cuts the mesh: corner by corner, in the order it made the footprints
+
+*Solved 2026-12-28 (chunk I, with the second cause of chunk F; row 13).* Where four or more corners lie on one circle, a mesh can be cut in more than one way. SC2's cuts are those of a mesh built corner by corner, when a new corner that lies exactly on the circle of a triangle leaves that triangle as it is. So of the corners on a circle the one that came last is cut off by itself. In the script: every corner counts as if it lay a trace outside its circle, the later it came the more. The order:
+
+1. **The footprints in the order SC2 made them**, by unit number, the same in the six clean recordings `like-for-like-*` (their rows `others` hold the geysers): top P3 P2 P4 P1 G0 P6 P7 P5 G1 P0 nexus, bottom P3 P1 P0 P4 G0 P5 P2 P6 G1 P7 nexus. G0 is the geyser at (121.5, 166.5), G1 the one at (131.5, 156.5).
+2. **The corners of one footprint in the order of SC2's own data** (`FootprintData.xml`, `Shape/Offsets`). Patch: lower left, upper left, upper right, lower right on the map. That order was worked out from the walks first and then found in the file.
+3. **The ground's edge after P3, clockwise on the map.** This is the thin part: two places tell, one on each base, both behind P3, and there were two yes-or-no choices to make.
+
+| Place, corners as on the top base | SC2, top | SC2, bottom | Lost with the other cut, top / bottom |
+|---|---|---|---|
+| P2 and P7, on the way to P7 | P7SW–P2NE | P7SW–P2NE | 45 / 67 |
+| Inside P4, on the way to P4 | P4NW–P7NW | P4SW–P5SE | 4 / 4 |
+| Nexus and P1 | N(127, 160.5)–P1SW | N(127, 158.5)–P1NW | 4 / 2 |
+| P0 and G0 | no edge from P0 to (122.5, 166) | that edge | 9 / 6 |
+| P3 and the ground's edge | (122, 173)–P3NE | P3NW–(130, 173) | 9 / 9 (gives point 3) |
+
+G0 was made before P0 on the top base and after it on the bottom one: that is why the two differ. "Upper left to lower right on the map" was right by chance at all these places but P2 and P7, bottom.
+
+| All 9280 clean walks | Wrong | Loops | Won / lost |
+|---|---|---|---|
+| Before | 200 | 1938 | |
+| Order of footprints and corners, the ground first | 133 | 1113 | 97 / 30 |
+| The ground after the footprints, clockwise | 124 | 1086 | 97 / 21 |
+| The ground after them, anticlockwise | 142 | 1140 | 97 / 39 |
+
+Of the 3299: 71 wrong before, 53 now, won 24, lost 6; 754 wrong loops before, 563 now. **No walk from P0, P3, P4 or P5 to P7 is wrong any more on the bottom base; chunk F is closed.**
+
+*Lost, all 21 on the way to P6, all because the worker goes the other way round (G1):* old files `p2p-rest-p7-p6-bot` 46, `like-for-like-24w` 3768, 4141, 4275 and 4361, `like-for-like-36w` 7099; new files `sweep-c2-bot-a` 9258, `sweep-c2-top-a` 10556, `sweep-c3-top-a` 514, 1716 and 2915, `side-5w-p7-bot-a` 82, `side-8w-p4-bot-a` 81, `corner-s1-bot-a` 90, `corner-s2-bot-a` 89, `corner-s3-bot-a` 90, `start-12w-bot-a` 40, `gather-36w-p0-long-bot-a` 276, 359, 634 and 735.
+
+*What speaks against it.* The gap between P1 and P2, on the way to P6, bottom base: cut the other way by hand, 2 walks fewer are wrong (122) and 274 loops fewer. No point tells there, only the way taken. In the map's own directions, patches, order and corners round that gap are the same on both bases, so no order of building can cut it differently; more likely the cut makes up for the wrong measure of length. *Not decided:* G1 and P1, one walk each way.
+
+*Why it failed before (row 13).* 144 orders were tried, of patches and corners, against a list of 12 cuts, half of them read off from the ways to P6 and with a live opponent. The geysers' place in the order was not known.
+
+*The measures of length once more on this mesh (row 6).* The places where the four tipping points were read off are cut otherwise now. 30 forms on 595 walks with a choice and every third of the others. One is better than the script: **measured to the place where the straight line from the last point to the target meets the next edge: 28 won, 10 lost.** Not in the script; it is where G1 goes on.
 
 #### Nobody comes nearer than 1024 fp to a footprint
 
