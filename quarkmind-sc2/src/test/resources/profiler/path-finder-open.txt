@@ -122,6 +122,5 @@ P7 to P6 | top | like-for-like-24w-run2 | loop 3959 | tag 4358668291 | sent on b
 P7 to P6 | top | like-for-like-24w-run2 | loop 4511 | tag 4359454723 | sent on by SC2 | G2c | 1
 P7 to P6 | top | p2p-rest-p7-p6-top | loop 46 | tag 4355522562 | p2p-rest | G1 | 3
 P7 to P6 | top | p2p-sent-p7-p6-top | loop 78 | tag 4357095426 | p2p-sent | G2c | 1
-home from P6 | top | p2p-rest-p5-p6-top | loop 141 | tag 4354211842 | one order | single | 1
-to P3 | bottom | corner-s1-bot-a | loop 46 | tag 4357619714 | one order | P4 past | 2
-to P3 | top | corner-s1-top-a | loop 46 | tag 4357619714 | one order | P4 past | 2
+to P3 | bottom | corner-s1-bot-a | loop 46 | tag 4357619714 | one order | P | 2
+to P3 | top | corner-s1-top-a | loop 46 | tag 4357619714 | one order | P | 2

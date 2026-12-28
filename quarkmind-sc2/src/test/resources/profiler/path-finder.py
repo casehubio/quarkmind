@@ -16,12 +16,12 @@ The path (Net.route), one way for every search, on the way out and on the way ho
      Where four or more corners lie on one circle, the mesh is cut as if it was built corner by corner: a new corner on the circle of
      a triangle leaves it as it is. Footprints in the order SC2 made them, corners in the order of its FootprintData.xml.
   2. A* through the triangles, from edge to edge by the nearest point, then pulled tight (funnel). Every edge is shortened by 1280 fp
-     at a footprint's corner, the target's too. So the place where the target is entered can be a point; the worker steers for the
-     centre then. Only the points of the finished path are pushed off the footprints that are in the way.
+     at a footprint's corner, the target's too. So the place where the target is entered can be a point, and it is one like any
+     other. Only the points of the finished path are pushed off the footprints that are in the way.
   3. Points nearer than 1024 fp to the worker, or to the point before, are left out; not the one the worker is on its way to, unless
      it is the last. "The last point" is the last one after this step.
   4. From the worker on, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp,
-     and the target's corners too.
+     and the target's corners too, except for the place of entry, which lies at such a corner.
 Walking (follow), on each loop:
   - the point steered for is nearer than the last step was long: the worker is there, take the next one
   - if not, it is the last point of the path (before step 4), and the line to the target is clear: go there
@@ -393,7 +393,8 @@ class Net:
         if PARTS['smooth'] == 'none': return way, last
         i = 0 if PARTS['smooth'] == 'forward' else len(way) - 1
         while 0 <= i < len(way):
-            gone = way[i] not in self.entries and self.sees(way[i - 1] if i else pos, way[i + 1] if i + 1 < len(way) else self.target)
+            sees = self.clear if way[i] in self.entries else self.sees   # it lies at the target's own corner, so that one does not count
+            gone = sees(way[i - 1] if i else pos, way[i + 1] if i + 1 < len(way) else self.target)
             if gone: way.pop(i)
             if PARTS['smooth'] != 'forward': i -= 1
             elif not gone: i += 1
@@ -411,8 +412,8 @@ class Net:
         return PARTS['stay'] and new and new[0] in way[1:]
 
     def aim(self, way):
-        """The place where the target is entered counts as a point of the path, but the worker steers for the centre."""
-        return self.target if not way or way[0] in self.entries else way[0]
+        """What the worker steers for: the next point, or the target's centre."""
+        return way[0] if way else self.target
 
 
 NETS = {}

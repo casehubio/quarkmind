@@ -6,14 +6,14 @@
 
 ## Where we are (2026-12-28)
 
-**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. **Since 2026-12-28 recordings with a live opponent are not read any more** (see Decisions): they change our workers' ways, so they can keep a wrong rule in or throw a right one out. Of 8978 walks 3299 are left. **The recordings made again without one (#899) are coming in** to `profiler/noenemy/`; those of priority 1 and 2 are counted below, the others when they are committed and `--pin` has run. They show that R, S and P0 to P3 are real faults, and that SC2 always goes the same way from the same place. G1 with P0 to P3 and R, one fault, was tried on them and is set aside after two failed ideas. **Why SC2 never goes in by P7's left side is solved, and so is how it cuts the mesh** (chunks F and I): corner by corner, in the order it made the footprints. What is left is nearly all one fault, G1, which way round. G1 was tried on the new mesh and is set aside after two failed ideas, with one finding: the script's measure is off by a constant, the same for all 99 places from P4, P5 and P7 on a base. Next: chunk U, rows 5 and 7 first.
+**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. **Since 2026-12-28 recordings with a live opponent are not read any more** (see Decisions): they change our workers' ways, so they can keep a wrong rule in or throw a right one out. Of 8978 walks 3299 are left. **The recordings made again without one (#899) are coming in** to `profiler/noenemy/`; those of priority 1 and 2 are counted below, the others when they are committed and `--pin` has run. They show that R, S and P0 to P3 are real faults, and that SC2 always goes the same way from the same place. G1 with P0 to P3 and R, one fault, was tried on them and is set aside after two failed ideas. **Why SC2 never goes in by P7's left side is solved, and so is how it cuts the mesh** (chunks F and I): corner by corner, in the order it made the footprints. What is left is nearly all one fault, G1, which way round. G1 was tried on the new mesh and is set aside after two failed ideas, with one finding: the script's measure is off by a constant, the same for all 99 places from P4, P5 and P7 on a base. Level 1 was tried next: the walk home from P6 is right, the last 2 are fault P, read off again and set aside. Next: chunk U, rows 5 and 7 first.
 
 **Progress.** `compare-walks.py --progress` prints these two tables and `--pin` writes them here; the gate fails when they are old. A level is reached at 0, not before.
 
 <!-- progress: written by compare-walks.py --pin -->
 | Level | Reached when no walk is wrong any more | Wrong now | State |
 |---|---|---|---|
-| 1 | Nexus to patch and home | 3 of 5992 walks | 3 to go |
+| 1 | Nexus to patch and home | 2 of 5992 walks | 2 to go |
 | 2 | One worker alone, patch to patch | 9 of 216 | 9 to go |
 | 3 | Sent on by SC2, up to 38 workers | 112 of 3072 | 112 to go |
 | 4 | The same rules in the game code, small rules gone | 56 lines in `walk-differences.txt` | 56 to go |
@@ -22,14 +22,13 @@
 |---|---|---|---|---|
 | G2c | a step that is too long: cut back to 720 or halved | 18 | 18 | set aside |
 | G1 | which way round a patch | 71 | 927 | set aside |
-| P | P4's lower left point is let go of early | 18 | 38 | set aside |
+| P | P4's corner point is let go of before the worker is there | 20 | 42 | set aside |
 | S | out of P3, the wrong way at the start | 3 | 9 | open |
 | 1 fp | one loop, 1 fp | 3 | 3 | open |
 | K | P3 to P4 from behind the minerals: over P5's top | 1 | 9 | set aside |
 | P0 side | P3 to P0: goes in by P0's right side, which the rule shuts | 1 | 7 | open |
-| P4 past | from outside, past P4 to P3: 2 loops | 2 | 4 | open |
-| single | not looked into yet | 7 | 71 | open |
-| **All** | 9156 of 9280 recorded walks are exact | **124** | **1086** | |
+| single | not looked into yet | 6 | 70 | open |
+| **All** | 9157 of 9280 recorded walks are exact | **123** | **1085** | |
 <!-- end of progress -->
 
 `--ways` sorts the wrong walks by way and by corner point. Until 2026-12-28 the score was counted on 3299 walks ("53 of 3299"), before that on 8978 with recordings of a live opponent; neither can be compared with this one.
@@ -107,7 +106,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 | `like-for-like-24w-run6` to P7 | 1 loop, 1 fp | exact |
 | `corner-s2-a` | 11 loops, up to 19 fp | exact |
 | `like-for-like-24w-run6` to P1, loop 784 | 2 loops, 1 fp | exact since chunk L |
-| `corner-s1-a` | 46 loops | 2 loops, past P4 (22 before chunk T) |
+| `corner-s1-a` | 46 loops | 2 loops, past P4 (22 before chunk T); it is fault P |
 
 - [ ] `walk-differences.txt` is empty, or each line left has a written reason
 
@@ -124,12 +123,11 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | What is wrong | Start with |
 |---|---|---|---|---|
-| [ ] | **U** Failed ideas that walks with an opponent may have thrown out | — | Rows 5, 7, 18, 25 and 29 of "What does not work" lost few walks, and were judged on walks that do not count any more | Rows 5 and 7: both change the last stretch into the target, where G1's constant can come from. Row 3 is done: it solved the first cause of F |
+| [ ] | **U** Failed ideas that walks with an opponent may have thrown out | — | Rows 5, 7, 18 and 25 of "What does not work" (29 is done, it stays wrong) lost few walks, and were judged on walks that do not count any more | Rows 5 and 7: both change the last stretch into the target, where G1's constant can come from. Row 3 is done: it solved the first cause of F |
 | [ ] | **1 fp** One loop, 1 fp | `like-for-like-24w` 3806, `gather-24w-p0-long-bot-b` 247, `side-7w-p1-bot-a` 76 | The smallest fault there is; three ways, so look for one way of rounding first | Not looked into. The first two steer for P2's upper right corner |
 | [ ] | **S** Out of P3, the wrong way at the start | P3 to P7 top 2, P3 to P6 bottom 1 | 3 walks of 3 loops, up to 125 fp | One of them was lost with row 3, "a triangle with its middle on the target's side is shut" |
-| [ ] | **P4 past** From outside, past P4 to P3 | `corner-s1-top-a` and `-bot-a`, loop 46 | 2 loops each, 62 and 210 fp, the same on both bases | Not looked into |
 | [ ] | **P0 side** P3 to P0 | `like-for-like-24w-run2` 4541 | SC2 goes in by P0's right side, which our rule shuts | One walk against a rule that 124 need. More walks are needed before anything is changed |
-| [ ] | The single walks | 7 | `path-finder-open.txt`, fault "single" | `p2p-rest-p5-p6-top` 141: a lead is in the log |
+| [ ] | The single walks | 6 | `path-finder-open.txt`, fault "single" | Not looked into |
 
 
 *Set aside: needs a new idea first.* New means: not in "What does not work" (physics doc §0). Each has at least two failed ideas there.
@@ -138,7 +136,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 |---|---|---|---|
 | [ ] | **G1**, with **P0 to P3** and most of **R**: which way round | P4, P5 and P7 to P6, P2 to P6, P0 to P3, P1 to P6 | SC2 leaves the left way earlier than the script: from P4, P5 and P7 to P6 always at the same value of the script's measure, about -1100 fp on the top base and -1800 on the bottom one. So a stretch all these ways share is measured wrongly, the gap between P1 and P2 or the way into P6. Failed on the new mesh: rows 6, 37 and 38 |
 | [ ] | **G2c** Cut back to 720 fp or halved | to P6 from P2, P4, P5 and P7, and P6 to P1; one loop each | Both results are exact, when SC2 does which is not known. The start of the unpushed step decides it without an exception, but gives no number |
-| [ ] | **P** P4's lower left points, let go of early | to P0 from P4 and P7, to P1 from P4 and P5 | SC2 lets go within about 1220 fp of P4, though the point is not the last, and keeps P2's point at 1024 fp. What differs is not known |
+| [ ] | **P** P4's corner points, let go of early | to P0 from P4 and P7, to P1 from P4 and P5, to P3 from outside. **The last 2 walks of level 1** | SC2 lets go between 1134 and 1222 fp from P4, for the next point before smoothing, and only at P4. Read off exactly (24 loops, none against it), but what the limit is made of is not known. Failed: rows 26, 27, 29, 39 and 40 |
 | [ ] | **K** P3 to P4 from behind the minerals | `corner-s1-top-a` 98 | One walk is left of it: SC2 goes over P5's top |
 
 *Done:* A, B, C, D, E, D2, H, F2, G2b, D3, G2a, G3, L, M, N, O, J1, J2, Q (it was G2c), T, F, I, the ordinary A\* once more, and the real edge of the ground. What each found and lost: table at the head of the log, physics doc §0, "How the path finder was repaired".

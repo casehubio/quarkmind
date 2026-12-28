@@ -7,6 +7,7 @@ document is worked out again some day, so add it here in the same commit.
   mesh       SC2's cuts, the corners left out, the open and shut sides
   same way   from one place, with one speed, to one patch, SC2 always walks the same way
   sides      where SC2 changes from one way round a patch to the other
+  let go     how near to P4 a worker is when SC2 lets go of P4's point before it is there (fault P)
 
 FAULTS names the fault behind every walk that is still wrong; compare-walks.py --progress counts them.
 Places are in tiles as on the top base; the bottom one is mirrored, y becomes 208 - y.
@@ -155,6 +156,45 @@ def sides(pf, cases):
     return wrong, 'sides: %d places to P6 parted by %s; %d places under P0 and P1' % (count, ', '.join('%s %d to %d' % ('bottom' if b else 'top', max(l), min(r)) for b, (l, r) in sorted(found.items())), xs)
 
 
+# ---- let go ----
+
+# By where the worker goes: SC2 lets go of P4's point from the first distance from P4 on, up to the second, and keeps it at the third and fourth
+LET_GO = {0: (1197, 1218, 1219), 1: (1134, 1222, 1230), 3: (1150, 1173, 1124)}
+
+
+def let_go(pf, cases):
+    """Fault P. Past a corner of P4, with another point to come, SC2 lets go of P4's point long before the worker is there, and steers for
+    the next point that is left when near ones are taken out (step 3), before any is smoothed away (step 4). Only near P4."""
+    found, wrong, other = collections.defaultdict(lambda: ([], [])), [], 0
+    walks = {(c.walk.bottom, c.walk.patch, c.walk.at[:4]): c for c in cases if not c.walk.home and (c.source, c.walk.patch) in ((4, 0), (7, 0), (4, 1), (5, 1), (None, 3))}
+    x0, x1, y0, y1 = [pf.fp(v) for v in (129, 131, 164, 165)]
+    for c in walks.values():
+        w, before = c.walk, False
+        n, map_y = pf.net(w.bottom, False, w.patch), lambda y: pf.MIRROR - y if w.bottom else y
+        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
+        for k, a in enumerate(pf.follow(w)):
+            p, q, v = w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1]) if k else (0, 0)
+            at, reach = (p[0], map_y(p[1])), lambda t: pf.next_place(p, v, (t[0] - p[0], map_y(t[1]) - p[1]), q, boxes) == q
+            raw = n.search(at)
+            if not k or a not in raw[:-1] or not any(math.dist(a, corner) < 1290 for corner in ((x0, y0), (x1, y1))):
+                before = False
+                continue
+            then = next((t for t in raw[raw.index(a) + 1:] if math.dist(t, a) >= 1024), None)
+            keeps, goes = reach(a), any(reach(t) for t in raw[raw.index(a) + 1:] + [n.target])
+            if keeps != goes and not before and then:   # the loop after a let go says nothing: the way has just been searched again
+                near = round(math.dist(at, (min(max(at[0], x0), x1), min(max(at[1], y0), y1))))
+                found[w.patch][goes].append(near)
+                other += goes and not reach(then)
+            before = goes and not keeps
+    if other: wrong.append('%d times SC2 lets go for another point than the next one' % other)
+    for patch, (first, last, kept) in LET_GO.items():
+        keeps, goes = found[patch]
+        outside = [d for d in keeps if (d > last if patch != 3 else d < first)]
+        if not goes or (min(goes), max(goes)) != (first, last) or (max(outside) if patch == 3 else min(outside)) != kept or len(outside) != len(keeps):
+            wrong.append('P4 to P%d: let go at %s, kept at %s' % (patch, sorted(goes), sorted(keeps)[:12]))
+    return wrong, 'let go: %d times at 1134 to 1222 fp from P4, for the next point' % sum(len(g) for _, g in found.values())
+
+
 # ---- faults ----
 
 # name, what is wrong, state, and which walks: f(way, point the script steers for on the first wrong loop, wrong loops, does "cut back" make it right)
@@ -162,12 +202,11 @@ small = lambda wrong: max(max(abs(x), abs(y)) for _, x, y in wrong) <= 2
 FAULTS = [
     ('G2c', 'a step that is too long: cut back to 720 or halved', 'set aside', lambda way, at, wrong, cut: cut),
     ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3),
-    ('P', "P4's lower left point is let go of early", 'set aside', lambda way, at, wrong, cut: at.startswith('P4SW(')),
+    ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
     ('S', 'out of P3, the wrong way at the start', 'open', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
     ('1 fp', 'one loop, 1 fp', 'open', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
     ('K', "P3 to P4 from behind the minerals: over P5's top", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
     ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts", 'open', lambda way, at, wrong, cut: way == 'P3 to P0'),
-    ('P4 past', 'from outside, past P4 to P3: 2 loops', 'open', lambda way, at, wrong, cut: way == 'to P3'),
     ('single', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
 
 
