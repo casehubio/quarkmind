@@ -320,15 +320,16 @@ class Net:
         if pos in self.known: return self.known[pos]
         count, found = itertools.count(), []
         heap = [(0, next(count), i, (), pos, 0) for i, c in enumerate(self.cells) if self.inside(c, pos)]
-        reached = {h[2] for h in heap}
-        while heap:   # A*: to the nearest point of the next edge; the first way to reach a triangle counts
+        done = set()
+        while heap:   # A*: to the nearest point of the next edge; of all ways to a triangle the one that comes up first counts
             _, _, i, gates, at, gone = heapq.heappop(heap)
+            if i in done: continue
+            done.add(i)
             if i in self.goals:
                 found = funnel(pos, gates, self.target)
                 break
             for k, left, right in self.next[i]:
-                if k in reached: continue
-                reached.add(k)
+                if k in done: continue
                 to = nearest(at, left, right)
                 far = gone + math.dist(at, to)
                 heapq.heappush(heap, (far + math.dist(to, self.target), next(count), k, gates + ((left, right),), to, far))

@@ -6,7 +6,7 @@
 
 ## Where we are (2026-12-28)
 
-**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. **Since 2026-12-28 recordings with a live opponent are not read any more** (see Decisions): they change our workers' ways, so they can keep a wrong rule in or throw a right one out. Of 8978 walks 3299 are left. **The recordings made again without one (#899) are coming in:** in the first 72 of them, 65 of 1441 walks are wrong. They show that R, S and P0 to P3 are real faults, and that SC2 always goes the same way from the same place (522 of 522). They are in `profiler/noenemy/` and not in the table below yet. Next: chunk G1 with P0 to P3 and R, which are one fault, on these recordings.
+**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet. **Since 2026-12-28 recordings with a live opponent are not read any more** (see Decisions): they change our workers' ways, so they can keep a wrong rule in or throw a right one out. Of 8978 walks 3299 are left. **The recordings made again without one (#899) are coming in:** in the 240 files of priority 1 and 2, 174 of 6311 walks are wrong. They show that R, S and P0 to P3 are real faults, and that SC2 always goes the same way from the same place (522 of 522). They are in `profiler/noenemy/` and not in the table below yet. G1 with P0 to P3 and R, one fault, was tried on them and is set aside after two failed ideas. Next: chunk U.
 
 | Path finder, recordings without an opponent | Walks | With at least one wrong loop |
 |---|---|---|
@@ -14,7 +14,7 @@
 | `p2p-rest-*`: one worker alone, patch to patch, from rest | 108 | 10 |
 | `p2p-sent-*`: the same, ordered on as it arrives | 108 | 11 |
 | Sent on by SC2 itself | 761 | 64 |
-| **All** | **3299** | **86, on 1107 loops** |
+| **All** | **3299** | **86, on 1123 loops** |
 
 `profiler/compare-walks.py --ways` prints the table of today, sorted by way and by corner point. 6 of the 3299 walks are counted twice, 1 of them wrong. Scores before 2026-12-28 ("289 of 8978") cannot be compared with these.
 
@@ -108,16 +108,16 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 | | Chunk | Walks | What is wrong | Start with |
 |---|---|---|---|---|
-| [ ] | **G1**, with **P0 to P3** and most of **R**: which way round | 48 and G1's in the new files: G1 32, P0 to P3 12, R 4 | SC2 leaves the left way earlier than the script, in every case and on both bases. It compares two lengths, and what it compares depends on the cuts of the mesh | The four clean tipping points in the log ("Recorded again without an opponent"). A measure must meet all four before it is tried on the walks |
-| [ ] | **U** Failed ideas that walks with an opponent may have thrown out | — | Rows 3, 5, 7, 11, 12, 18, 25 and 29 of "What does not work" lost few walks, and were judged on walks that do not count any more | Row 3: one of its forms lost one walk only, `sweep-rank-p2-bot` 525, recorded with an opponent |
+| [ ] | **U** Failed ideas that walks with an opponent may have thrown out | — | Rows 3, 5, 7, 18, 25 and 29 of "What does not work" lost few walks, and were judged on walks that do not count any more | Row 3: one of its forms lost one walk only, `sweep-rank-p2-bot` 525, recorded with an opponent |
 | [ ] | The single walks | 5 | 1 or 2 loops | `like-for-like-24w` 3806 and 4828, `like-for-like-36w` 6739 (1 fp, at P2's upper right corner), `like-for-like-24w` 4722 (P5 to P2), `p2p-rest-p5-p6-top` 141 (home from P6; a lead is in the log) |
 
-*Back since the recordings were made again (2026-12-28):* R, S and P0 to P3 looked as if only the opponent made them wrong. They are real. Of K one walk is left (`corner-s1-top-a` 98). S (out of P3, 2 walks) and the walks that are 1 to 3 fp off (P0 to P3 6, P1 to P6 4) get their own rows once all recordings are in.
+*Back since the recordings were made again (2026-12-28):* R, S and P0 to P3 looked as if only the opponent made them wrong. They are real. Of K one walk is left (`corner-s1-top-a` 98). S (out of P3, 2 walks) and the walks that are 1 to 3 fp off (P0 to P3 6, P1 to P6 4) get their own rows once the scripts read the new folder.
 
 *Set aside: needs a new idea first.* New means: not in "What does not work" (physics doc §0). Each has at least two failed ideas there.
 
 | | Chunk | Walks | Why it stands still |
 |---|---|---|---|
+| [ ] | **G1**, with **P0 to P3** and most of **R**: which way round | 44 and G1's in the new files: G1 32, P0 to P3 8, R 4 | SC2 leaves the left way earlier than the script, in every case and on both bases. It compares two lengths, and what it compares depends on the cuts of the mesh. Failed: rows 6, 15, 35 and 36. Any new measure must first meet the four clean tipping points in the log ("Recorded again without an opponent") |
 | [ ] | **F** P0, P3, P5 and P4 to P7; P6 to P5 | 37: P5 to P7 16, P0 9, P3 7, P4 3, and P6 to P5 2 | Two causes: SC2 never goes in by P7's left side, and between P2 and P7 it cuts the mesh from P7's lower left to P2's upper right corner on both bases, whatever the target. P7's side alone shut by hand: 14 walks won, none lost. Why P7's side is shut and P4's and P0's are not is not known; that those two are open holds without an opponent too (10 walks and 1). P5's right side is shut as well (P6 to P5) |
 | [ ] | **I** How SC2 cuts the mesh where four or more corners lie on one circle | None of its own. Decides half of G1 | The rule is not known: 144 orders of building and both fixed diagonals failed. The cuts in the log were read off from walks won and lost, many with an opponent; read them again by the points, on walks without one |
 | [ ] | **G2c** Cut back to 720 fp or halved | 7: P5 to P6 3, P7 to P6 3, P6 to P1 1, one loop each | both results are exact, when SC2 does which is not known. The start of the unpushed step decides it without an exception, but gives no number |
