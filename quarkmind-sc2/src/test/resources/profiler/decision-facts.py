@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""
+What SC2 does with a worker's order, its harvest and its patches, counted on recordings without an enemy only (rung 2 of
+docs/sc2-worker-ladder.md, #902). SC2 against itself: the emulator is not asked, ArrivalDecisionTest does that.
+RecordingScriptsTest runs it in the Maven build.
+
+  python3 decision-facts.py          every finding with its count; exit code 1 when one does not come out as written here
+  python3 decision-facts.py --show   the same, and every single case that goes against a finding
+
+Each finding says what it proves. The counts are exact. A new recording may raise them: look at each new case against a
+finding first, then write the new count. Nothing else may change them.
+
+"At the dock" is inside the patch's footprint grown by 0.375 tiles with round corners. An arrival is the first such loop under
+that order. "Left" is the number of loops until the worker at the dock has its cargo.
+"""
+import collections, json, multiprocessing as mp, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HELD = os.path.join(HERE, 'path-finder-recordings.txt')
+RICH, POOR = {(125, 165.5), (131, 159.5), (131, 161.5), (130, 164.5)}, {(126, 166.5), (129, 165.5), (132, 160.5), (131, 163.5)}
+CROWD = 24   # workers on the map; the recordings hold 1 to 17, or 24 and 36
+
+# finding: (what it proves, cases for it, cases against it)
+FACTS = {
+    'target': ("A worker's order names another patch only after it arrived at a dock another worker holds. Never on the way, never at an "
+               'empty dock, and never once it has stayed for two loops.', 5546, 0),
+    'next loop': ('The new patch shows on the loop after the arrival. Against it: 7 workers whose order changed one loop later; all had '
+                  'arrived together with another one, or in a crowd of 24.', 5539, 7),
+    'next trip': ('After the drop at the nexus the worker goes to the patch it mined last. There is no home patch.', 8733, 0),
+    '24 or fewer left': ('One worker at the dock with 24 loops or fewer left: the arriving worker stays. In all 20 cases against it some '
+                         'patch had no worker at all, and in 18 of them its own had 3, itself counted ("3 against none").', 1246, 20),
+    '25 left, listed before': ("Exactly 25 left and SC2's unit list names the arriving worker before the one at the dock: it leaves. SC2 "
+                               'handles it first, so for it the harvest has one loop more left.', 61, 1),
+    '25 left, listed after': ("Exactly 25 left and SC2's unit list names it after the one at the dock: it stays.", 60, 0),
+    'two at the dock, up to 17 workers': ('Two or more at the dock: the arriving worker leaves.', 613, 18),
+    'two at the dock, 24 or 36 workers': ('In a crowd that does not hold: SC2 stays about every second time. When it does is not known '
+                                          '(rung 4). For means leaves, against means stays.', 671, 775),
+    'interrupted harvest': ('A harvest that is broken off keeps nothing. Sent back, the worker needs the whole 46 loops from landing to cargo '
+                            'again, whether 10, 25 or 40 loops were done; told to return, it has no cargo.', 20, 0),
+    'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 288, 0),
+}
+
+
+def at_dock(x, y, patch):
+    dx, dy = abs(x - patch[0]), abs(y - patch[1])
+    if dx <= 1 and dy <= .875 or dy <= .5 and dx <= 1.375: return True
+    return dx > 1 and dy > .5 and (dx - 1) ** 2 + (dy - .5) ** 2 <= .375 ** 2
+
+
+def interrupted(d):
+    """Loops from landing to cargo, for every cargo after the harvest was broken off."""
+    rows, out = d['observations'], []
+    for i in range(1, len(rows)):
+        if rows[i]['carrying'] and not rows[i - 1]['carrying']:
+            k = i
+            while (rows[k]['x'], rows[k]['y']) == (rows[k - 1]['x'], rows[k - 1]['y']): k -= 1
+            out.append(rows[i]['gameLoop'] - rows[k]['gameLoop'])
+    return not out if d['then'] == 'return' else bool(out) and set(out) == {46}
+
+
+def read(path):
+    """[finding, holds, where] for every case in one recording."""
+    with open(os.path.join(HERE, path)) as f: d = json.load(f)
+    name, out = os.path.basename(path).replace('-run1.json', ''), []
+    if d.get('opponentRemoved') is not True: return [['LIVE ENEMY', False, name]]
+    say = lambda finding, holds, loop=0: out.append([finding, bool(holds), '%s loop %d' % (name, loop)])
+    if 'interruptLoop' in d:
+        say('interrupted harvest', interrupted(d))
+        return out
+    patches = {int(k): v[:2] for k, v in (d.get('patchPositions') or {}).items()}
+    bottom, order = d['thPosition'][1] < 104, {}
+    for o in d.get('patchObservations') or []:
+        if o.get('minerals') and not any(c[0] == 'minerals' for c in out):
+            at = {(patches[int(k)][0], 208 - patches[int(k)][1] if bottom else patches[int(k)][1]): v for k, v in o['minerals'].items()}
+            say('minerals', at == {**dict.fromkeys(RICH, 1800), **dict.fromkeys(POOR, 900)}, o['gameLoop'])
+        if 'rawOrder' in o: order[o['gameLoop']] = {t: i for i, t in enumerate(o['rawOrder'])}
+    rows = d['observations']
+    if not patches or 'carrying' not in rows[0] or not any('orderTargetTag' in r for r in rows[:400]): return out
+
+    loops, workers = collections.defaultdict(dict), collections.defaultdict(list)
+    for r in rows: loops[r['gameLoop']][r['tag']] = r
+    for l in sorted(loops):
+        for t, r in loops[l].items(): workers[t].append(r)
+    goal = lambda r: r.get('orderTargetTag') if r.get('orderTargetTag') in patches and not r['carrying'] else None
+    docked = lambda r: goal(r) is not None and at_dock(r['x'], r['y'], patches[goal(r)])
+    cargo = {t: [b['gameLoop'] for a, b in zip(rs, rs[1:]) if b['gameLoop'] == a['gameLoop'] + 1 and b['carrying'] and not a['carrying']]
+             for t, rs in workers.items()}
+    for tag, rs in workers.items():
+        mined, late = None, None
+        for i in range(1, len(rs) - 1):
+            before, now, after = rs[i - 1:i + 2]
+            l = now['gameLoop']
+            if not before['gameLoop'] + 1 == l == after['gameLoop'] - 1: continue
+            if now['carrying'] and not before['carrying']: mined = before.get('orderTargetTag')
+            if before['carrying'] and not now['carrying'] and mined in patches:
+                first = next((q['orderTargetTag'] for q in rs[i:i + 4] if q.get('orderTargetTag') in patches), None)
+                if first: say('next trip', first == mined, l)
+            if goal(now) is None or goal(before) is None: continue
+            arrives = docked(now) and not (docked(before) and goal(before) == goal(now))
+            others = [t for t, q in loops[l].items() if t != tag and goal(q) == goal(now) and docked(q)]
+            leaves = goal(after) not in (None, goal(now))
+            if leaves:
+                say('target', arrives and others or late == l - 1, l)
+                say('next loop', arrives and others, l)
+            if not (arrives and others): continue
+            late = l
+            if len(others) > 1:
+                say('two at the dock, 24 or 36 workers' if len(loops[l]) >= CROWD else 'two at the dock, up to 17 workers', leaves, l)
+                continue
+            left = next((c - l for c in cargo[others[0]] if c > l), None)
+            if left is None: continue
+            if left <= 24: say('24 or fewer left', not leaves, l)
+            if left == 25 and l in order and tag in order[l] and others[0] in order[l]:
+                first = order[l][tag] < order[l][others[0]]
+                say('25 left, listed ' + ('before' if first else 'after'), leaves == first, l)
+    return out
+
+
+def main():
+    with open(HELD) as f: files = [l.strip() for l in f if l.strip() and not l.startswith('#')]
+    with mp.Pool(min(8, os.cpu_count() or 1)) as pool: cases = [c for found in pool.map(read, files, chunksize=6) for c in found]
+    wrong = ['a live enemy in ' + c[2] for c in cases if c[0] == 'LIVE ENEMY']
+    for finding, (proves, held, against) in FACTS.items():
+        mine = [c for c in cases if c[0] == finding]
+        no = [c[2] for c in mine if not c[1]]
+        print('%-34s %5d for, %3d against. %s' % (finding, len(mine) - len(no), len(no), proves))
+        if '--show' in sys.argv: print('\n'.join('      against: ' + c for c in no))
+        if (len(mine) - len(no), len(no)) != (held, against):
+            wrong.append('%s: %d for and %d against, written here are %d and %d' % (finding, len(mine) - len(no), len(no), held, against))
+    if wrong: sys.exit('NOT AS WRITTEN:\n' + '\n'.join(wrong))
+
+
+if __name__ == '__main__': main()
