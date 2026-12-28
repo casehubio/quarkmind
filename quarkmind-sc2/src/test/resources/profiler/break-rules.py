@@ -21,7 +21,7 @@ WORKER, BLEND, SIM = MAIN + 'SimulatedWorker.java', MAIN + 'VelocityBlend.java',
 FINDER, TRIANGLES, PUSH = MAIN + 'PathFinder.java', MAIN + 'GroundTriangles.java', MAIN + 'ClearancePush.java'
 CONFIG = 'quarkmind-sc2/src/main/resources/application.properties'
 TESTS = ('RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,LoneWalkTest,BrakeDecisionTest,'
-         'ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy')
+         'ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy,PathFinderTest')   # the last one alone reads walks sent on to another patch
 CMD = ('mvn -q -o resources:resources compiler:compile resources:testResources compiler:testCompile -pl quarkmind-sc2 && '
        "mvn -q -o surefire:test@default-test -pl quarkmind-sc2 -Dtest='" + TESTS + "' -Dquarkus.http.test-port=0")
 # Assumptions: no recording says which way is right, so nothing can hold them. Take one out when a recording does.

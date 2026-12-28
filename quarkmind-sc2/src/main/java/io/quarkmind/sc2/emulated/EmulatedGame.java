@@ -165,8 +165,6 @@ public class EmulatedGame {
     }
 
 
-    private static final int MINERAL_PATCH_SEARCH_RADIUS_FP = SC2Fixed.fromString("12");
-
     List<Resource> findNearbyMineralPatches(Point2d townHallPos) {
         int thxFp = SC2Fixed.fromFloat(townHallPos.x());
         int thyFp = SC2Fixed.fromFloat(townHallPos.y());
@@ -175,7 +173,7 @@ public class EmulatedGame {
                                         int dxFp = SC2Fixed.fromFloat(r.position().x()) - thxFp;
                                         int dyFp = SC2Fixed.fromFloat(r.position().y()) - thyFp;
                                         int dFp = SC2Math.sqrt(SC2Fixed.mul(dxFp, dxFp) + SC2Fixed.mul(dyFp, dyFp));
-                                        return dFp <= MINERAL_PATCH_SEARCH_RADIUS_FP;
+                                        return dFp <= WorkerSimulation.RESOURCE_REACH_FP;
                                     })
                                     .toList();
     }

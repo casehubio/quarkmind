@@ -300,7 +300,7 @@ E1–E6 complete; calibration of the worker economy against real SC2 is in progr
 - `SC2BotAgent` is a CDI bean (`@ApplicationScoped`); injects `TerrainProvider` and extracts the pathing grid in `onGameStart()`
 - Runs full agent loop against `EmulatedGame` with symmetric two-player physics: friendly and enemy each have a `PlayerState`, both share the same `applyIntent()` / `IntentQueue` path
 - Enemy driven by `EnemyBehavior` implementing `PlayerBehavior`: production loop, tech-tree gating (`TechTree`), 9 named strategies across all 3 races via `EnemyStrategyLibrary`, and `ReactiveStrategy` that counter-picks based on observed friendly unit composition
-- Workers mining at their own base walk SC2's own routes (`WalkingMesh`, #897). NavMesh pathfinding: `NavMeshPathfinder` for gas walks and transfers, `ClearancePathfindingMovement` (paths by unit radius) for army units. It replaced tile-based A* (#805)
+- Workers mining at their own base walk SC2's own routes (`PathFinder`, #897, #916). NavMesh pathfinding: `NavMeshPathfinder` for gas walks and transfers, `ClearancePathfindingMovement` (paths by unit radius) for army units. It replaced tile-based A* (#805)
 - Building collision in emulated physics with rectangular footprints (`SC2Data.buildingFootprint()`, #733)
 - Three.js 3D visualizer (replaced PixiJS in E14): orbiting camera, terrain, directional cartoon sprites for all three races, fog of war, unit/building inspect panel (instant — reads from cached WebSocket state)
 - One thing does not work: the economics plugin throws on every tick (#865)

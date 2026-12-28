@@ -33,7 +33,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 - Per-tick delivery deltas must be exact multiples of 5 (mineral cargo). Non-5-multiples indicate a compensation factor artifact.
 - SC2 randomises event processing order per game loop ([PySC2 docs](https://github.com/google-deepmind/pysc2/blob/master/docs/environment.md#determinism-and-randomness)). The EM shuffles worker processing order per loop via `Random(42)` in `WorkerSimulation` (#634): mineral workers and gas workers on every loop, and mineral workers once more at the end of a tick, when waiting workers take free patches. See §1b.
 - **Rectangular footprints, not radii.** SC2 buildings and resources have rectangular tile footprints on the pathing grid — never radii. Use radii only where SC2 genuinely uses radii (unit-unit collision). For pathing grid obstacles, building collision (`enforceWall`), and edge-point calculations, use rectangular tile footprints from `SC2Data.buildingFootprint()`. See #733.
-- **Mining workers do NOT collide with other workers.** SC2 per-loop recording (#826) confirmed: workers walk straight through other workers (0.131u closest approach vs 0.75u collision diameter, 10 consecutive cycles, both gather and return legs). The longer walks at moderate saturation come from workers being sent on to another patch when they reach an occupied dock (§15b VERIFIED). Workers do go round footprints: patches, buildings, walls. The emulator does this for the neighbour patches and the worker's own nexus with SC2's own corner points (`WalkingMesh`, rungs 1e to 1j). See §15.
+- **Mining workers do NOT collide with other workers.** SC2 per-loop recording (#826) confirmed: workers walk straight through other workers (0.131u closest approach vs 0.75u collision diameter, 10 consecutive cycles, both gather and return legs). The longer walks at moderate saturation come from workers being sent on to another patch when they reach an occupied dock (§15b VERIFIED). Workers do go round footprints: patches, buildings, walls. The emulator does this for the neighbour patches and the worker's own nexus by SC2's own path finder (`PathFinder`, rung 1o). See §15.
 - **Isolate to minimum data before calibrating.** Always start physics debugging from one worker, no obstacles, per-loop trace. Add complexity incrementally: one obstacle, then two workers, then full saturation. Never calibrate aggregate statistics (mean walk distance across 36 workers) without first understanding single-worker behavior. Shape-function calibration from aggregate data wasted weeks — a single-worker-plus-obstacle trace revealed the fundamental model gap in minutes.
 - **For non-determinism: incremental feature isolation, then collection ordering check.** Test progressively more complex scenarios (economy only → +training → +buildings → +expansion) until the divergence appears — the first failing scenario identifies the trigger. Run three instances, not two (the three-run pattern reveals whether it's a static leak, JIT, or identity-hash ordering). Then search for `IdentityHashMap`, `HashMap`/`HashSet` keyed by objects without `hashCode()` override, and `.values()`/`.keySet()` iteration on them. See §23 for the full methodology.
 
@@ -112,9 +112,10 @@ The rules in one place. Evidence, tests and dead ends are further down in this s
 | What | Rule | Rung |
 |---|---|---|
 | Target | The *centre* of the patch, or of the nexus on the way home | 1i |
-| Aim | The target, or a corner point when the straight line there comes within 1024 fp of another footprint. All details: "Rule for walking round a neighbour patch" below | 1e, 1h, 1j |
-| Letting go of a corner point | When it is nearer than the last step was long, or the line to the target's centre is clear (on the way home: clear of the patches, and the line to the nearest point of the nexus open). The last one on the way out also within 1024 fp; then comes one more point round the same corner | 1e, 1j |
-| Speed | 40 fp per loop faster or slower each loop, at least 40, at most 720. A step that comes out longer than 720, if only by rounding, as (5, 720), is cut back, pushed off a footprint or not: unit vector times 720, rounded down on the map's axes (in `path-finder.py`, not in the game code yet; chunk L below) | 1d, 1o |
+| Aim | The target, or the next point of SC2's path when the straight line there comes within 1024 fp of another footprint (`PathFinder`). All details: "One path finder in place of the small rules" below | 1e, 1h, 1o |
+| Letting go of a point | When it is nearer than the last step was long. Only the last point of the path also when the line to the target's centre is clear, or within 1024 fp; then the worker searches again | 1e, 1o |
+| Speed | 40 fp per loop faster or slower each loop, at least 40, at most 720. A step that comes out longer than 720, if only by rounding, as (5, 720), is cut back, pushed off a footprint or not: unit vector times 720, rounded down on the map's axes (chunk L below) | 1d, 1o |
+| Push | Off every patch in its way to 1024 fp, one side after the other. Longer than 720 by that push: half the step, pushed again. The next step starts from 720 at most | 1o |
 | Direction | 16 parts new direction, 15 parts old one, made to length 1 by SC2's own rounding | 1d |
 | Brakes | When `position + velocity * n / 2` lies inside the target's outline, n being the loops it needs to stop | 1g |
 | Outline | Footprint grown by 1536 fp (0.375 tiles, the worker's radius) with round corners. The nexus footprint has its corners cut by 6144 fp (1.5 tiles) | 1a, 1b |
@@ -230,10 +231,9 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 | 1d | Top speed 720, acceleration 40, heading blend 16:15, normalise bit by bit, turning at once within 1536 fp of a corner point | Held: every recorded one-worker step to the 8 patches is exact | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1e | A line nearer than 0.25 to a neighbour patch is not walked. SC2 shifts the line sideways by 0.25, in whole fp rounded down, and asks on which side the corner is | Held: 0.07 fp is noticed | `LineClearanceTest#tooCloseExactlyWhereSc2KeepsTheCornerPoint`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1j | While walking, the worker looks along its line again. If it now comes within 1024 fp of a footprint, it chooses its route anew | Held | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
-| 1j | Patches, and on the way out the own nexus, are gone round by the points on the mesh edges that leave their corners; on the way out first the one whose edge the worker crosses first | Held; of the nexus only the upper right corner is on record. How the points are rounded is not proven | `WalkingMeshTest#pointsRoundTheUpperRightCornerOfTheNexus`, `WalkingMeshTest#thePointBesideP2LiesOnTheEdgeToTheNexus`, `WalkingMeshTest#anEdgeBackAlongTheSideGivesAPointMovedStraightOut`, `WalkingMeshTest#thePointIsAMultipleOfTheUnitVector`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
+| 1j | Patches and the own nexus are gone round by the points on the mesh edges that leave their corners, rounded down on the map's axes | Held; of the nexus only the upper right corner is on record | `PathFinderTest#steersAndStepsAsTheScriptOnEveryRecordedLoop`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1e | A moving worker drops the point when it is nearer than its last step was long | Held | `LoneWalkTest#letsGoOfACornerPointNearerThanItsLastStep`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
-| 1j | Going home past a corner of the nexus that is too close, the worker goes straight unless the line to the nearest point of the nexus cuts a mesh edge between a patch's corner and the point on it | Held | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
-| 1e, 1j | Any corner point is dropped once the line to the target's centre is clear, the last one on the way out also within 1024 fp; then comes one more point round the same corner. On the way home the line to the centre must be clear of the patches and the line to the nearest point of the nexus open | Held | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy`, `LoneWalkTest#aPointBesideACornerIsLetGoWhenTheLineToTheCentreIsClear` | every walk recorded without an enemy |
+| 1e, 1o | Only the last point of a path is let go of early: once the line to the target's centre is clear, or within 1024 fp with a new search | Held | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy`, `LoneWalkTest#aPointBesideACornerIsLetGoWhenTheLineToTheCentreIsClear` | every walk recorded without an enemy |
 | 1f | The 12 start positions | Held | `GameStartTest#workersStandWhereSC2PutsThem` | `noenemy/start-12w-*` |
 | 1f | All 12 are sent to P4 on loop 0 and leave on loop 1 | Held | `GameStartTest#allAreSentToP4AndLeaveOnLoop1` | `noenemy/start-12w-*` |
 | 1f | Two launches from one base are the same on all 500 loops, for all 12 workers. With a live enemy they parted on loop 47 | SC2 only | `GameStartTest#twoLaunchesAreTheSame` | `noenemy/start-12w-*` |
@@ -244,7 +244,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 | 1i | The route is chosen by the whole line to the centre of the patch | Held | `LoneWalkTest#theLineIsMeasuredToTheCentreOfThePatch`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1i | The diagonal point, 906 fp beside and past a corner on the edge of the target | Held: ±1 fp is noticed | `LoneWalkTest#goesRoundACornerAtExactlyAQuarterTile`, `LoneWalkTest#loopsAtSC2sExactPosition`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | `noenemy/lone-s30-p4-*`, `noenemy/corner-s*` |
 | 1m | The walk is the same in every set-up: with terrain, with the physics engine, and in the whole game with both. No NavMesh for mining at the worker's own base | Held: every loop of a lone worker to all 8 patches of both bases; the 12-worker start equals the worker code alone. Putting the NavMesh back turns P5 and the start on the bottom base red | `OneWorkerEverySetUpTest#withThePhysicsEngine`, `OneWorkerEverySetUpTest#withTerrain`, `OneWorkerEverySetUpTest#inTheWholeGame`, `GameStartTest#theWholeGameWalksAsTheWorkerCodeAlone` | `noenemy/one-worker-p*`, `noenemy/start-12w-*` |
-| 1o | SC2's path finder as a script: mesh, search, funnel, smoothing, four walking rules | Open: every walk that is not exact is listed with its fault in `path-finder-open.txt` | `PathFinderScriptTest#everyFindingHoldsAndNoWalkIsLost` | every recording without an opponent; of `noenemy/` those in `path-finder-recordings.txt` |
+| 1o | SC2's path finder: mesh, search, funnel, smoothing, four walking rules. The game code and the script steer and step alike on every recorded loop | Open: every walk that is not exact is listed with its fault in `path-finder-open.txt` | `PathFinderScriptTest#everyFindingHoldsAndNoWalkIsLost`, `PathFinderTest#steersAndStepsAsTheScriptOnEveryRecordedLoop` | every recording without an opponent; of `noenemy/` those in `path-finder-recordings.txt` |
 | 1o | SC2 made the footprints in one order on every launch; it cuts the mesh in that order; from the same place it always goes the same way (879 of 879); where it changes from one way round a patch to the other; where it lets go of P4's points; where four corner points lie to the fp | SC2 only | `PathFinderScriptTest#everyFindingHoldsAndNoWalkIsLost` | every recording without an opponent; of `noenemy/` those in `path-finder-recordings.txt` |
 | 1n | No recording used as evidence has a live enemy, each has the base, patches, workers and loops it should have, and what is left of the enemy has no effect: launches against different races are the same on every loop | SC2 only | `RecordingScriptsTest#theRecordingsAreInOrder` | every recording in `path-finder-recordings.txt` |
 | 2 | An order changes only on arrival at a taken dock; the next trip goes to the patch mined last; at 25 loops left SC2's unit list decides; a harvest broken off keeps nothing; P0, P1, P2 and P4 hold 1800 minerals, the others 900 | SC2 only | `RecordingScriptsTest#sc2DecidesAsWritten` | every recording in `path-finder-recordings.txt` |
@@ -252,7 +252,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 | 2 | Which patch it goes to | Open: the emulator often picks another patch, on 821 of 4291 arrivals outside the sweeps. Every one is listed | `ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy` | every recording with orders and without an enemy |
 
 
-**What the rows prove, and what not.** *Held* rows are shown for one kind of worker (Probe) on one map, both bases. `RecordedWalkReplayTest` and `ArrivalDecisionTest` read recordings without an enemy only: 9633 of 9804 walks exact on every loop, the other 171 listed in `walk-differences-noenemy.txt`. A recording of `noenemy/` counts once `path-finder-recordings.txt` names it.
+**What the rows prove, and what not.** *Held* rows are shown for one kind of worker (Probe) on one map, both bases. `RecordedWalkReplayTest` and `ArrivalDecisionTest` read recordings without an enemy only: 9736 of 9804 walks exact on every loop, the other 68 listed in `walk-differences-noenemy.txt`. A recording of `noenemy/` counts once `path-finder-recordings.txt` names it.
 
 **Findings that no test holds.** Called measured somewhere in this document, but nothing turns red when they are wrong. Do not build on one before it is held.
 
@@ -289,7 +289,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 - *Not known:* how the opponent does it. A building changing the walking mesh is likely, but not shown. One launch (`sweep-c3-bot`) uses two points at P1's lower right corner that belong to two different cuts of the mesh. With the opponent alive and the map revealed, six games on the top base against all three races showed nothing up to loop 1023, although it built in all of them. So it is also open whether revealing or killing is what cures it.
 - *Dead ends:* our own workers' places at departure, the worker's own history, a pylon of ours, an idle worker.
 
-**Where the routes stand (2026-12-28), and what not to try again.** One worker that mines is exact to and from all 8 patches on both bases. Of 9804 walks under one order, recorded without an enemy, the game code gives 9633 exactly on every loop. Of the other 171, 105 are the starts right of P3 (`p3-right-*`, recorded because the rules fail there) and 52 are walks of one worker from patch to patch and home from there (`p2p-*`). Among the rest: the starts behind the mineral line `corner-s1` (both bases) and `corner-s2` (top), `pick-p6-s1-bot-a`, one walk each of `gather-24w-p0-long-bot-b` and `gather-36w-p0-long-top-a`, and one loop of `aband-chain-q20-bot-a`. The path finder is to replace the rules that fail there (rung 1o).
+**Where the routes stand (2026-12-28), and what not to try again.** One worker that mines is exact to and from all 8 patches on both bases. Of 9804 walks under one order, recorded without an enemy, the game code gives 9736 exactly on every loop, since SC2's path finder is in it (9633 before). Of the other 68, 62 are the starts right of P3 (`p3-right-*`), 3 walks from patch to patch (`p2p-*`), 2 starts behind the mineral line (`corner-s1`, both bases) and one walk to P0 (`mineral-16w-bot-a`). Each has a named fault in `path-finder-open.txt` (rung 1o).
 
 **How SC2 takes one step (settled, `VelocityBlend`).** Whole numbers only, no fitted constant:
 
@@ -362,11 +362,11 @@ The earlier form (distance towards the target's centre against rounded speed * n
 - All take their first step on loop 1. There is no delay and no stagger. They spread out by picking another patch when they find the dock taken.
 - The first loop on which two launches from the same base differ is 47, when two workers arrive together and either one may stay.
 
-#### Corner points and the ten small rules, as the game code has them
+#### Corner points: what the path finder rests on
 
-*Up to "One path finder" this describes the game code of today. Several points marked "open" here are answered by the path finder, which replaces these rules: 210 or 211 at P2 (rounding down on the axes of the map), first point first, the 395 fp, letting go within 1024 fp, one more point round the corner. See the table there.*
+*Readings of SC2's own steps. The rule made from them is "One path finder in place of the small rules" below. Until 2026-12-28 the game code had ten small rules instead; their text, with these readings in it, is in `docs/benchmarks/sc2-physics-history.md`, "The ten small rules for going round corners".*
 
-**The corner points lie on the edges of SC2's walking mesh** (in the emulator for the way out and the way home, `WalkingMesh`). SC2 cuts the free ground into triangles between the corners of all footprints. A worker going round a corner steers for a point on the mesh edge that leaves this corner. Measured from all walks that start with such a turn (every point that explains each step to the fp):
+**The corner points lie on the edges of SC2's walking mesh** (`PathFinder`). SC2 cuts the free ground into triangles between the corners of all footprints. A worker going round a corner steers for a point on the mesh edge that leaves this corner. Measured from all walks that start with such a turn (every point that explains each step to the fp):
 
 | Corner (top base, tiles) | Point, fp from the corner | The mesh edge goes to | Walks used |
 |---|---|---|---|
@@ -377,9 +377,7 @@ The earlier form (distance towards the target's centre against rounded speed * n
 | P7 upper left (130, 164) | (-1280, 0), the only one | P4 lower left (129, 164) | 8 to P4, bottom base |
 | Nexus right side, upper end (127, 160.5) | (1280, -210), one of 35 possible on each base; y from -204 to -214 fits | P1 upper left (130, 160) | 6 to P0 and P3 |
 | Nexus top side, right end (125.5, 162) | (210, 1263) fits, not the only one | P0 lower right? (126, 165) | 1, `nexus-obstacle-routing` |
-
-- The diagonal point (906, 906) is on such an edge too.
-- **How the point is rounded (2026-12-26, #916, in `path-finder.py`; the game code still has the way below).** SC2 takes the direction from the left to the right end of the edge, as the worker crosses it, in 4096ths, times 1280, and rounds *down on the map's axes*. The left point is the left corner plus that, the right point the right corner minus that. So the same corner on the same edge gives places 1 fp apart, depending on the side it is passed on and on the base:
+- **How the point is rounded (2026-12-26, #916).** SC2 takes the direction from the left to the right end of the edge, as the worker crosses it, in 4096ths, times 1280, and rounds *down on the map's axes*. The left point is the left corner plus that, the right point the right corner minus that. So the same corner on the same edge gives places 1 fp apart, depending on the side it is passed on and on the base:
 
   | Corner, edge, real map | Corner on the left | Corner on the right |
   |---|---|---|
@@ -389,65 +387,16 @@ The earlier form (distance towards the target's centre against rounded speed * n
   | P2 upper left to P4, top base | (-573, 1145) | (-572, 1146), 143 of 143 |
   | P0 lower right to the nexus | (-211, -1280) on the top base, 729 of 729 | (-210, 1280) on the bottom base, 741 of 741 |
 
-  This is one rule for both kinds of edge below, and it explains the points that were open there. After rounding, the point is pushed out until it is 1280 fp from the footprint: *the same push that keeps a worker 1024 fp away* (`ClearancePush`), only farther. The two kinds of edge need no code of their own (2026-12-26: no loop of 8978 walks changes). Only the slanted sides of a nexus do; nothing is recorded there. Lengths compared with 1024 fp are SC2's whole-number lengths.
-- **The older way (2026-12-25, `WalkingMesh#pointOnEdge`; the rounding was the best of several ways tried, not proven).** SC2's unit vector of the edge, in 4096ths, times 1280.
-  - *The edge leaves between the two sides:* each part is rounded up, away from the corner. If that is still nearer than 1280 fp, the point is moved out by the same search as a worker that ends too near. Recorded: (635.0, 1111.25) as (635, 1112), (572.5, 1145.0) as (573, 1145), (1262.5, 210.3) as (1263, 211), and at 45 degrees (905, 905) as (906, 906).
-  - *The edge runs back along an upright or level side:* 1280 across the side, and along it the unit vector's part, cut. P2's upper left corner on the edge to the nexus gives (-1280, -572), not (-1280, -640): only -572 to -566 fits 17 steps of `corner-s2-a` and `like-for-like-24w-run6`, and all 51 recorded runs toward the point fit -572.
-  - *Open:* workers that pass P2 from below head for (1263, 210) at its lower left corner, 27 of 27 runs on both bases. Workers from above head for (1263, 211), 170 of 177. The emulator uses 211 for both; that is the one wrong loop of `like-for-like-24w-run6` to P7. P5's lower left corner is as unclear: (820, 984) on the top base, (820, 983) for some runs on the bottom one.
-  - *Dead ends:* rounding up the exact value (gives 636 where 635 is recorded), rounding to nearest, cutting, and one point with a fraction of an fp for all runs of an edge.
-  - Nothing is recorded for the slanted sides of a nexus. `profiler/walking-mesh.py` still computes the points in the older way, up to 3 fp beside these.
-- The nexus is an obstacle on the way out, for a worker that starts beside it. In the emulator since `a3122f3c`, see "The nexus on the way out" below.
+  After rounding, the point is pushed out until it is 1280 fp from the footprint: *the same push that keeps a worker 1024 fp away* (`ClearancePush`), only farther. The two kinds of edge need no code of their own (2026-12-26: no loop of 8978 walks changes). Only the slanted sides of a nexus do; nothing is recorded there. Lengths compared with 1024 fp are SC2's whole-number lengths.
 - The footprint shapes are in SC2's data (`FootprintData.xml`, `Shape/Offsets`, SC2GameData): patch 2 x 1, nexus the octagon (+-1, +-2.5), (+-2.5, +-1). A free geyser has 16 corners, (±0.5, ±1), (±0.75, ±1.25), (±1.25, ±0.75), (±1, ±0.5): a square of 2 x 2 tiles with a slanted ear on each corner. With a building on it, it is an octagon (+-0.75, +-1.5), (+-1.5, +-0.75). **The data comes in layers, and a later one replaces an earlier one** (`liberty`, `swarm`, `void`, `voidmulti`): the plain square, given here until 2026-12-26, is the one of `liberty.xml`; `void.xml` replaces it. Always read all layers. Patch and nexus are not replaced.
-- **Checked with a real mesh** (`profiler/walking-mesh.py`: constrained Delaunay triangles between the footprint corners, whole numbers, nothing fitted). All edges in the table are in it. The mesh can be cut two ways at P4 between P7 and P5, and that is where SC2 differs between the bases.
-- The same script tries all mesh points on the walks that differ, on the loops round each difference. When 31 walks were open, 25 of them were explained on every one of these loops. Beside the nexus SC2 steers first for the edge to P1, then for the edge from the same corner to P2, then for the patch. In the other 6 some loops fit no point: `corner-s1-a`, `corner-s2-a`, `pick-p6-s2-bot1` (first walk), `like-for-like-16w-run2` home from P2, `like-for-like-24w-run6` to P1 and to P7. Of these six, four walks are still open: `corner-s1-a`, `corner-s2-a` and the two of `like-for-like-24w-run6`. (`aband-chain-q20b` to P6 was no difference: on its first loop SC2's order named P7, and the step heads for P7. In 6196 of 6199 recorded starts the first order is already the final one; in the other three the first step follows the first order. `RecordedWalks` reads it since 2026-12-25.) Many points were tried, so a match over one or two loops proves little; the long runs do.
-- An edge that leaves the corner past the footprint's side gives a point 1280 from that side; one that leaves between the two sides gives a point 1280 from the corner. So the point is 1280 from the footprint.
 - *What the references say (read again 2026-12-23).* Blizzard's talk (GDC 2011), as summed up in gamedev.stackexchange 191954: A* and a funnel on a constrained Delaunay triangulation, and a unit stores only the next two steps of its path. The clone `liyihai-official/cis5603` (`sc2_pathing/sim/navmesh.py`) shortens every triangle edge along itself by the radius: right at every patch, but (1263, -210) at the nexus where SC2 has (1280, -210). It also turns 1:1 cliff steps into 45 degree edges; SC2 does too (chunk T). The rule in jdxdev "RTS Pathfinding 3" (corner moved at right angles to the average of its two neighbouring edges) is wrong: (1276, -106) at P0 where only (1280, 0) fits.
 - The problem written out for others, with raw positions: `docs/sc2-mesh-question.md`.
-- *Open:* the first points of both routes round the nexus in `nexus-obstacle-routing` fit no edge to a known corner. (When SC2 goes on to the next point is known now, see the rule below.)
-- This would also explain how a new building can change paths elsewhere: the mesh is cut again. Not shown.
-
-**Rule for walking round a neighbour patch (rung 1e).** Read from the direction of SC2's own steps in 318 recordings (13105 walks):
-
 - A straight line is walkable when it passes every footprint at more than 0.25 tiles (1024 fp), measured square to the line. When a worker chooses its route, the line counts up to the target's *centre*, also inside the target's footprint: 555 of 556 different recorded starts (rung 1i; measured to the edge, 8 are wrong). A line that ends at the target's footprint exactly 1024 from another is blocked (rung 1h). The exact limit (2026-12-24, rung 1j): SC2 takes the direction as a unit vector in 1/4096, multiplies it by the clearance rounding down, shifts the line sideways by that and asks on which side the corner is. That gives a limit near 1023.8 fp on the way to P6 and 1024.5 on the way home, and it fits all 441 different positions round P1, P3 and P4 where a worker kept its point or let go. The exact distance does not fit, nor do 2688 forms of the cross product in 20.12.
-- Otherwise the worker steers for the point on a mesh edge that leaves a footprint corner, 0.3125 tiles from the footprint (below).
-- **It lets go of the point early when the line to the target's centre is clear** (2026-12-24, one rule for all points). Four workers braking on their way to P6 let go although the line was only 975 to 996 fp from P2's corner. For a few hours that was read as "a corner within the last step does not count"; the 1024 fp rule below explains these four and the nexus walks too, so that rule is gone. On the way home (settled 2026-12-25) it lets go when the line to the centre is clear of the patches and the line to the *nearest point* of the nexus is open, as when setting off: 76 of 76 recorded cases let go, 232 of 232 held on. That made `like-for-like-16w-run2` exact. Setting off has one more way to go straight, a line to the centre that is also clear of the nexus's own corners. Leaving that out for setting off is a dead end: `like-for-like-36w-run3` home from P2 (loop 671) then starts wrong.
 - **It drops the point when it is nearer than the worker's last step was long** (2026-12-23). 846 different switches on record, at speeds from 276 to 720 fp per loop, none against it. These are the groups in which the worker's steps show the switch itself. In the other 531 the point was given up earlier for another reason (the line is clear, or a mesh point comes next) or merely lay in line with the real aim. Two of those pass a point nearer than their step while seeming to head for it, both in `production-ramp-36w` with the opponent alive: at loop 3874 the steps rule the point out as the aim, at loop 5321 they also fit aims far beyond it. The closest calls: kept at 0.035 fp more than the step, dropped at 0.96 fp less. The earlier fixed 395 was the speed with which most workers come home round P0. A worker with 513 to 595 drops it at up to 570.
-- **Looking again while walking** (2026-12-23, simplified 2026-12-25). A straight line creeps nearer to a corner while the worker walks, because steps are rounded. When it comes too near, the worker chooses its route anew. Three walks need this: `side-8w-p3`, `p3chain-q25-e`, `like-for-like-36w-run2`. The rule used to say "on every second loop only", because some workers seemed to walk on along a line that was too near. With the exact limit of a clear line that is no longer so: looking on every loop gives the same result on all recorded walks. The look applies only to a leg that was clear when it began: the short leg between two points of one corner never is.
-- **All corner points come from the mesh** (2026-12-23, `WalkingMesh#pointsOnTheWay`; way home 2026-12-24). Until then they were put exactly beside and above each corner; that is right only where the mesh edge is level or upright. With mesh points alone every walk out that was exact stays exact, and 15 more loops become so. The point beside P2's lower left corner is (-1263,-211), on the edge to the nexus, not (-1280,0). How the points are rounded: see "How the point is rounded" above. *Open:* edges that the mesh could cut two ways are left out, except the diagonal of rung 1i. On the way home the patch the worker leaves is part of the mesh, and "first point first" does not hold: all three walks where it would decide (`side-5w-p3`, `fixunq-p3-q25-a`, `like-for-like-16w-run2` from P2) go to the cheapest point. On the way out all four such walks go to the first one. Why is not known. *Open:* edges that end at a cliff are missing. `corner-s1-a` starts behind the mineral line and goes round P4 along such an edge; it was wrong on 22 loops and is now wrong on 46 (rung 9).
-- **The nexus on the way out** (2026-12-23, `WalkingMesh`). A new worker stands 1024 fp from the nexus; its line to P0 or P3 cuts the nexus corner. SC2 goes round it by the points (1280,-210) and (1263,211) from the corner (2.5,1), on the mesh edges to P1 and P2: 1280 fp from the footprint, from its side when the edge runs back along it. The same rule gives the 906 of the diagonal point. 35 other recorded walks whose line cuts the corner are workers sent on in mid-walk; none goes straight past it.
-- **Setting off home when the nexus's own corner is in the way** (2026-12-24). When the line to the centre is clear of the patches and of the nexus's own corners, SC2 goes straight, also at 1049 fp from P1. When only a corner of the nexus is too close, the line to the *nearest point* of the nexus decides: if it cuts a mesh edge between a patch's corner and the point 1280 fp along it, the worker goes round that corner, otherwise it goes straight. All 275 different starts of this kind follow it. It decides only three, all home from P3: `fill-unq-q26` and `fill-chain-d` (mirror images) pass P0 at 1210 fp on that line and go round, `pick-p3-s1-bot1` at 1289 goes straight. In the emulator this is no rule of its own any more: the corner point is chosen and let go on the same loop by the rule for letting go. *Thin:* nothing is on record between 1210 and 1289.
-- **Letting go of the last corner point on the way out** (2026-12-24). SC2 lets go of it within 1024 fp, also when the line to the target is not clear yet: kept at 1040 and more, let go at 977 and less; between the two nothing is on record. Not when another corner follows (kept down to 574) and not on the way home (kept down to 397): there the length of the last step decides. Then comes the point on the next mesh edge round the same corner, one only, under the same rule, and then the target: `rot-p0-q25`, `p3rot-q25-b`, `like-for-like-36w-run3`, `-run4`. No such second point when its edge ends at the target itself: `like-for-like-24w-run6` to P7 and P1. *Thin:* the second point rests on two different walks and their mirror images. The nexus corner has two more edges (to (130,162) and (129,164)) that SC2 does not use. That a unit stores only two steps of its path (GDC talk) would explain it, but is not shown.
-- *Open:* a worker that stands still. The emulator skips a point within 395 fp then. One recorded start shows a skip (`corner-s2-a`, 271 fp from the point as it is computed now, 378 from the older one); the limit is not known. The 395 is a guess: no exact walk needs it.
-- *Open:* a third corner beside the way (2026-12-25). The worker of `corner-s2-a` to P4 (loop 46) skips P2's lower left point. Its first step fits the point after that, (531200, 671744), and not P2's upper left point (531200, 662980). Its third step fits only the upper left point. *Tried and taken out:* "between two corner points the way goes by a third point when the leg passes between that corner and its point". It makes loops 3 to 13 right and changes no other walk, but loop 1, which was exact, becomes wrong by 1 fp. On the leg from where the worker stands the rule does not hold at all: `like-for-like-24w-run6` to P1 (loop 784) passes the same point 2.7 fp inside and does not go there.
-- *Answered (2026-12-27):* that same walk to P1 seemed to steer for P1's upper left point on steps 17 and 18. It steers for P2's lower left point all the time; the two steps were longer than 720 fp by rounding and were cut back (chunk L below).
-- *Dead end:* letting a footprint block a line only when the line comes nearer than the worker already is. It changes no walk; the worker of `corner-s2-a` starts 1024.2 fp from the corner, not inside the clearance.
-
-**How well each rule for going round corners is supported (2026-12-25).** Each rule was switched off alone and all 4739 recorded walks were replayed. The count is the number of exact walks that then go wrong. All recordings come from two bases of one map.
-
-| Rule | Exact walks that need it | Standing |
-|---|---|---|
-| Drop a point nearer than the last step | 480 (294 out, 186 home) | Solid |
-| First the point whose edge is crossed first, on the way out | 39 | Solid on the way out. On the way home the opposite holds (3 walks), so this describes an effect, not SC2's mechanism |
-| Diagonal points | 17 | Solid |
-| Let go of the last point within 1024 fp, way out only | 9 | Observed; recorded only at 977 and less, 1040 and more. Why only on the way out is not known |
-| One more point round the same corner | 4 | Thin |
-| Which way the square at P4 is cut | 4 | Thin: a reading of this map, not a rule for others |
-| Look along the line again while walking | 3 | Thin |
-| Setting off home, straight when the line to the centre is clear | 1 | Thin |
-| Push out to 1024 fp | 1 | Solid: 5230 recorded ends |
-| Corner points rounded up | 1 or 2 | Not proven. Rounding to nearest breaks 1 walk and mends another, cutting breaks 2 and mends 1; 27 of 27 runs past P2 from below contradict rounding up |
-| No second point when its edge ends at the target | 0 | Thin: without it the two open walks of `like-for-like-24w-run6` get worse on 1 and 4 more loops |
-| Skip a point within 395 fp from rest | 0 | **A guess, not SC2.** Fitted to one start that is still wrong. Has to go |
-
-Removed on the same day because no recorded walk needs them: looking along the line on every second loop only (now on every loop), and the separate nexus test when setting off home. Their old text is in `docs/benchmarks/sc2-physics-history.md`.
-
-Not switched off in this test: letting go early when the way is open, and the clearance of 1024 fp itself. Both rest on their own counts above (76 and 232 decisions; 441 positions).
-
-What this means: the step, the braking, the stop at the outline and the push out are one rule each, without special cases (recorded for Probes on one map; SCV and Drone are rung 10). The choice of corner points is not like that yet: it is a set of observed effects, with different rules for the way out and the way home. SC2 very likely has one path finder. Finding it is rung 1o (#916); a search over the mesh triangles and a funnel is the first candidate, and it must give these effects without being told. Until then the rules above are frozen.
 
 #### One path finder in place of the small rules
 
-**Rung 1o, #916, found 2026-12-25; in a script, not yet in the game code.** `profiler/path-finder.py` replays every recorded walk without any of the small rules above. It is the way games usually do it: a mesh, a funnel, smoothing by line of sight, and following the points.
+**Rung 1o, #916, found 2026-12-25, in the game code since 2026-12-28.** It stands twice: in Java (`BaseLayout` with the footprints and the ground, `GroundTriangles`, `PathFinder`, `SimulatedWorker.displacement`) and as a script, `profiler/path-finder.py`, in which ideas are tried first. `PathFinderTest` compares every aim and every step of both on all recorded walks, those sent on to another patch too; a change goes into both in one commit. It needs none of the ten small rules the game code had before. It is the way games usually do it: a mesh, a funnel, smoothing by line of sight, and following the points.
 
 *State:* the levels and the open faults stand in one table, written by a script: `docs/sc2-worker-ladder.md`, "Where we are". No other place gives today's score. Recordings with a live opponent are not read since 2026-12-28 ("Only recordings without an opponent" in the log). Counts with a date, here, in the log and in "What does not work", are those of their day: up to 8978 walks before 2026-12-28, 5679 of them with an opponent, 3299 on that day, 9280 with the new files. This part says how the rule stands now; the log after it says how each part was found, with the dead ends.
 
@@ -467,7 +416,7 @@ What this means: the step, the braking, the stop at the outline and the push out
 
 In short: only the *last* point is let go of early; every other one is kept until the worker arrives.
 
-*The step.* Blend, speed and braking as settled above, with one difference to the game code: "near" (no turning, within 1536 fp) is asked before "slow" (below 64 fp per loop). The game code asks the other way round. Then the worker is pushed off every footprint in its way, one side after the other (chunk G2b, "Nobody comes nearer" below). A step may not be longer than the top step of 720 fp:
+*The step.* Blend, speed and braking as settled above; "near" (no turning, within 1536 fp) is asked before "slow" (below 64 fp per loop). Then the worker is pushed off every footprint in its way, one side after the other (chunk G2b, "Nobody comes nearer" below). A step may not be longer than the top step of 720 fp:
 
 - No push, but longer than 720, which rounding alone can do: always cut back to 720, never halved (since 2026-12-27, chunk L).
 - Made longer by the push: SC2 halves it or cuts it back to 720 in the same way, and pushes once more (chunks G2a and G2c; when it does which is open, the script always halves).
@@ -640,7 +589,7 @@ Every other idea that failed, in one place. "Where" names the passage with the n
 | One step | Floating point, sine table, cached direction, sub-pixel carry, square root to fewer bits, plain division, dropping more or fewer low bits, high and low halves | Wrong on 9 to 440 of 2822 blends | the same, "Dead ends" (18 entries) | `VelocityBlendTest`, `RecordedWalkReplayTest` |
 | One step | P3's corner point is misplaced | No other point within 60 fp is better | the same | `RecordedWalkReplayTest` |
 | Braking | Distance to the target's centre against speed * n / 2; the unrounded speed; the distance along the new heading | 36, 33 and 36 of 120538 wrong | "Rule for braking" | `BrakeDecisionTest` |
-| Going round | Rounding a corner point up, to nearest, or cutting it; one point with a fraction | 636 where 635 is recorded | "How the point is rounded" | `WalkingMeshTest`, `PathFinderScriptTest` |
+| Going round | Rounding a corner point up, to nearest, or cutting it; one point with a fraction | 636 where 635 is recorded | "How the point is rounded" | `PathFinderScriptTest` |
 | Going round | A footprint blocks a line only if the line comes nearer than the worker is | Changes no walk | "Rule for walking round a neighbour patch" | `path-finder-ideas.py` |
 | Going round | The exact distance, or the cross product in 20.12, as the limit of a clear line | 2688 forms, none fits 441 positions | the same | `LineClearanceTest` |
 | Going round | A corner within the last step does not count; looking again on every second loop only; a separate nexus test when setting off home | Each explained by a simpler rule | the same, and the history file | `RecordedWalkReplayTest` |
@@ -1055,7 +1004,7 @@ No idea was tried. *Doubtful* and *clean* in this entry go by loop 400; the next
 - K looked as if SC2 avoided P4's left side. Without an opponent all 8 walks P3 to P4 need that side: shut, they are lost.
 - Chunk T stays: it was read off from two walks without an opponent. Only the walk it won and the one it lost had one.
 - Every part of the script still wins walks or loops (`smooth=back` only since the first cause of chunk F is solved).
-- *Not checked:* how far the settled rules (step, braking, push, corner points) and the ten small rules of the game code rest on such recordings. Their counts above include them.
+- *Not checked:* how far the settled rules (step, braking, push, corner points) and the ten small rules the game code had until 2026-12-28 rest on such recordings. Their counts above include them.
 
 ##### The 1 fp walks: three of four solved, by taking exceptions out
 
@@ -1390,8 +1339,8 @@ python3 -m venv /tmp/mpsc2-env
 | | Exact | Of |
 |---|---|---|
 | One worker alone, patches | 8 | 8 |
-| Recorded walks under one order | 9633 | 9804 |
-| Loops of these walks | 302691 | 305286 |
+| Recorded walks under one order | 9736 | 9804 |
+| Loops of these walks | 304553 | 305286 |
 | Stay or leave at a taken dock | 11948 | 12644 |
 
 **Minerals, fixed number of workers, balance at tick 304** (playbooks `cal-mineral-*`; the first column is the name, the second the workers really there at the end):
@@ -1497,8 +1446,8 @@ The rules are in §0 "How a worker walks" and "How SC2 takes one step". The cons
 | Acceleration and braking | 40 fp per loop, per loop | 4.9 u/s² (2.5 at normal speed × 1.96) | **Exact** | `VelocityBlend.ACCEL` |
 | Direction blend | 16 new : 15 old | – | **Exact** | `VelocityBlend.step` |
 | Turns at once when a step ends this near the aim | 1536 fp | 0.375 | **Exact** | `VelocityBlend.TURN_AT_ONCE` |
-| A line is walkable when it passes a footprint at more than | 1024 fp | 0.25 | **Exact**, with the shift in whole fp (§0, rung 1e) | `SimulatedWorker.PATH_CLEARANCE_FP` |
-| Corner point, from the footprint | 1280 fp | 0.3125 | **Exact** | `WalkingMesh` |
+| A line is walkable when it passes a footprint at more than | 1024 fp | 0.25 | **Exact**, with the shift in whole fp (§0, rung 1e) | `PathFinder.CLEARANCE_FP` |
+| Point of a path, from the footprint | 1280 fp | 0.3125 | **Exact** | `PathFinder.RADIUS_FP` |
 
 - From rest to top speed takes 18 loops and 1.7 tiles, braking 1.5 to 1.6 tiles. Workers land while still moving; they do not come to rest first.
 - Changing `starcraft.physics.worker.speed`, `acceleration` or `deceleration` does not change the walk in any set-up. The acceleration does nothing at all since #897 (army units have their own 4.9 in `PhysicsUnit`). The speed and the deceleration still set the gas entry distance (§4).
@@ -1576,7 +1525,7 @@ Workers and army units use different pathfinding stacks:
 
 | | Workers | Army |
 |---|---------|------|
-| **Pathfinder** | Mining at the own base: SC2's corner points (`WalkingMesh`) and nothing else (#897). Gas walks, transfers and workers coming from another base: NavMesh funnel (`NavMeshPathfinder`, single zero-clearance mesh) | NavMesh funnel (`ClearancePathfindingMovement`, 7 per-radius meshes) |
+| **Pathfinder** | Mining at the own base: SC2's path finder (`PathFinder`) and nothing else (#897, #916). Gas walks, transfers and workers coming from another base: NavMesh funnel (`NavMeshPathfinder`, single zero-clearance mesh) | NavMesh funnel (`ClearancePathfindingMovement`, 7 per-radius meshes) |
 | **Obstacle layer** | Mining walks: footprints of the other patches and the own nexus. NavMesh: portals whose middle is not walkable are skipped; patches are circles (r=0.5) on `TerrainGrid` | NavMesh containment relaxation + building footprints via `enforceWall()` (#819) |
 | **Movement** | `SimulatedWorker.moveOneLoop()` in every set-up, physics engine on or off (#897) | `PhysicsUnit` waypoints via `PhysicsEngine` |
 
@@ -2595,7 +2544,7 @@ Building morphs (Hatchery→Lair→Hive, CC→OC/PF) are tracked via tracker eve
 
 ### Worker pathing: two systems
 
-Mining at the own base has SC2's exact route from `WalkingMesh` and the footprints, on every terrain (§0, #897). Gas walks, transfers to another base and workers coming from another base use only the NavMesh (`NavMeshPathfinder.findPath()`, asked once per route). Its triangles do not lie on the footprint corners as SC2's do, so these walks cannot be exact. Workers that are idle, scouting or building do not walk to where they are sent; they stand still. Planned: one mesh for all (rungs 1l, 7 to 9).
+Mining at the own base has SC2's route from `PathFinder`: the footprints and the ground within 16 tiles of the town hall (§0, #897, #916). A patch that is mined out is taken out of the mesh; that is not recorded. Without terrain the ground is open on all sides. Gas walks, transfers to another base and workers coming from another base use only the NavMesh (`NavMeshPathfinder.findPath()`, asked once per route). Its triangles do not lie on the footprint corners as SC2's do, so these walks cannot be exact. Workers that are idle, scouting or building do not walk to where they are sent; they stand still. Planned: one mesh for all (rungs 1l, 7 to 9).
 
 The NavMesh part, as it is today:
 
@@ -2709,7 +2658,8 @@ Current numbers: §Current Accuracy. Older result tables and the list of finishe
 | GameStartTest | The 12 workers of the start | default suite |
 | BrakeDecisionTest | Every recorded decision to brake | default suite |
 | VelocityBlendTest, RecordedLegReplayTest | Single steps, and legs round P3 and P6 | default suite |
-| WalkingMeshTest | Corner points on the mesh edges | default suite |
+| PathFinderTest | The path finder in Java against the script: every aim and step of all recorded walks | default suite |
+| PathLayoutTest | The path finder where no recording is: a patch mined out, ground and geysers known late, made-up bases | default suite |
 | ArrivalDecisionTest | Every recorded arrival at a taken dock: stay or leave, and which patch (`profiler/arrival-differences-noenemy.txt`) | default suite |
 | SettledRulesTest | Every settled rule in §0 has a test and a recording, no new limits | default suite |
 
@@ -2797,8 +2747,8 @@ starcraft.physics.worker.deceleration=4.9                      # gas entry dista
 
 **Constants in the code, not in the config:**
 - `VelocityBlend.CAP`, `ACCEL`, `TURN_AT_ONCE`: 720, 40 and 1536 fp (§2)
-- `SimulatedWorker.PATH_CLEARANCE_FP`, `DIAGONAL_SHIFT_FP`, `SKIPPED_FROM_REST_FP`: 1024, 906 and 395 fp (§0, rungs 1e, 1i, 1j). The 906 is computed by the rule for all corner points. The 395 is a guess and goes with rung 1o (#916)
-- `SimulatedWorker.WAYPOINT_SHIFT_FP`: 1280 fp straight beside and above a corner. Only used when a walk to a patch knows no town hall, which does not happen in a game; otherwise the points come from `WalkingMesh`
+- `PathFinder.CLEARANCE_FP`, `RADIUS_FP`: 1024 and 1280 fp (§0, rung 1o)
+- `BaseLayout.REACH`: the ground 16 tiles round the town hall. No constant of SC2; no recorded walk differs between 14 and 24
 - `WorkerSimulation.CONTENTION_REMAINING_THRESHOLD` (25 loops) and `RECENTLY_MINED_WINDOW` (170 loops): §0 "EM as built"
 - `MineralPatch.CLOSE_PATCH_DISTANCE` (7.0f), `FAR_PATCH_DISTANCE` (7.5f): made-up layouts in unit tests, #651, #825
 - `GasSlot.MAX_INSIDE` (1), `GasSlot.ENTRY_LOCK_DURATION` (0): §4, §16

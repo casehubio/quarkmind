@@ -267,8 +267,9 @@ class WorkerSimulation {
             made.add(new Made(p.tag, footprints.get(p)));
         }
         for (Resource g : geysers) {
-            if (g.position().distanceTo(base.position()) <= RESOURCE_REACH) {
-                made.add(new Made(g.tag(), BaseLayout.Footprint.geyser(SC2Fixed.fromFloat(g.position().x()), SC2Fixed.fromFloat(g.position().y()))));
+            int x = SC2Fixed.fromFloat(g.position().x()), y = SC2Fixed.fromFloat(g.position().y());
+            if (distanceFp(x, y, SC2Fixed.fromFloat(base.position().x()), SC2Fixed.fromFloat(base.position().y())) <= RESOURCE_REACH_FP) {
+                made.add(new Made(g.tag(), BaseLayout.Footprint.geyser(x, y)));
             }
         }
         if (made.stream().allMatch(m -> m.tag != null && !m.tag.isEmpty() && m.tag.length() < 20 && m.tag.chars().allMatch(Character::isDigit))) {
@@ -279,8 +280,8 @@ class WorkerSimulation {
         return new Site(BaseLayout.of(inOrder, terrainGrid), footprints);
     }
 
-    /** Patches and geysers up to so many tiles from a town hall belong to it. */
-    static final int RESOURCE_REACH = 12;
+    /** Patches and geysers up to 12 tiles from a town hall belong to it. */
+    static final int RESOURCE_REACH_FP = SC2Fixed.fromString("12");
 
 
     private Point2d gasTarget(GasSlot slot) {
@@ -399,7 +400,9 @@ class WorkerSimulation {
         this.pathfinder = p;
     }
 
+    /** Sends a worker to a gas building or away from it. A walk to minerals or home that it breaks off leaves no outline and no path behind. */
     private void setTargetWithPath(SimulatedWorker w, Point2d target) {
+        w.clearOutline();
         w.resetVelocity(); w.currentSpeed = 0;
         if (pathfinder == null || terrainGrid == null) {
             w.targetPosition = target;
@@ -418,8 +421,8 @@ class WorkerSimulation {
     }
 
     /**
-     * Sends a worker to a patch or home. At its own base it walks by the rules of {@link SimulatedWorker} alone: straight or by
-     * the corner points, never by the NavMesh (#897). Only a worker that comes from another base gets a NavMesh path.
+     * Sends a worker to a patch or home. At its own base it walks by SC2's own path finder ({@link PathFinder}) alone,
+     * never by the NavMesh (#897, #916). Only a worker that comes from another base gets a NavMesh path.
      */
     private void setTargetWithPathFp(SimulatedWorker w, int[] targetFp) {
         w.targetXFp      = targetFp[0];
@@ -519,15 +522,7 @@ class WorkerSimulation {
     private static final int OPTIMAL_WORKERS_PER_BASE = MineralPatch.PATCHES_PER_BASE * MineralPatch.MAX_MINERS;
 
     void onTownHallCompleted(String tag, Point2d position) {
-        List<MineralPatch> patches   = new ArrayList<>();
-        int                baseIdx   = bases.size();
-        Point2d[]          positions = MineralPatch.patchPositions(position);
-        for (int i = 0; i < MineralPatch.PATCHES_PER_BASE; i++) {
-            double amount = (i < MineralPatch.CLOSE_PATCHES_PER_BASE)
-                            ? MineralPatch.CLOSE_PATCH_MINERALS
-                            : MineralPatch.FAR_PATCH_MINERALS;
-            patches.add(new MineralPatch(positions[i], baseIdx, amount));
-        }
+        List<MineralPatch> patches = MineralPatch.madeUp(position, bases.size());
         MineralPatch.computeApproachDocking(patches, position);
         bases.add(new BaseEntry(tag, position, patches));
 

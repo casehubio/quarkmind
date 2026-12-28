@@ -6,12 +6,13 @@
 
 ## Where we are (2026-12-28)
 
-**Working on rung 1o (#916): repairing the one path finder that will replace the ten small corner rules.** It is a script, `profiler/path-finder.py`, and not in the game code yet.
+**Rung 1o (#916): SC2's path finder is in the game code since 2026-12-28.** The ten small corner rules, the guessed 395 fp and `WalkingMesh` are gone. Game and script (`profiler/path-finder.py`) steer and step alike on every loop of all 15163 recorded walks (`PathFinderTest`), so a fault is repaired once, in both, in one commit.
 
+- **What the move brought:** of 9804 walks under one order 68 are wrong, before 171; 103 won, no exact walk lost; wrong loops 733, before 2595. On 29 of the 68, all from the right of P3 to P0 and wrong before too, more loops are wrong than before (fault "P0 side"). A step costs a tenth of the time it did (2 instead of 19 microseconds); a mesh is built once for each target, about 10 ms. New with it: a patch that is mined out is no longer in the way (not recorded), geysers and the edge of the ground count.
 - **Evidence.** Only recordings without an enemy count, at any loop (see "How to work"). They were made again for #899 on both bases: 674 files in `profiler/noenemy/`, all read by the path finder's gate and by the tests of the game code.
 - **Solved:** how SC2 cuts the mesh (corner by corner, in the order it made the footprints), why it never goes in by P7's left side, points near each other, steps that are too long by rounding, three of the four 1 fp corner points, in which triangle of the target the search ends (36 walks). From the same place SC2 always goes the same way.
 - **Set aside, each after two or more failed ideas:** G1, K and S (one fault: which way round, 85 of the 133 wrong walks), G2c, P (it holds the last 2 walks of level 1), the last 1 fp corner point (7 walks past it).
-- **Nothing small is left.** The single walks are read off: six are G1, one is P2's corner point let go of one loop early. The recording for P0's side is made (`p3-right-*`, 40 starts, both bases): SC2 goes in there from every start, so our rule is wrong at P0, and three ideas for the reason failed. It also shows where SC2 changes over in K. The old recordings with a live enemy are all replaced and out of reach (#899). Chunk P was tried once more and is set aside; its limit at P4 is now known as one line, and the same fault was found at P2. **Next:** the user decides whether the script goes into the game code with G1, P, K and S open. What speaks for it (`compare-walks.py --game`, 2026-12-28, 9804 walks under one order, no enemy): the game wins 103 of its 171 wrong walks and loses none; wrong loops fall from 2595 to 733; the ten small rules go. What speaks against it: on 29 of the 68 walks wrong in both, all from the right of P3 to P0, the script is wrong on more loops than the game (10 to 20 instead of 4 to 12). Walks sent on to another patch are not compared, the game code is not measured on them.
+- **Nothing small is left.** The single walks are read off: six are G1, one is P2's corner point let go of one loop early. The recording for P0's side is made (`p3-right-*`, 40 starts, both bases): SC2 goes in there from every start, so our rule is wrong at P0, and three ideas for the reason failed. It also shows where SC2 changes over in K. The old recordings with a live enemy are all replaced and out of reach (#899). Chunk P was tried once more and is set aside; its limit at P4 is now known as one line, and the same fault was found at P2. **Next:** the faults left are all set aside but one single walk ("P6 point"), each until there is new evidence. So 1o rests, and the order below goes on.
 - **Every finding is a check and every failed idea is code:** `path-finder-facts.py`, `decision-facts.py`, `path-finder-ideas.py`. What holds which rule: "Settled rules and the tests that hold them", physics doc §0. What failed: "What does not work" and "Dead ends outside the path finder", same section.
 
 **Progress.** `compare-walks.py --progress` prints these two tables and `--pin` writes them here; the gate fails when they are old. A level is reached at 0, not before.
@@ -40,8 +41,8 @@
 
 `--ways` sorts the wrong walks by way and by corner point. Until 2026-12-28 the score was counted on 3299 walks ("53 of 3299"), before that on 8978 with recordings of a live opponent; neither can be compared with this one.
 
-- **Game code:** one worker is exact on all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). Of 9804 walks under one order, recorded without an enemy, 9633 are exact; the other 171 are listed in `walk-differences-noenemy.txt`, 105 of them from the right of P3 (`p3-right-*`) and 52 from patch to patch (`p2p-*`). They wait for the path finder.
-- **The small rules are frozen** until the path finder takes over: no new one, not even for the open walks. Some rest on 1 to 4 walks, one (395 fp) is a guess (physics doc §0, "Corner points and the ten small rules").
+- **Game code:** one worker is exact on all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). Of 9804 walks under one order, recorded without an enemy, 9736 are exact; the other 68 are listed in `walk-differences-noenemy.txt`: 62 from the right of P3 (`p3-right-*`), 3 from patch to patch, `corner-s1` on both bases and one walk of `mineral-16w-bot-a`.
+- **No rule for a single walk.** The path finder is one rule for all walks. A walk that is still wrong waits for the reason; it gets no rule of its own.
 - **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result. After #916 comes #918 (train times, saving for a Hatchery), then the rest of the ladder.
 - **Working branch:** `issue-916-one-rule-round-corners`, cut from `main` on 2026-12-26. Everything before it is on `main`.
 
@@ -63,8 +64,8 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1h | A line exactly 0.25 tiles from a corner | **Closed.** | — | `LoneWalkTest` |
 | 1i | One worker: route, braking and corner points, all 8 patches | **Closed.** | — | `RecordedWalkReplayTest`, `LoneWalkTest` |
 | 1m | Move workers by one set of walking rules everywhere, also with terrain and the physics engine on | **Closed.** | — | `OneWorkerEverySetUpTest`, `GameStartTest` |
-| 1j | Make the last 22 differing mineral walks exact | **Waits for 1o.** Open: 4 walks, 60 loops, recorded with a live enemy; without one 7 walks (`walk-differences-noenemy.txt`). The 52 lines `p2p-*` belong to 1o | #898 | `RecordedWalkReplayTest` |
-| 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Being worked on.** How far the script is: "Where we are" | #916 | `RecordedWalkReplayTest`, `PathFinderScriptTest` |
+| 1j | Make the last 22 differing mineral walks exact | **Waits for fault P of 1o.** Open: `corner-s1` on both bases, 2 loops each; everything else is exact with the path finder | #898 | `RecordedWalkReplayTest` |
+| 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **In the game code.** Walks still wrong and their faults: "Where we are" | #916 | `RecordedWalkReplayTest`, `PathFinderTest`, `PathFinderScriptTest` |
 | 1n | Record the recordings with a live opponent again, without one (370 files, 165 set-ups) | **Recorded**: 674 files, checked, in the path finder's gate and in the tests of the game code. Left: `rebalance-kill1of4`, `first-delivery-timing` and the gas walks were not made again (rungs 6, 1k, 1l); `corner-pushes.txt` and the cases of `LineClearanceTest` still come from old files; nor were the economies (`calibration/`, `multi-run/`), rung 11 | #899 | `RecordingScriptsTest`, `PathFinderScriptTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Recorded; compared under 1o. The spawn place is missing | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
@@ -104,25 +105,16 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [x] SC2 pushes a worker out to 1024 fp from a footprint (`ClearancePushTest`, 5230 recorded ends)
 - [x] When SC2 lets go of a corner point on the way home (`like-for-like-16w-run2`)
 
-*All 4 were recorded with a live enemy, so they are no evidence. The same starts without one are in `walk-differences-noenemy.txt`: `corner-s1` on both bases and `corner-s2` on the top base are wrong there too. `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` still reads the old files, as a guard only.*
-
-*The 4 open walks. No small rule is added for them; they are done when the path finder is in the game code and gives them.*
-
-| Walk | Game code | Path finder (script) |
-|---|---|---|
-| `like-for-like-24w-run6` to P7 | 1 loop, 1 fp | exact |
-| `corner-s2-a` | 11 loops, up to 19 fp | exact |
-| `like-for-like-24w-run6` to P1, loop 784 | 2 loops, 1 fp | exact since chunk L |
-| `corner-s1-a` | 46 loops | 2 loops, past P4 (22 before chunk T); it is fault P |
+*The 4 walks that were open here were recorded with a live enemy, so they are no evidence. Of the same starts without one `corner-s2` is exact with the path finder on both bases; `corner-s1` is wrong on 2 loops on each, past P4: fault P.*
 
 - [ ] `walk-differences-noenemy.txt` is empty, or each line left has a written reason
 
 **1o — #916: Find SC2's one rule for walking round corners, to replace our ten small ones**
 
-- [ ] One rule, the same on the way out and on the way home, with no constant fitted to a recording
-- [ ] It gives every exact walk of today, loop by loop
-- [ ] It is right on walks it was not made from: patch to patch (1k)
-- [ ] The small rules and the guess of 395 fp are deleted, not kept beside it
+- [x] One rule, the same on the way out and on the way home, with no constant fitted to a recording
+- [x] It gives every exact walk of the game code before it, loop by loop
+- [ ] It is right on walks it was not made from: patch to patch (1k), 216 of 224; from the right of P3 most are wrong
+- [x] The small rules and the guess of 395 fp are deleted, not kept beside it
 
 *How a chunk goes.* One point, one fault, few walks. (1) List its walks: `compare-walks.py --way P6 P4`. (2) Check our own reading of the recording first: chunks C and G3 were nothing else. (3) Take the worker that is alone, find what SC2 steers for on the wrong loop, then see whether the other walks say the same on both bases. (4) Before an idea is tried: look it up in "What does not work" (physics doc §0) and say which row it is closest to and what is different. (5) One idea, `compare-walks.py`, name every walk lost, then `compare-walks.py --pin` and `--check`; commit the list with the script. A failed one becomes a row there, and code in `path-finder-ideas.py`, in the same commit. After a change of the script `compare-walks.py --ideas` before `--pin`. (6) After two failed ideas take the next chunk.
 
@@ -147,14 +139,15 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 *Done:* A, B, C, D, E, D2, H, F2, G2b, D3, G2a, G3, L, M, N, O, J1, J2, Q (it was G2c), T, F, I, U (the failed ideas tried again without an opponent: row 3 half right, seven stay wrong), three of four 1 fp walks (by taking two exceptions out), the ordinary A\* once more, and the real edge of the ground. What each found and lost: table at the head of the log, physics doc §0, "How the path finder was repaired".
 
-*Into the game code (step 3, not begun; when the chunks in working order are done or have moved to "set aside").* `SC2Fixed` only, in package `io.quarkmind.sc2.emulated`:
+*In the game code since 2026-12-28*, `SC2Fixed` and whole fp only, in package `io.quarkmind.sc2.emulated`:
 
-- [ ] `WalkingMesh`: the triangles up to the real edge of the ground with its inner corners cut (T), the geyser's real shape, A\* and the funnel, the points pushed off afterwards and rounded down on the map's axes
-- [ ] `SimulatedWorker`: the four rules for following the points, in place of the ten small ones; also for a worker sent on in mid-walk, which keeps its speed
-- [ ] `VelocityBlend`: a step longer than 720 fp by rounding alone is cut back to 720 (chunk L), and the next step starts from 720 at most (G2c). Near its point a slow worker turns at once too: ask "near" before "slow" (the 1 fp walks). It has nothing to do with corners, so it can go in before the rest
-- [ ] `ClearancePush`: off one side after the other (G2b); a pushed step longer than 720 fp is halved or cut back (G2a, G2c). `outOf` still pushes off the whole box
-- [ ] `RecordedWalkReplayTest` reads whether SC2 braked from the length of the step; a push shortens it too (chunk C)
-- [ ] No new line in `walk-differences-noenemy.txt`; `OneWorkerEverySetUpTest`, `GameStartTest` and `break-rules.py` run as well
+- [x] `BaseLayout` (footprints in the order SC2 made them, the ground round the town hall), `GroundTriangles` (the mesh), `PathFinder` (search, funnel, smoothing, and `Walk`, the four rules for following the points)
+- [x] `SimulatedWorker`: aim from the path, `displacement` for step and push; the ten small rules are out
+- [x] `VelocityBlend`: a step longer than 720 fp by rounding is cut back, the next starts from 720 at most, "near" before "slow"
+- [x] `ClearancePush`: off one side after the other; a pushed step longer than 720 fp is halved
+- [x] `RecordedWalkReplayTest`: where the worker took SC2's step it knows itself whether it braked; a push shortens a step too
+- [x] `PathFinderTest` compares every aim and step with the script; `PathLayoutTest` what no recording shows; `break-rules.py` breaks the new rules
+- [ ] A walk that starts or ends away from the worker's own base still goes by the NavMesh (rungs 1l, 7 to 9)
 
 **1n — #899: Record the recordings with a live opponent again, without one**
 
@@ -168,7 +161,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 **1k — #900: Prove every mineral path: from every patch to every other, home from every side, from the spawn place**
 
 - [x] List all paths and mark which are on record: 56 pairs of patches on each base. All are, since 2026-12-26 (`p2p-rest-*`, `p2p-sent-*`); P3 to P0 needs no walk
-- [ ] From each patch to every other one: 9 of 216 walks of a lone worker are still wrong in the path finder (1o). In the game code 41 of those that start from rest are, and 11 walks home after them
+- [ ] From each patch to every other one: 8 of 224 walks of a lone worker are still wrong (1o)
 - [ ] Home from every side of a patch a worker can stand on
 - [ ] From the place where a new worker appears (SC2 on the bottom base: 127.38, 47.34, recorded with a live enemy; to be recorded again) to each patch
 - [ ] Record what is missing, one worker alone, then compare
@@ -334,7 +327,9 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 | The recordings with a live opponent were made again before going on with 1o (done 2026-12-28, 870 files and all economy baselines). The old files lie in `live-enemy/` and nothing reads them | A rule must not rest on them |
 | `walk-differences-noenemy.txt` may only get shorter; only a new recording may add a line | It is the measure of progress |
 | The emulator's own output is never the expected value | A green test must mean equal to SC2 |
-| The small corner rules are frozen until 1o has found the one rule behind them | They work on what is recorded, but some rest on 1 to 4 walks of one map; more of them would hide the mechanism |
+| No rule for a single walk (2026-12-28; before, the ten small corner rules were frozen) | Such rules worked on what was recorded and hid the mechanism. One path finder has replaced them |
+| The path finder went into the game code with faults open (2026-12-28) | It won 103 walks and lost none. What is open is wrong in the old rules too, and a fault is now repaired once for both |
+| `PathFinder.java` and `path-finder.py` change in one commit | Ideas are tried in the script; `PathFinderTest` fails when the two part |
 | Open chunks are worked on smallest fault first; what needs a new idea is set aside (2026-12-27) | Large ones took two or three failed ideas each. The small ones since F2 won 58 walks and lost 2 |
 | `path-finder.py` is changed only with the result of `compare-walks.py` in the commit | An exact walk lost must not go unseen |
 | Replaced models go to `docs/benchmarks/sc2-physics-history.md`, word for word | Nobody tries them again |

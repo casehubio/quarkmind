@@ -11,10 +11,8 @@ class MineralPatch {
     static float  PATCH_DISTANCE         = 7.0f;
     static final int    PATCHES_PER_BASE       = 8;
     static final int    CLOSE_PATCHES_PER_BASE = 4;
-    static final float CLOSE_PATCH_DISTANCE = 7.0f;
-    static final float  FAR_PATCH_DISTANCE     = 7.5f;
 
-    final   String  tag;   // SC2's, null when the patch was made up here
+    final   String  tag;   // SC2's, or null; numbers grow in the order in which the patches were made
     final   Point2d position;
     final   int     posXFp;
     final   int     posYFp;
@@ -76,15 +74,30 @@ class MineralPatch {
         }
     }
 
+    /**
+     * The top start base of TorchesAIE seen from its town hall, the four patches with more minerals first. SC2 stands its patches on
+     * the grid with room between them. Off the grid and overlapping, as they were made up here until #916, they are a base SC2 cannot
+     * have, and a worker can get stuck in it.
+     */
+    private static final float[][] FROM_TOWN_HALL = {{0.5f, 6}, {6.5f, 0}, {6.5f, 2}, {5.5f, 5}, {1.5f, 7}, {4.5f, 6}, {7.5f, 1}, {6.5f, 4}};
+    /** The place of each in the order in which SC2 made them. */
+    private static final String[]  MADE           = {"8", "4", "2", "3", "1", "7", "5", "6"};
+
     static Point2d[] patchPositions(Point2d townHallPos) {
         Point2d[] positions = new Point2d[PATCHES_PER_BASE];
         for (int i = 0; i < PATCHES_PER_BASE; i++) {
-            double angle = Math.PI * (0.2 + 0.6 * i / (PATCHES_PER_BASE - 1));
-            float  dist  = i < CLOSE_PATCHES_PER_BASE ? CLOSE_PATCH_DISTANCE : FAR_PATCH_DISTANCE;
-            float  px    = townHallPos.x() + (float) (dist * Math.cos(angle));
-            float  py    = townHallPos.y() + (float) (dist * Math.sin(angle));
-            positions[i] = new Point2d(px, py);
+            positions[i] = new Point2d(townHallPos.x() + FROM_TOWN_HALL[i][0], townHallPos.y() + FROM_TOWN_HALL[i][1]);
         }
         return positions;
+    }
+
+    /** The patches of a base where the map gives none. */
+    static List<MineralPatch> madeUp(Point2d townHallPos, int baseIndex) {
+        Point2d[]          positions = patchPositions(townHallPos);
+        List<MineralPatch> patches   = new ArrayList<>();
+        for (int i = 0; i < PATCHES_PER_BASE; i++) {
+            patches.add(new MineralPatch(MADE[i], positions[i], baseIndex, i < CLOSE_PATCHES_PER_BASE ? CLOSE_PATCH_MINERALS : FAR_PATCH_MINERALS, false));
+        }
+        return patches;
     }
 }
