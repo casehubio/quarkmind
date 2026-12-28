@@ -11,9 +11,9 @@ Run it after every change, before the commit. A change that loses an exact walk 
                                           since, and names every line that is new. A new line is a lost walk or a new recording:
                                           name it in the commit message
 
-  python3 compare-walks.py --game         the script against the game code: the walks the game wins and loses when the script takes the
-                                          place of its rules. The game's wrong walks are walk-differences-noenemy.txt; it is measured on
-                                          walks under one order only, so walks sent on are not compared
+  python3 compare-walks.py --game         the script against the game code, which walks by the same path finder: no walk may be right in one and
+                                          wrong in the other. The game's wrong walks are walk-differences-noenemy.txt; it is measured on
+                                          walks under one order only. PathFinderTest compares every single step, on walks sent on too
 
   python3 compare-walks.py --steps FILE   writes what the script steers for and where it ends on every loop; PathFinderTest reads it and
                                           asks the game code for the same
@@ -241,12 +241,13 @@ def progress(found):
     count = lambda kinds: (sum(bool(r) for c, r in zip(CASES, found) if c.kind in kinds), sum(c.kind in kinds for c in CASES))
     faults, loops = collections.Counter(named(found).values()), collections.Counter()
     for i, n in named(found).items(): loops[n] += len(found[i])
-    with open(os.path.join(HERE, 'walk-differences-noenemy.txt')) as f: game = sum(bool(l.strip()) and l[0] != '#' for l in f)
+    won, _, bad = against_game(found, tell=False)
+    game = won + len(bad)
     state = lambda n: '**reached**' if n == 0 else '%d to go' % n
     level = [('1', 'Nexus to patch and home', '%d of %d walks' % count(['one']), state(count(['one'])[0])),
              ('2', 'One worker alone, patch to patch', '%d of %d' % count(['rest', 'ours']), state(count(['rest', 'ours'])[0])),
              ('3', 'Sent on by SC2, up to 38 workers', '%d of %d' % count(['sc2']), state(count(['sc2'])[0])),
-             ('4', 'The same rules in the game code, small rules gone', '%d lines in `walk-differences-noenemy.txt`' % game, state(game))]
+             ('4', 'The same rules in the game code, small rules gone', '%d walks right in one and wrong in the other' % game, state(game))]
     out = ['| Level | Reached when no walk is wrong any more | Wrong now | State |', '|---|---|---|---|'] + ['| %s | %s | %s | %s |' % l for l in level]
     out += ['', '| Fault | What is wrong | Walks | Loops | State |', '|---|---|---|---|---|']
     out += ['| %s | %s | %d | %d | %s |' % (n, what, faults[n], loops[n], s) for n, what, s, _ in facts.FAULTS if faults[n]]
@@ -410,8 +411,8 @@ def main():
     if args and args[0] == '--progress': return print('\n'.join(progress(found['now'])))
     if args and args[0] in ('--check', '--pin'):
         won, both, bad = against_game(found['now'], tell=False)
-        print('   %s in place of the game code it wins %d walks and loses none; %d are wrong in both' % ('BROKEN' if bad else 'holds ', won, both))
-        if bad: sys.exit('FAILED\n' + '\n'.join(bad[:20]))
+        print('   %s game code: right and wrong on the same walks as the script; %d are wrong in both' % ('BROKEN' if bad or won else 'holds ', both))
+        if bad or won: sys.exit('FAILED: %d walks are right in the script only' % won + ''.join('\n' + b for b in bad[:20]))
         return check(found['now'], args[0] == '--pin')
     if args and args[0] == '--game': return against_game(found['now']) and None
     if args and args[0] == '--ways':

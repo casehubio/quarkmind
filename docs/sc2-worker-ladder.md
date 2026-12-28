@@ -22,7 +22,7 @@
 | 1 | Nexus to patch and home | 65 of 9696 walks | 65 to go |
 | 2 | One worker alone, patch to patch | 8 of 224 | 8 to go |
 | 3 | Sent on by SC2, up to 38 workers | 195 of 5243 | 195 to go |
-| 4 | The same rules in the game code, small rules gone | 171 lines in `walk-differences-noenemy.txt` | 171 to go |
+| 4 | The same rules in the game code, small rules gone | 0 walks right in one and wrong in the other | **reached** |
 
 | Fault | What is wrong | Walks | Loops | State |
 |---|---|---|---|---|
