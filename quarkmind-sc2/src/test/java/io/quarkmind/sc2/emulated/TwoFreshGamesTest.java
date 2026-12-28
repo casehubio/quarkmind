@@ -1,15 +1,12 @@
 package io.quarkmind.sc2.emulated;
 
 import io.quarkmind.domain.NavMeshBuilder;
-import io.quarkmind.domain.NavMeshPathfinder;
-import io.quarkmind.domain.Point2d;
 import io.quarkmind.domain.TerrainGrid;
 import io.quarkmind.sc2.replay.MapTerrainCache;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -30,13 +27,16 @@ class TwoFreshGamesTest {
         assertThat(play()).isEqualTo(first);
     }
 
-    /** The mesh for army units and transfers, where the fault was: a mesh built anew gives the same paths. */
+    /**
+     * The mesh for army units and transfers, where the fault was: built anew it has the same triangles in the same order. The order
+     * decides in which triangle a path begins when the point lies on an edge between two.
+     */
     @Test
-    void aMeshBuiltTwiceGivesTheSamePaths() {
+    void aMeshBuiltTwiceHasTheSameTrianglesInTheSameOrder() {
         TerrainGrid  grid  = MapTerrainCache.loadFromClasspath("terrain/Torches AIE.pathgrid").orElseThrow();
-        List<String> first = paths(grid);
-        assertThat(first).as("paths with a corner in them").anyMatch(p -> p.split("Point2d").length > 3);
-        assertThat(paths(grid)).isEqualTo(first);
+        List<String> first = triangles(grid);
+        assertThat(first).as("triangles").hasSizeGreaterThan(100);
+        for (int again = 0; again < 3; again++) {assertThat(triangles(grid)).isEqualTo(first);}
     }
 
     private static List<String> play() {
@@ -50,15 +50,7 @@ class TwoFreshGamesTest {
         return seen;
     }
 
-    private static List<String> paths(TerrainGrid grid) {
-        NavMeshPathfinder pathfinder = new NavMeshPathfinder(NavMeshBuilder.build(grid), grid);
-        Random            rng        = new Random(843);
-        List<String>      paths      = new ArrayList<>();
-        for (int i = 0; i < 200; i++) {
-            Point2d from = new Point2d(20 + rng.nextFloat() * 120, 20 + rng.nextFloat() * 160);
-            Point2d to   = new Point2d(20 + rng.nextFloat() * 120, 20 + rng.nextFloat() * 160);
-            paths.add(String.valueOf(pathfinder.findPath(from, to)));
-        }
-        return paths;
+    private static List<String> triangles(TerrainGrid grid) {
+        return NavMeshBuilder.build(grid).triangles().stream().map(t -> t.a() + " " + t.b() + " " + t.c()).toList();
     }
 }

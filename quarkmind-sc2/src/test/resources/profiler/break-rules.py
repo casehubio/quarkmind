@@ -2,11 +2,13 @@
 """
 Is every settled movement rule held by a test? Changes the emulator's rules one at a time, runs the tests that compare it
 with SC2's recordings, and puts the source back. A change that leaves the tests green means the rule is not held.
+The tests read recordings without an enemy only, so "held" means: held by evidence. About 40 seconds for each rule.
 
   python3 break-rules.py             all rules, one Maven run each
   python3 break-rules.py braking     only the rules with this word in their name
   python3 break-rules.py --cmd "..." another command to run the tests; it must exit with 0 only when they pass
   python3 break-rules.py --check     only looks whether every rule in the list is still found in the code
+  python3 break-rules.py --part 0 3  every third rule: three clones of the repo side by side need 11 minutes instead of 30
 
 Run it after adding, changing or removing a rule, and change the list here too. Commit or stash first: it refuses to touch
 files with open changes.
@@ -18,9 +20,12 @@ MAIN = 'quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/'
 WORKER, BLEND, SIM = MAIN + 'SimulatedWorker.java', MAIN + 'VelocityBlend.java', MAIN + 'WorkerSimulation.java'
 MESH, PUSH = MAIN + 'WalkingMesh.java', MAIN + 'ClearancePush.java'
 CONFIG = 'quarkmind-sc2/src/main/resources/application.properties'
-TESTS = ('RecordedWalkReplayTest,LiveWorkerCycleTest,GameStartTest,LoneWalkTest,BrakeDecisionTest,ArrivalDecisionTest,'
-         'WalkingMeshTest,ClearancePushTest,LineClearanceTest')
-CMD = 'mvn -q -o test -pl quarkmind-sc2 -Dtest=' + TESTS
+TESTS = ('RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,LoneWalkTest,BrakeDecisionTest,'
+         'ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy')
+CMD = ('mvn -q -o resources:resources compiler:compile resources:testResources compiler:testCompile -pl quarkmind-sc2 && '
+       "mvn -q -o surefire:test@default-test -pl quarkmind-sc2 -Dtest='" + TESTS + "' -Dquarkus.http.test-port=0")
+# Assumptions: no recording says which way is right, so nothing can hold them. Take one out when a recording does.
+UNKNOWN = {'line that ends exactly at the clearance is clear': 'no recorded line ends exactly 1024 fp from a footprint'}
 
 RULES = [
     ('dock outline +1 fp', CONFIG, 'geometry.arrival-outline-radius=0.375', 'geometry.arrival-outline-radius=0.375245'),
@@ -42,7 +47,7 @@ RULES = [
     ('push: search ends one place further in', PUSH, 'return new int[]{farX, farY};', 'return new int[]{nearX, nearY};'),
     ('corner clearance +1 fp', WORKER, 'int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25")', 'int PATH_CLEARANCE_FP = 1025'),
     ('corner clearance -1 fp', WORKER, 'int PATH_CLEARANCE_FP = SC2Fixed.fromString("0.25")', 'int PATH_CLEARANCE_FP = 1023'),
-    ('corner at exactly the clearance is clear', WORKER, 'ox * ox + oy * oy <= (long)', 'ox * ox + oy * oy < (long)'),
+    ('line that ends exactly at the clearance is clear', WORKER, 'ox * ox + oy * oy <= (long)', 'ox * ox + oy * oy < (long)'),
     ('mesh: nexus not an obstacle', WORKER, 'return townHall == null || !passesTooClose(x0, y0, x1, y1, townHall);', 'return true;'),
     ('mesh: points 1 fp nearer', MESH, 'SC2Fixed.fromString("0.3125")', 'SC2Fixed.fromString("0.3125") - 1'),
     ('mesh: points 1 fp further', MESH, 'SC2Fixed.fromString("0.3125")', 'SC2Fixed.fromString("0.3125") + 1'),
@@ -84,8 +89,9 @@ def outdated(rules):
 def main():
     args = sys.argv[1:]
     cmd = args.pop(args.index('--cmd') + 1) if '--cmd' in args else CMD
-    words = [a for a in args if a not in ('--cmd', '--check')]
-    rules = [r for r in RULES if not words or any(w in r[0] for w in words)]
+    part = [int(args.pop(args.index('--part') + 1)) for _ in range(2)] if '--part' in args else [0, 1]
+    words = [a for a in args if a not in ('--cmd', '--check', '--part')]
+    rules = [r for r in RULES if not words or any(w in r[0] for w in words)][part[0]::part[1]]
     wrong = outdated(rules)
     if wrong: sys.exit('\n'.join(wrong))
     if '--check' in args:
@@ -104,9 +110,10 @@ def main():
             held = not green()
         finally:
             with open(path, 'w', encoding='utf-8', newline='') as f: f.write(source)
-        loose += not held
-        print('%-60s %s' % (name, 'held' if held else 'NOT HELD'), flush=True)
-    sys.exit('%d rules are not held by a test' % loose if loose else 0)
+        loose += held == (name in UNKNOWN)
+        print('%-60s %s' % (name, ('held' if held else 'NOT HELD') if name not in UNKNOWN else
+                            'held now: take it out of UNKNOWN' if held else 'an assumption: ' + UNKNOWN[name]), flush=True)
+    sys.exit('%d rules are not as they should be' % loose if loose else 0)
 
 
 if __name__ == '__main__': main()
