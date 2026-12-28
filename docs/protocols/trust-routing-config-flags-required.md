@@ -19,4 +19,6 @@ casehub.ledger.trust-score.incremental.enabled=true
 casehub.ledger.trust-score.materialization.enabled=true
 ```
 
+**The code does not follow this yet:** the flags in `application.properties` have no profile prefix, so they apply under `%sc2` too. Either the file or this rule has to change.
+
 Do not set these on `%sc2` profile — the `TrustScoreJob` runs nightly against a real database in that profile. All other profiles (mock, emulated, replay, test) require all three flags.

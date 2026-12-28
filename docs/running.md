@@ -12,10 +12,7 @@ Before running for the first time:
 # 1. Install CaseHub to local Maven repo
 cd /path/to/casehub && mvn install -DskipTests
 
-# 2. Install Scelight replay parser libs
-cd /path/to/scelight && ./scripts/publish-replay-libs.sh
-
-# 3. Build
+# 2. Build
 cd /path/to/quarkmind && mvn install -DskipTests
 ```
 
@@ -72,7 +69,7 @@ mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=emulated
 # Logs to /tmp/quarkmind-emulated.log (rotation configured — max 20M, 3 backups)
 ```
 
-The enemy strategy defaults to `REACTIVE`. Override at startup via `application.properties` or use the live config panel in the visualizer UI.
+By default the enemy is Protoss and plays a strategy chosen at random for its race. Set `emulated.enemy.race`, `emulated.enemy.strategy` (for example `REACTIVE`) or `emulated.player.race` to change this, or use the live config panel in the visualizer UI. Race and strategy take effect at the next start of the game.
 
 To stop cleanly (kill Java before deleting log files):
 
@@ -131,6 +128,14 @@ curl -X POST http://localhost:8092/sc2/start
 | `starcraft.sc2.difficulty` | `VERY_EASY` | AI opponent difficulty |
 | `quarkus.http.port` | `8080`; `8091` in `%replay`; `8092` in `%sc2` | HTTP and WebSocket port |
 | `quarkmind.game.mode` | `ai` | `coach` switches to coach mode |
+| `emulated.player.race` | `PROTOSS` | Our race in emulated mode |
+| `emulated.enemy.race` | `PROTOSS` | Enemy race in emulated mode |
+| `emulated.enemy.strategy` | empty | Name of the enemy strategy; empty means one chosen at random for its race |
+| `starcraft.sc2.opponent-race` | `RANDOM` | Race of SC2's AI opponent |
+| `starcraft.sc2.game-count` | `1` | Games played one after the other |
+| `starcraft.sc2.executable-path` | – | SC2 engine to start, when not the one in `ExecuteInfo.txt` |
+| `quarkmind.commentary.enabled` | `false`; `true` in `%replay` | LLM commentary |
+| `quarkmind.tactics.kite.strategy` | `direct`; `terrain-aware` in `%emulated` and `%emulated-sc2` | How ranged units step back |
 
 The `starcraft.sc2.*` defaults are set for the `%sc2` profile.
 
@@ -215,11 +220,23 @@ Disconnects and stops the game.
 curl -X POST http://localhost:8080/sc2/stop
 ```
 
+### Other endpoints
+
+| Group | Endpoints |
+|---|---|
+| Replay | `GET /qa/replay/status`, `GET /qa/replay/snapshot`, `POST /qa/replay/{pause,resume,seek,reset,speed}`, `GET` and `POST /qa/replay/sync` |
+| Emulated config | `GET` and `PUT /qa/emulated/config`, `PUT /qa/emulated/config/enemy-race`, `PUT /qa/emulated/config/enemy-strategy` |
+| Map and units | `GET /qa/terrain`, `/qa/emulated/terrain`, `/qa/current-map`, `/qa/unit/{tag}`, `/qa/building/{tag}`, `/qa/sprites/{name}` |
+| Scouting | `POST /qa/scouting/subscriptions/reload`, `POST /qa/scouting/thresholds/reload` |
+| CBR | `GET /qa/cbr/learning-curve`, `/qa/cbr/strategy-evolution`, `/qa/cbr/case-stats` |
+| Showcase | `POST /sc2/showcase` (not in prod or sc2) |
+| WebSockets | `/ws/gamestate`, `/ws/workbench` |
+
 ---
 
 ## Scenarios
 
-Named scenarios inject a specific game situation. Available in all run modes via the REST API. In mock mode they mutate `SimulatedGame` directly; in sc2 mode they use the SC2 Debug API.
+Named scenarios inject a specific game situation. They work in mock mode and in sc2 mode. In emulated and replay mode the call is accepted but changes nothing in the running game. In mock mode they mutate `SimulatedGame` directly; in sc2 mode they use the SC2 Debug API.
 
 #### `POST /sc2/debug/scenario/{name}`
 
@@ -244,8 +261,8 @@ Available scenarios:
 | Name | Effect |
 |---|---|
 | `spawn-enemy-attack` | 2× Zealot + 1× Stalker spawned near player base |
-| `set-resources-500` | Minerals set to 500, vespene to 200 |
-| `supply-almost-capped` | 8 Probes spawned to push supply near cap |
+| `set-resources-500` | Mock: minerals set to 500, vespene to 200. SC2: both set to the maximum, because the Debug API takes no exact value |
+| `supply-almost-capped` | Mock: used supply set to one below the cap. SC2: 8 Probes spawned |
 | `enemy-expands` | Enemy Probe spawned at expansion position |
 
 ---

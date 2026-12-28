@@ -1,6 +1,6 @@
 # Plugin Developer Guide
 
-This guide covers everything needed to write, test, and deploy a new plugin for the QuarkusMind StarCraft II agent.
+This guide covers everything needed to write, test, and deploy a new plugin for the QuarkMind StarCraft II agent.
 
 ---
 
@@ -273,7 +273,7 @@ Intents queued by multiple plugins in the same tick are all dispatched together 
 
 ## Resource Double-Spend
 
-Two plugins can both queue intents that spend the same minerals in one tick (e.g., `BasicEconomicsTask` queues a Pylon and `DroolsStrategyTask` queues a Gateway in the same tick when minerals are just enough for one).
+Two plugins can both queue intents that spend the same minerals in one tick (e.g., `FlowEconomicsTask` queues a Pylon and `DroolsStrategyTask` queues a Gateway in the same tick when minerals are just enough for one).
 
 Spend from the shared `ResourceBudget` instead of checking `MINERALS`: read `RESOURCE_BUDGET` from the context and use its spend methods. It starts each tick with the current minerals and gas, and plugins that use it cannot spend the same minerals twice. `FlowEconomicsTask` gets a copy, because its flow runs one tick later, so it can still overlap with the others.
 

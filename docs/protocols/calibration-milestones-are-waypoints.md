@@ -3,7 +3,7 @@ id: PP-20261012-a7c3f1
 title: "Calibration milestones are waypoints — reach, assess, replan"
 type: rule
 scope: repo
-applies_to: "All calibration and accuracy issues under the emulator-driven reconstitution pipeline (#384)"
+applies_to: "All calibration and accuracy issues of the emulator-driven reconstitution pipeline. Not the rungs of docs/sc2-worker-ladder.md: a rung is closed only when it equals SC2"
 severity: important
 refs:
   - docs/benchmarks/emulated-game-accuracy-baseline.md

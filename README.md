@@ -21,10 +21,6 @@ Primary purpose is R&D: a living testbed for [Drools](https://www.drools.org/), 
   ```bash
   cd /path/to/casehub && mvn install -DskipTests
   ```
-- Scelight replay libs installed:
-  ```bash
-  cd /path/to/scelight && ./scripts/publish-replay-libs.sh
-  ```
 
 ### Run (no SC2 needed — mock mode)
 
@@ -60,7 +56,7 @@ While running, query the agent state via the QA REST API (available in all non-p
 # Current game state — minerals, supply, units, buildings
 curl http://localhost:8080/sc2/casefile
 
-# What the agent decided this tick
+# The last 100 intents sent to the game
 curl http://localhost:8080/sc2/intents/dispatched
 
 # Pending intents in the queue
@@ -69,7 +65,7 @@ curl http://localhost:8080/sc2/intents/pending
 # Frame counter and connection status
 curl http://localhost:8080/sc2/frame
 
-# Trigger a named test scenario
+# Trigger a named test scenario (mock and sc2 mode)
 curl -X POST http://localhost:8080/sc2/debug/scenario/spawn-enemy-attack
 curl -X POST http://localhost:8080/sc2/debug/scenario/set-resources-500
 curl -X POST http://localhost:8080/sc2/debug/scenario/supply-almost-capped

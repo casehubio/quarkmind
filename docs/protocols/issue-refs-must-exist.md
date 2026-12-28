@@ -11,4 +11,4 @@ violation_hint: "A TODO(#N), Refs #N, or Fixes #N comment where issue #N does no
 created: 2026-05-18
 ---
 
-Any `#N` reference in a code comment — whether `TODO(#N)`, `Refs #N`, `Closes #N`, or similar — must have a real, open GitHub issue before the commit lands. Comments that cite non-existent issue numbers create misleading dead links in the codebase history. When drafting a comment that would reference an issue, check whether the issue exists; if not, create it first and record the returned issue number in the comment.
+Any `#N` reference in a code comment — whether `TODO(#N)`, `Refs #N`, `Closes #N`, or similar — must have a real GitHub issue before the commit lands. Comments that cite non-existent issue numbers create misleading dead links in the codebase history. When drafting a comment that would reference an issue, check whether the issue exists; if not, create it first and record the returned issue number in the comment.

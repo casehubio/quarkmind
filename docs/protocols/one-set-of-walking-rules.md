@@ -14,4 +14,4 @@ created: 2026-12-24
 
 There is one place that knows how a worker takes a step. Nothing copies it, and nothing switches between two versions. A change of target, outline or step is checked in every set-up the emulator runs in: worker code alone, with map terrain, and with the physics engine on. `OneWorkerEverySetUpTest` and `GameStartTest` do that against SC2's recordings.
 
-Why: on 2026-12-23 the walk was exact on 3573 of 3573 loops in the first set-up and on 1 of 3573 in the last, because the engine held an older copy and no test compared it with SC2. Rung 1m (#897) removed that copy on 2026-12-24; all set-ups are exact since.
+Why: on 2026-12-23 the walk was exact on 3573 of 3573 loops in the first set-up and on 1 of 3573 in the last, because the engine held an older copy and no test compared it with SC2. Rung 1m (#897) removed that copy on 2026-12-24; all set-ups are exact since. The numbers of 2026-12-23 come from recordings with a live enemy; since 2026-12-28 the tests read recordings without one, `noenemy/one-worker-p*` (8 patches, both bases) and `noenemy/start-12w-*`.

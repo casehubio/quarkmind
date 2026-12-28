@@ -13,7 +13,7 @@ regenerated from the raw data by re-running the adapters.
 
 | Type | Location | Retention |
 |------|----------|-----------|
-| Raw downloads | `sc2egset/raw/`, `spawningtool/replays/`, `msc/parsed_replays/` | **Permanent** — never delete |
+| Raw downloads | `sc2egset/`, `spawningtool/replays/`, `msc/parsed_replays/` | **Permanent** — never delete |
 | Per-source NPZ | `sc2egset/*.npz`, `spawningtool/*.npz`, `msc/*.npz` | Derived — regenerable from raw |
 | Combined NPZ | `combined/*.npz` | Derived — regenerable from per-source |
 | Extracted replays | `spawningtool/replays/extracted/` | Derived — regenerable from ZIPs |
@@ -25,11 +25,13 @@ overwrite per-source NPZ files. This is safe because the raw data is untouched.
 
 | Source | Raw Location | Status | Notes |
 |--------|-------------|--------|-------|
-| SC2EGSet | `sc2egset/raw/*.zip` | **Complete** — 71 tournament ZIPs downloaded | From [Zenodo](https://zenodo.org/records/14963484) |
+| SC2EGSet | `sc2egset/*.zip` | **Complete** — 71 tournament ZIPs downloaded | From [Zenodo](https://zenodo.org/records/14963484) |
 | MSC | `msc/parsed_replays/` | Complete | Downloaded via `download_msc.py` |
-| Spawning Tool | `spawningtool/replays/*.zip` | Complete | 4 tournament replay packs |
+| Spawning Tool | `replay_packs/` | Complete | 4 tournament replay packs |
 
 ## Processing Pipeline
+
+This is the older multi-class pipeline. The game uses 23 binary detectors: `batch_reconstitute`, then `merge_training_data`, then `train_binary` (ADR-0010).
 
 ```
 Raw data → per-source adapter → per-source NPZ → normalize.py → combined NPZ → run_pipeline.py
@@ -65,18 +67,18 @@ already exists. Use `--force` to reprocess.
 
 ### SC2EGSet Download Status
 
-All 71 tournament ZIPs downloaded in `sc2egset/raw/` (~12GB).
+All 71 tournament ZIPs downloaded in `sc2egset/` (~12GB).
 
 To process all ZIPs (resumes from where it left off):
 ```bash
 # Process ZIPs one at a time into per-tournament dirs (OOM-safe, resumable)
-python3 -m evaluation.strategy_classifier.prepare_real_data --zips evaluation/strategy_classifier/data/sc2egset/raw/*.zip
+python3 -m src.prepare_real_data --zips data/sc2egset/*.zip   # run in quarkmind-classifier/
 
 # Re-normalize across all sources
-python3 -m evaluation.strategy_classifier.normalize --sources sc2egset spawningtool msc --min-samples 350
+python3 -m src.normalize --sources sc2egset spawningtool msc --min-samples 350
 ```
 
-## Current Model Accuracy (2026-08-21)
+## Accuracy of the Old Multi-Class Model (2026-08-21), replaced by binary detectors (ADR-0010)
 
 | Matchup | Top-1 | Target | Classes |
 |---------|-------|--------|---------|

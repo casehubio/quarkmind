@@ -1,5 +1,7 @@
 # Library & Ecosystem Research
 
+*Record of April 2026. Much of it has been decided since. What is used today: Key Dependencies in `docs/DESIGN.md`, `NATIVE.md` and the poms.*
+
 **Date:** 2026-04-06  
 **Purpose:** Comprehensive survey of existing libraries, frameworks, and tools relevant to the StarCraft II Quarkus agent. To be referenced at each phase as we decide what to build vs. reuse.
 

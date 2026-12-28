@@ -9,22 +9,20 @@
 - **Size:** ~17,930 replays
 - **Acquired:** 2026-09-23 (issue #306)
 
-### Spawning Tool Packs (4 of 6 tournaments)
-- **Location:** `data/replay_packs/` (3 ZIPs + 1 folder)
-- **Downloaded:** 2025_DreamHack_Dallas (64), 2025_Esports_World_Cup (113), 2025_FEL_Cracow (77), 2025_HomeStory_Cup_XXVII (61)
-- **Not downloaded (Google Drive folder access issues):** 2026_HomeStory_Cup_XXVIII, 2026_HomeStory_Cup_XXIX
+### Spawning Tool Packs (6 of 6 tournaments)
+- **Location:** `data/replay_packs/` (one folder per tournament, most also as ZIP)
+- **Downloaded:** 2025_DreamHack_Dallas (64), 2025_Esports_World_Cup (113), 2025_FEL_Cracow (77), 2025_HomeStory_Cup_XXVII (61), 2026_HomeStory_Cup_XXVIII, 2026_HomeStory_Cup_XXIX. Also in this folder: 2018_IEM_PyeongChang, 2020_ASUS_ROG_Online
 - **Format:** Raw .SC2Replay files in ZIPs or folders
 - **Pipeline:** `prepare_replay_pack.py`
 - **Acquired:** 2026-09-25 (issue #312)
 
-### AI Arena Bot Replays (29 PvP)
-- **Location:** `quarkmind/replays/aiarena_protoss/`
+### AI Arena Bot Replays (29 Protoss games)
+- **Location:** `quarkmind-sc2/replays/aiarena_protoss/`
 - **Format:** Raw .SC2Replay files
 - **Used by:** Java calibration tests only (not in Python training pipeline)
 
-## Pending Sources (APIs documented, not yet accessed)
-
-### Blizzard Ladder Packs (HIGHEST PRIORITY)
+### Blizzard Ladder Packs
+- **Location:** `data/replay_packs/blizzard_ladder/`, versions 4.9.1, 4.9.2, 4.9.3 and 4.10.1. Reconstituted: 4.9.3 and 4.10.1
 - **What:** Hundreds of thousands of anonymous 1v1 ladder replays per game version
 - **API:** `download_replays.py` from [s2client-proto](https://github.com/Blizzard/s2client-proto/tree/master/samples/replay-api)
 - **Auth:** Blizzard Developer Portal account — register at [dev.battle.net](https://dev.battle.net)
@@ -34,6 +32,8 @@
 - **Version list:** `s2client-proto/buildinfo/versions.json`
 - **Pipeline:** `prepare_replay_pack.py` (same as Spawning Tool — raw .SC2Replay)
 - **Why:** Ladder games have far more cheese/rush/all-in strategies than tournament data
+
+## Pending Sources (APIs documented, not yet accessed)
 
 ### SC2ReplayStats (4.4M replays in 2020)
 - **What:** Community-uploaded ladder replays with stats
@@ -54,5 +54,5 @@
 ## Data Retention Policy
 
 **Keep all copies of all datasets.** Never delete raw replay files or extracted NPZ data.
-Source data in `data/replay_packs/` and `data/sc2egset/raw/` is irreplaceable.
+Source data in `data/replay_packs/` and `data/sc2egset/` is irreplaceable.
 Processed data in `data/sc2egset/<tournament>/` and `data/combined/` can be regenerated.

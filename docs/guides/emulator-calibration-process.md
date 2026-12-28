@@ -6,7 +6,7 @@ Repeatable divergence → diagnose → fix → validate cycle for EmulatedGame a
 
 The tracker-driven accuracy baseline (`TrackerDrivenAccuracyBaselineTest`) measures how accurately EmulatedGame reproduces real SC2 unit production when given perfect tracker-event inputs. Divergences indicate EmulatedGame physics bugs — the unit WAS produced in the real game but EmulatedGame failed to produce it (or produced extra units).
 
-This page covers unit production only. Worker economy is calibrated against per-loop recordings of real SC2: the rules, hard gates and recording steps are in `docs/sc2-physics-constants.md` §0, the recorder tests in `docs/guides/test-catalog.md`, and the recordings in `docs/calibration-catalogue.md`.
+This page covers unit production only. Worker economy is calibrated against per-loop recordings of real SC2: the rules, hard gates and recording steps are in `docs/sc2-physics-constants.md` §0, the recorder tests in `docs/guides/test-catalog.md`, the per-loop recordings in `docs/sc2-recordings-index.md`, and the per-tick ones in `docs/calibration-catalogue.md`.
 
 ## Tools
 
@@ -68,7 +68,7 @@ Tracker UnitDied events are extracted as `UnitDiedIntent` and remove the unit. O
 
 Same pattern as #485 but for `ResearchIntent`. Tracker-derived upgrades hit economy gates in `handleResearch()`. Fixed by adding `trackerDriven` field to `ResearchIntent` — skips resource checks for tracker-proven research. Upgrade accuracy improved from 75% to 100% at 3min.
 
-### Uncalibrated train times — RESOLVED (#487)
+### Uncalibrated train times — 22 RESOLVED (#487), about 20 units still placeholders (#918)
 
 22 formula-derived train times (N×22.4) replaced with empirical values from 118 oracle replays (v4.9.3). Oracle calibration uses abilLink-based modal approach across all races. AI Arena calibration test remains as cross-source comparison but no longer asserts SC2Data values — oracle is authoritative. Marauder accuracy improved to 100% at 5min (+1 unit).
 

@@ -41,7 +41,7 @@ QuarkMind is a multi-module Maven project (8 root modules, 13 including sub-modu
 
 | Area | What it covers |
 |------|---------------|
-| `domain/` | SC2 domain model — game state, units, buildings, actions, intents; `SC2Data` (all game constants); `StrategyArchetype` (58 archetypes across all 3 races and 3 phases); `TechTree` prerequisite graph; `PhaseResolver` |
+| `domain/` | SC2 domain model — game state, units, buildings, actions, intents; `SC2Data` (all game constants); `StrategyArchetype` (69 archetypes across all 3 races and 3 phases); `TechTree` prerequisite graph; `PhaseResolver` |
 | `agent/` | CaseHub intelligence layer — `QuarkMindCaseFile` keys, `GameStateTranslator`, `AgentOrchestrator`, `QuarkMindCaseHub`, `TickOrchestratorWorker` |
 | `agent/plugin/` | Plugin seam interfaces — `StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask` |
 | `agent/cbr/` | CBR strategy routing — `SC2StrategyRouterTask`, `SC2GameCbrCase` |
@@ -72,9 +72,9 @@ Each plugin extends QuarkMind's `TaskDefinition` interface (`io.quarkmind.agency
 - **`QuarkMindCaseFile`** -- all CaseFile key constants (45 keys: observation state, resource budget, agent strategy, intel, commentary and coaching triggers, LLM fallback, CBR, temporal prediction); never use raw string keys
 - **`Intent`** (sealed interface) -- exhaustive set of game actions: `BuildIntent`, `TrainIntent`, `AttackIntent`, `MoveIntent`, `BlinkIntent`, `MuleCalldownIntent`, `ResearchIntent`, `MorphIntent`, `AbilityIntent`, `UnitDiedIntent`, `BuildingBornIntent`, `BuildingDiedIntent`; switch exhaustiveness enforced at compile time
 - **`TimedIntent`** -- an `Intent` tagged with its absolute game loop for sub-tick completion precision
-- **`SC2Data`** -- all game constants: damage-per-tick, attack range, supply cost, shield values, building health, mineral costs, train and build times (from recorded games; which ones are calibrated is listed in `docs/calibration-catalogue.md`), upgrade times (`upgradeTimeInLoops(UpgradeType)` for 15 classifier-tracked upgrades), unit costs (`UnitCosts` exhaustive `EnumMap`), rectangular building footprints. Mining income is not a constant: it comes from simulated worker trips
+- **`SC2Data`** -- all game constants: damage per attack, attack range, supply cost, shield values, building health, mineral costs, train and build times (from recorded games; which ones are calibrated is listed in `docs/calibration-catalogue.md`), upgrade times (`upgradeTimeInLoops(UpgradeType)`, 100 seconds when no time is stored), unit costs (`UnitCosts` exhaustive `EnumMap`), rectangular building footprints. Mining income is not a constant: it comes from simulated worker trips
 - **`GameState`** -- per-tick snapshot: minerals, vespene, supply, unit lists, enemy buildings, mineral patches, geysers, game frame
-- **`StrategyArchetype`** -- 58-entry enum across all 3 races (Protoss/Terran/Zerg) x 3 phases (EARLY/MID/LATE) x 6 categories (RUSH/TIMING/HARASS/MACRO/TECH/COMPOSITION)
+- **`StrategyArchetype`** -- 69-entry enum across all 3 races (Protoss/Terran/Zerg) x 3 phases (EARLY/MID/LATE) x 6 categories (RUSH/TIMING/HARASS/MACRO/TECH/COMPOSITION)
 - **`PatternAssessment`** -- archetype classification with confidence score, detection frame, and rationale
 - **`DominanceScore`** -- multi-factor dominance assessment (overall score + per-factor breakdown)
 - **`GamePhase`** -- enum: EARLY, MID, LATE
@@ -104,7 +104,7 @@ Four implementations:
 - **Commentary agents (4):** Reactive commentator (energetic + analytical), Narrative narrator (dramatic + tactical)
 - **Coaching agents (2):** Directive coach + Socratic coach
 
-All use Claude Sonnet 4 via LangChain4j. `DispositionAwareRoutingStrategy` composes trust classification with game-context disposition scoring.
+All use Claude through the platform's `ChatModel`. The model is set in `agent-config.yaml`, see Claude for Commentary and Coaching. `DispositionAwareRoutingStrategy` composes trust classification with game-context disposition scoring.
 
 ### CBR Strategy Routing
 
@@ -132,12 +132,14 @@ Available in all non-prod profiles. Key endpoints:
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
 | `/sc2/casefile` | GET | Current game state -- minerals, supply, units, buildings |
-| `/sc2/intents/dispatched` | GET | What the agent decided this tick |
+| `/sc2/intents/dispatched` | GET | The last 100 intents sent to the game |
 | `/sc2/intents/pending` | GET | Pending intents in the queue |
 | `/sc2/frame` | GET | Frame counter and connection status |
-| `/sc2/debug/scenario/{name}` | POST | Trigger a named test scenario |
+| `/sc2/debug/scenario/{name}` | POST | Trigger a named test scenario (mock and sc2 mode) |
 | `/sc2/start` | POST | Start game loop |
 | `/sc2/stop` | POST | Stop game loop |
+
+Replay controls, emulated config, terrain, CBR statistics and the WebSockets are listed in `docs/running.md`.
 
 ### Quick Start
 
@@ -176,8 +178,12 @@ quarkmind
   -> casehub-eidos-vocab                    (ConscientiousnessTerm vocabulary)
   -> casehub-eidos-memory                   (in-memory agent registry stubs)
   -> casehub-neocortex-memory-cbr-inmem     (in-memory CBR for strategy learning)
+  -> casehub-neocortex-inference-*          (ONNX detectors; -bayes: evidence fusion)
   -> casehub-agency                         (reusable summarisation framework)
   -> casehub-platform + casehub-platform-api (identity, preferences)
+  -> casehub-platform-agent-claude, -router, -config (LLM access)
+  -> quarkus-quinoa                         (web UI build of the workbench)
+  -> jts-core                               (NavMesh triangulation)
   -> Drools 10.1.0                          (rule-based strategy, tactics, scouting, pattern classification, dominance weights)
   -> Quarkus Flow 0.13.0                    (durable economics build order execution)
   -> ocraft-s2client-protocol 0.4.21        (SC2 protobuf types)
@@ -214,9 +220,9 @@ Core orchestration loop managing multi-character AI agents in Discord channels. 
 - `IdleReflectionTrigger` — triggers reflection during idle periods
 - Commentary-CBR integration for narrating learning from past games
 
-### Blocks-UI Migration
+### Workbench UI (in quarkmind-sc2, not in the chat module)
 
-Workbench migrated to Lit web components via blocks-ui integration. Commentary pipeline and Playwright test suite rewritten for the new component architecture.
+The workbench (`quarkmind-sc2/src/main/webui`) migrated to Lit web components via blocks-ui integration. Commentary pipeline and Playwright test suite rewritten for the new component architecture.
 
 ---
 

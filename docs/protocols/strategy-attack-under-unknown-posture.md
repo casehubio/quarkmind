@@ -22,7 +22,7 @@ The strategy ATTACK rule fires when posture is neither `"ALL_IN"` nor under an a
 
 ## Why ATTACK under UNKNOWN is acceptable
 
-The old strategy rule (before C2) fired ATTACK when `not /enemies` (no enemy units currently visible) and 4+ stalkers. Pre-contact and post-eviction UNKNOWN both correspond to "no current unit events in the 3-minute buffer" — which typically co-occurs with "no enemies currently visible." The ATTACK behavior is therefore equivalent to the old rule in the common case.
+The old strategy rule (before C2) fired ATTACK when `not /enemies` (no enemy units currently visible) and 4+ stalkers. UNKNOWN now means that no posture was decided yet in this game. That corresponds to "no unit events so far" — which typically co-occurs with "no enemies currently visible." The ATTACK behavior is therefore equivalent to the old rule in the common case.
 
 The C2 improvement is that `"ALL_IN"` posture triggers DEFEND even when no units are currently visible — a case the old rule could not handle.
 
@@ -32,9 +32,8 @@ The C2 improvement is that `"ALL_IN"` posture triggers DEFEND even when no units
 
 ## The assumption this rule rests on
 
-`UNIT_WINDOW_MS` (currently 3 minutes in `ScoutingSessionManager`) must be long enough relative to the time required to accumulate 4+ Stalkers that post-eviction UNKNOWN typically represents genuinely stale intel rather than active-contact loss.
+The posture is kept once decided (`cachedPosture`), so `UNIT_WINDOW_MS` no longer turns it back to UNKNOWN. The window only matters before the first decision.
 
 **Revisit if:**
-- `UNIT_WINDOW_MS` is reduced below ~2 minutes — the window may expire while a viable threat still exists
 - The `seenUnitTags` architecture is changed to allow re-adding evicted units — the post-eviction stickiness edge case would change
 - New scouting implementations write `"UNKNOWN"` with different semantics than "no current unit events"

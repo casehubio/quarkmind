@@ -19,11 +19,11 @@ updated: 2026-06-14
 `io.quarkmind.agency.task.TaskDefinition` splits plugin activation into two orthogonal contracts:
 
 - **`requires()`** — declares keys that must be present in context before the plugin activates. Evaluated first; never include CDI-injected state.
-- **`activateIf()`** — additional gate beyond key presence. For CDI-injected state (StrategySelector, broker) only. Must NOT re-check keys already in `requires()` — that is redundant and misrepresents the Phase 2 semantics where the engine evaluates `requires()` independently.
+- **`activateIf()`** — additional gate beyond key presence. For CDI-injected state (broker) and for the value of a key, such as STRATEGY_SELECTED_ID or GAME_MODE. Must NOT re-check keys already in `requires()` — that is redundant and misrepresents the Phase 2 semantics where the engine evaluates `requires()` independently.
 
-The Phase 1 bridge (`canActivate(CaseFile)`) delegates to `TaskDefinition.testActivation(ctx)`, which combines both checks: `requires().stream().allMatch(ctx::contains) && activateIf().test(ctx)`. This mirrors Phase 2 SequenceWorker semantics exactly.
+`TickOrchestratorWorker` calls `TaskDefinition.testActivation(ctx)`, which combines both checks: `requires().stream().allMatch(ctx::contains) && activateIf().test(ctx)`. This mirrors Phase 2 SequenceWorker semantics exactly.
 
-**Correct pattern — extra gate (selector + broker):**
+**Correct pattern — extra gate (selected strategy):**
 ```java
 @Override
 public Set<String> requires() {
@@ -32,9 +32,9 @@ public Set<String> requires() {
 
 @Override
 public Predicate<CaseContext> activateIf() {
-    // requires() already gates on READY and ENEMY_ARMY_SIZE — only CDI-injected state here
-    return ctx -> strategySelector.isSelected(getId())
-        && broker.current(ScoutingIntelType.POSTURE).isPresent();
+    // requires() already gates on READY and ENEMY_ARMY_SIZE
+    return ctx -> !"coach".equals(ctx.getString(QuarkMindCaseFile.GAME_MODE))
+        && getId().equals(ctx.getString(QuarkMindCaseFile.STRATEGY_SELECTED_ID));
 }
 ```
 

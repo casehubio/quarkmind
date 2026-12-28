@@ -1,5 +1,7 @@
 # Upgrade Detection Gaps
 
+*Record of October 2026 (#351, #363, both closed). `AbilityProfile` has gained overrides for morphs since. Newer numbers: `docs/benchmarks/oracle-accuracy-baseline.md`.*
+
 Upgrade detection accuracy across 118 oracle replays (patch 4.9.3).
 
 ## Gameplay accuracy

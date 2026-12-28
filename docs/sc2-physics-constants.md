@@ -5,7 +5,9 @@ Each entry documents value, source, and confidence level.
 
 **READ THIS DOC BEFORE DIAGNOSING ANY ECONOMY ACCURACY ISSUE.** Many problems have already been investigated, root-caused, and fixed. Check the index below before re-investigating.
 
-**Everything here is meant to be true of the code and the recordings as of 2026-12-25, §0 "One path finder" and its log as of 2026-12-27.** On 2026-12-23 every constant was checked against the code. On 2026-12-25 the document was read again against everything changed since (#897, #898), every name in it was looked up in the code, and the accuracy tables were measured again. Models that were replaced, and the calibration results that belonged to them, are in `docs/benchmarks/sc2-physics-history.md`. When a section and §0 disagree, §0 is right and the section is a mistake to be fixed.
+**Everything here is meant to be true of the code and the recordings as of 2026-12-28.** On that day the whole document was read against the code, the tests and the recordings. Two things are kept as they were on their day, and say so: the log of the path finder in §0, and the chain of evidence in §15b. Models that were replaced, and the calibration results that belonged to them, are in `docs/benchmarks/sc2-physics-history.md`. When a section and §0 disagree, §0 is right and the section is a mistake to be fixed.
+
+**Evidence.** A recording with a live enemy is no evidence, at any loop (`CLAUDE.md`, first gotcha). Since 2026-12-28 the walking rules, the 12-worker start and what SC2 decides at a dock are shown by recordings without one ("Settled rules and the tests that hold them"). A count marked *old recordings* had an enemy in most of its files: it tells how a rule was found and proves nothing.
 
 **Units.** A *fp* is SC2's smallest step, 1/4096 of a tile. A *loop* is one SC2 game loop, 22.4 per second. *EM* is our emulator. *w/p* is workers per patch. P0 to P7 are the eight patches by distance from the nexus (list in §15b).
 
@@ -25,7 +27,7 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 - **Worker positions, speeds and distances are whole fp, never `double`** (`SC2Fixed`, `VelocityBlend`). Income is `double`, with no whole-number rounding anywhere in the income path. The physics engine (`PhysicsEngine`) still computes in `double`, for army units only (#913).
 - **Real SC2 is available.** The SC2 client is installed and `PlaybookSC2RecorderTest` drives it via the API. Always record controlled baselines from real SC2 — never approximate.
 - **Calibrate from controlled SC2 dual-run baselines only.** Oracle replays (blizzard ladder, tournament packs) have combat, scouting, harass, variable builds — they confound physics with player behaviour and cannot isolate economy accuracy. Create isolated playbooks (economy-only, specific scenarios) and record SC2 baselines for them.
-- **Debug-kill enemies in economy-focused recordings.** When recording SC2 baselines for economy calibration, use the debug API to kill all enemy units at game start. Enemy scouts, harass, and attacks confound economy measurements — the baseline must isolate economy physics from combat interference.
+- **No live enemy in a recording.** Reveal the map, then kill everything of the enemy but one town hall, on every loop, by debug command. The Maven profile `sc2` does it (`QuarkusSC2Transport.removeOpponent`). Killing at the start alone is not enough: SC2 gives us only the units in sight, so an unseen base lives on. The file must hold `"opponentRemoved": true`. Recordings for economies (`calibration/`, `multi-run/`) do not have it yet: `PlaybookSC2RecorderTest` has to write it before they are made again.
 - **Use real maps and real terrain.** The TorchesAIE 160×208 pathing grid is recorded at `terrain/Torches AIE.pathgrid` and loaded via `MapTerrainCache`. The EM must run on the same map terrain as SC2 — flat grids, synthetic maps, or coordinate offsets create noise that masks real physics errors. If a comparison runs the EM on different terrain from SC2, the results are not valid for calibration.
 - **Empirical over Liquipedia.** Liquipedia values are reference points for sanity-checking, not calibration targets. Liquipedia rates assume idealised conditions (close distances, no contention) that diverge 5-30%+ from real SC2 at standard map distances. When empirical SC2 data conflicts with Liquipedia, record both values and the delta in `docs/sc2-physics-constants.md`, but always use the empirical value.
 - Per-tick delivery deltas must be exact multiples of 5 (mineral cargo). Non-5-multiples indicate a compensation factor artifact.
@@ -63,8 +65,8 @@ These rules are permanent — they apply to all EmulatedGame physics work, regar
 |---|---|---|
 | **Blizzard's talk, GDC 2011**, "AI Navigation: It's Not a Solved Problem - Yet": https://gdcvault.com/play/1014514 (older notes of ours give https://www.gdcvault.com/play/1012369/) | Heard on 2026-12-25 from the free video, by machine transcript, so single words may be wrong. See "What Blizzard said" below | The slides; how points are smoothed is not said |
 | Summaries: https://gamedev.stackexchange.com/questions/191954, https://howtorts.github.io/2014/01/06/pathing-literature-review.html, https://gamedev.net/forums/topic/648438-how-to-do-starcraft-2-pathfinding/ | The above | — |
-| **Triangulation A* (TA*)**, Demyen and Buro 2006: [thesis](https://era.library.ualberta.ca/items/3075ea07-5eb5-44e9-b863-ae898bf00fe1/view/0b3f3ece-223f-4006-aeab-c497f5f8aa59/MR22249.pdf), [source](https://skatgame.net/mburo/tastar-aiw.tgz) | Its co-author writes that SC2 uses [a variant of it](http://drops.dagstuhl.de/opus/volltexte/2013/4333/pdf/4.pdf) (section 2.4). Same mesh and funnel; it goes round corners in arcs, SC2 in straight pieces | Its search cost, to replace our "shortest corridor" |
-| **Kallmann**, dynamic constrained Delaunay: [PDF](https://infoscience.epfl.ch/record/100269/files/Kallmann_and_al_Geometric_Modeling_03.pdf) | Puts footprints in one by one. With four corners on one circle the cut depends on the order they go in | Does that give our one unexplained cut, nexus to P1? |
+| **Triangulation A* (TA*)**, Demyen and Buro 2006: [thesis](https://era.library.ualberta.ca/items/3075ea07-5eb5-44e9-b863-ae898bf00fe1/view/0b3f3ece-223f-4006-aeab-c497f5f8aa59/MR22249.pdf), [source](https://skatgame.net/mburo/tastar-aiw.tgz) | Its co-author writes that SC2 uses [a variant of it](http://drops.dagstuhl.de/opus/volltexte/2013/4333/pdf/4.pdf) (section 2.4). Same mesh and funnel; it goes round corners in arcs, SC2 in straight pieces | Its search cost, for the open question which way round (G1). Its lower bound failed (row 6) |
+| **Kallmann**, dynamic constrained Delaunay: [PDF](https://infoscience.epfl.ch/record/100269/files/Kallmann_and_al_Geometric_Modeling_03.pdf) | Puts footprints in one by one. With four corners on one circle the cut depends on the order they go in | Answered: the order decides every cut (chunk I) |
 | **Detour**: https://github.com/recastnavigation/recastnavigation (`DetourPathCorridor.cpp`) | Also leaves out points near the unit, but at 0.01, and it smooths forwards | — |
 | **jdxdev**, RTS path finding: https://www.jdxdev.com/blog/2021/07/06/rts-pathfinding-2-dynamic-navmesh-with-constrained-delaunay-triangles/ ([all posts](https://www.jdxdev.com/blog/author/jdtec/)) | Its way of moving corner points by the radius does not fit SC2 | — |
 | **Funnel**: http://digestingduck.blogspot.com/2010/03/simple-stupid-funnel-algorithm.html, https://gabdube.github.io/articles/navmesh_pathfinding/navmesh_pathfinding.html | The funnel | — |
@@ -87,31 +89,21 @@ Notes on what each source said about rounding: `docs/specs/issue-841-cached-vs-p
 
 **One worker alone is exact:** SC2's position on every loop, to and from all 8 patches (rung 1i below). Walk distances are only a check on many workers at once. They say nothing about the route.
 
-**SC2 walk distances (mean trip, from the drop at the nexus to the cargo, as far as walked).** Only loops with exactly that many workers. Counted again from the files on 2026-12-25: the rows for 16, 24 and 36 come out the same, the other two nearly (see "Not settled").
+**SC2 walk distances without an enemy (mean trip, from the drop at the nexus to the cargo, as far as walked).** Counted on 2026-12-28. All workers made by debug command on loop 44 and sent to P0 on loop 46, 1000 to 1300 loops, two launches on each base; the number of workers never changes.
 
-| w/p | Workers | SC2 mean | Trips | Bottom base | Top base | How the workers came | Source |
-|---|---|---|---|---|---|---|---|
-| 1.0 | 8 | 2.92u | 73 | — | 2.92u | production | `mineral-8w-run1` |
-| 1.5 | 12 | 2.96u | 107 | — | 2.96u | production | `mineral-12w-run1` |
-| 2.0 | 16 | 3.162u | 238 | 3.110u (120) | 3.214u (118) | created at once | `like-for-like-16w` run 3 and 4 |
-| 3.0 | 24 | 3.948u | 589 | 3.916u (441) | 4.047u (148) | created at once | `like-for-like-24w` run 3 to 6 |
-| 4.5 | 36 | 4.296u | 284 | 4.359u (142) | 4.234u (142) | created at once | `like-for-like-36w` run 3 and 4 |
+| w/p | Workers | SC2 mean | Trips | Bottom base | Top base | Recordings in `noenemy/` |
+|---|---|---|---|---|---|---|
+| 1.0 | 8 | 2.925u | 306 | 2.923u | 2.928u | `gate1-8w-p0-long-*` |
+| 1.5 | 12 | 3.005u | 340 | 3.036u | 2.975u | `gate1-12w-p0-*` |
+| 2.0 | 16 | 3.067u | 480 | 3.056u | 3.078u | `gather-16w-p0-long-*` |
+| 3.0 | 24 | 4.035u | 588 | 4.064u | 4.006u | `gather-24w-p0-long-*` |
+| 4.5 | 36 | 4.363u | 568 | 4.323u | 4.403u | `gather-36w-p0-long-*` |
 
-- **Created at once** means: all workers made by debug command on loop 44, all sent to the nearest patch on loop 46, recorded for 1100 loops, first trips included, opponent alive. Until 2026-12-25 this document called these three rows production, and compared them in a second table with the same recordings counted another way.
-- **Production** at 16, 24 and 36 workers is in run 1 and 2 of the same names (playbook, recorded again without an opponent on 2026-12-23). Only 271 loops of each have exactly that many workers, because the nexus still finishes 1 to 6 probes more. That is 18 to 30 trips per launch:
-
-  | Workers | Bottom base | Top base | Together |
-  |---|---|---|---|
-  | 16 | 3.15u (24) | 2.96u (24) | 3.06u |
-  | 24 | 3.37u (30) | 3.52u (27) | 3.44u |
-  | 36 | 3.92u (18) | 3.20u (20) | 3.54u |
-
-- **How the workers came does not matter, only that both sides start the same** (decided 2026-12-25). Same workers, same places, same order on the same loop must give the same behaviour. The created-at-once recordings are full targets, and the better ones: the start is known to the fp and the count never changes. So start the emulator from the recording's first loop and compare loop by loop, not mean against mean.
-- **SC2 itself does not repeat for ever.** `like-for-like-24w` run 3, 4 and 5 start with all 24 workers at the same places to the fp. All three are equal for 27 loops (46 to 72). On loop 73 run 3 differs from the other two, on loop 76 run 4 from run 5. Which decision differs there is not traced yet. Up to that point the emulator must be equal; from there each decision is to be compared from SC2's own state just before it. That is also why the means of these three launches are 4.12u, 3.78u and 3.85u.
-- The 3.40u, 3.66u and 3.43u in older text and in some tests are the same count on the first production recordings, now replaced.
-- *Not settled:* the recount gives 2.922u over 71 trips at 8 workers (table: 73) and 2.975u over 106 at 12 (table: 2.96u over 107), and at 12 `WalkDistanceInstrumentationTest` compares with 2.99u.
-- Two launches of one kind differ by up to 9% (24 workers, bottom base, 3.78u to 4.12u).
-- `mineral-16w-run1` had 23 probes, `mineral-24w-run1` 28 to 30, `mineral-36w-run1` lasts 206 loops: their 3.48u, 4.43u and 3.39u are no targets.
+- **The targets in the code are older:** 2.92, 2.99, 3.162, 3.948 and 4.296u (`ApproachSteeringReference`, `WalkDistanceInstrumentationTest`, `RerouteDiagnosticTest`). They were counted the same way on recordings with a live enemy (`mineral-8w`, `mineral-12w`, `like-for-like-*` run 3 to 6). They differ from the table by up to 3%. They hold no rule and are not worth changing before rungs 3 and 4 compare decision by decision. *No test holds the table above; it is a count.*
+- *From production* (the nexus trains them, `like-for-like-*` run 1 and 2, no enemy): 3.06u with 16 workers, 3.44u with 24, 3.54u with 36. Only 271 loops of each launch have exactly that many workers, 18 to 30 trips.
+- **How the workers came does not matter, only that both sides start the same** (decided 2026-12-25). Start the emulator from the recording's first loop, with the same workers in the same places, and compare loop by loop, not mean against mean.
+- **SC2 does not repeat itself for ever.** Two launches with the same start are equal at first and part when two workers reach a dock together: between loop 61 and 91 with 8 to 36 workers all sent to P0, never for the 12 workers of the real start (500 loops, `GameStartTest#twoLaunchesAreTheSame`). Up to that loop the emulator must be equal; from there each decision is compared from SC2's own state just before it. The means of two launches of one kind differ by up to 7%.
+- File names are no worker counts: `mineral-16w-run1` had 23 probes, `mineral-24w-run1` 28 to 30.
 
 #### How a worker walks
 
@@ -160,19 +152,30 @@ Not by these rules yet:
 **When a worker's patch changes**
 
 - A worker always walks to the patch its order targets. Nothing is checked before it sets out and nothing changes mid-walk.
-- Its target can change only on arrival at that patch's dock, and only if another worker is already there. The new target shows on the next loop (374 of 374). A worker that queues is never retargeted later.
+- Its target can change only on arrival at that patch's dock, and only if another worker is already there: 5546 of 5546 changes. The new target shows on the next loop (5539) or the one after (7, two arrivals on one loop or a crowd of 24). A worker that queues is never sent on later.
 - Arrival is the first loop within 0.375u of the 2×1 footprint, so the outline has rounded corners. The dock point is where the worker's own straight approach line crosses that outline, first loop inside. Workers sharing a patch have no separate dock slots.
 - Retargets chain dock to dock (up to 6 hops in one trip).
-- There is no home patch. The next trip targets the patch last mined.
-- Harvest is a fixed timer: 45 loops after the first loop at rest, so the cargo shows 46 loops after landing. Then an 8-loop pause. An interrupted harvest keeps nothing: no partial cargo, and the next harvest takes the full time. A worker in its pause does not count as an occupant.
+- There is no home patch. The next trip targets the patch last mined (8733 of 8733).
+- Harvest is a fixed timer: 45 loops after the first loop at rest, so the cargo shows 46 loops after landing. Then an 8-loop pause. An interrupted harvest keeps nothing: no partial cargo, and the next harvest takes the full time (20 recordings, broken off after 10, 25 and 40 loops). A worker in its pause does not count as an occupant.
 
 **Stay or leave**
 
-- *One worker at the dock:* **the arrival leaves when that worker's loops remaining, plus one if SC2 lists the arrival before it in its unit list on that loop, come to 26 or more, and an acceptable patch exists. Otherwise it stays.** So 24 or fewer stays, 26 or more leaves, and 25 goes either way. 151 of 151 arrivals where the list was recorded. Without the list, at 24 or fewer 173 of 173 stay in the old recordings and 261 of 271 in the controlled runs (the ten are the next-but-one bullet); at 26 or more with an acceptable patch 219 of 219 and 120 of 120 leave.
-- *Acceptable* = no retargeted worker already walking to it, and its dock is empty or holds one worker with 24 or fewer loops remaining.
-- At 24 or fewer the arrival still leaves when its own patch has 3 workers counting itself and some patch has none tied to it, mined before or not (8 clean leaves, always to that patch). 4 against 1 stays (3 runs), so it is not a difference of 3. A worker on its first walk to a patch does not count for it.
-- At exactly 25 the outcome cannot be told from positions or timing. SC2 reorders its unit list on every loop and differently on every launch, and launches with identical positions go both ways (p3: 5 and 5; p0: 2 and 2).
-- *Two or more workers at the dock:* **the arrival always leaves, regardless of the harvester's loops remaining. No threshold.** 191 arrivals with at least one prior occupant across all recordings: 189 leave, 2 stay. 60 of the 189 leaves have the harvester at ≤24 loops remaining (where the one-worker rule would stay). The 25-loop gate does not apply. Never to a busier patch (189 of 189). The 2 stays: `cal-p3-b` loop 124 (no acceptable patch — all other patches claimed or busy, forced stay) and `gate1-12w-p0` loop 85 (same-loop pair at a one-occupant dock, the exception below). 18 leaves go to a patch not acceptable by the one-worker definition — in every case no acceptable patch existed, so the worker goes to the best available anyway.
+Counted on recordings without an enemy by `profiler/decision-facts.py`, in the build by `RecordingScriptsTest#sc2DecidesAsWritten`:
+
+| At the dock | SC2 | For / against |
+|---|---|---|
+| One worker, 24 loops or fewer left | The arriving worker stays | 1246 / 20 |
+| One worker, exactly 25 left | It leaves when SC2's unit list names it before the worker at the dock, and stays when after | 121 / 1 |
+| One worker, 26 or more left, an acceptable patch exists | It leaves | compared by `ArrivalDecisionTest`: 4454 of 4546 the same |
+| Two or more, up to 17 workers on the map | It leaves, whatever is left | 613 / 18 |
+| Two or more, 24 or 36 workers on the map | **It leaves on 671 and stays on 775.** When it does which is not known (rung 4) | – |
+
+- One rule covers the first three lines: **it leaves when the loops left, plus one if SC2 lists it first, come to 26 or more, and an acceptable patch exists.**
+- *Acceptable* = no worker that was sent on is already walking to it, and its dock is empty or holds one worker with 24 or fewer loops left.
+- *3 against none:* all 20 leaves at 24 or fewer go to a patch that has no worker at all; in 18 of them its own patch has 3, itself counted, in 2 it has 2. In old recordings 4 against 1 stays, so it is not a difference of 3. A worker on its first walk to a patch does not count for it.
+- *Exactly 25:* SC2 reorders its unit list on every loop and differently on every launch, so launches with identical positions go both ways. The one case against the rule is `p3rot-q25-bot-c` loop 206.
+- *Two or more at the dock.* Until 2026-12-28 this said "always leaves, 189 of 191". That came from recordings with at most 23 workers; the crowded ones were left out of the count. In 16 of the 18 stays two or three workers arrive on that very loop, and one of them stays; the other two are `ctl-unq-w1-c-bot-b` loop 135 and `fill-chain-w1-a-bot-a` loop 181.
+- *Old recordings, not counted again:* a leave never goes to a busier patch (374 of 374). When no patch is acceptable it goes to the one with the fewest workers; without an enemy 17 of 690 such leaves do not, 15 of them with 24 or 36 workers.
 - One leave from a one-occupant dock is unexplained: `sustained-order-16w` loop 3640 (first version of that file, see the note at the start of §15b), to a patch with a worker waiting (#855).
 
 **Which patch it goes to** — the first of these steps that separates the acceptable patches decides:
@@ -182,7 +185,7 @@ Not by these rules yet:
 3. Lowest whole-number part of the straight-line distance from the worker's position on the arrival loop to the patch **centre**. A patch whose line is blocked by another patch counts as at least one whole number more.
 4. A scan of the map: rows two cells high by map y, then x. One map only.
 
-829 of 829 sweep arrivals, 1,235 of 1,235 comparisons between clear patches in the ranking runs where step 2 does not decide, 433 of 434 leaves in the old and controlled recordings (the miss is `fix-p0-q25-b` loop 220, #855). **How much a blocked patch counts has no exact rule:** SC2 changes the amount during a game at an identical position, mostly when a building is removed (13 of 24 removals, 7 of 130 other steps). A leave never goes to a busier patch (374 of 374) and often goes to one that already has a worker at its dock.
+*Old recordings, not counted again without an enemy:* 829 of 829 sweep arrivals, 1,235 of 1,235 comparisons between clear patches in the ranking runs where step 2 does not decide, 433 of 434 leaves in the old and controlled recordings (the miss is `fix-p0-q25-b` loop 220, #855). **How much a blocked patch counts has no exact rule:** SC2 changes the amount during a game at an identical position, mostly when a building is removed (13 of 24 removals, 7 of 130 other steps). A leave never goes to a busier patch (374 of 374) and often goes to one that already has a worker at its dock.
 
 **Recording traps**
 
@@ -193,21 +196,21 @@ Not by these rules yet:
 **EM as built** (`WorkerSimulation.evaluateArrival` and what calls it):
 
 - *Same as SC2:* the target changes only on arrival at a taken dock, never at the base, never on the way, never while waiting. A worker sent on can be sent on again. The next trip goes to the patch last mined.
-- *One worker at the dock:* leaves at 25 loops or more left when an acceptable patch exists. A patch that has more workers in total than its own patch, itself counted, is not taken. SC2 leaves at 26 or more and goes either way at exactly 25; the emulator always leaves there.
-- *Two or more at the dock:* leaves, but only when some dock holds fewer workers. SC2 always leaves. The rule "3 against none" (leave at 24 or fewer when a patch has nobody) is not in the emulator.
+- *One worker at the dock:* leaves at 25 loops or more left when an acceptable patch exists. A patch that has more workers in total than its own patch, itself counted, is not taken. At exactly 25 SC2 goes by its unit list (above); the emulator always leaves there.
+- *Two or more at the dock:* leaves, but only when some dock holds fewer workers. SC2 leaves nearly always with up to 17 workers and about every second time with 24 and 36. The rule "3 against none" (leave at 24 or fewer when a patch has nobody) is not in the emulator.
 - *Which patch:* acceptable ones first, then fewer unacceptable workers, empty dock, not mined in the last 170 loops, whole number of the distance to the centre (one more when the line is blocked), then the map scan. SC2's memory of a mined patch is 151 to 189 loops long, and how much a blocked line counts has no exact rule.
 - *Patch lock:* after a miner leaves, a worker that has *not* waited there must wait 22 loops (`patch-docking-overhead-loops`). Calibrated in #631 on delivery counts, not seen in a per-loop recording. To be checked on rung 2.
 - *Start:* 12 workers on SC2's 12 tiles, all sent to P4 on loop 0 (rung 1f). New workers appear at the nexus edge towards the minerals. The exact place is not checked against SC2 (rung 1k).
-- *How often it differs from SC2, on recorded arrivals:* stay or leave on 81 of 3807. The patch, when both leave: 136 of 727 outside the `sweep-*` runs. In the sweeps 897 of 2438, but those recordings start too late to show which patches were mined just before. Every single one is in `profiler/arrival-differences.txt`.
+- *How often it differs from SC2, on recorded arrivals without an enemy:* stay or leave on 332 of 8252. The patch, when both leave: 546 of 2709 outside the `sweep-*` runs. In the sweeps 1355 of 2920, but those recordings start too late to show which patches were mined just before. Every single one is in `profiler/arrival-differences-noenemy.txt`. (Old recordings: 81 of 3807 and 136 of 727, `arrival-differences.txt`.)
 - *Settings that do nothing* (#856): listed in §19. `RerouteDiagnosticTest` and parts of `ContentionCalibrationDiagnosticTest` still sweep some of them, so those sweeps show no difference whatever the value.
 
 #### Hard Gates — Violation = Stop and Revert
 
 **Gate 1 — SC2 data before geometry changes.** Never change dock, deposit, or interaction geometry without SC2's per-loop positions at the affected heading angles.
 
-**Gate 2 — No exact loop is lost.** `RecordedWalkReplayTest` and `LiveWorkerCycleTest` stay green and `profiler/walk-differences.txt` does not get longer. One worker stays exact on all 8 patches. This replaces the older gates "105-loop cycle" and "1.0 w/p within 5%", which are looser.
+**Gate 2 — No exact loop is lost.** `RecordedWalkReplayTest` and `LiveWorkerCycleTest` stay green, and neither `profiler/walk-differences.txt` nor `walk-differences-noenemy.txt` gets longer. One worker stays exact on all 8 patches. This replaces the older gates "105-loop cycle" and "1.0 w/p within 5%", which are looser.
 
-**Gate 3 — No regression at any saturation level** already checked against SC2 (`profiler/arrival-differences.txt`, the tables in "Current Accuracy"). A regression at any level is a hard stop: diagnose before committing.
+**Gate 3 — No regression at any saturation level** already checked against SC2 (`profiler/arrival-differences.txt` and `arrival-differences-noenemy.txt`, the tables in "Current Accuracy"). A regression at any level is a hard stop: diagnose before committing.
 
 **Gate 4 — Path first, timing second.** Positions must match SC2 before walk distances, cycle lengths or income are compared. A right total from a wrong route is coincidence.
 
@@ -215,7 +218,7 @@ Not by these rules yet:
 
 **`docs/sc2-worker-ladder.md`** says what is worked on, in which order, with the use cases of every rung, the decisions, the open questions and the issues. The rung numbers in this document are the ones there.
 
-**Settled rules and the tests that hold them.** Nothing counts as settled without a row here. `SettledRulesTest` fails the build when a row names a test or a recording that does not exist, when the test is not part of the default suite, or when a closed rung of the ladder has no row. *Held* means: SC2's recording and the emulator's own code give the same answer, and changing the rule on purpose turns the test red. *Open* means they are not equal yet, and every loop or decision that differs is listed. No test here allows a tolerance: `SettledRulesTest` also fails when one of them uses a limit or a closeness, and when a limit is added to any other emulator or playbook test (`limits-left.txt` holds the old ones).
+**Settled rules and the tests that hold them.** Nothing counts as settled without a row here. `SettledRulesTest` fails the build when a row names a test or a recording that does not exist, when the recording had a live enemy, when the test is not part of the default suite, or when a closed rung of the ladder has no row. *Held* means: SC2's recording and the emulator's own code give the same answer, and changing the rule on purpose turns the test red. *Open* means they are not equal yet, and every loop or decision that differs is listed. No test here allows a tolerance: `SettledRulesTest` also fails when one of them uses a limit or a closeness, and when a limit is added to any other emulator or playbook test (`limits-left.txt` holds the old ones).
 
 | Rung | Rule | State | Test | Recordings |
 |---|---|---|---|---|
@@ -242,25 +245,51 @@ Not by these rules yet:
 | 1i | The diagonal point, 906 fp beside and past a corner on the edge of the target | Held: ±1 fp is noticed | `LoneWalkTest#goesRoundACornerAtExactlyAQuarterTile`, `LoneWalkTest#loopsAtSC2sExactPosition`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | `noenemy/lone-s30-p4-*`, `noenemy/corner-s*` |
 | 1m | The walk is the same in every set-up: with terrain, with the physics engine, and in the whole game with both. No NavMesh for mining at the worker's own base | Held: every loop of a lone worker to all 8 patches of both bases; the 12-worker start equals the worker code alone. Putting the NavMesh back turns P5 and the start on the bottom base red | `OneWorkerEverySetUpTest#withThePhysicsEngine`, `OneWorkerEverySetUpTest#withTerrain`, `OneWorkerEverySetUpTest#inTheWholeGame`, `GameStartTest#theWholeGameWalksAsTheWorkerCodeAlone` | `noenemy/one-worker-p*`, `noenemy/start-12w-*` |
 | 1o | SC2's path finder as a script: mesh, search, funnel, smoothing, four walking rules | Open: every walk that is not exact is listed with its fault in `path-finder-open.txt` | `PathFinderScriptTest#everyFindingHoldsAndNoWalkIsLost` | every recording without an opponent; of `noenemy/` those in `path-finder-recordings.txt` |
-| 1o | The order SC2 made the footprints in, its cuts of the mesh, the same way from the same place, and where it changes from one way round a patch to the other | SC2 only | `PathFinderScriptTest#everyFindingHoldsAndNoWalkIsLost` | every recording without an opponent; of `noenemy/` those in `path-finder-recordings.txt` |
+| 1o | SC2 made the footprints in one order on every launch; it cuts the mesh in that order; from the same place it always goes the same way (879 of 879); where it changes from one way round a patch to the other; where it lets go of P4's points; where four corner points lie to the fp | SC2 only | `PathFinderScriptTest#everyFindingHoldsAndNoWalkIsLost` | every recording without an opponent; of `noenemy/` those in `path-finder-recordings.txt` |
+| 1n | No recording used as evidence has a live enemy, each has the base, patches, workers and loops it should have, and what is left of the enemy has no effect: launches against different races are the same on every loop | SC2 only | `RecordingScriptsTest#theRecordingsAreInOrder` | every recording in `path-finder-recordings.txt` |
+| 2 | An order changes only on arrival at a taken dock; the next trip goes to the patch mined last; at 25 loops left SC2's unit list decides; a harvest broken off keeps nothing; P0, P1, P2 and P4 hold 1800 minerals, the others 900 | SC2 only | `RecordingScriptsTest#sc2DecidesAsWritten` | every recording in `path-finder-recordings.txt` |
 | 2 | Stay or leave at a taken dock | Open: every arrival that differs is listed, 332 of 8252. 62 of them have exactly 25 loops left, where the emulator always leaves | `ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy` | every recording with orders and without an enemy |
 | 2 | Which patch it goes to | Open: the emulator often picks another patch, on 546 of 2709 arrivals outside the sweeps. Every one is listed | `ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy` | every recording with orders and without an enemy |
 
 
-`RecordedWalkReplayTest` reads every recording in the directory, so a new one is compared with the emulator by itself. Every loop and every arrival that still differs is listed on its own in `profiler/walk-differences.txt` and `profiler/arrival-differences.txt`. To check that a rule is really held, run `break-rules.py` (`docs/guides/test-catalog.md`).
+**What the rows prove, and what not.** *Held* rows are shown for one kind of worker (Probe) on one map, both bases. `RecordedWalkReplayTest` has two tests: `everyLoopOfEveryWalkRecordedWithoutAnEnemy` is the evidence, 6552 of 6611 walks exact on every loop, the other 59 listed in `walk-differences-noenemy.txt`; `everyLoopOfEveryRecordedWalk` reads the old files too and only guards that nothing gets worse. `ArrivalDecisionTest` is built the same way. A recording of `noenemy/` counts once `path-finder-recordings.txt` names it.
+
+**Findings that no test holds.** Called measured somewhere in this document, but nothing turns red when they are wrong. Do not build on one before it is held.
+
+| Finding | Where | Why there is no test | What it needs |
+|---|---|---|---|
+| Which patch a worker is sent on to: whole-number distance, blocked line, mined 151 to 189 loops ago, ties by a scan of the map | §15b | Counted with a live enemy. `ArrivalDecisionTest` lists where the emulator differs, not whether the rules are SC2's | A count on `noenemy/sweep-*`, rung 3 |
+| When SC2 stays at a dock with two or more, with 24 and 36 workers | §0 | Not known; only the counts are held | Rung 4 |
+| The lock of 22 loops after a miner leaves | §3 | Fitted, never seen in SC2 | Rung 2 |
+| 32 loops inside a geyser, geyser distances, 1044 or 1204 gas with 6 workers | §4 | Recorded with a live enemy or from replays | New recordings, rung 1l |
+| Cargo and standing time of a MULE | §4 | Fitted to one total; its test compares the emulator with itself | A recording, rung 10 |
+| Distances of the patches on TorchesAIE | §5 | Geometry, no test on the numbers | Low value: every exact walk depends on the positions |
+| Where new workers appear, their first delivery | §16 | Recorded with a live enemy | A new recording, rung 1k |
+| Dock faces after two hops, routes round obstacles, distances at the drop | §15b | Recorded with a live enemy, not made again | Rungs 4 and 8 |
+| Turning takes 3 loops | §22 | Counted by hand. That the position ignores the facing is held by every exact walk | Low value |
+| Light, armoured and the like for each unit; combat values | §11, §12 | Its test runs with `-Preport` only; no source for the combat values | Not on the ladder |
+| SC2 reports its rates every 160 loops | §14 | `RateCadenceDiagnosticTest` runs with `-Pdiagnostic` only | Rung 11 |
+| The mean walk distances, and the totals of minerals and gas but for 12 workers and the two gas ones | §0, `docs/calibration-catalogue.md` | Printed, not asserted. The totals had a live enemy | Rungs 3, 4 and 11 |
+
+**What holds our own tools.** No rules of SC2, but the evidence above rests on them:
+
+- *The emulator repeats itself* (#843): two fresh games in one JVM are the same on every loop, and a mesh built twice has its triangles in the same order. `TwoFreshGamesTest`; with the old fault put back it turns red.
+- *A recorder writes no file when an enemy lives on:* a unit seen on a third loop (the kill takes two), a second town hall, or nothing seen at all. `EnemyWatchTest`.
+
+**Shown by breaking them.** `profiler/break-rules.py` changes each of 46 rules in the game code by the smallest amount and runs only tests that read recordings without an enemy (2026-12-28): 45 turn a test red. The last one is an *assumption*, not a rule: whether a line that *ends* exactly 1024 fp from a footprint is walked. No recorded line does. (A line that *passes* a corner at the limit is another thing, and held.)
 
 **A live opponent changes our recordings (settled, 2026-12-23).** Every game is played against SC2's computer player. The recorders meant to kill it, but SC2 only gives us the units in sight, so its base lived on. Six games of 12 workers on the top base, with the opponent alive and hidden: from loop 898 or 899 on, four of them show other first three steps home from P6 (towards a point near (517100, 658535) instead of P1's corner point). One of the four changed back by loop 1023. Three games of 3300 loops with the opponent killed, one against each race: none.
 
 - Now `QuarkusSC2Transport.removeOpponent`, set by the Maven profile `sc2`, reveals the map and kills everything but one town hall. Without any building it would lose and the game would end.
-- *Without an opponent SC2 repeats itself exactly:* two launches on one base are equal on all 3300 loops for all 12 workers, or differ from loop 47 on by one swap of two workers.
-- Of 1377 starting places recorded more than once, 12 gave two different walks. All 12 are home from P6 on the top base, before and after such a change. Of walks sent on from patch to patch 7 of 19 such places split (2026-12-28; "Chunks R, S and P0 to P3" in the log of the path finder), all with a live opponent after loop 400.
+- *Without an opponent SC2 repeats itself far longer:* two launches of the 12-worker start are equal on all 500 loops recorded (`GameStartTest#twoLaunchesAreTheSame`), long games on all 3300 or up to one swap of two workers. With one they parted on loop 47.
+- Of 1377 starting places recorded more than once, 12 gave two different walks. All 12 are home from P6 on the top base, before and after such a change. Of walks sent on from patch to patch 7 of 19 such places split, all with a live opponent after loop 400; without one 879 of 879 go the same way (`path-finder-facts.py`).
 - The eight long recordings with a playbook were made again: 43 of their walks differed from the emulator, now 6 do. The emulator was not changed.
 - **What is left of the enemy has no effect (2026-12-28, 674 files of #899).** Its town hall trains one unit from the minerals it starts with, a probe or SCV at loop 290, an egg at about 245, later larvae. SC2 carries a kill out one loop later, so such a unit is seen on two loops (290 and 291). Launches against different races, where that happens on different loops, are equal on every loop: 58 pairs that run past loop 300. Launches of one set-up do part, 277 of 434 pairs, but always before loop 239, when no such unit has been there yet, and as often against one race as against two: then chance decides who is first at a dock. `check-recordings.py` holds this; the recorders list each enemy unit with its loops (`enemyKilled`) and write no file when one is there for longer (`EnemyWatch`).
 - *Dead end:* "a kill works before the next step, so nobody sees the unit twice". The first recorder with that rule refused every launch that ran past loop 290 to its end.
 - *Not known:* how the opponent does it. A building changing the walking mesh is likely, but not shown. One launch (`sweep-c3-bot`) uses two points at P1's lower right corner that belong to two different cuts of the mesh. With the opponent alive and the map revealed, six games on the top base against all three races showed nothing up to loop 1023, although it built in all of them. So it is also open whether revealing or killing is what cures it.
 - *Dead ends:* our own workers' places at departure, the worker's own history, a pylon of ours, an idle worker.
 
-**Where the routes stand (2026-12-27), and what not to try again.** One worker that mines is exact to and from all 8 patches. Of all 5312 recorded walks under one order 5256 are exact on every loop (166877 of 167640 loops). Of the other 56, 4 are walks among several workers (rung 1j) and 52 are walks of one worker in the recordings from patch to patch: 41 to a patch, 11 home. The path finder is to replace the rules that fail there (rung 1o).
+**Where the routes stand (2026-12-28), and what not to try again.** One worker that mines is exact to and from all 8 patches on both bases. Of 6611 walks under one order, recorded without an enemy, the game code gives 6552 exactly on every loop. Of the other 59, 52 are walks of one worker from patch to patch and home from there (`p2p-*`). The other 7: the starts behind the mineral line `corner-s1` (both bases) and `corner-s2` (top), `pick-p6-s1-bot-a`, one walk each of `gather-24w-p0-long-bot-b` and `gather-36w-p0-long-top-a`, and one loop of `aband-chain-q20-bot-a`. The path finder is to replace the rules that fail there (rung 1o).
 
 **How SC2 takes one step (settled, `VelocityBlend`).** Whole numbers only, no fitted constant:
 
@@ -438,9 +467,9 @@ What this means: the step, the braking, the stop at the outline and the push out
 
 In short: only the *last* point is let go of early; every other one is kept until the worker arrives.
 
-*The step.* Blend, speed and braking as settled above. Then the worker is pushed off every footprint in its way, one side after the other (chunk G2b, "Nobody comes nearer" below). A step may not be longer than the top step of 720 fp:
+*The step.* Blend, speed and braking as settled above, with one difference to the game code: "near" (no turning, within 1536 fp) is asked before "slow" (below 64 fp per loop). The game code asks the other way round. Then the worker is pushed off every footprint in its way, one side after the other (chunk G2b, "Nobody comes nearer" below). A step may not be longer than the top step of 720 fp:
 
-- No push, but longer than 720, which rounding alone can do: cut back to 720 (since 2026-12-27, chunk L).
+- No push, but longer than 720, which rounding alone can do: always cut back to 720, never halved (since 2026-12-27, chunk L).
 - Made longer by the push: SC2 halves it or cuts it back to 720 in the same way, and pushes once more (chunks G2a and G2c; when it does which is open, the script always halves).
 - The next step starts from a speed of 720 at most, also when the push made the last one longer (up to 727; since 2026-12-27, chunk G2c).
 
@@ -585,7 +614,44 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 
 *Tried again on the script of today:* every idea that has code, `profiler/path-finder-ideas.txt`. Rows without code are named in `path-finder-ideas.py` with the reason.
 
-Failed ideas for what is settled stay with their rule, further up and down in this section: a live opponent, one step, braking, how a point is rounded, "Nobody comes nearer", the diagonal point.
+#### Dead ends outside the path finder
+
+Every other idea that failed, in one place. "Where" names the passage with the numbers. **Look here before trying one.** *Guard* is what notices when somebody does it again: a test that goes red, or nothing.
+
+| Area | Idea that failed | Why | Where | Guard |
+|---|---|---|---|---|
+| Evidence | Using a recording with a live enemy, "only the first loops" or "only as a hint" | 56 walks were hunted that exist only there | "A live opponent changes our recordings" | `RecordingScriptsTest`, `SettledRulesTest`, `EnemyWatchTest` |
+| Evidence | Reading a worker's patch from its position | P0 and P3 overlap at one corner; "two docks at P0" were two patches | §15b Finding 6 | none |
+| Evidence | Fitting to mean walk distances (shape functions, 36 workers) | Weeks lost; one worker loop by loop showed the fault in minutes | §15 "Discovery methodology" | none |
+| One step | Another rounding bias, blend 16:14, top speed 719, acceleration 41 | Each loses exact walks | "How SC2 takes one step" | `RecordedWalkReplayTest`, `LiveWorkerCycleTest`; `break-rules.py` breaks them on purpose |
+| One step | Floating point, sine table, cached direction, sub-pixel carry, square root to fewer bits, plain division, dropping more or fewer low bits, high and low halves | Wrong on 9 to 440 of 2822 blends | the same, "Dead ends" (18 entries) | `VelocityBlendTest`, `RecordedWalkReplayTest` |
+| One step | P3's corner point is misplaced | No other point within 60 fp is better | the same | `RecordedWalkReplayTest` |
+| Braking | Distance to the target's centre against speed * n / 2; the unrounded speed; the distance along the new heading | 36, 33 and 36 of 120538 wrong | "Rule for braking" | `BrakeDecisionTest` |
+| Going round | Rounding a corner point up, to nearest, or cutting it; one point with a fraction | 636 where 635 is recorded | "How the point is rounded" | `WalkingMeshTest`, `PathFinderScriptTest` |
+| Going round | A footprint blocks a line only if the line comes nearer than the worker is | Changes no walk | "Rule for walking round a neighbour patch" | `path-finder-ideas.py` |
+| Going round | The exact distance, or the cross product in 20.12, as the limit of a clear line | 2688 forms, none fits 441 positions | the same | `LineClearanceTest` |
+| Going round | A corner within the last step does not count; looking again on every second loop only; a separate nexus test when setting off home | Each explained by a simpler rule | the same, and the history file | `RecordedWalkReplayTest` |
+| Pushed off | The place times a factor, or a direction times a distance; one push off the whole footprint | At most 5077 of 5230 ends right; loses 27 walks | "Nobody comes nearer than 1024 fp" | `ClearancePushTest`, `compare-walks.py --parts` |
+| Going round | A full octagon round every corner in place of the diagonal point | Nine starts from P2 to P6 would take a point SC2 does not | "The diagonal point" | `LoneWalkTest`, `RecordedWalkReplayTest` |
+| Phases | Fitted lengths: approach 11.5, 20 or 23, after the harvest 0 or 7, drop 12, 7 or 2, stagger of 6.1 loops, first delay of 40 | Each made up for a mistake elsewhere: a wrong route, or one spawn point in place of twelve | §14 "Phases of the harvest", "Initial worker stagger" | `LiveWorkerCycleTest`, `GameStartTest` |
+| Phases | A fixed dock radius between 0.344 and 0.370 | It is the outline at 0.375, crossed in whole steps | §15b Finding 1 | `RecordedWalkReplayTest` |
+| Phases | A circle, a rounded rectangle or a shifted rectangle for the place of dropping | It is the nexus outline with cut corners | §15b "How far from the nexus" | `RecordedWalkReplayTest` |
+| Many workers | Collision or steering between mining workers | SC2 has none; they walk through each other | §15 | `RecordedWalkReplayTest` |
+| Many workers | Slots at the dock | Workers of one patch use the same point | §15b Finding 6 | `RecordedWalkReplayTest` |
+| Stay or leave | One loop more for a worker that queued; "3 workers fewer" as the rule | Fitted to three cases; 4 against 1 stays | §15b, fifth pass and "It is not a difference of 3" | none |
+| Stay or leave | At 25 left: spawn place, way in, loop number, tags, facing, buffs, cooldown, shield, order progress, the other patches; the list one loop before or after | Same positions, opposite results | §15b, sixth to ninth pass | `RecordingScriptsTest#sc2DecidesAsWritten` holds the rule that is right |
+| Stay or leave | The unit list as a function of the loop | No offset from -8 to 8 makes two launches agree | §15b, ninth pass | none |
+| Stay or leave | "Two or more at the dock: always leaves" | False with 24 and 36 workers | "Auto-mining contention" | `RecordingScriptsTest#sc2DecidesAsWritten` |
+| Choice of patch | Home patches; the nearest patch nobody targets; a new choice on every trip | The next trip goes to the patch mined last | §15b Finding 5, history of patch selection | `RecordingScriptsTest#sc2DecidesAsWritten` |
+| Choice of patch | Exact distance (119 of 829 wrong), to the edge (160), between centres (278), SC2's own path query (151) | The whole-number distance fits | §15b "Target pick" | `ArrivalDecisionTest` lists each difference |
+| Choice of patch | Ties by unit list or by tag | First in 83, last in 79 of 184 | the same | none |
+| Choice of patch | A fixed addition for a blocked patch (2.15 to 2.25, whole numbers), or the way round grown footprints | Fitted; 6 and 33 misses | the same | none |
+| Gas | Congestion at the drop; a lock of 0 to 16 loops; an entry lock; collision between the workers of two geysers | No effect, or never seen in SC2 | §4, §16 "Geyser entrance queuing" | none |
+| Economy | Factors per race; tuning totals | Made up for wrong walks | §6, §17 | none |
+| Economy | An exponential mean for the rates; the report cadence as the cause of their error; 34 or 54 gas per worker and minute | Worse at 1 minute; not the main cause; a floor of 25% | §14 | none |
+| Army | Growing the holes of the NavMesh by 0.55 | Set back to 0; a walkability check does it | "Resolved Issues", §2b | none |
+| Method | Blaming the JIT for runs that differ | The same with `-Xint` | §23 Rule 5 | none |
+| Method | Fitting a constant to a loop count; comparing walk distances; formulas for the stopping distance | Hide the step on which the walk goes wrong | §20 "Diagnosing a walk that differs" | none |
 
 #### How the path finder was repaired: the log, chunk by chunk
 
@@ -1127,7 +1193,8 @@ the next step starts there, with the distance really covered as its velocity
   It is the same on both bases when the map's own axes are used, which is why it looked like a difference between bases. Example, `corner-s3-b` 86, loop 11: 876 fp off the side and 265 from P7's corner, SC2 is 31 fp behind the plain push, the rule gives 31. 19 walks exact, none lost. *Not checked apart:* the placed probes (`push-placed-*`) do not hold the place that was asked for. Order: 24 orders with both corners at each side win up to 21 and lose at least 5; of six orders with one corner each this one leaves the fewest wrong loops. Only "top or bottom before left, bottom before right" is really shown.
   A corner point of the mesh is pushed off one side only, the one its edge runs back along: P7's lower left corner + (-1280, 905), not 906.
 - So SC2 searches by halving, in whole fp, and keeps the last place outside. It ends 1024.0 to 1025.4 fp from the corner.
-- *Evidence:* all 5230 recorded different step ends round a corner are exact, held in `ClearancePushTest` (`profiler/corner-pushes.txt`, from `push-rest-a`, `push-alone-a`, `push-placed-a` to `-c`; `ClearancePushProfilerTest`, bottom and top base). The deepest starts 233 fp from the corner. `near` stays the step's own end while `far` doubles: moving it along is wrong on 10 of the 28 ends deeper than 512 fp.
+- *Evidence without an enemy:* with no push, or a push ending one place further in, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` and `LoneWalkTest` turn red (`break-rules.py`).
+- *Evidence, older recordings:* all 5230 recorded different step ends round a corner are exact, held in `ClearancePushTest` (`profiler/corner-pushes.txt`, from `push-rest-a`, `push-alone-a`, `push-placed-a` to `-c`; `ClearancePushProfilerTest`, bottom and top base). The deepest starts 233 fp from the corner. `near` stays the step's own end while `far` doubles: moving it along is wrong on 10 of the 28 ends deeper than 512 fp.
 - *On older recordings, not used to find the rule:* right on 409 of 499 different pushes with one possible aim. The aim is worked out by a script there; whether the other 90 have a wrong aim or show something else has not been checked.
 - Of the 4081 recorded positions nearer than 1100 fp to a patch or the nexus (worker walking to another patch, third loop of its order or later), none is nearer than 1024.
 - Only the whole-fp end of our step counts, not where the step began: 32 step ends were reached from more than one start, SC2's end was the same every time. A probe created inside 1024 fp goes to the same place as one that walks there (180 of 180). Other probes nearby change nothing.
@@ -1153,7 +1220,7 @@ A lone worker can have more than one stable cycle: on P0, bottom base, it settle
 
 ### Recording SC2 Baselines
 
-**Always record with `-Psc2`.** The profile also removes the opponent (see "A live opponent changes our recordings" above). The files under "No evidence: a live enemy" in `sc2-recordings-index.md` were made without that: draw no rule from them, at any loop. After recording: `check-recordings.py --all`, commit, `compare-walks.py --pin` and `--ideas`, `index-recordings.py`.
+**Always record with `-Psc2`.** The profile also removes the opponent (see "A live opponent changes our recordings" above). The files under "No evidence: a live enemy" in `sc2-recordings-index.md` were made without that: draw no rule from them, at any loop. After recording: `check-recordings.py --all`, commit, `compare-walks.py --ideas`, then `--pin`, `index-recordings.py`.
 
 **Record SC2 profiler data (per-loop worker positions for calibration):**
 ```bash
@@ -1161,7 +1228,7 @@ A lone worker can have more than one stable cycle: on P0, bottom base, it settle
 # Use the -Psc2 Maven profile to include them.
 mvn test -Psc2 -pl quarkmind-sc2 -Dtest=WorkerPhysicsProfilerTest#profileDebugCreate1w
 ```
-SC2 is launched automatically by `QuarkusSC2Transport.connect()` — it reads the executable path from `~/Library/Application Support/Blizzard/StarCraft II/ExecuteInfo.txt`, launches with `-listen 127.0.0.1 -port 8168 -displayMode 0`, and connects via WebSocket. **Do NOT launch Battle.net** — the test drives SC2 directly via the binary, not through the launcher. Maps must be in `~/.quarkmind/maps/` (e.g. `TorchesAIE_v4.SC2Map`). The SC2 binary is x86_64; Rosetta 2 is required on Apple Silicon. Output JSON files land in `src/test/resources/profiler/`.
+SC2 is launched automatically by `QuarkusSC2Transport.connect()` — it reads the executable path from `~/Library/Application Support/Blizzard/StarCraft II/ExecuteInfo.txt`, launches with `-listen 127.0.0.1 -port 8168 -displayMode 0`, and connects via WebSocket. **Do NOT launch Battle.net** — the test drives SC2 directly via the binary, not through the launcher. Maps must be in `~/.quarkmind/maps/` (e.g. `TorchesAIE_v4.SC2Map`). The SC2 binary is x86_64; Rosetta 2 is required on Apple Silicon. Most recorders write to `src/test/resources/profiler/noenemy/` and refuse to write when an enemy lives on (`ProfilerRecordingWriter`, `EnemyWatch`). `WorkerPhysicsProfilerTest`, `PathingDistanceProfilerTest`, `SustainedMiningOrderTraceProfilerTest` and `PatchToPatchWalkProfilerTest` still write to `profiler/` without that check, and the first two do not write `opponentRemoved` at all: change them before using them.
 
 **Known issue (2026-12-09):** SC2 retail builds Base98310+ broke API mode on macOS (s2client-proto#214). The binary exits with code 1 immediately from CLI. **Workaround:** A sideloaded Base96883 engine at `~/.quarkmind/sc2-96883/` restores API mode. The `%sc2` profile config points `starcraft.sc2.executable-path` at this engine automatically. Profiler tests accept `-Dstarcraft.sc2.executable-path=...` to override.
 
@@ -1291,7 +1358,7 @@ At 24 workers the emulator sent a worker on (counted 2026-12-24, not again) duri
 | Tick duration | 0.982s | 22 / 22.4 | Derived |
 | Normal-to-Faster multiplier | 1.4× | SC2 engine spec | **Published** |
 
-**Scaling rule:** SC2 data editor stores values at normal game speed (16 Hz). Unit speeds in community sources are pre-scaled ×1.4. Acceleration and other per-second² constants must be scaled by ×1.4² = ×1.96 (not ×1.4) because they are time-squared quantities — each factor of 1.4 in game speed applies twice. Per-second¹ quantities (turn rate) scale by ×1.4. Per-loop profiler validation (#768): measured acceleration = 4.84 u/s² = 2.5 × 1.936 (matches ×1.96 to within measurement noise). See #585 audit, corrected #768.
+**Scaling rule:** SC2 data editor stores values at normal game speed (16 Hz). Unit speeds in community sources are pre-scaled ×1.4. Acceleration and other per-second² constants must be scaled by ×1.4² = ×1.96 (not ×1.4) because they are time-squared quantities — each factor of 1.4 in game speed applies twice. Per-second¹ quantities (turn rate) scale by ×1.4. Per-loop profiler validation (#768): the acceleration of a worker is exactly 40 fp per loop, per loop = 4.9 u/s² = 2.5 × 1.96. See #585 audit, corrected #768.
 
 ---
 
@@ -1312,9 +1379,9 @@ SC2 is "mostly deterministic" with two documented randomness sources ([PySC2 env
 
 **Replays** work by saving the random seed alongside the action list. Same seed + same actions = identical game. This confirms the randomness is real but seeded.
 
-**EM implementation status:** Worker processing order is shuffled per loop via `Random(42)` in `WorkerSimulation` (#634). Shuffled: mineral workers and gas workers on every loop, and mineral workers once more at the end of each tick for patch acquisition. Fixed seed ensures test determinism; `setSeed()` allows per-game variation. SC2's own variation is small: without an opponent two launches are equal on all 3300 loops, or differ by one swap of two workers that arrive on the same loop (§0). Weapon speed randomness is not yet modelled. Older variance figures are in `docs/benchmarks/cycle-variance-diagnostic.md`.
+**EM implementation status:** Worker processing order is shuffled per loop via `Random(42)` in `WorkerSimulation` (#634). Shuffled: mineral workers and gas workers on every loop, and mineral workers once more at the end of each tick for patch acquisition. Fixed seed ensures test determinism; `setSeed()` allows per-game variation. SC2's own variation is small: without an opponent two launches of the 12-worker start are equal on all 3300 loops, or differ by one swap of two workers (§0). Where many workers are sent to one patch, launches part as soon as two of them reach a dock together. Weapon speed randomness is not yet modelled. Older variance figures are in `docs/benchmarks/cycle-variance-diagnostic.md`.
 
-**EM determinism guarantee (#843):** Two fresh `EmulatedGame` instances in the same JVM, with the same seed and same inputs, must produce identical results. This was broken by `NavMeshBuilder` using `IdentityHashMap<Tri, NavTriangle>` — `IdentityHashMap.values()` iterates in `System.identityHashCode()` order, which varies between object allocations. Each `new EmulatedGame()` builds a new NavMesh with new JTS `Tri` objects, so the triangle list had a different order, causing `SpatialIndex.locate()` to return different triangles for boundary points → different A* paths → different walk distances → phase-shifted mining cycles. Fix: iterate JTS's deterministic `tris` list instead of `triMap.values()`. **Rule: never use `IdentityHashMap.values()` or `IdentityHashMap.keySet()` where iteration order affects simulation state.** The same applies to any `HashMap`/`HashSet` keyed by objects that don't override `hashCode()` — use `LinkedHashMap`, iterate the source list, or sort by a deterministic criterion.
+**EM determinism guarantee (#843, held by `TwoFreshGamesTest`):** Two fresh `EmulatedGame` instances in the same JVM, with the same seed and same inputs, must produce identical results. This was broken by `NavMeshBuilder` using `IdentityHashMap<Tri, NavTriangle>` — `IdentityHashMap.values()` iterates in `System.identityHashCode()` order, which varies between object allocations. Each `new EmulatedGame()` builds a new NavMesh with new JTS `Tri` objects, so the triangle list had a different order, causing `SpatialIndex.locate()` to return different triangles for boundary points → different A* paths → different walk distances → phase-shifted mining cycles. Fix: iterate JTS's deterministic `tris` list instead of `triMap.values()`. **Rule: never use `IdentityHashMap.values()` or `IdentityHashMap.keySet()` where iteration order affects simulation state.** The same applies to any `HashMap`/`HashSet` keyed by objects that don't override `hashCode()` — use `LinkedHashMap`, iterate the source list, or sort by a deterministic criterion.
 
 ---
 
@@ -1332,7 +1399,7 @@ The rules are in §0 "How a worker walks" and "How SC2 takes one step". The cons
 | Corner point, from the footprint | 1280 fp | 0.3125 | **Exact** | `WalkingMesh` |
 
 - From rest to top speed takes 18 loops and 1.7 tiles, braking 1.5 to 1.6 tiles. Workers land while still moving; they do not come to rest first.
-- Changing `starcraft.physics.worker.speed`, `acceleration` or `deceleration` does not change the walk in any set-up. The first two do nothing at all since #897 (other code takes 3.9375 from `SC2Data`, army units have their own 4.9 in `PhysicsUnit`). The deceleration still sets the gas entry distance (§4).
+- Changing `starcraft.physics.worker.speed`, `acceleration` or `deceleration` does not change the walk in any set-up. The acceleration does nothing at all since #897 (army units have their own 4.9 in `PhysicsUnit`). The speed and the deceleration still set the gas entry distance (§4).
 - `ARRIVAL_THRESHOLD` (0.07) only counts for targets without an outline: gas buildings, transfers to another base, points on open ground.
 - The cross-check of 4.9 u/s² against 6076 recorded loops (#768, #777) is in the history file.
 
@@ -1539,11 +1606,11 @@ How a worker walks, stops, stays or leaves: §0. Current accuracy: §Current Acc
 
 | Constant | Code value | Real SC2 | Source | Confidence | Config property |
 |----------|-----------|----------|--------|------------|-----------------|
-| Gas harvest duration | 31.7 loops (1.415s) | 32 loops (1.43s) inside geyser | Liquipedia 1.415s; SC2 profiler confirms 32 loops inside, 50 of 50 cycles (#665). **SC2's own value is 32; ours is a rounded published time.** To be settled on rung 1l | **Published** — Liquipedia + #665 | `starcraft.physics.gas.harvest-duration-loops` |
+| Gas harvest duration | 31.7 loops (1.415s) | 32 loops (1.43s) inside geyser | Liquipedia 1.415s; SC2 profiler confirms 32 loops inside, 50 of 50 cycles (#665). **SC2's own value is 32. Ours is a rounded published time, but takes 32 loops as well, because the worker comes out on the first whole loop after it.** To be settled on rung 1l | **Published** — Liquipedia + #665 | `starcraft.physics.gas.harvest-duration-loops` |
 | Gas approach docking | 11.5 loops | – | – | **Does nothing** since `87e11d11` (#777): loaded, never read | `starcraft.physics.gas.approach-docking-loops` |
 | Gas deposit congestion | 0.0 | – | SC2's two geysers show no loss against two single ones (#696) | **Off** | `starcraft.physics.gas.deposit-congestion-per-worker` |
 | Gas deposit lock | 8.0 loops per base | – | Two gas workers cannot drop within 8 loops at one nexus. Never seen in SC2; 0 to 16 loops give the same 6-worker total (#698) | **Not measured** | `starcraft.physics.gas.deposit-lock-loops` |
-| Gas building radius | 1.5u | Footprint: octagon (±0.75,±1.5),(±1.5,±0.75); free geyser 16 corners, see §0 (`FootprintData.xml`, layer `void`) | The emulator stops gas workers on a *circle* of this radius. SC2's API radius 1.69 is something else | **Wrong shape**, rung 1l | `GAS_BUILDING_RADIUS` (compile-time) |
+| Gas building radius | 1.5u | Footprint: octagon (±0.75,±1.5),(±1.5,±0.75); free geyser 16 corners, see §0 (`FootprintData.xml`, layer `void`) | The emulator stops gas workers on a *circle* of this radius. SC2's API radius 1.69 is something else | **Wrong shape**, rung 1l | `GAS_BUILDING_RADIUS_FP` (compile-time) |
 | Gas cargo | 4 | 4 | Liquipedia | **Published** | — |
 | Max workers per geyser | 3 | 3 | SC2 mechanics | **Published** | — |
 | Gas geyser distance (seeded) | ~7.6u from town hall | — | SC2 dual-run (TorchesAIE_v4) | **Calibrated** — #597 | — |
@@ -1558,12 +1625,12 @@ How a worker walks, stops, stays or leaves: §0. Current accuracy: §Current Acc
 
 1. The worker walks to the point 1.43u from the geyser's centre on the line from where it stands, on a path of the NavMesh, and without an outline.
 2. Within 0.57u of that point it goes in, if nobody is inside. One worker inside at a time (`GasSlot.MAX_INSIDE`, #682), others wait at the door.
-3. After 31.7 loops it comes out at the place where it went in, from rest, with 4 gas.
-4. It walks to the point 2.68u from the nexus centre and drops the gas at once, unless another gas worker did so in the last 8 loops.
+3. After 32 loops (31.7, up to the next whole loop) it comes out at the place where it went in, from rest, with 4 gas.
+4. It walks to the point 2.68u from the nexus centre on the line to the geyser and drops the gas at once, unless another gas worker did so in the last 8 loops.
 
 The 1.43 and 2.68 are building radius minus arrival threshold (1.5 and 2.75 minus 0.07).
 
-**What SC2 does, as far as recorded** (TorchesAIE_v4, 3 workers on one geyser, `GasCycleProfilerTest`, #665, #682, #777): 46 loops to the geyser, 32 inside in every one of 50 cycles, 52 home with the drop, about 131 together. The emulator's cycle is shorter, which fits its surplus of 22.5% with 3 workers. Which part is too short has not been compared loop by loop. These recordings were made with the opponent alive.
+**What SC2 does, as far as recorded** (TorchesAIE_v4, 3 workers on one geyser, `GasCycleProfilerTest`, #665, #682, #777): 46 loops to the geyser, 32 inside in every one of 50 cycles, 52 home with the drop, about 131 together. The emulator's cycle is shorter, which fits its surplus of 21.7% with 3 workers. Which part is too short has not been compared loop by loop. These recordings were made with a live enemy, so they are no evidence; they have to be made again for rung 1l.
 
 **Two geysers:** SC2 gives 1044 or 1204 gas for 6 workers at tick 304 (five runs, #688), 3.3% more on average than twice one geyser.
 
@@ -1573,7 +1640,7 @@ The 1.43 and 2.68 are building radius minus arrival threshold (1.5 and 2.75 minu
 
 | Parameter | Liquipedia | Loops | EM value | Delta | Rationale |
 |-----------|-----------|-------|----------|-------|-----------|
-| Inside geyser time | 1.415s | 31.7 | 31.7 (`GAS_HARVEST_DURATION_LOOPS`) | 0% | Direct match. SC2 profiler confirms 32 loops inside (#665) |
+| Inside geyser time | 1.415s | 31.7 | 31.7 (`GAS_HARVEST_DURATION_LOOPS`), 32 in effect | 0% | Direct match. SC2 profiler confirms 32 loops inside (#665) |
 | Gas cargo | 4 | — | 4 (`GAS_CARGO`) | 0% | Direct match |
 | Serial access | 1 at a time | — | 1 (`GasSlot.MAX_INSIDE`) | 0% | Direct match (#682) |
 | Max gas rate | 169.61/min | 31.7/delivery | — | — | Theoretical (zero walk time) |
@@ -1597,7 +1664,7 @@ The 1.43 and 2.68 are building radius minus arrival threshold (1.5 and 2.75 minu
 | Lifetime | 1452 loops (64.8s); Liquipedia 64s | Dual run (#613) |
 | How it mines | Walks to the nearest patch, mines beside a worker without taking the dock, brings the minerals home, until it expires | #717 |
 
-Both fitted values made up for worker walks that were wrong at the time. The playbook they were fitted to is now 22.1% too low, workers and MULE together (§Current Accuracy). No per-loop recording of a MULE exists.
+Both fitted values made up for worker walks that were wrong at the time. The playbook they were fitted to is now 21.9% too low, workers and MULE together (§Current Accuracy). No per-loop recording of a MULE exists.
 
 **Gas rate MAPE improvement (#675):** vespeneCollectionRate MAPE at 5-min dropped from 29.9% to 15.3% (aggregate, 236 player runs). Per-race: Protoss 16.1→15.2%, Terran 24.0→13.2%, Zerg 31.8→25.4%. Zerg residual is variance-driven (per-replay cycle differences), not systematic bias.
 
@@ -1617,10 +1684,10 @@ Both fitted values made up for worker walks that were wrong at the time. The pla
 | Far patch distance | avg 7.6 units | Oracle replay mineral positions | **Calibrated** — #567 | — |
 | Default close patch distance | 7.0 units | #651 measured 6.7 on TorchesAIE_v4; raised to 7.0 with the larger patch radius in #825 | **Calibrated** — #651, #825 | `MineralPatch.CLOSE_PATCH_DISTANCE` |
 | Default far patch distance | 7.5 units | SC2 API positions (TorchesAIE_v4 mean of 4 far patches) | **Calibrated** — #651 | `MineralPatch.FAR_PATCH_DISTANCE` |
-| Patch distance (config) | 7.0 units | SC2 dual-run calibration sweep — used by explicit `setMineralPatchResources()` | **Calibrated** — #599 | `starcraft.physics.minerals.patch-distance` |
+| Patch distance (config) | 7.0 units | Does nothing: loaded, and read by tests only | No effect | `starcraft.physics.minerals.patch-distance` |
 | SC2 API distances (TorchesAIE_v4) | 6.0–7.6u (center-to-center), mean 7.08u | SC2 observation API | **Calibrated** — #605 | — |
-| Close patch minerals | 1500 | SC2 standard | **Published** | — |
-| Far patch minerals | 750 | SC2 standard | **Published** | — |
+| Close patch minerals | 1500 in the emulator, **1800 in SC2** | `patchObservations` of 288 recordings without an enemy, P0, P1, P2 and P4 (`RecordingScriptsTest#sc2DecidesAsWritten`) | **Wrong in the emulator** (`MineralPatch`, `WorkerSimulation`) | — |
+| Far patch minerals | 750 in the emulator, **900 in SC2** | the same, P3, P5, P6 and P7 | **Wrong in the emulator**. Matters once patches run out, after about 10 minutes | — |
 
 **SC2 API patch positions (#605):** All 10 calibration baselines now include exact mineral patch positions from the SC2 observation API (154 patches per map). The DualRunCalibrationTest injects these via `setMineralPatchResources()` before `reset()`, so the EM uses real distances instead of the default 7.0u uniform distance. TorchesAIE_v4 starting base patches are 6.02, 6.50, 6.80, 7.16, 7.43, 7.50, 7.57 and 7.63u from the Nexus centre, in line with the oracle replay averages. (An earlier version of this section said 3.0–5.9u; that does not match `profiler/patch-geometry-torchesaie.json`.)
 
@@ -1865,7 +1932,7 @@ EconomyTracker uses a 240-loop (11-tick) sliding window (`WINDOW_TICKS = ceil(24
 
 ### Snapshot-aligned spending (#579)
 
-SC2 reports spending via PlayerStatsEvents every 160 game loops (~7 seconds). The EM now aligns spending snapshots to these boundaries: `EconomyTracker` maintains "reported" spending fields flushed at each 160-loop boundary. `currentStats()` returns reported values, matching SC2's reporting lag. Impact: mineralsUsedCurrentTechnology improved from 16.7% to 15.4% MAPE, vespeneUsedCurrentTechnology from 41.0% to 39.7% MAPE. Remaining gap is structural — EM production decisions differ from oracle replay build orders.
+SC2 reports spending via PlayerStatsEvents every 160 game loops (~7 seconds). The EM now aligns spending snapshots to these boundaries: `EconomyTracker` maintains "reported" spending fields flushed on the first tick at or after 160 loops, which in effect is every 176 loops. `currentStats()` returns reported values, matching SC2's reporting lag. Impact: mineralsUsedCurrentTechnology improved from 16.7% to 15.4% MAPE, vespeneUsedCurrentTechnology from 41.0% to 39.7% MAPE. Remaining gap is structural — EM production decisions differ from oracle replay build orders.
 
 ### Rate measurement cadence
 
@@ -1943,11 +2010,8 @@ A worker is retargeted when it arrives at an occupied dock, on the next loop or 
 
 | w/p | Workers | Source | Switch rate | Notes |
 |-----|---------|--------|-------------|-------|
-| 1.0 | 8 | position-inferred | 0% | 1 worker per patch |
-| 1.5 | 12 | position-inferred | 0% | Stagger prevents overlap |
 | 2.0 | 16 | like-for-like run3+run4, created at once | 1.7% (2/118) | Near-zero at true 2.0 w/p |
 | 3.0 | 24 | like-for-like run3-6, created at once (verified) | **14.1% (83/589)** | 4 launches, all 24 workers per loop |
-| 4.5 | 36 | position-inferred | 0% | All patches equally full |
 
 The earlier 27% at "3.0 w/p" was from sustained-order-16w which has 23 workers (2.875 w/p), not true 3.0 w/p. The verified 24w rate is 14.1%.
 
@@ -1955,7 +2019,7 @@ SC2 auto-mining experiments (all confirmed):
 - **Workers walk straight lines**, except round a corner (§0, rungs 1e to 1j; for a lone worker that is on P3 and P6) — zero direction changes at all saturations (0, 0, 6, 2 out of hundreds of trips)
 - **Workers are patch-loyal** — killing 1 of 4 workers: 3 survivors stay on exact same patches, empty patch stays empty
 - **SC2 auto-distributes on initial assignment** — 4 workers right-clicked to 1 patch → distributed to 4 different patches. Not immediate: each walks to the commanded patch and is retargeted at its dock (§15b VERIFIED, Finding 1)
-- ~~Patch switches have 62+ loops of stops — worker arrives, waits at occupied patch, then walks to alternative~~ — superseded by order-tag data: a retarget happens within 1–3 loops of arrival; a worker that waits is not retargeted (§15b VERIFIED, Finding 2)
+- ~~Patch switches have 62+ loops of stops — worker arrives, waits at occupied patch, then walks to alternative~~ — superseded by order-tag data: a retarget shows on the loop after arrival; a worker that waits is not retargeted (§15b VERIFIED, Finding 2)
 
 **In the emulator:** returning to the patch last mined, and leaving only on arrival at a taken dock, are the same as SC2. Where stay-or-leave and the choice of patch still differ: §0 "EM as built".
 
@@ -1979,9 +2043,28 @@ SC2 auto-mining experiments (all confirmed):
 
 `git show b59521a3:quarkmind-sc2/src/test/resources/profiler/sustained-order-16w-run1.json` prints one. The other recordings made again on 2026-12-23 are the six `like-for-like-*` run 1 and 2 and `order-trace-16w-dockface`.
 
+### Evidence without an enemy: what of this section holds
+
+The counts in the rest of §15b come from recordings with a live enemy, except where a line says otherwise. They show how the rules were found and prove nothing. The set-ups were recorded again without an enemy on 2026-12-28, on both bases (`profiler/noenemy/`). What was counted there:
+
+| Finding below | Without an enemy | Held by |
+|---|---|---|
+| Finding 1: a target changes only at the dock of the patch the worker walks to | Holds, 5546 of 5546 | `RecordingScriptsTest#sc2DecidesAsWritten` |
+| Finding 2: only when another worker is there, and it shows on the next loop | Holds, 5539 of 5546; the other 7 one loop later | the same |
+| 24 or fewer left stays, 26 or more leaves; 3 workers against none leaves earlier | Holds, 1246 against 20, all 20 to a patch with no worker | the same, `ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy` |
+| At exactly 25 the unit list decides | Holds, 121 of 122 | the same |
+| Two or more at the dock: always leaves | **Only with up to 17 workers**, 613 of 631. With 24 and 36 it stays on 775 of 1446 | the same |
+| The next trip goes to the patch mined last | Holds, 8733 of 8733 | the same |
+| A harvest that is broken off keeps nothing | Holds, 20 of 20 | the same |
+| Which patch it goes to: nearest by whole number, blocked line, mined 151 to 189 loops ago | The emulator, which has these rules, picks another patch on 546 of 2709 | listed one by one in `arrival-differences-noenemy.txt`; the rules themselves are not counted again |
+| At one position the pick changes between launches | **Not seen**, 0 of 38 positions (`sweep-mix`) | no test |
+| Removing a building sets that off | **Top base only**, 11 of 24 removals; bottom base 0 of 24 | no test |
+| SC2's path distance switches between 7.081 and 7.111 | Holds, top base | no test |
+| Dock-face variation, pickup positions, routes round obstacles, place of dropping | Not recorded again | no test |
+
 ### VERIFIED — patch retargeting mechanism (SC2 order-tag recordings, 2026-12-12, #840)
 
-**This subsection is the authority for §15b.** Everything in it is read directly from SC2's own per-loop unit orders (`orders[0].ability` + `orders[0].targetUnitTag`), not inferred from positions, headings or walk distances. It replaces every position-derived account, including those in the history file.
+**This subsection is the authority for §15b, as far as the table above confirms it.** Everything in it is read directly from SC2's own per-loop unit orders (`orders[0].ability` + `orders[0].targetUnitTag`), not inferred from positions, headings or walk distances. It replaces every position-derived account, including those in the history file.
 
 Recorders: `HarvestGatherOrderTraceProfilerTest` (debug-create N probes, one `HARVEST_GATHER` to a single patch, recorded from the command loop) and `SustainedMiningOrderTraceProfilerTest` (playbook production flow, same scenario as `mineral-16w`). "At dock" below means the probe's position is on the Minkowski rectangle of the patch its order currently targets (patch footprint 2×1 expanded by probe radius 0.375 — gap 0.000u). Patch indices are by town-hall distance, top base: p0 (125.0,165.5), p1 (131.0,159.5), p2 (131.0,161.5), p3 (126.0,166.5), p4 (130.0,164.5), p5 (129.0,165.5), p6 (132.0,160.5), p7 (131.0,163.5).
 
@@ -2000,7 +2083,7 @@ N probes all sent to p0 (`gate1-{N}w-p0-run1.json`), first trip only:
 | 12 | 2 | 10 | 0 |
 | 16 | 2 | 14 | 0 |
 
-Every probe's order stays on p0 for the whole walk. Each retargeted probe decelerates normally onto p0's south face (last step 0.056 u/loop, gap 0.000u), and its order target changes 1–2 loops after arrival; it is already accelerating toward the new patch on the next loop. There is no waiting period before the retarget.
+Every probe's order stays on p0 for the whole walk. Each retargeted probe decelerates normally onto p0's south face (last step 0.056 u/loop, gap 0.000u), and its order target changes on the loop after arrival (measured with the round outline, see below); it is already accelerating toward the new patch on the next loop. There is no waiting period before the retarget.
 
 **Group command gives the same result.** The rows above send N single-unit commands on one loop. Sending ONE `ActionRawUnitCommand` carrying all N unit tags (what "select N probes, right-click a mineral" produces — `GroupHarvestGatherOrderTraceProfilerTest`, `group-{5,8}w-p0-run1.json`) behaves identically: all N orders target p0, the first arrival keeps it, the other 4 (N=5) / 7 (N=8) are retargeted at p0's dock at the same loops and positions as the single-unit runs, 0 at source. 8 probes again end one per patch on all 8.
 
@@ -2020,7 +2103,7 @@ Over the full recordings (first trip and all later trips): 27/27 retargets in `g
 
 **Finding 2 — A retarget only happens on arrival at a dock where another worker is already standing. Arriving at an occupied dock does not always retarget.**
 
-In `sustained-order-16w` (23 probes on 8 patches, 1100 loops): 197 arrivals at a dock with another worker already there → 49 retargeted (within 1–3 loops), 148 stayed and queued. No retarget was observed at an unoccupied dock, and none later than 3 loops after arrival. In `gate1-16w-p0` the three workers that ended on p3 each arrive at an occupied dock on every trip for ~1000 loops, wait ~17 loops each time, and are never retargeted.
+In `sustained-order-16w` (23 probes on 8 patches, 1100 loops): 197 arrivals at a dock with another worker already there → 49 retargeted (on the next loop with the round outline, see below), 148 stayed and queued. No retarget was observed at an unoccupied dock, and none later than 3 loops after arrival. In `gate1-16w-p0` the three workers that ended on p3 each arrive at an occupied dock on every trip for ~1000 loops, wait ~17 loops each time, and are never retargeted.
 
 **What decides stay or leave** with one worker at the dock is the loops remaining on that worker's harvest and whether an acceptable patch exists: "Stay vs leave with exactly one worker at the dock — rule from loops remaining" and "Pre-occupied runs" below.
 
@@ -2034,7 +2117,7 @@ In `sustained-order-16w` (23 probes on 8 patches, 1100 loops): 197 arrivals at a
 | `gate1-16w-p0` | 141 / 0 | 56 / 14 | 0 / 13 |
 | **Total** | **344 / 0** | **228 / 63** | **0 / 30** |
 
-- Two or more workers already at the dock: the arrival is always retargeted here (30 of 30); over all recordings it leaves in 140 of 142 (below).
+- Two or more workers already at the dock: the arrival is always retargeted here (30 of 30); over the recordings of that time it leaves in 140 of 142 (below). Not so with 24 and 36 workers, see the table above.
 - Exactly one already there: stays in 228, retargeted in 63. What separates them is measured below.
 - Unoccupied dock: never retargeted.
 
@@ -2075,13 +2158,13 @@ Definitions used here (two of them correct the ones above):
 - **Exception 4 — one leave to a patch with two at its dock** (`sustained-order-16w` loop 3640, W20 at p1, 35 remaining → p6). p6's harvester (W7) turns carrying on loop 3641, the same loop W20's order changes, and W9 is waiting behind it. No other patch was acceptable. Not explained; it is the only arrival in the set where a harvest ends on the decision loop with a worker waiting.
 - **Arrival during the previous harvester's 8-loop pause** (it is carrying and still standing at the dock): with nobody else at the dock the arrival stays in 97 of 97, at every point of the pause (0–7 loops in). A worker in its pause does not count as an occupant. When a queued worker has just taken over as well (10 arrivals), the one-occupant rule above applies to that worker: 8 leave, 2 stay with no acceptable patch. More generally an arrival at a dock with no other gathering worker stays in 1475 of 1475.
 - **Not scored as arrivals:** two workers reaching an empty dock on the same loop — one stays and one leaves in 13 of 13 pairs (and one of three in the single triple). When two arrive on the same loop at a dock that already holds one harvester (all with 33 or more remaining), both leave in 55 of 56 pairs; the exception is `gate1-12w-p0` loop 85, where one of the two stays.
-- **Bases, not pooled:** every stay above is from the top base (`sustained`, `gate1`). The bottom-base recordings contribute 82 arrivals, all with 25 or more remaining and an acceptable patch, all leaves (82 of 82). The stay branch has no bottom-base evidence, for or against.
+- **Bases, not pooled:** every stay above is from the top base (`sustained`, `gate1`). The bottom-base recordings contribute 82 arrivals, all with 25 or more remaining and an acceptable patch, all leaves (82 of 82). The stay branch had no bottom-base evidence then; it has since 2026-12-28.
 - **Two or more at the dock — #848, all recordings (2026-12-13).** With the corrected arrival definition, an arrival that finds two or more at the dock (counting same-loop arrivals) leaves in 189 of 191 (prior occupant present) across all order-tag recordings — old (`gate1`, `group`, `side`, `repeat`, `pick`, `sustained`: 140 of 142) and controlled (`fill-*`, `ctl-*`, `fix-*`, `four-*`, `p3rot-*`, `cal-*`, `aband-*`: 49 of 49). 3 more arrivals where all occupants are same-loop (1 stay, 2 leave). **The 25-loop gate does not apply:** 60 of the 189 leaves have the harvester (non-same-loop occupant) at ≤24 loops remaining, covering every value from 1 to 24 — leaves at 1 (3), 2 (2), 5 (1), 6 (3), 8 (2), 9 (7), 11 (3), 12 (3), 13 (1), 14 (6), 15 (1), 16 (11), 17 (10), 19 (3), 20 (1), 21 (1), 24 (2). The other 129 leave at ≥25.
   - **The 2 stays (prior occupant):** (1) `cal-p3-b` loop 124: 4 at the dock, all 7 other patches either claimed (retargeted walker) or holding 1 worker with 37 lr (>24). No acceptable patch by any definition. Forced stay. (2) `gate1-12w-p0` loop 85: same-loop pair at a dock with one harvester at 33 lr. The exception documented above. One empty unclaimed patch exists at (132.0, 160.5); the other same-loop arrival takes it on loop 86.
   - **18 leaves to patches not acceptable by the one-worker definition:** in every case no acceptable patch (1-worker def) existed — all other patches were claimed, busy, or held a worker with >24 lr. In the original 142: ten go to a claimed patch (every other patch claimed too), one to a single worker with 33 remaining (`sustained-order-16w` loop 3492), one to a worker that arrived on the same loop. In the controlled runs: 6 more of the same kind, all forced. `p3rot-q25-h` loop 203 and `sustained-order-16w` loop 3991 have acceptable patches available but go to a worker with 46 lr — both targets are recently mined, which may interact with the pick at 2+ at dock; only 2 cases.
   - **Forced leaves go to a patch with the fewest workers (#895):** in 15 of 15 leaves the arrival-decision replay classifies as forced (`ArrivalDecisionTest`), SC2 picked a patch with the fewest workers on it; in 8 of them the counts differed between patches (`gate1-12w-p0`, `gate1-16w-p0`), in the other 7 they were equal.
   - **Never to a busier patch:** 189 of 189 leaves go to a patch with fewer total workers (at dock + walking + carrying) than the arrival patch. 0 to a patch with the same number. 0 to a busier patch. Consistent with the global observation (374 of 374 all retargets).
-  - **The rule at 2+ at dock, as far as the recordings show:** an arrival at a dock with two or more other workers always leaves, using the standard pick rules, regardless of the harvester's loops remaining. When no patch meets the one-worker acceptability definition, it goes to the best available anyway (closest less-busy patch). The only exception is the same-loop pair case at gate1-12w-p0 loop 85.
+  - **The rule at 2+ at dock, as far as the recordings show:** an arrival at a dock with two or more other workers always leaves, using the standard pick rules, regardless of the harvester's loops remaining. **(Corrected 2026-12-28: only with up to 17 workers on the map.)** When no patch meets the one-worker acceptability definition, it goes to the best available anyway (closest less-busy patch). The only exception is the same-loop pair case at gate1-12w-p0 loop 85.
 
 **Timed-arrival runs in SC2 (2026-12-12, third pass) — `DockArrivalTimingProfilerTest`, `profiler/timed-*` and `arrive-unq-p0`.** Fresh debug-created probes, one patch (p0), every other patch empty and never used. Loops left and outcome are read from each recording, not from the planned value in the file name (travel time depends on which spawn slot a probe gets, so the planned value is off by up to 11 loops).
 
@@ -2168,7 +2251,7 @@ Time boundary, every other patch holding one worker (`fill=7`):
 - **How far that is verified.** With the list recorded: 151 of 151 one-occupant arrivals, including 24 of 24 at exactly 25 (p3 and p0, occupant queued or not, both bases), 24 listed first (4 of 4) and 26 listed second (3 of 3). Without the list: every arrival at 24 or fewer and at 26 or more agrees (old recordings 173 of 173 and 219 of 219; controlled as above); the 35 arrivals at exactly 25 recorded without the list (31 controlled, 4 old) cannot be checked and none contradicts it, since both outcomes occur in every group. Still unexplained from before, and not about this threshold: the one leave with no acceptable patch (`sustained-order-16w` loop 3640, exception 4 above).
 - **What the reading above still rests on.** That the list order is the order in which SC2 handles units within a loop is an inference: it explains why one extra loop goes with being listed first, and all four corners (24 and 25 listed first, 25 and 26 listed second) agree with it, but the API shows nothing of SC2's internals. A direct check not yet recorded: two probes reaching an empty dock on the same loop (one stays and one leaves in 13 of 13 pairs in the old recordings) with the list recorded — whether the one listed first is the one that stays. None of the 32 recordings with the list contains such a pair.
 - **Not known, and not needed for the rule:** whether SC2's list order repeats from launch to launch when the unit tags repeat or when a fixed `random_seed` is given in the create-game request. The second needs an option on `QuarkusSC2Transport.createGame` (not emulator code, not test code; needs approval) and is only worth doing if repeatable SC2 baselines are wanted.
-- **For the emulator (decision not made):** at exactly 25 SC2's outcome depends on an order that the recordings do not let anyone predict from positions or timing, so one SC2 run cannot be matched arrival for arrival there. In the old recordings 4 of the 416 one-occupant arrivals are at exactly 25.
+- **For the emulator (decided: it always leaves at exactly 25):** at exactly 25 SC2's outcome depends on an order that the recordings do not let anyone predict from positions or timing, so one SC2 run cannot be matched arrival for arrival there. In the old recordings 4 of the 416 one-occupant arrivals are at exactly 25.
 - Every leave goes to an acceptable patch (dock empty, or one harvester with 24 or fewer left — twice exactly 24). With no acceptable patch the arrival stays at 33 and 40 left.
 
 Worker count, arrival at 24 or fewer loops left:
@@ -2254,7 +2337,7 @@ Set aside in the sweeps: 22 arrivals (origins p3 and p6) where the previous test
    - Not a separate tier after the clear patches: blocked patches rank between clear ones. Not a fixed addition: p4 from p3 needs +2.36 or more at (126.548, 165.648), p7 from p1 less than +2.0 at (129.652, 159.680). Not a whole-number step: +3 for the first, +1 for the second.
    - Not the way round the other patches: with footprints grown by 0 to 0.75 and the best single addition, 33 of 1,158 comparisons fail at best (every comparison with at least one blocked patch, first position of each run left out). Not SC2's own queried path distance to any of ten points round the patch plus a constant: 18 failures at best, with only 413 of those comparisons usable. These additions were fitted; **not findings, must not be implemented**.
    - **At one identical position the pick changes during a game.** Of 38 arrivals repeated at the same position to the last digit, 15 in `sweep-mix-p3-p4-top` and 12 in `sweep-mix2-p3-p4-top` pick p4 once and p2 once. The picks come in blocks: in the first game p4 for 2 arrivals, p2 for 4, p4 for 41, p2 for 1, p4 for 18, p2 for 10. The clear patch p2 does not move (6.07 to 6.15 throughout), so it is p4's number that crosses 6.
-   - **Removing a building often sets it off.** With a pylon added and removed every three arrivals at one position, the pick flipped on 13 of 24 removals, 1 of 26 additions and 6 of 104 other steps (two runs; removal against the rest, p = 4e-8). The pylon was asked for 18.5 and 6.6 cells from the arrival point, on no worker's path. At the same steps in the two games without a pylon the pick flipped 3 times in 24 (against 13 of 24, p = 0.0025, though those games used several positions). Shown for a pylon killed by debug command, at two spots, for one arrival position. Flips without a pylon of ours also occur, one of them between loops 698 and 939 in all four of these games. What causes those is not known. The opponent was alive in these recordings and its buildings are not in them, so they are a candidate (recorders remove it since 2026-12-23).
+   - **Removing a building often sets it off.** With a pylon added and removed every three arrivals at one position, the pick flipped on 13 of 24 removals, 1 of 26 additions and 6 of 104 other steps (two runs; removal against the rest, p = 4e-8). The pylon was asked for 18.5 and 6.6 cells from the arrival point, on no worker's path. At the same steps in the two games without a pylon the pick flipped 3 times in 24 (against 13 of 24, p = 0.0025, though those games used several positions). Shown for a pylon killed by debug command, at two spots, for one arrival position. Flips without a pylon of ours also occur, one of them between loops 698 and 939 in all four of these games. What causes those is not known. The opponent was alive in these recordings. Without one it happens on the top base only (11 of 24 removals, 0 of 26 additions, 2 of 104 other steps) and never on the bottom base.
    - SC2's path distance to a point east of p7 from a fixed start also switches between two values (7.081 and 7.111) during these games, and on 10 of 24 pylon removals against 7 of 130 other steps in the pylon games, sometimes on the same arrival as the pick (4 of 5 pick flips in the first game, 2 of 6 in the second). The two are related but one does not predict the other.
    - Reading (inferred): SC2 ranks by the length of a path through its own map of walkable space, which for a clear line is the straight distance. It rebuilds that map when a building goes away, and the rebuilt map can give a blocked patch a slightly different length. (Adding the near pylon changed SC2's queried distances as well, but flipped the pick only once in 26.) The map is not available through the API.
    - It matters when a blocked patch competes with a farther one near a whole number. Of 567 leaves in the old and controlled recordings, 55 depend on a blocked patch at all.
@@ -2291,7 +2374,7 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 
 **Open — what is still to find in SC2:** (1) `sustained-order-16w` loop 3640 and `fix-p0-q25-b` loop 220 (#855); (2) the exact length of the recently-mined memory, between 151 and 189 loops, and the tie order on another map (#854); (3) what the unit list order is inside SC2 and whether a fixed seed repeats it (#857). Not open: the rank of a patch with a blocked line cannot be computed from positions ("Target pick", eleventh pass) — the EM uses `floor(d)+1`, which is the measured lower bound (100 of 714 wrong picks). **Answered:** #848 (2+ at dock always leaves, no threshold — 189 of 191 with prior occupant, 2 stays explained).
 
-**Data files (all in `quarkmind-sc2/src/test/resources/profiler/`):** `gate1-{2,3,4,5,8,9,12,16}w-p0`, `gate1-8w-p0-long`, `group-{5,8}w-p0`, `side-{3,5,7,8}w-p{0..7}`, `sustained-order-16w`, `repeat-8w-p0-{a..e}` (repeatability), `pick-p{0..7}-s{0,1,2}-{top,bot}{n}` (single retargeting probe), `interrupt-{-1,10,25,40}-regather` and `interrupt-25-return` (interrupted harvest), `sweep-pilot` and `sweep-c{0..4}-{top,bot}` (target pick, dock-position sweeps), `sweep-rank-p{0..7}-{top,bot}`, `sweep-rank-ghost-p3-top`, `sweep-map-p3-p4-top`, `sweep-mix-p3-p4-top`, `sweep-mix2-p3-p4-top`, `sweep-pylon-p3-p4-top`, `sweep-pylon-near-p3-p4-top` (target pick, eleventh pass), `pathdist-top` (SC2's own path distances), `order-trace-16w-dockface` (recorded for the dock-face investigation, #876; its evidence is in `sustained-order-16w`, see there). Recorders: `DockPickSweepProfilerTest`, `PathingDistanceProfilerTest`, `HarvestGatherOrderTraceProfilerTest` (with `-Dtrace.spawnDx/-Dtrace.spawnDy`), `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`. The start base is not fixed between SC2 launches — check `thPosition` (y≈159.5 top, y≈48.5 bottom) before comparing runs.
+**Data files** (in `quarkmind-sc2/src/test/resources/profiler/`; they had a live enemy and are no evidence, except `sustained-order-16w` and `order-trace-16w-dockface`. Most were made again on both bases as `profiler/noenemy/<set-up>-<top or bot>-<letter>-run1.json`; `pathdist-top` was not): `gate1-{2,3,4,5,8,9,12,16}w-p0`, `gate1-8w-p0-long`, `group-{5,8}w-p0`, `side-{3,5,7,8}w-p{0..7}`, `sustained-order-16w`, `repeat-8w-p0-{a..e}` (repeatability), `pick-p{0..7}-s{0,1,2}-{top,bot}{n}` (single retargeting probe), `interrupt-{-1,10,25,40}-regather` and `interrupt-25-return` (interrupted harvest), `sweep-pilot` and `sweep-c{0..4}-{top,bot}` (target pick, dock-position sweeps), `sweep-rank-p{0..7}-{top,bot}`, `sweep-rank-ghost-p3-top`, `sweep-map-p3-p4-top`, `sweep-mix-p3-p4-top`, `sweep-mix2-p3-p4-top`, `sweep-pylon-p3-p4-top`, `sweep-pylon-near-p3-p4-top` (target pick, eleventh pass), `pathdist-top` (SC2's own path distances), `order-trace-16w-dockface` (recorded for the dock-face investigation, #876; its evidence is in `sustained-order-16w`, see there). Recorders: `DockPickSweepProfilerTest`, `PathingDistanceProfilerTest`, `HarvestGatherOrderTraceProfilerTest` (with `-Dtrace.spawnDx/-Dtrace.spawnDy`), `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`. The start base is not fixed between SC2 launches — check `thPosition` (y≈159.5 top, y≈48.5 bottom) before comparing runs.
 
 ### Dock-face variation from two-hop arrival bounce (VERIFIED, #876, 2026-12-15)
 
@@ -2438,7 +2521,7 @@ One worker inside at a time (`GasSlot.MAX_INSIDE=1`); the others wait at the doo
 
 ### Place where new workers appear
 
-New workers appear on the edge of the nexus towards the middle of the minerals, on the 5×5 square grown by 0.375 and without its cut corners (`rallySpawnPos`): (127.38, 161.79) on the top base. SC2: (126.6, 161.4) (#767, `profiler/first-delivery-timing-run1.json`), about 0.9 tiles away. To be compared to the fp on rung 1k. The 12 workers of the start stand on SC2's 12 tiles (rung 1f).
+New workers appear on the edge of the nexus towards the middle of the minerals, on the 5×5 square grown by 0.375 and without its cut corners (`rallySpawnPos`): (127.38, 161.79) on the top base. SC2, bottom base: all 24 new probes at (127.38, 47.34) (`profiler/first-delivery-timing-run1.json`, live enemy, so no evidence yet). That is (127.38, 160.66) on the top base, about 1.1 tiles away. To be compared to the fp on rung 1k. The 12 workers of the start stand on SC2's 12 tiles (rung 1f).
 
 ### Also not modelled
 
@@ -2480,7 +2563,7 @@ Current numbers: §Current Accuracy. Older result tables and the list of finishe
 
 | Gap | Where it belongs |
 |-----|----------|
-| Totals up to 4% too low up to 12 workers (6 workers 0.3% too high), 7 to 31% too low above, two bases far off | The ladder: every walk exact (1j, 1n, 1k, 1l), then sharing out (2 to 4), several workers on gas (5) and rebalancing (6). Do not tune totals |
+| Totals up to 4% too low up to 12 workers (6 workers equal), 7 to 31% too low above, two bases far off | The ladder: every walk exact (1j, 1n, 1k, 1l), then sharing out (2 to 4), several workers on gas (5) and rebalancing (6). Do not tune totals |
 | Gas worker estimation in standalone mode uses `GAS_PER_WORKER_PER_MIN=38.0` from the recorded rate | §14. An estimate; dual runs do not use it |
 | Only TorchesAIE has a pathing grid | #760. One map is enough until its routes are exact |
 
@@ -2531,15 +2614,15 @@ Current numbers: §Current Accuracy. Older result tables and the list of finishe
 | Test | What it measures | Run with |
 |------|-----------------|----------|
 | MiningDurationCalibrationTest | Saturation curves + oracle MAPE sweep | `-Preport` |
-| MiningAnimationMeasurementTest | Real SC2 mining animation via API | `-Dtest=MiningAnimationMeasurementTest` |
+| MiningAnimationMeasurementTest | Real SC2 mining animation via API | `-Psc2 -Dtest=MiningAnimationMeasurementTest` |
 | GasHarvestCalibrationTest | Gas harvest duration sweep + oracle MAPE | `-Preport` |
 | StandaloneEmulatedGameBaselineTest | Full economy MAPE, all fields | `-Preport` |
 | DivergenceRegressionTest | Regression thresholds (units/buildings/economy) | `-Preport` |
-| SC2TrainTimeCalibrationTest | Unit train times vs oracle replays | `-Preport` |
-| SC2BuildTimeCalibrationTest | Building build times vs AI Arena replays | `-Preport` |
+| SC2TrainTimeCalibrationTest | Unit train times vs oracle replays | default suite, one of two tests `-Preport` |
+| SC2BuildTimeCalibrationTest | Building build times vs AI Arena replays | default suite |
 | SC2DataAttributeCalibrationTest | Unit attributes vs patch 5.0.16 ground truth | `-Preport` |
 | SC2PlaybookCalibrationTest | Playbook economy validation | default suite |
-| DualRunCalibrationTest | Tick-by-tick EmulatedGame vs SC2 baseline | default suite |
+| DualRunCalibrationTest | Tick-by-tick EmulatedGame vs SC2 baseline | default suite, 8 sweeps and traces `-Pdiagnostic` |
 | MiningEfficiencyCalibrationTest | Per-race mining factor sweep | `-Pdiagnostic` |
 | AutoSpawnCalibrationTest | Larva spawn interval, interceptor build time | `-Pdiagnostic` |
 | RateCadenceDiagnosticTest | PlayerStatsEvent cadence + rate MAPE at different windows | `-Pdiagnostic` |
@@ -2549,7 +2632,7 @@ Current numbers: §Current Accuracy. Older result tables and the list of finishe
 | GasWorkerCycleDiagnosticTest | Per-phase gas cycle timing: walk, wait, inside, return, deposit | `-Pdiagnostic` |
 | CycleVarianceDiagnosticTest | Per-worker cycle σ: EM vs SC2 controlled + oracle replay phase decomposition | `-Pdiagnostic` |
 | WalkDistanceInstrumentationTest | Mean walk to the patch at all saturations vs SC2 | `-Pdiagnostic` (profile test), default suite (unit tests) |
-| WorkerPhaseInstrumentationTest | Per-phase cycle timing, delivery validation | default suite |
+| WorkerPhaseInstrumentationTest | Per-phase cycle timing, delivery validation | default suite, one of two tests `-Pdiagnostic` |
 | DockRetargetTest | Dock retargeting, queued workers, next trip to the patch last mined | default suite |
 | PhysicsConfigLoaderTest, PhysicsConfigConsistencyTest | The configured values reach the simulation | default suite |
 | ArmyPositionDualRunTest | Army positions against SC2 recordings | default suite |
@@ -2571,7 +2654,7 @@ starcraft.physics.worker.post-pickup-loops=8.0                 # §3
 starcraft.physics.worker.deposit-duration-loops=0              # §3
 starcraft.physics.minerals.patch-docking-overhead-loops=22.0   # §0 "EM as built"
 starcraft.physics.minerals.cargo=5                             # rich-cargo=7
-starcraft.physics.minerals.patch-distance=7.0                  # made-up layouts only, not real maps
+starcraft.physics.worker.speed=3.9375                          # gas entry distance only
 starcraft.physics.minerals.obstacle-radius=0.5                 # patches on the NavMesh grid, §13
 starcraft.physics.geometry.patch-hw=1.0                        # exact fp 4096
 starcraft.physics.geometry.patch-hh=0.5                        # exact fp 2048
@@ -2595,13 +2678,13 @@ starcraft.physics.worker.deceleration=4.9                      # gas entry dista
 
 | Property | Value | What decides instead |
 |---|---|---|
-| `worker.speed` | 3.9375 | `VelocityBlend.CAP` |
+| `minerals.patch-distance` | 7.0 | nothing (made-up layouts have their own 7.0 and 7.5) |
 | `worker.acceleration` | 4.9 | `VelocityBlend.ACCEL`; `PhysicsUnit` has its own 4.9 for army units (since #897) |
 | `worker.collision-radius` | 0.75 | Workers do not collide (§15) |
 | `worker.min-mineral-workers-before-gas`, `worker.max-transfer-per-expansion` | 4, 4 | Constants in the code, §14 |
 | `gas.approach-docking-loops` | 11.5 | nothing |
 | `gas.rich-cargo` | 6 | nothing: rich geysers give 4 like the others |
-| `gas.building-radius`, `gas.max-workers-per-geyser`, `gas.max-inside` | 1.5, 3, 1 | `GAS_BUILDING_RADIUS`, `GasSlot` |
+| `gas.building-radius`, `gas.max-workers-per-geyser`, `gas.max-inside` | 1.5, 3, 1 | `GAS_BUILDING_RADIUS_FP`, `GasSlot` |
 | `minerals.patch-radius`, `close-patch-distance`, `far-patch-distance`, `close-patch-minerals`, `far-patch-minerals`, `patches-per-base`, `close-patches-per-base`, `max-miners-per-patch` | – | `MineralPatch` |
 | `steering.reroute-threshold-loops` | 30 | nothing |
 | `geometry.worker-dock-radius` | 0.353 | nothing (tests only, #872) |
@@ -2615,7 +2698,7 @@ starcraft.physics.worker.deceleration=4.9                      # gas entry dista
 - `WorkerSimulation.CONTENTION_REMAINING_THRESHOLD` (25 loops) and `RECENTLY_MINED_WINDOW` (170 loops): §0 "EM as built"
 - `MineralPatch.CLOSE_PATCH_DISTANCE` (7.0f), `FAR_PATCH_DISTANCE` (7.5f): made-up layouts in unit tests, #651, #825
 - `GasSlot.MAX_INSIDE` (1), `GasSlot.ENTRY_LOCK_DURATION` (0): §4, §16
-- Left over from older models, no effect on the walk: `MAX_SPEED_FP`, `ACCEL_STEP_FP`, `DECEL_STEP_FP`, `DT_FP`, `discreteStopDist`, `PATCH_GATHER_RADIUS_FP`, `HARVEST_RANGE_FP`, `WORKER_DOCK_RADIUS`, `DEPOSIT_DISTANCE`, `WAIT_ABSORPTION_THRESHOLD`, `MIN_APPROACH_AFTER_WAIT`, `TILE_CENTER_SNAP`, `WAYPOINT_SPEED_RESET`, `WAYPOINT_SPEED_FACTOR` (#856, #894, #872)
+- Left over from older models, no effect on the walk: `ACCEL_STEP_FP`, `DECEL_STEP_FP`, `DT_FP`, `discreteStopDist`, `PATCH_GATHER_RADIUS_FP`, `HARVEST_RANGE_FP`, `WORKER_DOCK_RADIUS`, `DEPOSIT_DISTANCE`, `WAIT_ABSORPTION_THRESHOLD`, `MIN_APPROACH_AFTER_WAIT`, `TILE_CENTER_SNAP`, `WAYPOINT_SPEED_RESET`, `WAYPOINT_SPEED_FACTOR` (#856, #894, #872)
 - `NavMeshBuilder.EPSILON` (0.25) — Douglas-Peucker contour simplification epsilon; limits passage narrowing to 0.5 tiles total; see §2b
 - `ClearancePathfindingMovement` per-radius meshes — 7 meshes via `polygon.buffer(-clearance)`, one per distinct collision radius (0.375–1.0); #805
 - `NavMesh.SpatialIndex` cell size (8 tiles) — O(1) point location via grid-bucketed triangles; #813
@@ -2744,7 +2827,7 @@ SC2 ground units have **two independent systems**: the velocity vector (controls
 | Property | Value | Source |
 |----------|-------|--------|
 | TurnRate | 999.84°/game-second | Empirical — first turn step = 62.5°/loop × 16 loops/game-s = 1000°/s |
-| Per-loop cap | 62.49°/loop (4467 fp) | 999.84 / 16 |
+| Usual largest step | 62.47° per loop, near 999.84 / 16 = 62.49. Not a hard cap: 64.5° and 65.3° occur too | `one-worker-p0-*-a` and `-p6-*-a` in `noenemy/`, counted by hand, no test |
 | 180° turn | 3 loops | Observed — consistent across all 8 cycles |
 
 **Per-loop turn pattern (all 8 cycles identical):**

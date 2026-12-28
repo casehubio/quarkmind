@@ -11,4 +11,4 @@ violation_hint: "grep '§' design/JOURNAL.md returns empty — journal has prose
 created: 2026-05-17
 ---
 
-Every entry added to `design/JOURNAL.md` during an epic must include a `§Section` anchor in its header — `### YYYY-MM-DD · §SectionName` — where `SectionName` matches a section in `docs/DESIGN.md`. The epic-close tool (`/epic`) only merges anchored entries into DESIGN.md; plain prose is silently skipped with no warning, causing DESIGN.md to drift from the journal. Use `java-update-design` (invoked from `java-git-commit`) to generate correctly anchored entries automatically; if committing via other means, add the anchor manually.
+Every entry added to `design/JOURNAL.md` during an epic must include a `§Section` anchor in its header — `### YYYY-MM-DD · §SectionName` — where `SectionName` matches a section in `docs/DESIGN.md`. The `work-end` skill only merges anchored entries into DESIGN.md; plain prose is silently skipped with no warning, causing DESIGN.md to drift from the journal. Use `update-design` (invoked from `git-commit`) to generate correctly anchored entries automatically; if committing via other means, add the anchor manually.

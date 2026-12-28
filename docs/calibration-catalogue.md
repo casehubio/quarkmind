@@ -1,5 +1,7 @@
 # Calibration Recordings Catalogue
 
+**No evidence yet.** None of these recordings holds `"opponentRemoved": true`, so each counts as recorded with a live enemy (hard gate, `CLAUDE.md`). #899 made only the files of `profiler/` again. The numbers below say what was recorded, not what SC2 does without an enemy. `cal-army-navmesh-zergling`, `-roach` and `-ultralisk` hold Larva and Overlord instead of the unit; their tests are disabled. **Which default test holds a number:** 12 workers `WorkersAlwaysArriveTest` (2% at tick 300) and `DualRunCalibrationTest#mineralsInTheFirst40Ticks`; gas `dualRunCalGasBaseline3wAgainstSC2` (26%) and `dualRunCalGasDual6wAgainstSC2` (25%); army positions `ArmyPositionDualRunTest`. **All other totals below are held by no test:** they are printed, or only the number of workers is asserted.
+
 **Map:** TorchesAIE_v4 (all recordings)
 **Location:** `quarkmind-sc2/src/test/resources/calibration/`
 **Test:** `DualRunCalibrationTest` (plain JUnit, offline — no SC2 needed)
@@ -12,7 +14,7 @@ Army recordings (`cal-army-*`) are used by `ArmyPositionDualRunTest`. `*-buildin
 
 ### Single-run (28 files, plus 16 army recordings)
 
-EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Dtest=DualRunCalibrationTest`. Current accuracy: docs/sc2-physics-constants.md §Current Accuracy.
+EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Pdiagnostic -Dtest=DualRunCalibrationTest#totalsAtTheLastTick`. Current accuracy: docs/sc2-physics-constants.md §Current Accuracy.
 
 | Recording | Playbook | Race | Ticks | SC2 final | Calibrating issue |
 |---|---|---|---|---|---|
@@ -54,7 +56,7 @@ EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Dtest=DualRunCalib
 
 ---
 
-## Playbooks (53: 16 army, 24 other `cal-*`, 13 others)
+## Playbooks (57: 16 army, 28 other `cal-*`, 13 others)
 
 ### With SC2 recordings (36: the 20 below and 16 `cal-army-*`)
 
@@ -64,8 +66,8 @@ EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Dtest=DualRunCalib
 | `cal-mineral-baseline-8w` | Protoss | 305 | 8-worker mineral rate (1/patch, 4 killed at start) |
 | `cal-mineral-baseline-terran` | Terran | 305 | Terran 12-SCV mineral rate |
 | `cal-mineral-baseline-zerg` | Zerg | 305 | Zerg 12-Drone mineral rate |
-| `cal-mineral-saturated-16w` | Protoss | 305 | 16-worker saturation (2/patch) + training |
-| `cal-mineral-saturated-24w` | Protoss | 305 | 24-worker saturation (3/patch) + training |
+| `cal-mineral-saturated-16w` | Protoss | 305 | Continuous training, 23 workers at the end |
+| `cal-mineral-saturated-24w` | Protoss | 305 | Continuous training, 31 workers at the end |
 | `cal-gas-baseline-3w` | Protoss | 305 | 3 workers on 1 geyser, rest minerals |
 | `cal-gas-dual-6w` | Protoss | 305 | 6 workers on 2 geysers (3/geyser) |
 | `cal-mule-isolation` | Terran | 305 | MULE income with workers and Orbital Command |
@@ -74,14 +76,18 @@ EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Dtest=DualRunCalib
 | `cal-mineral-baseline-4w` | Protoss | 305 | 4-worker mineral rate (0.5/patch) |
 | `cal-mineral-baseline-6w` | Protoss | 305 | 6-worker mineral rate (0.75/patch) |
 | `cal-mineral-baseline-10w` | Protoss | 305 | 10-worker mineral rate (1.25/patch) |
-| `cal-mineral-saturated-32w` | Protoss | 305 | 32-worker saturation (4/patch) |
-| `cal-mineral-saturated-40w` | Protoss | 305 | 40-worker saturation (5/patch) |
+| `cal-mineral-saturated-32w` | Protoss | 305 | Continuous training, 36 workers at the end |
+| `cal-mineral-saturated-40w` | Protoss | 305 | Continuous training, 36 workers at the end |
 | `cal-single-base-probes` | Protoss | 305 | Single base with continuous Probe production |
 | `cal-two-base-economy` | Protoss | 450 | Two-base minerals and gas |
 | `cal-two-base-economy-terran` | Terran | 450 | Two-base minerals and gas |
 | `cal-two-base-economy-zerg` | Zerg | 450 | Two-base minerals and gas |
 
-### Without SC2 recordings (17)
+The second town hall of the two-base recordings does not stand at a mineral line, so they say little about two-base income.
+
+### Without SC2 recordings (21)
+
+`cal-mineral-fixed-16w`, `-24w` and `-36w` (Protoss, 500 ticks: train to that supply, then stop) and `cal-mineral-saturated-36w` (36 workers, continuous training) belong here too, besides the 17 in the table.
 
 | Playbook | Race | Ticks | What it tests | Priority |
 |---|---|---|---|---|
@@ -107,7 +113,7 @@ EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Dtest=DualRunCalib
 
 ## Notes
 
-MULEs mine by trips (25 minerals, 20-loop overhead, #717); `MuleCargoVerificationTest` checks the cargo.
+MULEs mine by trips (25 minerals, 20-loop overhead, #717). Both were fitted to one total, which the emulator now misses by 21.9%. `MuleCargoVerificationTest` only checks that the emulator uses its own constant.
 
 Buildings go through the normal build lifecycle (`BuildIntent`) at a placeholder position, because the EM does not use SC2's placement (#716).
 
@@ -130,9 +136,10 @@ Buildings go through the normal build lifecycle (`BuildIntent`) at a placeholder
 
 ### Missing recordings (priority-ordered)
 
-1. **Terran/Zerg gas** — only inside the two-base recordings, no isolated gas recording; gas physics may differ by race
-2. **Chrono Boost economy** — Chrono timing has no SC2 ground truth
-3. **Inject Larva** — Zerg larvae mechanics have no SC2 ground truth
-4. **Terran/Zerg worker cadence** — cadence variance may differ by worker unit
+1. **All of the above, without an enemy** — first make `PlaybookSC2RecorderTest` use `EnemyWatch` and write `opponentRemoved`.
+2. **Terran/Zerg gas** — only inside the two-base recordings, no isolated gas recording; gas physics may differ by race
+3. **Chrono Boost economy** — Chrono timing has no SC2 ground truth
+4. **Inject Larva** — Zerg larvae mechanics have no SC2 ground truth
+5. **Terran/Zerg worker cadence** — cadence variance may differ by worker unit
 5. **Mineral depletion** — playbook exists (900 ticks) but no SC2 recording
 6. **Gas saturation** — dual gas with training (more realistic than economy-only gas playbooks)
