@@ -264,6 +264,8 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 ## How to work
 
+**Hard gate: a recording with a live enemy is no evidence, at any loop.** Check `"opponentRemoved": true` in the file itself; a missing field counts as a live enemy. If a question is covered by such recordings only, it is undecided: ask for a new one. The full rule is the first critical gotcha in `CLAUDE.md`; repeat it in every prompt. Every recording named in the table below had a live enemy (checked 2026-12-28) and is to be made again (#899); the table shows what to send, not what is proven.
+
 **Which workers to send, and when.** A rule is read from the smallest run that shows it. Twelve workers at once are noise: they arrive together, wait on each other and are sent on, and one worker's odd loop cannot be told from another's effect.
 
 | Step | Who is sent | When | Settles | Recordings |
