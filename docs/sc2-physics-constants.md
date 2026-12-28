@@ -241,6 +241,8 @@ Not by these rules yet:
 | 1i | The route is chosen by the whole line to the centre of the patch | Held | `LoneWalkTest#theLineIsMeasuredToTheCentreOfThePatch`, `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | every walk with a known destination |
 | 1i | The diagonal point, 906 fp beside and past a corner on the edge of the target | Held: ±1 fp is noticed | `LoneWalkTest#goesRoundACornerAtExactlyAQuarterTile`, `LoneWalkTest#loopsAtSC2sExactPosition`, `RecordedWalkReplayTest#everyLoopOfEveryRecordedWalk` | `lone-s30-p4-*`, `corner-s*` |
 | 1m | The walk is the same in every set-up: with terrain, with the physics engine, and in the whole game with both. No NavMesh for mining at the worker's own base | Held: every loop of a lone worker to all 8 patches; the 12-worker start equals the worker code alone. Putting the NavMesh back turns P5 and the start on the bottom base red | `OneWorkerEverySetUpTest#withThePhysicsEngine`, `OneWorkerEverySetUpTest#withTerrain`, `OneWorkerEverySetUpTest#inTheWholeGame`, `GameStartTest#theWholeGameWalksAsTheWorkerCodeAlone` | `debug-create-1w-p*`, `start-12w-a`, `start-12w-b` |
+| 1o | SC2's path finder as a script: mesh, search, funnel, smoothing, four walking rules | Open: every walk that is not exact is listed with its fault in `path-finder-open.txt` | `PathFinderScriptTest#everyFindingHoldsAndNoWalkIsLost` | every recording without an opponent; of `noenemy/` those in `path-finder-recordings.txt` |
+| 1o | The order SC2 made the footprints in, its cuts of the mesh, the same way from the same place, and where it changes from one way round a patch to the other | SC2 only | `PathFinderScriptTest#everyFindingHoldsAndNoWalkIsLost` | every recording without an opponent; of `noenemy/` those in `path-finder-recordings.txt` |
 | 2 | Stay or leave at a taken dock | Open: every arrival that differs is listed, 81 of 3807. 29 of them have exactly 25 loops left, where SC2 goes either way and the rule is not known | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
 | 2 | Which patch it goes to | Open: known for SC2 (§0 above), but the emulator often picks another. Every one that differs is listed | `ArrivalDecisionTest#emDecisionMatchesSC2Arrivals` | every recording with orders except `like-for-like-*` |
 
@@ -416,7 +418,7 @@ What this means: the step, the braking, the stop at the outline and the push out
 
 **Rung 1o, #916, found 2026-12-25; in a script, not yet in the game code.** `profiler/path-finder.py` replays every recorded walk without any of the small rules above. It is the way games usually do it: a mesh, a funnel, smoothing by line of sight, and following the points.
 
-*State on 2026-12-28:* right on 3246 of the 3299 walks recorded without an opponent: all but 1 of 2322 under one order (nexus to patch, and home), all but 52 of 977 from patch to patch; 563 loops are wrong (`profiler/compare-walks.py`). Recordings with a live opponent are not read since that day ("Only recordings without an opponent" in the log). Numbers of walks with an earlier date, here, in the log and in "What does not work", were counted on up to 8978 walks, 5679 of them with an opponent. What is open: `docs/sc2-worker-ladder.md`, rung 1o. This part says how the rule stands now; the log after it says how each part was found, with the dead ends.
+*State:* the levels and the open faults stand in one table, written by a script: `docs/sc2-worker-ladder.md`, "Where we are". No other place gives today's score. Recordings with a live opponent are not read since 2026-12-28 ("Only recordings without an opponent" in the log). Counts with a date, here, in the log and in "What does not work", are those of their day: up to 8978 walks before 2026-12-28, 5679 of them with an opponent, 3299 on that day, 9280 with the new files. This part says how the rule stands now; the log after it says how each part was found, with the dead ends.
 
 *The path*, one way for every search, out and home:
 
@@ -452,32 +454,39 @@ In short: only the *last* point is let go of early; every other one is kept unti
 
 **Settled: do not work these out again.** Every line of the next table is a rule of the script, with the walks that are lost without it. A session that doubts one runs `compare-walks.py <part>=0` first (15 seconds) and needs a clean recording that speaks against it, not an argument.
 
-**What holds them: `profiler/compare-walks.py --check`.** It fails when a walk is wrong that is not in `profiler/path-finder-open.txt`, when a listed one gets worse, when recordings are missing, or when a settled fact about the mesh does not hold (SC2's cuts at five places on both bases; P7 and P5 shut on the side of P4, P4 open on the side of P5; the corners left out). Tried on 2026-12-28 by switching off or changing each of 19 parts: it failed every time. It is run by hand until the path finder is in the game code; no test of the Maven build runs it.
+**What holds them: `profiler/compare-walks.py --check`, run in the Maven build by `PathFinderScriptTest`.** It fails when
+
+- a walk is wrong that is not in `profiler/path-finder-open.txt`, a listed one gets worse, or its fault has another name
+- recordings are missing; those of `noenemy/` it reads are listed in `profiler/path-finder-recordings.txt`
+- a finding in `profiler/path-finder-facts.py` does not hold: the order in which SC2 made the footprints (from the unit numbers), the cuts of the mesh with the open and shut sides, SC2 going the same way from the same place, and where it changes from one way round to the other
+- the progress table in the ladder is not the one of today
+
+`compare-walks.py --parts` switches off every rule in turn and fails when no walk needs it. All of this was tried on 2026-12-28 by breaking it: each rule switched off, each finding made wrong. **A new finding becomes a check in `path-finder-facts.py` in the same commit;** one that stands only in this document is worked out again some day. Failed ideas have no test: "What does not work" holds them, with won and lost.
 
 *Not settled, each on one or two walks:* P0's corner (126, 166), left out by the rule, one walk against it; the ground's edge after P3 and clockwise, one place on each base; the cut between P1 and the lower geyser, one walk each way.
 
-| Part switched off or changed (2026-12-28, without an opponent) | Exact walks lost, of 3299 (`compare-walks.py stay=0` and so on) | Wrong loops, against 563 with the rule |
+| Part switched off or changed (2026-12-28; `compare-walks.py --parts`) | Exact walks lost, of 9280 | Wrong loops, against 1086 with the rule |
 |---|---|---|
-| Take the next point on arrival: never (`arrive=0`) | 633 | +9130 |
-| No smoothing (`smooth=none`) | 467 | +8390 |
-| Entry into the nexus is no point (`entry=0`) | 258 | +1073 |
-| Points rounded away from the corner, not on the map's axes (`rounding=away`) | 104 | +158 |
-| Points pushed off before the path is pulled tight (`late=0`) | 67 | +630 |
-| 1024 fp for near points: 1000 or 1060 | 19 or 40 | +34 or +41 |
-| Points near the one before stay (`chain=0`) | 38 | +336 |
-| A step longer than 720 fp by rounding stays (`cut=0`) | 19 | +52 |
-| Never search again when the line is blocked (`research=0`) | 24 | +878 |
-| Search again even if only this point is left out (`stay=0`) | 12 | +127 |
-| The target's corners on an earlier patch stay in the mesh (`made=0`) | 37, 4 won | +545 |
-| A triangle with its middle on the target's side stays open (`middle=0`) | 35, 1 won | +560 |
-| Corners on one circle cut from upper left to lower right on the map (`order=0`) | 24, 6 won | +191 |
-| Push off the whole footprint at once (`sides=0`) | 8 | +9 |
-| The point the worker is on its way to is left out when near (`keep=0`) | 7 | +8 |
-| Never halve a step (`half=0`) | 4 | +31 |
-| The target's own corners do not count (`own=0`) | 2 | -2 |
-| The inner corners of the ground's edge are not cut (`slant=0`) | 0 | +68 |
-| The next step may start from more than 720 fp (`cap=0`) | 0 | +10 |
-| Smoothing from the end backwards (`smooth=back`) | 3 | +128 |
+| Take the next point on arrival: never (`arrive=0`) | 1315 | +18890 |
+| No smoothing (`smooth=none`) | 1259 | +21050 |
+| Entry into the nexus is no point (`entry=0`) | 562, 2 won | +2855 |
+| Points rounded away from the corner, not on the map's axes (`rounding=away`) | 199 | +299 |
+| Points pushed off before the path is pulled tight (`late=0`) | 197, 5 won | +1412 |
+| 1024 fp for near points: 1000 or 1060 | 48 or 75 | +83 or +99 |
+| Points near the one before stay (`chain=0`) | 194 | +1091 |
+| A step longer than 720 fp by rounding stays (`cut=0`) | 38 | +94 |
+| Never search again when the line is blocked (`research=0`) | 62 | +1600 |
+| Search again even if only this point is left out (`stay=0`) | 38 | +274 |
+| The target's corners on an earlier patch stay in the mesh (`made=0`) | 141, 16 won | +1812 |
+| A triangle with its middle on the target's side stays open (`middle=0`) | 124, 3 won | +1852 |
+| Corners on one circle cut from upper left to lower right on the map (`order=0`) | 97, 21 won | +852 |
+| Push off the whole footprint at once (`sides=0`) | 27 | +29 |
+| The point the worker is on its way to is left out when near (`keep=0`) | 9 | +10 |
+| Never halve a step (`half=0`) | 24 | +72 |
+| The target's own corners do not count (`own=0`) | 2 | -12 |
+| The inner corners of the ground's edge are not cut (`slant=0`) | 1, 1 won | +158 |
+| The next step may start from more than 720 fp (`cap=0`) | 0 | +15 |
+| Smoothing from the end backwards (`smooth=back`) | 10 | +285 |
 
 *What limits it.*
 

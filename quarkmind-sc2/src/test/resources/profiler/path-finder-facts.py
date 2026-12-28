@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""
+What was found out about SC2's path finder, as checks (#916). compare-walks.py --check runs them all; a finding that only stands in a
+document is worked out again some day, so add it here in the same commit.
+
+  order      the order in which SC2 made patches, geysers and nexus, read from the unit numbers in the recordings
+  mesh       SC2's cuts, the corners left out, the open and shut sides
+  same way   from one place, with one speed, to one patch, SC2 always walks the same way
+  sides      where SC2 changes from one way round a patch to the other
+
+FAULTS names the fault behind every walk that is still wrong; compare-walks.py --progress counts them.
+Places are in tiles as on the top base; the bottom one is mirrored, y becomes 208 - y.
+"""
+import collections, json, math, os
+
+# ---- order ----
+
+
+def order(pf, files):
+    """The unit number is in the tag: tag >> 18, less 16384. A number used again later is far higher than those of the map."""
+    seen, kinds = collections.defaultdict(lambda: collections.defaultdict(set)), {'GEYSER': 'G', 'NEXUS': 'N'}
+    centre = {(121.5, 166.5): 'G0', (131.5, 156.5): 'G1', (124.5, 159.5): 'N'}
+    counted = 0
+    for path in files:
+        with open(path) as f: root = json.load(f)
+        if not isinstance(root, dict) or not root.get('opponentRemoved'): continue
+        rows = []
+        for tag, v in (root.get('patchPositions') or {}).items():
+            x, y = (v[0], v[1]) if isinstance(v, list) else (v['x'], v['y'])
+            rows.append((int(tag), x, y))
+        counted += bool(rows)
+        for r in root.get('others') or []:
+            part = r.split('|')
+            if any(k in part[2] for k in kinds): rows.append((int(part[1]), *[float(v) for v in part[3:] if v.replace('.', '', 1).isdigit()][:2]))
+        for tag, x, y in rows:
+            bottom = y < 104
+            at = x, 208 - y if bottom else y
+            name = 'P%d' % pf.PATCHES.index(at) if at in pf.PATCHES else centre.get(at)
+            number = (tag >> 18) - 16384
+            if name and 0 <= number < 1000: seen[bottom][name].add(number)
+    wrong = []
+    for bottom, made in pf.MADE.items():
+        base, numbers = 'bottom' if bottom else 'top', seen[bottom]
+        for name in made:
+            if len(numbers[name]) != 1: wrong.append('%s base: %s has the unit numbers %s' % (base, name, sorted(numbers[name])))
+        if not wrong and sorted(made, key=lambda k: min(numbers[k])) != made: wrong.append('%s base: made in the order %s, the script has %s' % (base, sorted(made, key=lambda k: min(numbers[k])), made))
+    if counted < 400: wrong.append('only %d recordings name the patches' % counted)
+    return wrong, 'order: the same in %d recordings' % counted
+
+
+# ---- mesh ----
+
+# How SC2 cuts the mesh where four corners lie on one circle: what, target, an edge SC2's mesh has: top, bottom, the walks that show it
+CUTS = [('P2 and P7', 7, ((130, 163), (132, 162)), ((130, 163), (132, 162)), '45 and 67 walks'),
+        ('inside P4', 4, ((129, 165), (130, 164)), ((129, 164), (130, 165)), '4 and 4 walks'),
+        ('nexus and P1', 6, ((127, 160.5), (130, 159)), ((127, 158.5), (130, 160)), '4 and 2 walks'),
+        ('P3 and the edge of the ground', 6, ((122, 173), (127, 167)), ((125, 167), (130, 173)), '9 and 9 walks')]
+# corners of the target that are not in the mesh, because they lie on the side of a patch made earlier; the same on both bases.
+# P0's (126, 166) is not settled: the rule leaves it out, and the one walk that can tell speaks against that (like-for-like-24w-run2 4541)
+LEFT_OUT = {5: [(130, 165)], 6: [(131, 160), (131, 161)], 7: [(130, 164)]}
+# sides of a patch: can a worker sent to that patch walk in there?
+SIDES = [(7, (130, 163), (130, 164), False), (5, (130, 165), (130, 166), False), (4, (129, 164), (129, 165), True)]
+
+
+def mesh(pf):
+    wrong, f = [], lambda p: tuple(pf.fp(v) for v in p)
+    for bottom in (False, True):
+        base = 'bottom' if bottom else 'top'
+        edges = lambda patch: {e for c in pf.net(bottom, False, patch).cells for e in pf.ring(c)}
+        for what, patch, top, low, shown in CUTS:
+            a, b = map(f, low if bottom else top)
+            if not {(a, b), (b, a)} & edges(patch): wrong.append('%s, %s base, on the way to P%d: no edge %s to %s; %s show it' % (what, base, patch, *(low if bottom else top), shown))
+        a, b = f((124, 166)), f((122.5, 166))
+        if bool({(a, b), (b, a)} & edges(3)) != bottom: wrong.append('P0 and the upper geyser, %s base: the edge (124, 166) to (122.5, 166) belongs to the bottom base only; 9 and 6 walks show it' % base)
+        for patch, corners in LEFT_OUT.items():
+            if set(map(f, corners)) & {p for e in edges(patch) for p in e}: wrong.append('P%d, %s base: %s must not be corners of the mesh' % (patch, base, corners))
+        for patch, a, b, is_open in SIDES:
+            (ax, ay), (bx, by) = f(a), f(b)
+            through = any(pf.Net.inside(c, ((ax + bx) // 2, (ay + by) // 2)) for c in pf.net(bottom, False, patch).cells)
+            if through != is_open: wrong.append('P%d, %s base: the side %s to %s is %s, but SC2 %s' % (patch, base, a, b, 'open' if through else 'shut', 'goes in there' if is_open else 'never goes in there'))
+    return wrong, 'mesh: 5 cuts, 3 sides and 4 corners on both bases'
+
+
+# ---- same way ----
+
+def same_way(sent_on):
+    """All walks SC2 or we sent on, none left out as a double: two from one place in two recordings, step by step."""
+    places = collections.defaultdict(list)
+    for s in sent_on: places[s.walk.bottom, s.source, s.walk.patch, s.velocity, s.walk.at[0]].append(s.walk)
+    wrong, twice = [], 0
+    for (bottom, source, patch, *_), g in places.items():
+        if len({w.file for w in g}) < 2: continue
+        twice += 1
+        for w in g[1:]:
+            apart = max(max(abs(p[0] - q[0]), abs(p[1] - q[1])) for p, q in zip(g[0].at, w.at))
+            if apart > 2: wrong.append('P%s to P%d: %s %d and %s %d start alike and are %d fp apart' % (source, patch, g[0].file, g[0].loop, w.file, w.loop, apart))
+    if twice < 400: wrong.append('only %d places are recorded twice' % twice)
+    return wrong, 'same way: %d of %d places recorded more than once' % (twice - len(wrong), twice)
+
+
+# ---- sides ----
+
+def crossing(line, cx, cy):
+    """On which side of a patch a line passes the height of its centre."""
+    for a, b in zip(line, line[1:]):
+        if min(a[1], b[1]) <= cy <= max(a[1], b[1]) and a[1] != b[1]: return 'left' if a[0] + (cy - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) < cx else 'right'
+
+
+def left_less_right(pf, n, pos, cx, cy):
+    """How much longer the best way left round a patch is than the best one right round it, by the nearest point of each shortened edge
+    and the target's centre. That is the script's measure of 2026-12-28, kept here on its own, so that the finding stays when the script changes."""
+    best, limit = {}, math.dist(pos, n.target) + 16000
+    stack = [(i, (), (i,), pos, 0.) for i, c in enumerate(n.cells) if n.inside(c, pos)]
+    while stack:
+        i, gates, seen, at, gone = stack.pop()
+        if i in n.goals:
+            side = crossing([pos] + [((l[0] + r[0]) / 2, (l[1] + r[1]) / 2) for l, r in gates] + [n.target], cx, cy)
+            best[side] = min(best.get(side, 9e9), gone + math.dist(at, n.target))
+            continue
+        for k, l, r in n.next[i]:
+            if k in seen: continue
+            to = pf.nearest(at, l, r)
+            far = gone + math.dist(at, to)
+            if far + math.dist(to, n.target) <= limit: stack.append((k, gates + ((l, r),), seen + (k,), to, far))
+    return best.get('left', 9e9) - best.get('right', 9e9)
+
+
+# Where the worker starts under its patch, x from the patch's centre in fp, y below -2800: SC2 goes left up to the first, right from the second
+TURNS = {(0, 3, False): (-4773, -4658), (0, 3, True): (-4444, -4247), (1, 6, False): (-2846, -2693), (1, 6, True): (-3181, -3031)}
+
+
+def sides(pf, cases):
+    """To P6 left round P2 or between P2 and P7: one value of the measure for each base parts all places from P4, P5 and P7.
+    From P0 to P3 and from P1 to P6, started under the patch: one place along x parts left from right."""
+    wrong, two, by_x, count, xs = [], (pf.fp(131), pf.fp(161.5)), collections.defaultdict(lambda: ([], [])), 0, 0
+    found = collections.defaultdict(lambda: ([], []))
+    for bottom, source, patch, at in sorted({(c.walk.bottom, c.source, c.walk.patch, c.walk.at) for c in cases if not c.walk.home and c.source is not None}):
+        line = [(x, pf.MIRROR - y) if bottom else (x, y) for x, y in at]
+        if patch == 6 and source in (4, 5, 7) and len(line) > 6:
+            side = crossing(line + [tuple(map(pf.fp, pf.PATCHES[6]))], *two)
+            if side:
+                count += 1
+                found[bottom][side == 'right'].append(left_less_right(pf, pf.net(bottom, False, 6), line[0], *two))
+        if (source, patch, bottom) in TURNS:
+            x, y = line[0][0] - pf.fp(pf.PATCHES[source][0]), line[0][1] - pf.fp(pf.PATCHES[source][1])
+            if -5200 < x < -2200 and -4000 < y < -2800:
+                xs += 1
+                by_x[source, patch, bottom][not (line[1][0] < line[0][0] or line[2][0] < line[0][0])].append(x)
+    for bottom, (left, right) in found.items():
+        if left and right and max(left) >= min(right): wrong.append('to P6, %s base: SC2 goes left up to %d and right from %d, no one value parts them' % ('bottom' if bottom else 'top', max(left), min(right)))
+    for key, (left, right) in TURNS.items():
+        if max(by_x[key][0], default=None) != left or min(by_x[key][1], default=None) != right:
+            wrong.append('P%d to P%d, %s base: SC2 goes left up to %s and right from %s, not %d and %d' % (*key[:2], 'bottom' if key[2] else 'top', max(by_x[key][0], default=None), min(by_x[key][1], default=None), left, right))
+    if count < 99: wrong.append('only %d places to P6, 99 before' % count)
+    return wrong, 'sides: %d places to P6 parted by %s; %d places under P0 and P1' % (count, ', '.join('%s %d to %d' % ('bottom' if b else 'top', max(l), min(r)) for b, (l, r) in sorted(found.items())), xs)
+
+
+# ---- faults ----
+
+# name, what is wrong, state, and which walks: f(way, point the script steers for on the first wrong loop, wrong loops, does "cut back" make it right)
+small = lambda wrong: max(max(abs(x), abs(y)) for _, x, y in wrong) <= 2
+FAULTS = [
+    ('G2c', 'a step that is too long: cut back to 720 or halved', 'set aside', lambda way, at, wrong, cut: cut),
+    ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3),
+    ('P', "P4's lower left point is let go of early", 'set aside', lambda way, at, wrong, cut: at.startswith('P4SW(')),
+    ('S', 'out of P3, the wrong way at the start', 'open', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
+    ('1 fp', 'one loop, 1 fp', 'open', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
+    ('K', "P3 to P4 from behind the minerals: over P5's top", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
+    ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts", 'open', lambda way, at, wrong, cut: way == 'P3 to P0'),
+    ('P4 past', 'from outside, past P4 to P3: 2 loops', 'open', lambda way, at, wrong, cut: way == 'to P3'),
+    ('single', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
+
+
+def fault(*a): return next(name for name, _, _, is_it in FAULTS if is_it(*a))

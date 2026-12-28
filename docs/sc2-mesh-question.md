@@ -6,7 +6,7 @@ I am writing an emulator that must put a worker (Probe) where StarCraft II puts 
 
 The single step is solved. Given the point the worker steers for (the "aim"), my rule gives the next position exactly. So I can work backwards: for each recorded loop I can list every aim that would give SC2's step. **What was missing is the rule that chooses the aim.** Most of it is found now (2026-12-27): a constrained Delaunay mesh, an ordinary A\*, a funnel, and leaving out points by line of sight. What is left are the questions at the end.
 
-As a script this is exact on every loop of 3246 of 3299 recorded walks, 2321 of 2322 between the main building and the minerals. The 53 others are nearly all from one mineral patch to another. Only games without a live opponent count (since 2026-12-28).
+As a script this is exact on every loop of 9156 of 9280 recorded walks (2026-12-28), on 5989 of 5992 between the main building and the minerals. The others are nearly all from one mineral patch to another. Only games without a live opponent count.
 
 ## What I believe SC2 does
 

@@ -478,8 +478,20 @@ def read(path):
     return out
 
 
+HELD = os.path.join(HERE, 'path-finder-recordings.txt')
+
+
+def recordings():
+    """The files to read: this folder, and of noenemy/ those held in path-finder-recordings.txt, so that a recording session that is
+    still writing there changes nothing. compare-walks.py --pin adds what has been committed since."""
+    held = []
+    if os.path.exists(HELD):
+        with open(HELD) as f: held = [os.path.join(HERE, l.strip()) for l in f if l.strip() and l[0] != '#']
+    return sorted(p for p in glob.glob(os.path.join(HERE, '*.json')) if not os.path.basename(p).startswith('em-')) + held
+
+
 def recorded_walks(pool):
-    files = sorted(p for p in glob.glob(os.path.join(HERE, '*.json')) if not os.path.basename(p).startswith('em-'))
+    files = recordings()
     found, different = sorted((w for ws in pool.map(read, files, chunksize=4) for w in ws), key=lambda w: (w.workers, w.file, w.tag, w.loop)), {}
     for w in found: different.setdefault((w.bottom, w.home, w.patch, w.at), w)
     return list(different.values())
@@ -526,7 +538,9 @@ def next_place(p, v, to, q, boxes):
         if e == own:   # not pushed
             if PARTS['cut']: e = tuple(a + b for a, b in zip(p, cut_back(*s)))
         elif PARTS['half'] and rounded_length((e[0] - p[0], e[1] - p[1])) > 720:   # the push made it longer than the top step: half of it
-            e = p[0] + (e[0] - p[0]) // 2, p[1] + (e[1] - p[1]) // 2
+            x, y = e[0] - p[0], e[1] - p[1]
+            x, y = (x // 2, y // 2) if PARTS['half'] == 1 else cut_back(x, y)   # SC2 does the one or the other (chunk G2c); half=2 cuts always
+            e = p[0] + x, p[1] + y
             for b in boxes: e = kept_off(e, b)
         ends.append(e)
     return min(ends, key=lambda e: abs(rounded_length((e[0] - p[0], e[1] - p[1])) - now))

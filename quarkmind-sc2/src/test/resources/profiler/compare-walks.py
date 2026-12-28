@@ -3,10 +3,16 @@
 What a change of path-finder.py wins and loses: every recorded walk, with the script as it is now and as it was in a commit (#916).
 Run it after every change, before the commit. A change that loses an exact walk has to name it.
 
-  python3 compare-walks.py --check        THE GATE, exit code 1 when it fails: the settled facts about the mesh hold, and the walks that are
-                                          wrong are exactly those in path-finder-open.txt, with as many wrong loops
-  python3 compare-walks.py --pin          writes path-finder-open.txt anew and names every line that is new. A new line is a lost walk:
+  python3 compare-walks.py --check        THE GATE, exit code 1 when it fails: every finding of path-finder-facts.py holds, the walks that
+                                          are wrong are exactly those in path-finder-open.txt, with as many wrong loops, and the progress
+                                          table in the ladder is the one of today. PathFinderScriptTest runs it in the Maven build
+  python3 compare-walks.py --progress     the levels and the open faults, with the walks of each
+  python3 compare-walks.py --pin          writes path-finder-open.txt and the progress table anew, takes in the recordings committed
+                                          since, and names every line that is new. A new line is a lost walk or a new recording:
                                           name it in the commit message
+
+  python3 compare-walks.py --parts        every rule of the script switched off or changed, one at a time (about 2 minutes): walks lost and
+                                          won. Exit code 1 when one can go without a loss: then it is no rule, or no walk holds it
 
   python3 compare-walks.py                the working copy against HEAD
   python3 compare-walks.py e7bd43a6       against another commit, that one or later
@@ -18,7 +24,7 @@ Run it after every change, before the commit. A change that loses an exact walk 
 The walks are those of path-finder.py (one order throughout) and of sent-on-walks.py (sent on to another patch). SC2's own positions
 are put in on every loop, so one wrong loop does not spoil the next. A walk is wrong when one loop differs by 1 fp or more.
 Only recordings without an opponent are read: a live one changes our workers' ways, so such a walk is no evidence.
-6 of the 3299 walks are counted twice, 1 of them wrong: 4 are read both as one order and as sent on, 2 are in two recordings.
+Of noenemy/ those held in path-finder-recordings.txt. A few walks are counted twice: read both as one order and as sent on.
 First step of a worker sent on: from rest at the dock it was sent to first; with the speed it had when we sent it on, or when SC2
 did so before it reached that dock.
 """
@@ -31,9 +37,12 @@ sent_on = importlib.util.module_from_spec(_spec)
 sys.modules['sent_on'] = sent_on
 _spec.loader.exec_module(sent_on)
 now = sent_on.pf
+_spec = importlib.util.spec_from_file_location('facts', os.path.join(HERE, 'path-finder-facts.py'))
+facts = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(facts)
 KINDS = {'one': 'one order', 'rest': 'p2p-rest', 'ours': 'p2p-sent', 'sc2': 'sent on by SC2'}
 Case = collections.namedtuple('Case', 'walk kind source velocity')
-CASES, FINDERS = [], {'now': now}
+CASES, FINDERS, SENT_ON = [], {'now': now}, []
 
 
 def older(ref):
@@ -50,11 +59,18 @@ def older(ref):
 
 def cases(pool):
     out = [Case(w, 'rest' if w.file.startswith('p2p-rest') and w.loop == 46 else 'one', None, (0, 0)) for w in now.recorded_walks(pool)]
-    files = [f for f in sorted(glob.glob(os.path.join(HERE, '*.json'))) if not os.path.basename(f).startswith('em-')]
+    files = now.recordings()
     different = {}
-    for s in sorted((s for ss in pool.map(sent_on.read, files, chunksize=2) for s in ss), key=lambda s: (s.walk.workers, s.walk.file, s.walk.tag, s.walk.loop)):
+    SENT_ON.extend(s for ss in pool.map(sent_on.read, files, chunksize=2) for s in ss)
+    for s in sorted(SENT_ON, key=lambda s: (s.walk.workers, s.walk.file, s.walk.tag, s.walk.loop)):
         different.setdefault((s.walk.bottom, s.source, s.walk.patch, s.velocity, s.walk.at), s)
     return out + [Case(s.walk, 'ours' if 'p2p-sent' in s.walk.file else 'sc2', s.source, s.velocity) for s in different.values()]
+
+
+def committed():
+    """The recordings of noenemy/ in the last commit; files a session is still writing are not among them."""
+    out = subprocess.run(['git', '-C', HERE, 'ls-tree', '-r', '--name-only', 'HEAD', 'noenemy/'], capture_output=True, text=True, check=True).stdout
+    return [p for p in out.split('\n') if p.endswith('.json')]
 
 
 def docked(pf, w, patch):
@@ -127,78 +143,140 @@ def by_point(found):
 
 
 OPEN = os.path.join(HERE, 'path-finder-open.txt')
-# How SC2 cuts the mesh where four corners lie on one circle, in tiles as on the top base (the bottom one is mirrored: y becomes 208 - y).
-# (what, target, an edge SC2's mesh has: top, bottom, the walks that show it). Physics doc section 0, "How SC2 cuts the mesh".
-CUTS = [('P2 and P7', 7, ((130, 163), (132, 162)), ((130, 163), (132, 162)), '45 and 67 walks'),
-        ('inside P4', 4, ((129, 165), (130, 164)), ((129, 164), (130, 165)), '4 and 4 walks'),
-        ('nexus and P1', 6, ((127, 160.5), (130, 159)), ((127, 158.5), (130, 160)), '4 and 2 walks'),
-        ('P3 and the edge of the ground', 6, ((122, 173), (127, 167)), ((125, 167), (130, 173)), '9 and 9 walks')]
-# corners of the target that are not in the mesh, because they lie on the side of a patch made earlier; the same on both bases.
-# P0's (126, 166) is not settled: the rule leaves it out, and the one walk that can tell speaks against that (like-for-like-24w-run2 4541)
-LEFT_OUT = {5: [(130, 165)], 6: [(131, 160), (131, 161)], 7: [(130, 164)]}
-# sides of a patch: can a worker sent to that patch walk in there? (patch, corner, corner, open)
-SIDES = [(7, (130, 163), (130, 164), False), (5, (130, 165), (130, 166), False), (4, (129, 164), (129, 165), True)]
+LADDER = os.path.normpath(os.path.join(HERE, *['..'] * 5, 'docs', 'sc2-worker-ladder.md'))
+BEGIN, END = '<!-- progress: written by compare-walks.py --pin -->', '<!-- end of progress -->'
 
 
-def facts():
-    """What is settled about the mesh and does not hold in the script; empty when all is well."""
-    wrong, f = [], lambda p: tuple(now.fp(v) for v in p)
-    for bottom in (False, True):
-        base = 'bottom' if bottom else 'top'
-        edges = lambda patch: {e for c in now.net(bottom, False, patch).cells for e in now.ring(c)}
-        for what, patch, top, low, shown in CUTS:
-            a, b = map(f, low if bottom else top)
-            if not {(a, b), (b, a)} & edges(patch): wrong.append('%s, %s base, on the way to P%d: no edge %s to %s; %s show it' % (what, base, patch, *(low if bottom else top), shown))
-        touch = {(f((124, 166)), f((122.5, 166))), (f((122.5, 166)), f((124, 166)))} & edges(3)
-        if bool(touch) != bottom: wrong.append('P0 and the upper geyser, %s base: the edge (124, 166) to (122.5, 166) belongs to the bottom base only; 9 and 6 walks show it' % base)
-        for patch, corners in LEFT_OUT.items():
-            if set(map(f, corners)) & {p for e in edges(patch) for p in e}: wrong.append('P%d, %s base: %s must not be corners of the mesh' % (patch, base, corners))
-        for patch, a, b, is_open in SIDES:
-            (ax, ay), (bx, by) = f(a), f(b)
-            through = any(now.Net.inside(c, ((ax + bx) // 2, (ay + by) // 2)) for c in now.net(bottom, False, patch).cells)
-            if through != is_open: wrong.append('P%d, %s base: the side %s to %s is %s, but SC2 %s' % (patch, base, a, b, 'open' if through else 'shut', 'goes in there' if is_open else 'never goes in there'))
-    return wrong
+def named(found):
+    """The fault behind each wrong walk."""
+    out, half = {}, now.PARTS['half']
+    for i, r in enumerate(found):
+        if not r: continue
+        cut = False
+        if len(r) == 1 and half:   # one wrong loop: is it right when the step is cut back instead of halved?
+            now.PARTS['half'] = 2
+            cut = r[0][0] not in {x[0] for x in judge(('now', i))}
+            now.PARTS['half'] = half
+        w = CASES[i].walk
+        out[i] = facts.fault(way(CASES[i]), now.name(w, now.follow(w)[r[0][0] - 1]), r, cut)
+    return out
+
+
+def progress(found):
+    """The levels and the open faults, as they stand in the ladder."""
+    count = lambda kinds: (sum(bool(r) for c, r in zip(CASES, found) if c.kind in kinds), sum(c.kind in kinds for c in CASES))
+    faults, loops = collections.Counter(named(found).values()), collections.Counter()
+    for i, n in named(found).items(): loops[n] += len(found[i])
+    with open(os.path.join(HERE, 'walk-differences.txt')) as f: game = sum(bool(l.strip()) and l[0] != '#' for l in f)
+    state = lambda n: '**reached**' if n == 0 else '%d to go' % n
+    level = [('1', 'Nexus to patch and home', '%d of %d walks' % count(['one']), state(count(['one'])[0])),
+             ('2', 'One worker alone, patch to patch', '%d of %d' % count(['rest', 'ours']), state(count(['rest', 'ours'])[0])),
+             ('3', 'Sent on by SC2, up to 38 workers', '%d of %d' % count(['sc2']), state(count(['sc2'])[0])),
+             ('4', 'The same rules in the game code, small rules gone', '%d lines in `walk-differences.txt`' % game, state(game))]
+    out = ['| Level | Reached when no walk is wrong any more | Wrong now | State |', '|---|---|---|---|'] + ['| %s | %s | %s | %s |' % l for l in level]
+    out += ['', '| Fault | What is wrong | Walks | Loops | State |', '|---|---|---|---|---|']
+    out += ['| %s | %s | %d | %d | %s |' % (n, what, faults[n], loops[n], s) for n, what, s, _ in facts.FAULTS if faults[n]]
+    return out + ['| **All** | %d of %d recorded walks are exact | **%d** | **%d** | |' % (len(found) - sum(map(bool, found)), len(found), sum(map(bool, found)), sum(map(len, found)))]
+
+
+def ladder(block=None):
+    """The progress table in the ladder; with a block it is written."""
+    with open(LADDER) as f: text = f.read()
+    a, b = text.index(BEGIN) + len(BEGIN), text.index(END)
+    if block is None: return text[a:b].strip().split('\n')
+    with open(LADDER, 'w') as f: f.write(text[:a] + '\n' + '\n'.join(block) + '\n' + text[b:])
 
 
 def pinned(found):
-    """One line for each walk that is wrong: its name and how many loops."""
-    return {'%s | %s | %s | loop %d | tag %d | %s' % (way(c), 'bottom' if c.walk.bottom else 'top', c.walk.file, c.walk.loop, c.walk.tag, KINDS[c.kind]): len(r) for c, r in zip(CASES, found) if r}
+    """One line for each walk that is wrong: its name, its fault and how many loops."""
+    name = named(found)
+    return {'%s | %s | %s | loop %d | tag %d | %s' % (way(c), 'bottom' if c.walk.bottom else 'top', c.walk.file, c.walk.loop, c.walk.tag, KINDS[c.kind]): (name[i], len(found[i]))
+            for i, c in enumerate(CASES) if found[i]}
 
 
 def check(found, write):
-    is_now, before = pinned(found), {}
+    is_now, before, were = pinned(found), {}, 0
     assert len(is_now) == sum(map(bool, found)), 'two walks share a name'
     if os.path.exists(OPEN):
-        with open(OPEN) as f: before = {k: int(n) for k, n in (l.rstrip('\n').rsplit(' | ', 1) for l in f if l.strip() and l[0] != '#')}
-    were = before.pop('walks read', 0)
+        with open(OPEN) as f:
+            for l in f:
+                if l[0] == '#' or not l.strip(): continue
+                k, name, n = l.rstrip('\n').rsplit(' | ', 2)
+                if k == 'walks read': were = int(n)
+                else: before[k] = name, int(n)
     if were > len(found): sys.exit('FAILED: only %d walks read, %d before: recordings are missing' % (len(found), were))
-    worse = [k for k in is_now if is_now[k] > before.get(k, 0)]
-    better = [k for k in before if is_now.get(k, 0) < before[k]]
-    for k in worse: print('   %s %s: %d loops wrong, %d in the list' % ('WORSE' if k in before else 'LOST', k, is_now[k], before.get(k, 0)))
-    for k in better: print('   better %s: %d loops wrong, %d in the list' % (k, is_now.get(k, 0), before[k]))
-    broken = facts()
-    for b in broken: print('   SETTLED FACT BROKEN', b)
+    worse = [k for k in is_now if is_now[k][1] > before.get(k, ('', 0))[1]]
+    other = [k for k in is_now if k in before and is_now[k] != before[k] and k not in worse]
+    better = [k for k in before if k not in is_now]
+    for k in worse: print('   %s %s: %s, %d loops wrong, %d in the list' % ('WORSE' if k in before else 'LOST', k, *is_now[k], before.get(k, ('', 0))[1]))
+    for k in better + other: print('   changed %s: %s now, %s in the list' % (k, is_now.get(k, 'exact'), before[k]))
+    broken = []
+    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES)):
+        print('   %s %s' % ('BROKEN' if wrong else 'holds ', title))
+        for b in wrong[:8]: print('      FINDING BROKEN', b)
+        broken += wrong
     if write:
-        if broken: sys.exit('FAILED: nothing written while a settled fact is broken')
+        if broken: sys.exit('FAILED: nothing written while a finding is broken')
         with open(OPEN, 'w') as f:
-            f.write('# Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | wrong loops.\n'
-                    '# All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk.\n')
-            f.write('walks read | %d\n' % len(found))
-            f.writelines('%s | %d\n' % x for x in sorted(is_now.items()))
-        print('written: %d walks, %d loops' % (len(is_now), sum(is_now.values())))
-    if broken or not write and (worse or better):
-        sys.exit('FAILED' + ('' if worse or broken else ': only better, so run --pin and commit the shorter list'))
-    print('the settled facts hold, and no walk is worse than in the list' if not worse else 'the settled facts hold; %d walks are worse, name them in the commit message' % len(worse))
+            f.write('# Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | fault | wrong loops.\n'
+                    '# All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk or a new recording.\n')
+            f.write('walks read | all | %d\n' % len(found))
+            f.writelines('%s | %s | %d\n' % (k, *v) for k, v in sorted(is_now.items()))
+        ladder(progress(found))
+        print('written: %d walks, %d loops%s' % (len(is_now), sum(map(len, found)), '; %d are new or worse, name them in the commit message' % len(worse) if worse else ''))
+        return
+    stale = ladder() != progress(found)
+    if stale: print('   the progress table in the ladder is not the one of today')
+    if broken or worse or better or other or stale: sys.exit('FAILED' if broken or worse else 'FAILED, only because something is better or the table is old: run --pin and commit')
+    print('OK: every finding holds, no walk is worse, the ladder shows the state of today')
+
+
+def part_job(a):
+    parts, idx = a
+    now.PARTS.update(BASE)
+    now.PARTS.update(parts)
+    now.NETS.clear()
+    return [(i, len(judge(('now', i)))) for i in idx]
+
+
+BASE = dict(now.PARTS)
+
+
+def parts_table():
+    """Is every rule needed? The numbers of the table "Part switched off or changed" in the physics doc."""
+    groups = collections.defaultdict(list)
+    for i, c in enumerate(CASES): groups[c.walk.bottom, c.walk.home, c.walk.patch].append(i)   # one mesh each
+    changes = [{}] + now.ABLATE
+    jobs = [(n, c, g) for n, c in enumerate(changes) for g in groups.values()]
+    wrong = [{} for _ in changes]
+    with mp.get_context('fork').Pool(max(2, mp.cpu_count() - 2)) as pool:
+        for (n, _, _), r in zip(jobs, pool.map(part_job, [j[1:] for j in jobs], chunksize=1)): wrong[n].update(r)
+    base, idle = wrong[0], []
+    for c, w in zip(changes[1:], wrong[1:]):
+        lost, more = sum(bool(w[i]) and not base[i] for i in base), sum(w.values()) - sum(base.values())
+        print('%-18s lost %5d, won %3d, wrong loops %+d' % (' '.join('%s=%s' % x for x in c.items()), lost, sum(bool(base[i]) and not w[i] for i in base), more))
+        if not lost and more <= 0: idle.append(c)
+    if idle: sys.exit('FAILED: no walk needs %s' % idle)
 
 
 def main():
     args = sys.argv[1:]
     fork = mp.get_context('fork')
+    missing = [f for f in now.recordings() if not os.path.exists(f)]
+    if missing: sys.exit('FAILED: %d held recordings are missing, first %s' % (len(missing), missing[0]))
+    fresh = sorted(set(committed()) - {os.path.relpath(f, HERE) for f in now.recordings()})
+    if fresh and args[:1] == ['--pin']:
+        with open(now.HELD, 'w') as f:
+            f.write('# Recordings of noenemy/ that path-finder.py and compare-walks.py read. Written by compare-walks.py --pin, which adds what is committed.\n')
+            f.writelines(p + '\n' for p in sorted(fresh + [os.path.relpath(p, HERE) for p in now.recordings() if os.sep + 'noenemy' + os.sep in p]))
+        print('%d recordings added to %s' % (len(fresh), os.path.basename(now.HELD)))
+    elif fresh: print('%d committed recordings of noenemy/ are not held yet: compare-walks.py --pin' % len(fresh))
     with fork.Pool(max(2, mp.cpu_count() - 2)) as pool: CASES.extend(map(start, cases(pool)))
     if args[:1] == ['--way'] and len([a for a in args if '=' not in a]) != 3: sys.exit('--way P4 P5 or --way home P6')
+    if args[:1] == ['--parts']: return parts_table()
     parts, args = [a for a in args if '=' in a], [a for a in args if '=' not in a]
     if parts and args[:1] == ['--pin']: sys.exit('--pin takes the script as it is, with no part changed')
-    if args and args[0] in ('--ways', '--way', '--check', '--pin'):
+    if args and args[0] in ('--ways', '--way', '--check', '--pin', '--progress'):
         names = ['now']
         now.PARTS.update(now.changed(parts))
     elif parts:
@@ -211,6 +289,7 @@ def main():
     for n in names:
         print(n)
         score(found[n])
+    if args and args[0] == '--progress': return print('\n'.join(progress(found['now'])))
     if args and args[0] in ('--check', '--pin'): return check(found['now'], args[0] == '--pin')
     if args and args[0] == '--ways':
         by_way(found['now'])
