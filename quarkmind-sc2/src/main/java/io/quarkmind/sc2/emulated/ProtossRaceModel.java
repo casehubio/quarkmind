@@ -48,8 +48,9 @@ class ProtossRaceModel implements RaceModel {
                                        true));
         nexusEnergyMap.put("nexus-0", SC2Data.NEXUS_STARTING_ENERGY);
 
-        geysers.add(new Resource("geyser-0", new Point2d(bx + 7, by + 3), 2250));
-        geysers.add(new Resource("geyser-1", new Point2d(bx + 3, by + 7), 2250));
+        // where they stand in the top start base of TorchesAIE, beside the patches of MineralPatch.madeUp
+        geysers.add(new Resource("geyser-0", new Point2d(bx + 7, by - 3), 2250));
+        geysers.add(new Resource("geyser-1", new Point2d(bx - 3, by + 7), 2250));
     }
 
     @Override

@@ -62,18 +62,28 @@ class PathLayoutTest {
             made.add(BaseLayout.Footprint.townHall(SC2Fixed.fromFloat(hall.x()), SC2Fixed.fromFloat(hall.y())));
             BaseLayout layout = BaseLayout.of(made, null);
             for (int i = 0; i < 400; i++) {
-                double               angle = rng.nextDouble() * 2 * Math.PI, far = 3.5 + rng.nextDouble() * 6;
+                Point2d              from  = outside(made, hall, rng);
                 BaseLayout.Footprint to    = layout.footprints().get(rng.nextInt(made.size()));
-                SimulatedWorker      w     = new SimulatedWorker("w", new Point2d(hall.x() + (float) (far * Math.cos(angle)), hall.y() + (float) (far * Math.sin(angle))), 0);
+                SimulatedWorker      w     = new SimulatedWorker("w", from, 0);
                 w.setTarget(new Point2d(SC2Fixed.toFloat(to.x()), SC2Fixed.toFloat(to.y())));
                 if (to.kind() == BaseLayout.Kind.PATCH) {w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);}
                 else {w.setOutline(WorkerSimulation.NEXUS_HW_FP, WorkerSimulation.NEXUS_HH_FP, WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP, WorkerSimulation.NEXUS_CHAMFER_FP);}
                 w.setPath(layout.to(to));
-                String  from    = w.position + " to " + to.kind() + " " + w.targetPosition;
                 boolean arrived = false;
                 for (int loop = 0; loop < 400 && !arrived; loop++) {arrived = w.moveOneLoop();}
-                assertTrue(arrived, "never arrives: " + from);
+                assertTrue(arrived, "never arrives: " + from + " to " + to.kind() + " " + w.targetPosition);
             }
+        }
+    }
+
+    /** A place around the town hall where a worker can stand: not on a footprint. */
+    private static Point2d outside(List<BaseLayout.Footprint> made, Point2d hall, Random rng) {
+        while (true) {
+            double angle = rng.nextDouble() * 2 * Math.PI, far = 3.5 + rng.nextDouble() * 6;
+            float  x     = hall.x() + (float) (far * Math.cos(angle)), y = hall.y() + (float) (far * Math.sin(angle));
+            int    xFp   = SC2Fixed.fromFloat(x), yFp = SC2Fixed.fromFloat(y);
+            if (made.stream().filter(f -> f.kind() == BaseLayout.Kind.PATCH)   // the town hall ends nearer than 3.5 tiles
+                    .noneMatch(f -> Math.abs(xFp - f.x()) < WorkerSimulation.PATCH_HW_FP && Math.abs(yFp - f.y()) < WorkerSimulation.PATCH_HH_FP)) {return new Point2d(x, y);}
         }
     }
 

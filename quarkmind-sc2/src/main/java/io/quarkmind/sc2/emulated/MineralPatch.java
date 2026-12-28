@@ -77,7 +77,8 @@ class MineralPatch {
     /**
      * The top start base of TorchesAIE seen from its town hall, the four patches with more minerals first. SC2 stands its patches on
      * the grid with room between them. Off the grid and overlapping, as they were made up here until #916, they are a base SC2 cannot
-     * have, and a worker can get stuck in it.
+     * have, and a worker can get stuck in it. So they stand on the grid here too, also when the town hall does not: SC2 puts a town
+     * hall on the middle of a tile, many tests put theirs on a corner.
      */
     private static final float[][] FROM_TOWN_HALL = {{0.5f, 6}, {6.5f, 0}, {6.5f, 2}, {5.5f, 5}, {1.5f, 7}, {4.5f, 6}, {7.5f, 1}, {6.5f, 4}};
     /** The place of each in the order in which SC2 made them. */
@@ -86,7 +87,7 @@ class MineralPatch {
     static Point2d[] patchPositions(Point2d townHallPos) {
         Point2d[] positions = new Point2d[PATCHES_PER_BASE];
         for (int i = 0; i < PATCHES_PER_BASE; i++) {
-            positions[i] = new Point2d(townHallPos.x() + FROM_TOWN_HALL[i][0], townHallPos.y() + FROM_TOWN_HALL[i][1]);
+            positions[i] = new Point2d((float) Math.floor(townHallPos.x()) + 0.5f + FROM_TOWN_HALL[i][0], (float) Math.floor(townHallPos.y()) + 0.5f + FROM_TOWN_HALL[i][1]);
         }
         return positions;
     }
