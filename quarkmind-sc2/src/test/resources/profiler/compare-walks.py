@@ -3,6 +3,11 @@
 What a change of path-finder.py wins and loses: every recorded walk, with the script as it is now and as it was in a commit (#916).
 Run it after every change, before the commit. A change that loses an exact walk has to name it.
 
+  python3 compare-walks.py --check        THE GATE, exit code 1 when it fails: the settled facts about the mesh hold, and the walks that are
+                                          wrong are exactly those in path-finder-open.txt, with as many wrong loops
+  python3 compare-walks.py --pin          writes path-finder-open.txt anew and names every line that is new. A new line is a lost walk:
+                                          name it in the commit message
+
   python3 compare-walks.py                the working copy against HEAD
   python3 compare-walks.py e7bd43a6       against another commit, that one or later
   python3 compare-walks.py --ways         no comparison: the walks that are wrong now, by way and by the point they steer for
@@ -121,13 +126,79 @@ def by_point(found):
               ', '.join('%s %d' % x for x in collections.Counter(way(c) for c, _ in g).most_common()), '; alone: ' + ', '.join(alone[:3]) if alone else ''))
 
 
+OPEN = os.path.join(HERE, 'path-finder-open.txt')
+# How SC2 cuts the mesh where four corners lie on one circle, in tiles as on the top base (the bottom one is mirrored: y becomes 208 - y).
+# (what, target, an edge SC2's mesh has: top, bottom, the walks that show it). Physics doc section 0, "How SC2 cuts the mesh".
+CUTS = [('P2 and P7', 7, ((130, 163), (132, 162)), ((130, 163), (132, 162)), '45 and 67 walks'),
+        ('inside P4', 4, ((129, 165), (130, 164)), ((129, 164), (130, 165)), '4 and 4 walks'),
+        ('nexus and P1', 6, ((127, 160.5), (130, 159)), ((127, 158.5), (130, 160)), '4 and 2 walks'),
+        ('P3 and the edge of the ground', 6, ((122, 173), (127, 167)), ((125, 167), (130, 173)), '9 and 9 walks')]
+# corners of the target that are not in the mesh, because they lie on the side of a patch made earlier; the same on both bases.
+# P0's (126, 166) is not settled: the rule leaves it out, and the one walk that can tell speaks against that (like-for-like-24w-run2 4541)
+LEFT_OUT = {5: [(130, 165)], 6: [(131, 160), (131, 161)], 7: [(130, 164)]}
+# sides of a patch: can a worker sent to that patch walk in there? (patch, corner, corner, open)
+SIDES = [(7, (130, 163), (130, 164), False), (5, (130, 165), (130, 166), False), (4, (129, 164), (129, 165), True)]
+
+
+def facts():
+    """What is settled about the mesh and does not hold in the script; empty when all is well."""
+    wrong, f = [], lambda p: tuple(now.fp(v) for v in p)
+    for bottom in (False, True):
+        base = 'bottom' if bottom else 'top'
+        edges = lambda patch: {e for c in now.net(bottom, False, patch).cells for e in now.ring(c)}
+        for what, patch, top, low, shown in CUTS:
+            a, b = map(f, low if bottom else top)
+            if not {(a, b), (b, a)} & edges(patch): wrong.append('%s, %s base, on the way to P%d: no edge %s to %s; %s show it' % (what, base, patch, *(low if bottom else top), shown))
+        touch = {(f((124, 166)), f((122.5, 166))), (f((122.5, 166)), f((124, 166)))} & edges(3)
+        if bool(touch) != bottom: wrong.append('P0 and the upper geyser, %s base: the edge (124, 166) to (122.5, 166) belongs to the bottom base only; 9 and 6 walks show it' % base)
+        for patch, corners in LEFT_OUT.items():
+            if set(map(f, corners)) & {p for e in edges(patch) for p in e}: wrong.append('P%d, %s base: %s must not be corners of the mesh' % (patch, base, corners))
+        for patch, a, b, is_open in SIDES:
+            (ax, ay), (bx, by) = f(a), f(b)
+            through = any(now.Net.inside(c, ((ax + bx) // 2, (ay + by) // 2)) for c in now.net(bottom, False, patch).cells)
+            if through != is_open: wrong.append('P%d, %s base: the side %s to %s is %s, but SC2 %s' % (patch, base, a, b, 'open' if through else 'shut', 'goes in there' if is_open else 'never goes in there'))
+    return wrong
+
+
+def pinned(found):
+    """One line for each walk that is wrong: its name and how many loops."""
+    return {'%s | %s | %s | loop %d | tag %d | %s' % (way(c), 'bottom' if c.walk.bottom else 'top', c.walk.file, c.walk.loop, c.walk.tag, KINDS[c.kind]): len(r) for c, r in zip(CASES, found) if r}
+
+
+def check(found, write):
+    is_now, before = pinned(found), {}
+    assert len(is_now) == sum(map(bool, found)), 'two walks share a name'
+    if os.path.exists(OPEN):
+        with open(OPEN) as f: before = {k: int(n) for k, n in (l.rstrip('\n').rsplit(' | ', 1) for l in f if l.strip() and l[0] != '#')}
+    were = before.pop('walks read', 0)
+    if were > len(found): sys.exit('FAILED: only %d walks read, %d before: recordings are missing' % (len(found), were))
+    worse = [k for k in is_now if is_now[k] > before.get(k, 0)]
+    better = [k for k in before if is_now.get(k, 0) < before[k]]
+    for k in worse: print('   %s %s: %d loops wrong, %d in the list' % ('WORSE' if k in before else 'LOST', k, is_now[k], before.get(k, 0)))
+    for k in better: print('   better %s: %d loops wrong, %d in the list' % (k, is_now.get(k, 0), before[k]))
+    broken = facts()
+    for b in broken: print('   SETTLED FACT BROKEN', b)
+    if write:
+        if broken: sys.exit('FAILED: nothing written while a settled fact is broken')
+        with open(OPEN, 'w') as f:
+            f.write('# Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | wrong loops.\n'
+                    '# All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk.\n')
+            f.write('walks read | %d\n' % len(found))
+            f.writelines('%s | %d\n' % x for x in sorted(is_now.items()))
+        print('written: %d walks, %d loops' % (len(is_now), sum(is_now.values())))
+    if broken or not write and (worse or better):
+        sys.exit('FAILED' + ('' if worse or broken else ': only better, so run --pin and commit the shorter list'))
+    print('the settled facts hold, and no walk is worse than in the list' if not worse else 'the settled facts hold; %d walks are worse, name them in the commit message' % len(worse))
+
+
 def main():
     args = sys.argv[1:]
     fork = mp.get_context('fork')
     with fork.Pool(max(2, mp.cpu_count() - 2)) as pool: CASES.extend(map(start, cases(pool)))
     if args[:1] == ['--way'] and len([a for a in args if '=' not in a]) != 3: sys.exit('--way P4 P5 or --way home P6')
     parts, args = [a for a in args if '=' in a], [a for a in args if '=' not in a]
-    if args and args[0] in ('--ways', '--way'):
+    if parts and args[:1] == ['--pin']: sys.exit('--pin takes the script as it is, with no part changed')
+    if args and args[0] in ('--ways', '--way', '--check', '--pin'):
         names = ['now']
         now.PARTS.update(now.changed(parts))
     elif parts:
@@ -140,6 +211,7 @@ def main():
     for n in names:
         print(n)
         score(found[n])
+    if args and args[0] in ('--check', '--pin'): return check(found['now'], args[0] == '--pin')
     if args and args[0] == '--ways':
         by_way(found['now'])
         return by_point(found['now'])

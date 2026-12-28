@@ -1,0 +1,56 @@
+# Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | wrong loops.
+# All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk.
+walks read | 3299
+P2 to P6 | bottom | like-for-like-24w | loop 4141 | tag 4354473985 | sent on by SC2 | 19
+P2 to P6 | bottom | like-for-like-36w | loop 7099 | tag 4363124737 | sent on by SC2 | 20
+P2 to P6 | top | like-for-like-24w-run2 | loop 3828 | tag 4354211841 | sent on by SC2 | 1
+P2 to P6 | top | like-for-like-36w-run2 | loop 7379 | tag 4359192578 | sent on by SC2 | 1
+P2 to P6 | top | like-for-like-36w-run2 | loop 7793 | tag 4354736129 | sent on by SC2 | 1
+P3 to P0 | top | like-for-like-24w-run2 | loop 4541 | tag 4358144003 | sent on by SC2 | 7
+P4 to P0 | bottom | like-for-like-24w | loop 4728 | tag 4361814018 | sent on by SC2 | 2
+P4 to P0 | top | like-for-like-24w-run2 | loop 3413 | tag 4359454723 | sent on by SC2 | 2
+P4 to P0 | top | order-trace-16w-dockface | loop 2422 | tag 4356571137 | sent on by SC2 | 2
+P4 to P1 | bottom | like-for-like-24w | loop 3734 | tag 4354998273 | sent on by SC2 | 1
+P4 to P6 | bottom | like-for-like-24w | loop 3768 | tag 4355784705 | sent on by SC2 | 15
+P4 to P6 | bottom | like-for-like-24w | loop 4275 | tag 4354736129 | sent on by SC2 | 14
+P4 to P6 | bottom | like-for-like-24w | loop 4828 | tag 4354736129 | sent on by SC2 | 15
+P4 to P6 | bottom | like-for-like-36w | loop 6739 | tag 4356833281 | sent on by SC2 | 14
+P4 to P6 | bottom | p2p-sent-p4-p6-bot | loop 79 | tag 4356833282 | p2p-sent | 13
+P4 to P6 | top | like-for-like-16w-run2 | loop 1391 | tag 4358930434 | sent on by SC2 | 16
+P4 to P6 | top | like-for-like-24w-run2 | loop 4397 | tag 4361814018 | sent on by SC2 | 16
+P4 to P6 | top | like-for-like-24w-run2 | loop 4973 | tag 4359192579 | sent on by SC2 | 11
+P4 to P6 | top | like-for-like-36w-run2 | loop 6605 | tag 4354998273 | sent on by SC2 | 16
+P4 to P6 | top | like-for-like-36w-run2 | loop 6743 | tag 4358144003 | sent on by SC2 | 16
+P4 to P6 | top | like-for-like-36w-run2 | loop 7159 | tag 4355260417 | sent on by SC2 | 16
+P4 to P6 | top | like-for-like-36w-run2 | loop 7249 | tag 4356833281 | sent on by SC2 | 16
+P4 to P6 | top | like-for-like-36w-run2 | loop 7895 | tag 4355522561 | sent on by SC2 | 16
+P4 to P6 | top | like-for-like-36w-run2 | loop 8125 | tag 4364173313 | sent on by SC2 | 16
+P4 to P6 | top | p2p-rest-p4-p6-top | loop 46 | tag 4356833282 | p2p-rest | 16
+P4 to P6 | top | p2p-sent-p4-p6-top | loop 79 | tag 4354473986 | p2p-sent | 12
+P5 to P6 | bottom | like-for-like-16w | loop 2070 | tag 4359454722 | sent on by SC2 | 1
+P5 to P6 | bottom | like-for-like-16w | loop 2433 | tag 4354736129 | sent on by SC2 | 1
+P5 to P6 | bottom | like-for-like-36w | loop 6830 | tag 4358144003 | sent on by SC2 | 1
+P5 to P6 | top | like-for-like-24w-run2 | loop 4316 | tag 4358406147 | sent on by SC2 | 23
+P5 to P6 | top | like-for-like-24w-run2 | loop 4771 | tag 4354998273 | sent on by SC2 | 24
+P5 to P6 | top | like-for-like-36w-run2 | loop 7993 | tag 4358406146 | sent on by SC2 | 23
+P5 to P6 | top | order-trace-16w-dockface | loop 1532 | tag 4356833281 | sent on by SC2 | 24
+P5 to P6 | top | order-trace-16w-dockface | loop 1652 | tag 4354473985 | sent on by SC2 | 24
+P5 to P6 | top | p2p-rest-p5-p6-top | loop 46 | tag 4354211842 | p2p-rest | 24
+P5 to P6 | top | p2p-sent-p5-p6-top | loop 84 | tag 4354736130 | p2p-sent | 20
+P6 to P1 | top | like-for-like-16w-run2 | loop 1292 | tag 4356308993 | sent on by SC2 | 1
+P6 to P5 | top | like-for-like-24w-run2 | loop 3985 | tag 4358668291 | sent on by SC2 | 16
+P6 to P5 | top | like-for-like-24w-run2 | loop 4537 | tag 4359454723 | sent on by SC2 | 16
+P6 to P7 | bottom | like-for-like-24w | loop 3806 | tag 4355784705 | sent on by SC2 | 1
+P7 to P0 | bottom | like-for-like-24w | loop 3432 | tag 4354211841 | sent on by SC2 | 3
+P7 to P6 | bottom | like-for-like-24w | loop 4005 | tag 4355784705 | sent on by SC2 | 7
+P7 to P6 | bottom | like-for-like-24w | loop 4361 | tag 4360503299 | sent on by SC2 | 7
+P7 to P6 | bottom | like-for-like-24w | loop 4408 | tag 4358668291 | sent on by SC2 | 9
+P7 to P6 | bottom | like-for-like-24w | loop 4644 | tag 4356308993 | sent on by SC2 | 16
+P7 to P6 | bottom | p2p-rest-p7-p6-bot | loop 46 | tag 4355522562 | p2p-rest | 7
+P7 to P6 | bottom | p2p-sent-p7-p6-bot | loop 78 | tag 4354211842 | p2p-sent | 6
+P7 to P6 | top | like-for-like-16w-run2 | loop 1659 | tag 4359192578 | sent on by SC2 | 8
+P7 to P6 | top | like-for-like-24w-run2 | loop 3959 | tag 4358668291 | sent on by SC2 | 1
+P7 to P6 | top | like-for-like-24w-run2 | loop 4511 | tag 4359454723 | sent on by SC2 | 1
+P7 to P6 | top | p2p-rest-p7-p6-top | loop 46 | tag 4355522562 | p2p-rest | 3
+P7 to P6 | top | p2p-sent-p7-p6-top | loop 78 | tag 4357095426 | p2p-sent | 1
+home from P6 | top | p2p-rest-p5-p6-top | loop 141 | tag 4354211842 | one order | 1

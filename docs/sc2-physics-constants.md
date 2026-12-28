@@ -450,6 +450,12 @@ In short: only the *last* point is let go of early; every other one is kept unti
 | Looking again while walking | A blocked leg is searched again |
 | A point within 395 fp skipped from rest | Points within 1024 fp are left out |
 
+**Settled: do not work these out again.** Every line of the next table is a rule of the script, with the walks that are lost without it. A session that doubts one runs `compare-walks.py <part>=0` first (15 seconds) and needs a clean recording that speaks against it, not an argument.
+
+**What holds them: `profiler/compare-walks.py --check`.** It fails when a walk is wrong that is not in `profiler/path-finder-open.txt`, when a listed one gets worse, when recordings are missing, or when a settled fact about the mesh does not hold (SC2's cuts at five places on both bases; P7 and P5 shut on the side of P4, P4 open on the side of P5; the corners left out). Tried on 2026-12-28 by switching off or changing each of 19 parts: it failed every time. It is run by hand until the path finder is in the game code; no test of the Maven build runs it.
+
+*Not settled, each on one or two walks:* P0's corner (126, 166), left out by the rule, one walk against it; the ground's edge after P3 and clockwise, one place on each base; the cut between P1 and the lower geyser, one walk each way.
+
 | Part switched off or changed (2026-12-28, without an opponent) | Exact walks lost, of 3299 (`compare-walks.py stay=0` and so on) | Wrong loops, against 563 with the rule |
 |---|---|---|
 | Take the next point on arrival: never (`arrive=0`) | 633 | +9130 |
@@ -756,26 +762,9 @@ With (1), (3) and all touching sides but P6's shut, 129 more walks are exact (P5
 
 *Open: how SC2 cuts the mesh where more than four corners lie on one circle.* The 9 walks lost by 1 fp are all on the top base, from P3. The script has an edge there from P0's upper left corner to the geyser's (122.5, 167); SC2 does not. On the bottom base our tie rule leaves that edge out, and the walks from the same places are right. Five corners lie on that circle: P0's and the geyser's (122.75, 165.75), (122.5, 166), (122.5, 167), (122.75, 167.25).
 
-##### Chunk I: how SC2 cuts the mesh where corners lie on one circle (solved later, see the end of this log)
+##### Chunk I, first try (2026-12-26): solved later
 
-*Chunk I (2026-12-26): SC2's own cuts, read from the walks.* Each place was cut the other way, one at a time, and the walks counted. Names as on the top base; the script's tie rule is a guess and is right only in part:
-
-| Place | SC2, top base | SC2, bottom base | Script right on | Walks that show it |
-|---|---|---|---|---|
-| P2–P7, on the way to P6 (wrong, see below) | P2NW–P7SE | P2NW–P7SE | bottom | from P2, P4, P5, P7 |
-| P2–P7, on the way to P2 | P7SW–P2NE | P7SW–P2NE | top | 3 on each base, from P5 |
-| P1–P2–P6, on the way to P6 | P1NW–P6NW | P1NW–P6NW | bottom | all but those from P1 |
-| Inside P6, on the way to P6 | P6SW–P2SE | P6NW–P1NE | neither | 23 better, none worse; 12 better, none worse |
-| Inside P4, on the way to P4 | P4NW–P7NW | P4SW–P5SE | both | 5 and 4 lost if turned |
-| P0 and geyser, from P3 | an edge between the geyser's (122.75, 165.75) and (122.75, 167.25), or none from P0 to (122.5, 167) | the same | bottom | 9 lost in chunk H |
-
-*Corrected 2026-12-27:* this table was read off from walks won and lost, and a cut changes the way the search takes as well as the points. By the points alone the cut between P2 and P7 is P7SW–P2NE on both bases, whatever the target (chunk F). Direct evidence by a point also exists inside P4 (P4NW–P7NW on the top base, 5 walks; P4SW–P5SE on the bottom one, 4 walks). The other rows were not checked again by the points.
-
-*A lead, not a rule yet:* inside the target, the cut goes to the corner of the neighbour that was created first. It fits all four cases (P4 with P7 and P5, P6 with P2 and P1, on both bases), which can still be chance (1 in 16). The unit numbers give the order of creation, the same in 554 recordings: top base P3 P2 P4 P1 P6 P7 P5 P0, bottom base P3 P1 P0 P4 P5 P2 P6 P7. A mesh that is built corner by corner, and keeps an edge when four corners lie on one circle, behaves like that. But one order of corners for all places does not work: on the top base the places inside P6 and beside it need different ones.
-
-*It is not the main cause.* With SC2's cuts at P2–P7, P1–P2–P6 and inside P6: 12 walks won, 5 lost. No cut changes a single walk to P7.
-
-*Failed ideas:* 5, 11 to 14.
+The cuts read off here came half from walks won and lost, and from recordings with a live opponent. Two lessons: a cut changes the way the search takes as well as the points, so read a cut off from points only SC2 can be steering for; and the lead noted then, "the cut goes to the corner of the neighbour that was created first", was right. The rule: "How SC2 cuts the mesh", at the end of this log. *Failed ideas:* 5, 11 to 15.
 
 ##### Chunk F2: the target's own corners count when points are left out
 
@@ -787,45 +776,11 @@ With (1), (3) and all touching sides but P6's shut, 129 more walks are exact (P5
 
 *Failed ideas:* 1, 2, 6, 7, 23, 24, and leaving out from the start forwards (right since chunk P).
 
-##### Chunk F and F3: why SC2 never goes in by P7's left side (solved later, see the end of this log)
+##### Chunk F and F3, first tries (2026-12-26 and 27): solved later
 
-The first reading of F, the points SC2 steers for, is under chunk D ("Found since").
+Every measure of length tried sent all 113 walks to P7 in by the side; SC2 goes round, up to 2545 fp longer, and still takes P4's left side from 1594 fp on. So it was no question of length: SC2's mesh had to differ. It does: "Why SC2 never goes in by P7's left side" and "How SC2 cuts the mesh", at the end of this log. *Failed ideas:* 1 to 14.
 
-*Chunk F3 (2026-12-26): P7's side against P4's and P3's; two ideas, both failed.* 464 walks decide between a side that stands against a neighbour and the way round it (P7 113, P3 52, P4 299). For each the script's length of both ways was compared at the place where the walk starts; the number is how much longer the way round is, in fp:
-
-| Target, from | SC2 goes round | SC2 takes the side |
-|---|---|---|
-| P7, from P0, P3, P4, P5, both bases | always, up to 2545 | never seen |
-| P3, from P0, top base | up to 2127 | from 2446 |
-| P3, from P0, bottom base | up to 664 | from 1120 |
-| P4, from P3, top base | 716 to 1956 (10 walks, round P5) | from 4615 |
-| P4, from P0 and P5, both bases | never seen | from 2600 |
-| P4, from a place that is no patch | never seen | from 1594 |
-
-So it is no fixed surcharge (1594 takes the side, 2545 does not). The way out of P0 to P3 turns over at different places on the two bases, where only the cuts of the mesh differ.
-
-*Failed ideas:* 1 to 14. For rows 6 and 9 the measures of the triangles do put P0 to P3 right on the top base (10 walks), not on the bottom base.
-
-*What it tells.* Every measure tried, in F2 and here, sends all 113 walks to P7 in by the side. P7 is therefore probably not a question of length: SC2's mesh there must differ from ours, at a place where P4's does not. Differences known: P4's centre lies on an edge of the mesh, P7's inside a triangle; P7 was created after the neighbour it stands against, P4 before. P0 to P3 is a question of its own.
-
-*Counted again on the clean path (2026-12-27, after chunk O).* 126 walks to P7 are wrong, 54 on the top base, 72 on the bottom one. Two things done by hand, neither in the script:
-
-| By hand | Still wrong: top | bottom | Lost |
-|---|---|---|---|
-| Nothing | 54 | 72 | – |
-| Only the cut between P2 and P7 turned | 54 | 72 | 0 |
-| P7's left side shut, the script's cuts | 4 | 63 | 0 |
-| P7's left side shut, the cut from P7's lower left to P2's upper right corner on both bases | 4 | 3 | 0 |
-
-So chunk F is two causes and nothing else, 119 walks. The cut SC2 has here is the *mirror image* on the two bases, not the same direction on the map as the script's tie rule ("upper left to lower right") has it: on the bottom base the rule is wrong at this place.
-
-Shutting P7's side alone would be a special case (row 2).
-
-*P7 is not the only one (2026-12-28).* From P6 to P5 two walks with the opponent killed (`like-for-like-24w-run2` 3985 and 4537) steer from loop 25 to the end for P5's upper right corner + (475, 1188), 42 of 42 loops. That point is on the way in by P5's upper side. The script goes in by P5's right side, which stands on P4's upper side; with that side shut it gives SC2's point. So SC2 leaves out P7's left side and P5's right side, and uses P4's left one. P7 and P5 were made after the patch their side stands against, P4 before: that is row 3, which these two walks support and which P0's right side still contradicts by one walk. No new idea, so nothing was tried.
-
-*Chunk K belongs here (2026-12-28).* P3 to P4, 15 walks, all from behind the mineral line, 5400 to 5600 fp to the right of P3's centre: SC2 goes over the top of P5 (its upper right corner), the script below P5 and in by P4's left side. With that side shut all 15 are right, and 91 others are lost. It is the choice already measured in F3 ("P4, from P3, top base"), not a cut of the mesh. It was called a fault of the top base; on the bottom one no walk starts there. 14 of the 15 are doubtful, `corner-s1-a` 98 is not.
-
-*The cut between P2 and P7 does not depend on the target (2026-12-27).* Counted by the points SC2 steers for that exist with one cut only, where the script is wrong and steering for the target does not explain the step. The points of P7's lower left to P2's upper right corner, P7SW+(1145, -573): 312 loops in 27 walks to P7 on the top base, 539 loops in 46 walks on the bottom one. The points of the other cut: 4 loops in 3 walks. What chunk I read as the other cut "on the way to P6" is not a point but the way: with the one cut the search goes left round P2, with the other right. So those walks belong to the choice of way (G1).
+*Left over, chunk K (2026-12-28).* P3 to P4 from behind the mineral line, 5400 to 5600 fp to the right of P3's centre: SC2 goes over the top of P5 (its upper right corner), the script below P5 and in by P4's left side. With that side shut 91 others are lost. One walk without an opponent shows it, `corner-s1-top-a` 98; no walk starts there on the bottom base.
 
 ##### Chunk G1, open: to P6 between P2 and P7, or left of P2
 
