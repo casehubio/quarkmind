@@ -544,6 +544,7 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 32 | Halve the speed before the step; work back from the push to the step's end; cut again until it is short enough | 3 of 57 right; 200 to 500 places fit each loop; SC2 stops after one cut | G2c |
 | 33 | One number that decides between cut and halved | 56 measures, none without an exception. One splits all 77 loops (how near the footprint the unpushed step passes), but its limit can be anywhere from 1003 to 1014 fp | **Twice**: G2c, from Q |
 | 34 | `normalise` with the edge the other way round, for 210 or 211 at P2 | The same value | before A |
+| 35 | The triangle the worker starts in decides which way round the patch it leaves | Of four tipping points (P0 to P3, P1 to P6, both bases) one lies on an edge of the mesh, three inside a triangle | recorded again |
 
 *Called a dead end once, right today.* A failure counts for the script of its day. These three failed because something else was still wrong:
 
@@ -581,7 +582,7 @@ What each chunk found. Its failed ideas are in the table above, by number. The c
 | O, J1, J2 | Points nearer than 1024 fp to the one before are left out; one meaning of "the last point" | 81 / 0 |
 | P | Points are left out from the worker on, not from the end; the rest is open | 0 / 0, 7 loops fewer |
 | T | The inner corners of the ground's edge are cut at 45 degrees | 1 / 1, 78 loops fewer |
-| R, S, P0 to P3 | Cannot be decided: only recordings with a live opponent, and they contradict each other | – |
+| R, S, P0 to P3 | Real, shown by recordings without an opponent; those with one contradicted each other. P0 to P3 and most of R are the same fault as G1 | – |
 | F, I, G1, G2c, K, P | Open, read off as far as it goes | – |
 
 ##### First test on walks it was not made from (2026-12-26)
@@ -875,7 +876,7 @@ With the choice read off the recording 10 walks would come right now: P5 to P6 f
 
 ##### P0 to P3, open: which side of P0
 
-*Open, P0 to P3 (24 walks):* which side of P0 SC2 goes round. On the top base it goes right from starts as far left as x = -5077 from P0's centre, on the bottom base only to about -4207; the script changes over at about -3600 on both.
+*Open, P0 to P3:* which side of P0 SC2 goes round. The same fault as G1; the tipping points of both bases, without an opponent, are in "Recorded again without an opponent". The numbers that stood here came from recordings with one.
 
 ##### Chunk G3: three wrong first steps were our reading
 
@@ -988,11 +989,34 @@ No idea was tried. *Doubtful* and *clean* in this entry go by loop 400; the next
 | Wrong loops | 2798 | 1107 |
 | Places walks sent on start from, recorded more than once, that go different ways | 7 of 19 | none of 2 |
 
-- Chunks R, S, P0 to P3 and K have no wrong walk left: 19 walks P1 to P6, 15 P0 to P3 and 8 P3 to P4 are all right. None of them starts where the wrong ones did.
+- Chunks R, S, P0 to P3 and K had no wrong walk left: 19 walks P1 to P6, 15 P0 to P3 and 8 P3 to P4 were all right. None of them started where the wrong ones did. Recorded again there, R, S and P0 to P3 are wrong again (next entry).
 - K looked as if SC2 avoided P4's left side. Without an opponent all 8 walks P3 to P4 need that side: shut, they are lost.
 - Chunk T stays: it was read off from two walks without an opponent. Only the walk it won and the one it lost had one.
 - Every part of the script but `smooth=back` still wins walks or loops (table above).
 - *Not checked:* how far the settled rules (step, braking, push, corner points) and the ten small rules of the game code rest on such recordings. Their counts above include them.
+
+##### Recorded again without an opponent: R, S and P0 to P3 are real, and SC2 does not contradict itself
+
+*Found 2026-12-28*, on the first 219 files of #899 in `profiler/noenemy/` (72 of priority 1, the others of priority 2, which was still being recorded). The three scripts do not read that folder yet, so these walks are not in the 3299.
+
+- **SC2 goes the same way every time.** 522 places of workers sent on (same place, speed, target and base) are recorded in two files or more. None goes two ways. Place, speed and target are enough for a rule.
+- *The contradictions came from the opponent.* Of 1428 such places that are in the old files as well, 18 differ there by more than 2 fp: P1 to P6 3, P0 to P3 6, out of P3 9. Among them are the places of the entry "the recordings contradict each other".
+- **The faults are real all the same.** The entry above took R, S and P0 to P3 for gone, because no clean walk was wrong. No clean walk had started there. Now they have, and the script is wrong again: P0 to P3 18 walks, P1 to P6 8, out of P3 to P7 18 and to P1 1. Of these 19, 17 are chunk F (12 of them cut off after three steps, so only 1 or 2 fp off) and 2 are S.
+- *K shrinks to one walk:* P3 to P4 27 right, 1 wrong (`corner-s1-top-a` 98).
+- On the 72 files of priority 1: 65 of 1441 walks wrong, 215 loops; under one order 2 of 222, both to P3 past P4.
+
+**P0 to P3 and most of R are the fault of G1: which way round.** SC2 goes left or right round the patch it leaves, with one clean tipping point for each base. Starts below the patch, counted from its centre, in fp along x:
+
+| Way, base | SC2 goes left up to | goes right from | Left way shorter by, script's measure, at these two |
+|---|---|---|---|
+| P0 to P3, top | -4773 | -4658 | 1624, 1396 |
+| P0 to P3, bottom | -4444 | -4247 | 1069, 737 |
+| P1 to P6, top | -2846 | -2693 | 863, 429 |
+| P1 to P6, bottom | -3181 | -3031 | 928, 590 |
+
+The script changes over where the difference is 0. SC2 leaves the left way earlier in all four cases, as in G1, where the way left of P2 is dearer for SC2 as well. The bases are mirror images but tip at different places, so what SC2 compares depends on how the mesh is cut, not on the ground alone. No single surcharge fits: 1396 to 1624 and 737 to 1069 do not meet.
+
+*Measured again on these starts, none fits all four:* path pulled tight, the same pushed off, middles of the edges, centres of the triangles (row 6). The middles tip in the right gap for P0 to P3 on the bottom base only. *Failed idea:* 35.
 
 #### Nobody comes nearer than 1024 fp to a footprint
 
