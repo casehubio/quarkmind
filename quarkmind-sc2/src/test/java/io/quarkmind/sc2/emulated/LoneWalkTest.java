@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * One worker alone on the map, walking to P4 from the tile three to the side of the nexus (rung 1h of the physics ladder,
  * docs/sc2-physics-constants.md §0). Its straight line reaches P4's footprint exactly 0.25 tiles from P7's corner, and
- * SC2 goes round. Recordings {@code lone-s30-p4-*}. No tolerance.
+ * SC2 goes round. Recordings {@code noenemy/lone-s30-p4-*}, no enemy on the map. No tolerance.
  */
 class LoneWalkTest {
 
@@ -29,7 +29,7 @@ class LoneWalkTest {
      * the point 906 fp beside and 906 fp past it, on the mesh edge that crosses P4 there (rung 1i).
      */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"a, 531200, 180224", "b, 531574, 672650"})
+    @CsvSource({"bot-a, 531200, 180224", "top-a, 531574, 672650"})
     void goesRoundACornerAtExactlyAQuarterTile(String recording, int x, int y) throws Exception {
         Walk walk = walk(recording);
         assertEquals(List.of(x, y), List.of(walk.firstAim[0], walk.firstAim[1]));
@@ -92,7 +92,7 @@ class LoneWalkTest {
 
     /** Open gap: loops of the walk at SC2's exact position. Raise it when it improves, never lower it. */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"a, 40 of 40", "b, 41 of 41"})
+    @CsvSource({"bot-a, 40 of 40", "top-a, 41 of 41"})
     void loopsAtSC2sExactPosition(String recording, String expected) throws Exception {
         Walk walk  = walk(recording);
         int  exact = 0;
@@ -102,14 +102,14 @@ class LoneWalkTest {
 
     /** SC2 against SC2: a second launch from the same base gives the same walk, loop for loop. */
     @ParameterizedTest(name = "{0} {1}")
-    @CsvSource({"a, d", "b, c"})
+    @CsvSource({"top-a, top-b", "bot-a, bot-b"})
     void aSecondLaunchIsTheSame(String one, String other) throws Exception {
         assertEquals(walk(one).sc2, walk(other).sc2);
     }
 
     /** SC2 against SC2: among the 12 of the real start the worker from this tile walks as it does alone. */
     @ParameterizedTest(name = "{0} {1}")
-    @CsvSource({"a, b, 40", "b, a, 41"})
+    @CsvSource({"bot-a, bot-a, 40", "top-a, top-a, 41"})
     void amongTwelveItWalksAsItDoesAlone(String lone, String start, int loops) throws Exception {
         Walk            walk   = walk(lone);
         Pos             from   = walk.sc2.get(0);
@@ -124,7 +124,7 @@ class LoneWalkTest {
 
     private static Walk walk(String recording) throws Exception {
         JsonNode root;
-        try (InputStream in = LoneWalkTest.class.getResourceAsStream("/profiler/lone-s30-p4-" + recording + "-run1.json")) {
+        try (InputStream in = LoneWalkTest.class.getResourceAsStream("/profiler/noenemy/lone-s30-p4-" + recording + "-run1.json")) {
             root = new ObjectMapper().readTree(in);
         }
         List<Pos> sc2 = new ArrayList<>();

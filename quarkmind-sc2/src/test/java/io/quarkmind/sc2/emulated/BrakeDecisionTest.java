@@ -14,12 +14,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * When a worker starts and stops braking (docs/sc2-physics-constants.md §0, rung 1g).
  *
- * <p>One worker alone on the map, sent to one patch per launch: {@code debug-create-1w-p0..p7}. On every loop the
+ * <p>One worker alone on the map, sent to one patch per launch: {@code noenemy/one-worker-p0..p7}, both bases, no enemy on the map. On every loop the
  * emulator is put on SC2's own position and speed and asks itself whether to brake, so an error in one loop cannot
  * carry over to the next. No tolerance.
  *
- * <p>Only 2 of these loops tell SC2's rule from the one the EM had before. The rest of the
- * evidence is in the doc.
+ * <p>What it proves: the worker brakes on the loop on which position + velocity * n / 2 lies inside the target's outline, n being the
+ * loops it needs to stop, and on no other. The exact limit is shown by {@link LoneWalkTest#brakesWhenTheStoppingPointIsInsideTheOutline}.
  */
 class BrakeDecisionTest {
 
@@ -33,14 +33,14 @@ class BrakeDecisionTest {
     void brakesOnTheSameLoopsAsSC2() throws Exception {
         List<String> wrong     = new ArrayList<>();
         int          decisions = 0;
-        for (int patch = 0; patch < PATCHES.length; patch++) {decisions += replay(patch, wrong);}
+        for (int patch = 0; patch < PATCHES.length; patch++) {decisions += replay(patch, "top", wrong) + replay(patch, "bot", wrong);}
         assertEquals(List.of(), wrong);
-        assertEquals(2141, decisions);
+        assertEquals(6252, decisions);
     }
 
-    private static int replay(int patch, List<String> wrong) throws Exception {
+    private static int replay(int patch, String base, List<String> wrong) throws Exception {
         JsonNode rows;
-        try (InputStream in = BrakeDecisionTest.class.getResourceAsStream("/profiler/debug-create-1w-p" + patch + "-run1.json")) {
+        try (InputStream in = BrakeDecisionTest.class.getResourceAsStream("/profiler/noenemy/one-worker-p" + patch + "-" + base + "-a-run1.json")) {
             rows = new ObjectMapper().readTree(in).get("observations");
         }
         int       n        = rows.size();
@@ -77,7 +77,7 @@ class BrakeDecisionTest {
             }
             boolean sc2 = next < speed - VelocityBlend.ACCEL / 2;
             if (worker.brakes() != sc2) {
-                wrong.add("P" + patch + " row " + i + " speed " + speed + ": SC2 " + (sc2 ? "brakes" : "goes"));
+                wrong.add("P" + patch + " " + base + " row " + i + " speed " + speed + ": SC2 " + (sc2 ? "brakes" : "goes"));
             }
             braking = sc2;
             count++;

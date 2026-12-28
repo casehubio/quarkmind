@@ -36,7 +36,10 @@ class SettledRulesTest {
                                                             + "|assertEquals\\([^;]*,\\s*[0-9]*\\.[0-9]+[fd]?\\s*\\);"
                                                             + "|assertTrue\\([^;\"]*(?<!-)[<>]");
     private static final Pattern QUOTED   = Pattern.compile("`([^`]+)`");
+    /** A recording with a live enemy is no evidence (CLAUDE.md, first gotcha); a missing field counts as a live enemy. */
+    private static final Pattern WITHOUT_ENEMY = Pattern.compile("\"opponentRemoved\"\\s*:\\s*true");
 
+    /** Each rule names a test of the default suite, and recordings that exist and in which no enemy lived. */
     @Test
     void everySettledRuleHasATestAndARecording() throws Exception {
         List<String> wrong = new ArrayList<>();
@@ -54,7 +57,11 @@ class SettledRulesTest {
             if (rule[4].isBlank()) {wrong.add(name + ": no recording");}
             if (!rule[4].startsWith("every")) {
                 for (String recording : quoted(rule[4])) {
-                    if (!recorded(recording)) {wrong.add(name + ": no recording " + recording);}
+                    List<Path> files = recorded(recording);
+                    if (files.isEmpty()) {wrong.add(name + ": no recording " + recording);}
+                    for (Path file : files) {
+                        if (!WITHOUT_ENEMY.matcher(Files.readString(file)).find()) {wrong.add(name + ": a live enemy in " + file.getFileName());}
+                    }
                 }
             }
         }
@@ -145,9 +152,11 @@ class SettledRulesTest {
         return null;
     }
 
-    private static boolean recorded(String pattern) throws Exception {
-        var matcher = FileSystems.getDefault().getPathMatcher("glob:" + pattern + "{,-run1}.json");
-        try (Stream<Path> files = Files.list(PROFILER)) {return files.anyMatch(f -> matcher.matches(f.getFileName()));}
+    /** The recordings a pattern of the table names, "noenemy/start-12w-*" or "p2p-rest-*". */
+    private static List<Path> recorded(String pattern) throws Exception {
+        String folder  = pattern.contains("/") ? pattern.substring(0, pattern.lastIndexOf('/')) : "";
+        var    matcher = FileSystems.getDefault().getPathMatcher("glob:" + pattern.substring(pattern.lastIndexOf('/') + 1) + "{,-run1}.json");
+        try (Stream<Path> files = Files.list(PROFILER.resolve(folder))) {return files.filter(f -> matcher.matches(f.getFileName())).toList();}
     }
 
     private static List<String[]> rows(String header) throws Exception {return rows(DOC, header);}

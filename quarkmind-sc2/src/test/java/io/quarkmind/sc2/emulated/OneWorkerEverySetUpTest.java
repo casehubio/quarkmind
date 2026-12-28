@@ -32,17 +32,37 @@ class OneWorkerEverySetUpTest {
     private static final float[][] PATCHES = {{125, 165.5f}, {131, 159.5f}, {131, 161.5f}, {126, 166.5f},
                                               {130, 164.5f}, {129, 165.5f}, {132, 160.5f}, {131, 163.5f}};
 
-    @ParameterizedTest(name = "P{0}")
-    @CsvSource({"0, 472", "1, 471", "2, 471", "3, 428", "4, 440", "5, 425", "6, 429", "7, 437"})
-    void withThePhysicsEngine(int patch, int loops) throws Exception {
-        List<Pos> sc2 = sc2(patch);
+    /** Patch, base, loops after the first deposit, of {@code noenemy/one-worker-p*}: no enemy on the map. */
+    private static final String RECORDINGS = """
+            0, top, 687
+            1, top, 684
+            2, top, 687
+            3, top, 673
+            4, top, 680
+            5, top, 669
+            6, top, 679
+            7, top, 680
+            0, bot, 685
+            1, bot, 684
+            2, bot, 687
+            3, bot, 673
+            4, bot, 680
+            5, bot, 670
+            6, bot, 679
+            7, bot, 679
+            """;
+
+    @ParameterizedTest(name = "P{0} {1}")
+    @CsvSource(textBlock = RECORDINGS)
+    void withThePhysicsEngine(int patch, String base, int loops) throws Exception {
+        List<Pos> sc2 = sc2(patch, base);
         assertEverySingleLoopEqual(loops, sc2, runWithEngine(patch, sc2));
     }
 
-    @ParameterizedTest(name = "P{0}")
-    @CsvSource({"0, 472", "1, 471", "2, 471", "3, 428", "4, 440", "5, 425", "6, 429", "7, 437"})
-    void withTerrain(int patch, int loops) throws Exception {
-        List<Pos>        sc2 = sc2(patch);
+    @ParameterizedTest(name = "P{0} {1}")
+    @CsvSource(textBlock = RECORDINGS)
+    void withTerrain(int patch, String base, int loops) throws Exception {
+        List<Pos>        sc2 = sc2(patch, base);
         WorkerSimulation sim = simulation(patch, sc2.get(0), torchesAIE());
         List<Pos>        em  = new ArrayList<>(List.of(sc2.get(0)));
         SimulatedWorker  w   = sim.worker("w");
@@ -54,10 +74,10 @@ class OneWorkerEverySetUpTest {
     /**
      * The whole {@code EmulatedGame} with terrain and the physics engine, as {@code EmulatedEngine} and {@code EmulatedSC2Server} run it.
      */
-    @ParameterizedTest(name = "P{0}")
-    @CsvSource({"0, 472", "1, 471", "2, 471", "3, 428", "4, 440", "5, 425", "6, 429", "7, 437"})
-    void inTheWholeGame(int patch, int loops) throws Exception {
-        List<Pos>        sc2  = sc2(patch);
+    @ParameterizedTest(name = "P{0} {1}")
+    @CsvSource(textBlock = RECORDINGS)
+    void inTheWholeGame(int patch, String base, int loops) throws Exception {
+        List<Pos>        sc2  = sc2(patch, base);
         Pos              from = sc2.get(0);
         EmulatedGame     game = gameWithTerrainAndEngine(from.y < 104 * 4096);
         WorkerSimulation sim  = game.workerSimulation();
@@ -108,9 +128,9 @@ class OneWorkerEverySetUpTest {
     }
 
     /** SC2's positions. Loop 0 is the first deposit point; the cargo flag clears one loop after the worker lands there. */
-    private static List<Pos> sc2(int patch) throws Exception {
+    private static List<Pos> sc2(int patch, String base) throws Exception {
         JsonNode observations;
-        try (InputStream in = OneWorkerEverySetUpTest.class.getResourceAsStream("/profiler/debug-create-1w-p" + patch + "-run1.json")) {
+        try (InputStream in = OneWorkerEverySetUpTest.class.getResourceAsStream("/profiler/noenemy/one-worker-p" + patch + "-" + base + "-a-run1.json")) {
             observations = new ObjectMapper().readTree(in).get("observations");
         }
         assertEquals(1, observations.findValuesAsText("tag").stream().distinct().count(), "workers in the recording");

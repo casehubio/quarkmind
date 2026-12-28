@@ -27,11 +27,29 @@ class LiveWorkerCycleTest {
     private static final float[][] PATCHES = {{125, 165.5f}, {131, 159.5f}, {131, 161.5f}, {126, 166.5f},
                                               {130, 164.5f}, {129, 165.5f}, {132, 160.5f}, {131, 163.5f}};
 
+    /** One worker alone, one patch per launch, both bases, no enemy on the map: name, patch, loops after the first deposit. A second launch of each is the same. */
+    private static final String RECORDINGS = """
+            one-worker-p0-top-a, 0, 687
+            one-worker-p1-top-a, 1, 684
+            one-worker-p2-top-a, 2, 687
+            one-worker-p3-top-a, 3, 673
+            one-worker-p4-top-a, 4, 680
+            one-worker-p5-top-a, 5, 669
+            one-worker-p6-top-a, 6, 679
+            one-worker-p7-top-a, 7, 680
+            one-worker-p0-bot-a, 0, 685
+            one-worker-p1-bot-a, 1, 684
+            one-worker-p2-bot-a, 2, 687
+            one-worker-p3-bot-a, 3, 673
+            one-worker-p4-bot-a, 4, 680
+            one-worker-p5-bot-a, 5, 670
+            one-worker-p6-bot-a, 6, 679
+            one-worker-p7-bot-a, 7, 679
+            """;
+
     /** Patches whose cycles all have SC2's length. */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"debug-create-1w, 0", "debug-create-1w-p0, 0", "debug-create-1w-p1, 1", "debug-create-1w-p2, 2",
-                "debug-create-1w-p3, 3", "debug-create-1w-p4, 4", "debug-create-1w-p5, 5", "debug-create-1w-p6, 6",
-                "debug-create-1w-p7, 7", "debug-create-1w-far, 7"})
+    @CsvSource(textBlock = RECORDINGS)
     void cycleLengthsEqualSC2(String recording, int patch) throws Exception {
         Run run = run(recording, patch);
         assertEquals(run.sc2Cycles, run.emCycles);
@@ -39,20 +57,15 @@ class LiveWorkerCycleTest {
 
     /** Loops at SC2's exact position. Closed only when the count equals the total. */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"debug-create-1w, 0, 470, 470", "debug-create-1w-p0, 0, 472, 472", "debug-create-1w-p1, 1, 471, 471",
-                "debug-create-1w-p2, 2, 471, 471", "debug-create-1w-p3, 3, 428, 428", "debug-create-1w-p4, 4, 440, 440",
-                "debug-create-1w-p5, 5, 425, 425", "debug-create-1w-p6, 6, 429, 429", "debug-create-1w-p7, 7, 437, 437",
-                "debug-create-1w-far, 7, 440, 440"})
-    void loopsAtSC2sExactPosition(String recording, int patch, int exact, int total) throws Exception {
+    @CsvSource(textBlock = RECORDINGS)
+    void loopsAtSC2sExactPosition(String recording, int patch, int total) throws Exception {
         Run run = run(recording, patch);
-        assertEquals(exact + " of " + total, run.exactLoops + " of " + run.comparedLoops);
+        assertEquals(total + " of " + total, run.exactLoops + " of " + run.comparedLoops);
     }
 
     /** From landing at the patch to the next step takes 54 loops on every visit. */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"debug-create-1w, 0", "debug-create-1w-p0, 0", "debug-create-1w-p1, 1", "debug-create-1w-p2, 2",
-                "debug-create-1w-p3, 3", "debug-create-1w-p4, 4", "debug-create-1w-p5, 5", "debug-create-1w-p6, 6",
-                "debug-create-1w-p7, 7", "debug-create-1w-far, 7"})
+    @CsvSource(textBlock = RECORDINGS)
     void standsAtThePatchAsLongAsSC2(String recording, int patch) throws Exception {
         Run           run = run(recording, patch);
         List<Integer> sc2 = rests(run.sc2);
@@ -62,9 +75,7 @@ class LiveWorkerCycleTest {
 
     /** The cargo appears 46 loops after the landing. */
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"debug-create-1w, 0", "debug-create-1w-p0, 0", "debug-create-1w-p1, 1", "debug-create-1w-p2, 2",
-                "debug-create-1w-p3, 3", "debug-create-1w-p4, 4", "debug-create-1w-p5, 5", "debug-create-1w-p6, 6",
-                "debug-create-1w-p7, 7", "debug-create-1w-far, 7"})
+    @CsvSource(textBlock = RECORDINGS)
     void getsTheCargoOnSC2sLoop(String recording, int patch) throws Exception {
         Run           run = run(recording, patch);
         List<Integer> sc2 = cargoAfterLanding(run.sc2, run.sc2Cargo);
@@ -100,7 +111,7 @@ class LiveWorkerCycleTest {
     /** SC2 lands on the deposit point in one loop and takes the first step out in the next. */
     @Test
     void depositPointIsReachedBeforeTheFirstStepOut() throws Exception {
-        Run run = run("debug-create-1w-p1", 1);
+        Run run = run("one-worker-p1-top-a", 1);
         for (int loop : run.sc2DepositLoops) {
             assertEquals(run.sc2.get(loop).toString(), run.em.get(loop).toString(), "position on deposit loop " + loop);
         }
@@ -114,7 +125,7 @@ class LiveWorkerCycleTest {
     /** Loop 0 of both traces is SC2's first deposit point. */
     private static Run run(String recording, int patch) throws Exception {
         JsonNode observations;
-        try (InputStream in = LiveWorkerCycleTest.class.getResourceAsStream("/profiler/" + recording + "-run1.json")) {
+        try (InputStream in = LiveWorkerCycleTest.class.getResourceAsStream("/profiler/noenemy/" + recording + "-run1.json")) {
             observations = new ObjectMapper().readTree(in).get("observations");
         }
         List<Pos>     sc2      = new ArrayList<>();

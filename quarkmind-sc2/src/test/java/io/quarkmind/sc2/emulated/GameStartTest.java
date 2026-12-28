@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 /**
  * Rung 1f of the ladder (docs/sc2-worker-ladder.md): the 12 starting workers, from game loop 0.
  *
- * <p>Recordings {@code start-12w-*}: a and d are the top base, b and c the bottom base. No tolerance: every number is
+ * <p>Recordings {@code noenemy/start-12w-*}, two launches on each base, no enemy on the map. No tolerance: every number is
  * compared for equality with SC2.
  */
 class GameStartTest {
@@ -33,7 +33,7 @@ class GameStartTest {
                                               {130, 164.5f}, {129, 165.5f}, {132, 160.5f}, {131, 163.5f}};
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"a", "b", "c", "d"})
+    @ValueSource(strings = {"top-a", "top-b", "bot-a", "bot-b"})
     void workersStandWhereSC2PutsThem(String recording) throws Exception {
         Start start = start(recording);
         assertEquals(positionsAt(start.sc2, 0), positionsAt(start.em, 0));
@@ -41,13 +41,12 @@ class GameStartTest {
 
     /**
      * All 12 set off on loop 1 for the same patch. "exact/length" of the first walk per starting slot, counted from the
-     * nexus towards the minerals. Below its length is an open gap, pinned so that it cannot move unnoticed: raise it when
-     * it improves, never lower it. Only (3,0) on the top base is open: its aim, see rung 1i.
+     * nexus towards the minerals. All are exact on both bases; never lower one.
      */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
-            a, d | (-2,3) 50/50 (-1,3) 46/46 (0,3) 39/39 (1,3) 35/35 (2,3) 27/27 (3,-3) 57/57 (3,-2) 54/54 (3,-1) 46/46 (3,0) 41/41 (3,1) 34/34 (3,2) 28/28 (3,3) 25/25
-            b, c | (-2,3) 50/50 (-1,3) 46/46 (0,3) 39/39 (1,3) 35/35 (2,3) 27/27 (3,3) 25/25 (3,2) 28/28 (3,1) 34/34 (3,0) 40/40 (3,-1) 46/46 (3,-2) 54/54 (3,-3) 57/57
+            top-a, top-b | (-2,3) 50/50 (-1,3) 46/46 (0,3) 39/39 (1,3) 35/35 (2,3) 27/27 (3,-3) 57/57 (3,-2) 54/54 (3,-1) 46/46 (3,0) 41/41 (3,1) 34/34 (3,2) 28/28 (3,3) 25/25
+            bot-a, bot-b | (-2,3) 50/50 (-1,3) 46/46 (0,3) 39/39 (1,3) 35/35 (2,3) 27/27 (3,3) 25/25 (3,2) 28/28 (3,1) 34/34 (3,0) 40/40 (3,-1) 46/46 (3,-2) 54/54 (3,-3) 57/57
             """)
     void loopsOfTheFirstWalkAtSC2sExactPosition(String recordings, String expected) throws Exception {
         for (String recording : recordings.split(", ")) {
@@ -67,7 +66,7 @@ class GameStartTest {
 
     /** SC2's orders on loop 0, and the patch the emulator's workers are given. */
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"a", "b", "c", "d"})
+    @ValueSource(strings = {"top-a", "top-b", "bot-a", "bot-b"})
     void allAreSentToP4AndLeaveOnLoop1(String recording) throws Exception {
         Start start = start(recording);
         assertEquals(java.util.Collections.nCopies(12, 4), start.sc2Orders);
@@ -78,14 +77,18 @@ class GameStartTest {
         }
     }
 
-    /** SC2 against SC2: two launches from one base differ first on loop 47, when two workers land together. */
+    /**
+     * SC2 against SC2: without an enemy two launches from one base are the same on every recorded loop, for all 12 workers. With a live
+     * enemy they differed from loop 47 on.
+     */
     @ParameterizedTest(name = "{0} {1}")
-    @CsvSource({"a, d", "b, c"})
-    void twoLaunchesAreTheSameUntilLoop47(String one, String other) throws Exception {
+    @CsvSource({"top-a, top-b", "bot-a, bot-b"})
+    void twoLaunchesAreTheSame(String one, String other) throws Exception {
         Map<Pos, List<Pos>> a = start(one).sc2, b = start(other).sc2;
         int                 loop = 0;
-        while (positionsAt(a, loop).equals(positionsAt(b, loop))) {loop++;}
-        assertEquals(47, loop);
+        while (loop < 500 && positionsAt(a, loop).equals(positionsAt(b, loop))) {loop++;}
+        assertEquals(500, loop);
+        assertEquals(500, a.values().iterator().next().size());
     }
 
     /**
@@ -93,7 +96,7 @@ class GameStartTest {
      * alone, on every recorded loop. The tests above compare that run with SC2.
      */
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"a", "b"})
+    @ValueSource(strings = {"top-a", "bot-a"})
     void theWholeGameWalksAsTheWorkerCodeAlone(String recording) throws Exception {
         Map<Pos, List<Pos>>    alone = start(recording).em;
         boolean                bottom = alone.keySet().iterator().next().y < 104 * 4096;
@@ -129,7 +132,7 @@ class GameStartTest {
 
     static Start start(String recording) throws Exception {
         JsonNode root;
-        try (InputStream in = GameStartTest.class.getResourceAsStream("/profiler/start-12w-" + recording + "-run1.json")) {
+        try (InputStream in = GameStartTest.class.getResourceAsStream("/profiler/noenemy/start-12w-" + recording + "-run1.json")) {
             root = new ObjectMapper().readTree(in);
         }
         Map<Long, List<JsonNode>> byTag = new TreeMap<>();
