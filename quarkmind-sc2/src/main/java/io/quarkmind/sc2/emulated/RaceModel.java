@@ -29,10 +29,11 @@ public interface RaceModel {
      * of the supplyBonus() / onUnitSpawned() path, consistent with how reset() worked before the
      * RaceModel refactor. Seeding is not normal game flow.
      */
-    void seedInitialState(PlayerState state, List<Resource> geysers);
+    void seedInitialState(PlayerState state, List<Resource> geysers, io.quarkmind.domain.Point2d basePosition);
 
-    default void seedInitialState(PlayerState state, List<Resource> geysers, io.quarkmind.domain.Point2d basePosition) {
-        seedInitialState(state, geysers);
+    /** With the town hall at (8, 8), where the emulator's own small map has its base. */
+    default void seedInitialState(PlayerState state, List<Resource> geysers) {
+        seedInitialState(state, geysers, new io.quarkmind.domain.Point2d(8, 8));
     }
 
     /**

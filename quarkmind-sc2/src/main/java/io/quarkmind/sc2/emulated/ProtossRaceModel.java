@@ -20,11 +20,6 @@ class ProtossRaceModel implements RaceModel {
     private final Map<String, Long>   chronoBoostedUntil = new HashMap<>();
 
     @Override
-    public void seedInitialState(final PlayerState state, final List<Resource> geysers) {
-        seedInitialState(state, geysers, new Point2d(8, 8));
-    }
-
-    @Override
     public void seedInitialState(final PlayerState state, final List<Resource> geysers, final Point2d basePosition) {
         nexusEnergyMap.clear();
         chronoBoostedUntil.clear();

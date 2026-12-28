@@ -181,11 +181,12 @@ class DualRunCalibrationTest {
         game.reset();
 
         // EM minus SC2, tick by tick. Not a tolerance: an open gap, pinned exactly so that it cannot move unnoticed.
-        // Every number that is not 0 is wrong and stays open until it is 0. 29 of 40 ticks are equal, and on the others the
-        // emulator is behind, never ahead. With the corner points moved straight out from a side as in SC2 (#898), ticks 9 and 14 are
-        // 5 nearer, 30, 35 and 40 equal again, 33 no longer. Cause of the rest not known; walking comes before economy.
-        List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0, 0, -10, 0, 0, 0, 0, -10, 0,
-                                     0, 0, 0, -5, 0, 0, 0, -5, -5, 0, -10, 0, -5, -5, 0, -5, 0, 0, -5, 0);
+        // Every number that is not 0 is wrong and stays open until it is 0. 22 of 40 ticks are equal, and on the others the
+        // emulator is behind, never ahead. Until SC2's path finder came into the game (#916) 29 were equal, by errors that cancelled:
+        // loop by loop the start is nearer to SC2 now (1611 and 1831 equal loops of 6000 before, 2024 and 2008 since). The cause is known:
+        // workers sent on from a taken patch leave one loop late, or go elsewhere (GameStartTest).
+        List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, -5, -5, 0, 0, 0, -5, -10, 0, 0, 0, 0, -15, -5,
+                                     0, 0, 0, -5, -10, 0, 0, -5, -5, -10, -10, 0, -5, -5, -5, -10, 0, 0, -5, -10);
         List<Integer> delta = new ArrayList<>();
         for (int t = 1; t <= 40; t++) {
             game.tick();

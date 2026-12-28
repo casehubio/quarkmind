@@ -25,7 +25,8 @@ class TerranRaceModel implements RaceModel {
 
 
     @Override
-    public void seedInitialState(final PlayerState state, final List<Resource> geysers) {
+    public void seedInitialState(final PlayerState state, final List<Resource> geysers, final Point2d basePosition) {
+        final float bx = basePosition.x(), by = basePosition.y();
         muleExpiresAtLoop.clear();
         ocEnergyMap.clear();
         pendingExpiredMules.clear();
@@ -38,16 +39,16 @@ class TerranRaceModel implements RaceModel {
         for (int i = 0; i < INITIAL_WORKERS; i++) {
             final int hp = SC2Data.maxHealth(UnitType.SCV);
             state.addUnit(new Unit("scv-" + i, UnitType.SCV,
-                                   new Point2d(9 + i * 0.5f, 9), hp, hp, 0, 0, 0, 0));
+                                   new Point2d(bx + 1 + i * 0.5f, by + 1), hp, hp, 0, 0, 0, 0));
         }
         state.addBuilding(new Building("cc-0", BuildingType.COMMAND_CENTER,
-                                       new Point2d(8, 8),
+                                       basePosition,
                                        SC2Data.maxBuildingHealth(BuildingType.COMMAND_CENTER),
                                        SC2Data.maxBuildingHealth(BuildingType.COMMAND_CENTER),
                                        true));
 
-        geysers.add(new Resource("geyser-0", new Point2d(15, 5), 2250));
-        geysers.add(new Resource("geyser-1", new Point2d(5, 15), 2250));
+        geysers.add(new Resource("geyser-0", new Point2d(bx + 7, by - 3), 2250));
+        geysers.add(new Resource("geyser-1", new Point2d(bx - 3, by + 7), 2250));
     }
 
     @Override

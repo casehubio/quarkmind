@@ -64,6 +64,31 @@ class GameStartTest {
         }
     }
 
+    /**
+     * Open, pinned exactly: what goes wrong after the first walk. Per starting slot the first loop off SC2's place, then "late" when the
+     * emulator does the same as SC2 one loop later for the next ten loops, "other" when it does something else. SC2 arrives at the taken
+     * patch on loop n and has made its first step to the next patch on loop n + 1, the emulator on n + 2; the first miner leaves one loop
+     * late too. The others are sent to another patch than in SC2. The number is the loops on which a worker stands where SC2's does, of 6000.
+     */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', textBlock = """
+            top-a | 2008 | '(-2,3) 51 other, (-1,3) 47 other, (0,3) 40 late, (1,3) 36 late, (2,3) 28 late, (3,-3) 58 other, (3,-2) 55 other, (3,-1) 48 other, (3,0) 42 late, (3,1) 35 late, (3,2) 29 late, (3,3) 201 late'
+            bot-a | 2024 | '(-2,3) 51 other, (-1,3) 47 other, (0,3) 40 late, (1,3) 36 late, (2,3) 28 late, (3,3) 201 late, (3,2) 29 late, (3,1) 35 late, (3,0) 41 late, (3,-1) 48 other, (3,-2) 55 other, (3,-3) 58 other'
+            """)
+    void afterTheFirstWalkTheEmulatorIsOneLoopLateOrGoesElsewhere(String recording, int equal, String expected) throws Exception {
+        Start               start  = start(recording);
+        Map<String, String> actual = new LinkedHashMap<>();
+        int                 same   = 0;
+        for (var worker : start.sc2.entrySet()) {
+            List<Pos> sc2 = worker.getValue(), em = start.em.get(worker.getKey());
+            int       off = 0;
+            while (sc2.get(off).equals(em.get(off))) {off++;}
+            actual.put(slot(worker.getKey()), off + (sc2.subList(off, off + 10).equals(em.subList(off + 1, off + 11)) ? " late" : " other"));
+            for (int loop = 0; loop < sc2.size(); loop++) {if (sc2.get(loop).equals(em.get(loop))) {same++;}}
+        }
+        assertEquals(equal + ": " + expected, same + ": " + actual.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).collect(Collectors.joining(", ")));
+    }
+
     /** SC2's orders on loop 0, and the patch the emulator's workers are given. */
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"top-a", "top-b", "bot-a", "bot-b"})
@@ -116,6 +141,28 @@ class GameStartTest {
         }
     }
 
+
+    /**
+     * Until #916 Terran and Zerg started at (8, 8) whatever place they were given: on the map of TorchesAIE that is rock, and the real
+     * patches lay out of reach. All races start alike: same workers' places, same patch.
+     */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"PROTOSS", "TERRAN", "ZERG"})
+    void everyRaceStartsWhereItIsTold(io.quarkmind.domain.Race race) {
+        EmulatedGame game = new EmulatedGame();
+        game.setPlayerRaceModel(RaceModelFactory.forRace(race));
+        game.setTerrainGrid(TorchesAIE.terrain());
+        game.setMineralPatchResources(TorchesAIE.patches(true));
+        game.setInitialBasePosition(TorchesAIE.nexus(true));
+        game.reset();
+        assertEquals(List.of(TorchesAIE.nexus(true)), game.snapshot().myBuildings().stream().map(io.quarkmind.domain.Building::position).toList());
+        EmulatedGame protoss = OneWorkerEverySetUpTest.gameWithTerrainAndEngine(true);
+        assertEquals(firstTargets(protoss), firstTargets(game));
+    }
+
+    private static List<String> firstTargets(EmulatedGame game) {
+        return game.workerSimulation().allWorkers().stream().map(w -> w.position() + " to " + w.assignedPatch.position).sorted().toList();
+    }
 
     private static String slot(Pos p) {
         int nexusY = p.y > 104 * 4096 ? 653312 : 198656;
