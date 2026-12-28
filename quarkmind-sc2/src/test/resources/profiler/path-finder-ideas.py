@@ -162,7 +162,9 @@ NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 
            32: 'three ways of working back from a step, 3 of 57 right', 33: '56 measures, none without an exception', 34: 'the same value, so nothing to run',
            35: 'read off from four tipping points; TURNS in path-finder-facts.py holds them', 36: '44 points of the footprint for each of four targets',
            50: '31 ways of rounding a mean, in all orders of the corners; none parts x = 125 and 126 (open) from 130 (shut)',
-           52: 'a screen of 105 measures on whole lengths, screen.py in the work notes; none explains the choices'}
+           52: 'a screen of 105 measures on whole lengths, screen.py in the work notes; none explains the choices',
+           53: 'a search for two mesh points on the line, gates.py in the work notes; there are none',
+           54: 'a screen of lengths and clearances to shared mesh points, shared.py in the work notes; no natural one fits'}
 
 
 def changed(source, path, edits, name):

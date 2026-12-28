@@ -610,6 +610,8 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 50 | The middle is rounded, so that it falls beside the side at P0 and on it at P5 and P7 | 31 ways of rounding (whole fp, 1365 or 1366 for a third, 32 bit), all orders of the corners: none parts x = 125 and 126 from 130 | P0 side |
 | 51 | The search runs from the target to the worker, closing triangles on its way, and ends in the worker's triangle | 22 forms on the 1439 walks where SC2 chooses a way round: nearest point, line or middle of the edge; ending when the triangle is next, or as soon as it is touched; triangles or edges closed; three clearances. The best 23 / 75, the worst 28 / 188. Row 9 had compared whole lengths only. Tried because two change-overs on the bottom base lie on an edge of the mesh (P3 to P4 on the line between P3's and P5's corners, P0 to P3); those on the top base do not | **Twice**: 9, G1 |
 | 52 | One more cost, with one weight for all ways and both bases: for each triangle, turn, corner point, narrow edge, wall, small triangle, width, first or last leg, distance in x or in y | 105 pairs of a measure and a cost, 161 weights each, on 247 places where SC2 chooses. The best leaves 26 wrong (the last leg counts about half, close to rows 8 and 45), 52 at one cost for each triangle. No cost for a narrow gap or a wall does better than 50 | G1 |
+| 53 | The line at which SC2 lets go of P4's point goes through two gate ends, so the funnel decides by the side the worker is on | No pair among about 330 points (shortened, pushed and raw corners) gives a line near it, to P0 or P1, on either base | P |
+| 54 | SC2 lets go of P4's point by a length, an angle or a clearance to mesh points that the ways to P0 and P1 share | 135 points, all pairs. Three of about 45000 quantities part the 437 loops, all of far points and with limits that mean nothing | P |
 
 *Called a dead end once, right today.* A failure counts for the script of its day. These six failed because something else was still wrong:
 
@@ -987,20 +989,16 @@ In the script (part `chain`): 370 walks wrong before, 289 now, 81 won, none lost
 
 ##### Chunk P, open: P4's corner points are let go of early
 
-*Read off again without an opponent (2026-12-28), 20 walks, held by `path-finder-facts.py`, "let go".* Past a corner of P4, with another point to come, SC2 lets go of P4's point long before the worker is there. It counts how near the worker is to P4:
+*Read off again after the recordings of 2026-12-28 (no live enemy), held by `path-finder-facts.py`, "let go".* Past a corner of P4, with another point to come, SC2 lets go of P4's point long before the worker is there: 60 loops, against 24 known before.
 
-| To | Lets go at | Keeps the point at | Loops |
-|---|---|---|---|
-| P0, from P4 and P7 | 1197 to 1218 | 1219 and all that are farther | 14 |
-| P1, from P4 and P5 | 1134 to 1222 | 1230 and all that are farther | 6 |
-| P3, from outside, past the upper right corner | 1150 and 1173 | 1124 and all that are nearer (it starts 1024 from P4 and moves away) | 4 |
-
+- *To P0 and to P1 it is one straight line.* The two ways are mirror images of each other at P4's lower left corner (P7 closes the side on the one, P5 on the other). With u the way along P4's side from that corner and d the distance from the side, SC2 lets go below d = 1218.3 + 0.0069 u and keeps the point above it. All 437 loops fit, 56 let go and 381 kept, both ways and both bases. The free band is less than 1 fp wide; slopes from 0.0065 to 0.0083 fit.
+- *To P3, from outside past the upper right corner,* it lets go at 1150 and 1173 and keeps the point at 1124 and nearer (4 loops let go; the worker starts 1024 from P4 and moves away).
 - *It goes to the next point before smoothing.* At the upper right corner that is (572, 1146), which step 4 of the script takes out. So SC2 still has that point.
 - *The next loop searches again,* because the line past P4 is blocked, and steers for the old point once more. So the worker changes its mind on every loop: from P5 to P1 on loops 9, 10 and 11, to P3 on loops 10, 11 and 12. This is no second fault.
 - *Only at P4, and there only on these ways.* 265 loops look the same (as near, the next point as clear) and keep the point: 246 at other patches, 19 at P4, 16 of them on the way to P5 and P7. To P6 was not counted, because G1 is wrong there.
-- *What the limit is made of is not known.* It is not one number: 1218 and 1219 to P0, 1222 is still let go to P1. No number is put into the script.
+- *What makes the line is not known.* It goes through no two points of our mesh (row 53), and no length or clearance to a mesh point gives it (row 54). The line was read off the recordings, so it is not put into the script.
 
-*Failed ideas:* 26, 27, 29, 39 and 40.
+*Failed ideas:* 26, 27, 29, 39, 40, 53 and 54. Set aside again on 2026-12-28 after the last two.
 
 *Not a counter-example:* P4 and P5 to P6 keep the point at (-1198,80) and (-1185,5). SC2 does not steer for the script's next point there (chunk G1), so what it could have seen is not known.
 

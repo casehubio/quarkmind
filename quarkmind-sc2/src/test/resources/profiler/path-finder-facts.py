@@ -297,15 +297,19 @@ def last_leg(pf, cases):
 
 # ---- let go ----
 
-# By where the worker goes: SC2 lets go of P4's point from the first distance from P4 on, up to the second, and keeps it at the third and fourth
-LET_GO = {0: (1197, 1218, 1219), 1: (1134, 1222, 1230), 3: (1150, 1173, 1124)}
+# To P0 and P1, past P4's lower left corner, u fp along its side (the lower one to P0, the left one to P1) and d fp off it: SC2 lets go
+# where 10000 d - 69 u is at most the first number and keeps the point from the second on. One line for both ways and both bases. What
+# makes it is not known (rows 53 and 54), so it is a finding and no rule.
+LET_GO_LINE = 69, 12179369, 12186530
+LET_GO_P3 = 1150, 1173, 1124   # to P3 from outside: lets go from the first distance from P4 to the second, keeps it up to the third
 
 
 def let_go(pf, cases):
     """Fault P. Past a corner of P4, with another point to come, SC2 lets go of P4's point long before the worker is there, and steers for
     the next point that is left when near ones are taken out (step 3), before any is smoothed away (step 4). Only near P4."""
     found, wrong, other = collections.defaultdict(lambda: ([], [])), [], 0
-    walks = {(c.walk.bottom, c.walk.patch, c.walk.at[:4]): c for c in cases if not c.walk.home and (c.source, c.walk.patch) in ((4, 0), (7, 0), (4, 1), (5, 1), (None, 3))}
+    walks = {(c.walk.bottom, c.walk.patch, c.walk.at[:4]): c for c in cases if not c.walk.home and (c.source, c.walk.patch) in
+             ((4, 0), (7, 0), (None, 0), (4, 1), (5, 1), (7, 1), (None, 1), (5, 3), (7, 3), (None, 3))}
     x0, x1, y0, y1 = [pf.fp(v) for v in (129, 131, 164, 165)]
     for c in walks.values():
         w, before = c.walk, False
@@ -322,16 +326,18 @@ def let_go(pf, cases):
             keeps, goes = reach(a), any(reach(t) for t in raw[raw.index(a) + 1:] + [n.target])
             if keeps != goes and not before and then:   # the loop after a let go says nothing: the way has just been searched again
                 near = round(math.dist(at, (min(max(at[0], x0), x1), min(max(at[1], y0), y1))))
-                found[w.patch][goes].append(near)
+                along, off = (at[0] - x0, y0 - at[1]) if w.patch == 0 else (at[1] - y0, x0 - at[0])
+                found[w.patch][goes].append(near if w.patch == 3 else 10000 * off - LET_GO_LINE[0] * along)
                 other += goes and not reach(then)
             before = goes and not keeps
     if other: wrong.append('%d times SC2 lets go for another point than the next one' % other)
-    for patch, (first, last, kept) in LET_GO.items():
-        keeps, goes = found[patch]
-        outside = [d for d in keeps if (d > last if patch != 3 else d < first)]
-        if not goes or (min(goes), max(goes)) != (first, last) or (max(outside) if patch == 3 else min(outside)) != kept or len(outside) != len(keeps):
-            wrong.append('P4 to P%d: let go at %s, kept at %s' % (patch, sorted(goes), sorted(keeps)[:12]))
-    return wrong, 'let go: %d times at 1134 to 1222 fp from P4, for the next point' % sum(len(g) for _, g in found.values())
+    keeps, goes = [found[0][i] + found[1][i] for i in (0, 1)]
+    if (max(goes, default=0), min(keeps, default=0)) != LET_GO_LINE[1:]:
+        wrong.append('past P4 to P0 and P1: let go up to %s, kept from %s on' % (max(goes, default=0), min(keeps, default=0)))
+    keeps, goes = found[3]
+    if (min(goes, default=0), max(goes, default=0), max(keeps, default=0)) != LET_GO_P3:
+        wrong.append('P4 to P3: let go at %s, kept at %s' % (sorted(goes), sorted(keeps)[-12:]))
+    return wrong, 'let go: %d times near P4 for the next point, %d times kept; to P0 and P1 one line parts them' % tuple(sum(len(f[i]) for f in found.values()) for i in (1, 0))
 
 
 # ---- P2 point ----
