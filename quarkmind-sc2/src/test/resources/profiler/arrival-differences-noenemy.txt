@@ -1,5 +1,6 @@
 # Arrivals at a taken dock on which the emulator decides differently from SC2, only from recordings in which no enemy lived
 # (ArrivalDecisionTest, emDecisionMatchesSC2ArrivalsWithoutAnEnemy). Written as in arrival-differences.txt, by recording and loop.
+# P0 to P7 here follow the order of the patches' tags, not the p0 to p7 of the documents and file names: see physics doc, "How often it differs from SC2".
 # When a gap closes, delete its line. A change of the emulator must never add one; only a new recording may.
 25 order-trace-16w-dockface-run1.json L1120 SC2=S EM=L
 patch order-trace-16w-dockface-run1.json L1161 from P0 SC2=P4 EM=P5
