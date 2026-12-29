@@ -47,9 +47,9 @@ FACTS = {
     'its turn: 25 or fewer left': ('One there, seen so, and it has 25 loops or fewer left or has not begun: the worker stays. One limit, no toss. All 20 '
                                    'against it are among the 21 at "24 or fewer left".', 2457, 20),
     'its turn: 26 or more left': ('One there with 26 or more left: it leaves exactly when another patch is worth going to. Nobody was sent there and '
-                                  'nobody is there, or one with 25 or fewer left.', 1756, 1),
+                                  'nobody is there, or one with 25 or fewer left. How many belong to it does not matter.', 1754, 0),
     'its turn: two or more there': ('Two or more there: it leaves exactly when another patch has fewer, those there and those sent there counted alike.',
-                                    2928, 1),
+                                    2924, 1),
     'two at the dock, up to 17 workers': ('Two or more at the dock: the arriving worker leaves.', 751, 25),
     'two at the dock, 24 or 36 workers': ('In a crowd SC2 stays about every second time: when no other patch has fewer, see "its turn: two or more there". '
                                           'For means leaves, against means stays.', 1465, 1738),
@@ -69,14 +69,14 @@ FACTS = {
     'together: the same worker to the same patch': ('The same situations: each worker gets the same patch again. In 43 it does not, so who comes '
                                                     'first does not follow from the places, and no rule by place or distance can hold.', 46, 43),
     'nothing acceptable: fewest workers': ('Two or more at the dock and no patch acceptable: a worker sent on alone goes to one with the fewest workers, '
-                                           'those at the dock and those sent there counted alike. Counted where the numbers differ. In 21 of the 30 '
-                                           'against it some patch has a miner with exactly 1 loop left.', 1106, 30),
+                                           'those at the dock and those sent there counted alike. Counted where the numbers differ. In 22 of the 29 '
+                                           'against it some other patch has a miner with exactly 1 loop left.', 1093, 29),
     'nothing acceptable: the nearest of them': ('Of those with equally many, both lines clear: the lowest whole number of tiles, then the scan of the map. '
-                                                'By pairs.', 1019, 42),
+                                                'By pairs.', 998, 41),
     'nothing acceptable, one at the dock': ('The same with one worker at the dock it leaves. There the rule does not hold, and that it leaves at all goes '
-                                            'against "only when a patch is acceptable". Open (rung 2, #902).', 20, 40),
+                                            'against "only when a patch is acceptable". Open (rung 2, #902).', 20, 39),
     'choice: empty dock first': ('Which patch a worker is sent on to, all recordings: one with nobody at its dock before one whose worker has '
-                                 '24 loops or fewer left. All 13 against it have 10 or more workers; why is open.', 296, 13),
+                                 '24 loops or fewer left. All 12 against it have 10 or more workers; why is open.', 296, 12),
     'choice: not mined just before': ('The sweeps, one worker mines and one arrives, from here on: a patch not mined in the last 190 loops '
                                       'before one mined in the last 150, whatever the distance. Shown up to 93 loops only: no choice here has a '
                                       'patch mined 94 to 175 loops before.', 1076, 0),
@@ -117,24 +117,24 @@ IDEAS = {
     'length of the search': ('It ranks by the whole tiles of the length that search adds up from edge to edge, before the path is pulled tight. '
                              'Too short on 63 places of the bottom base, too long on none.', 2608, 312),
     'memory before empty dock': ('A patch not mined just before comes first, even with a worker at its dock. All recordings, pairs in which an '
-                                 'empty patch was just mined and one with a worker was not.', 1, 68),
+                                 'empty patch was just mined and one with a worker was not.', 1, 65),
     'nothing acceptable: rules': ('From here on all recordings, a worker sent on alone from a dock with two or more while no patch is acceptable. The rule '
-                                  'as it stands: fewest workers at the dock and sent there, then the nearest, a blocked line counting one more.', 1094, 86),
-    'nothing acceptable: a patch just mined comes last': ('Among those with equally many, as among acceptable patches.', 1092, 88),
+                                  'as it stands: fewest workers at the dock and sent there, then the nearest, a blocked line counting one more.', 1080, 84),
+    'nothing acceptable: a patch just mined comes last': ('Among those with equally many, as among acceptable patches.', 1080, 84),
     'nothing acceptable: all that belong to a patch count': ('Also those on their usual way there or at the nexus, then empty dock first. The emulator did '
-                                                             'this until 2026-12-29.', 1017, 163),
-    'nothing acceptable: nobody sent there comes first': ('A patch nobody was sent to before any other, then the fewest at the dock.', 983, 197),
-    'its turn: rules': ('Stay or leave where the list order was recorded: right, wrong. By the rules "its turn" above.', 7181, 22),
-    'its turn: all as on this row': ('The same rules, but every other worker is seen as this row has it, whoever comes first.', 7033, 167),
-    'its turn: all as one loop earlier': ('The same, everyone seen as one loop earlier.', 6900, 304),
+                                                             'this until 2026-12-29.', 1011, 153),
+    'nothing acceptable: nobody sent there comes first': ('A patch nobody was sent to before any other, then the fewest at the dock.', 969, 195),
+    'its turn: rules': ('Stay or leave where the list order was recorded: right, wrong. By the rules "its turn" above.', 7175, 21),
+    'its turn: all as on this row': ('The same rules, but every other worker is seen as this row has it, whoever comes first.', 7027, 165),
+    'its turn: all as one loop earlier': ('The same, everyone seen as one loop earlier.', 6894, 302),
     'its turn: in the order of the list turned round': ('The same, those after it in the list seen as on this row and those before it one loop earlier.',
-                                                        6768, 433),
+                                                        6762, 430),
     'its turn: only those at the dock count': ('With two or more there the worker leaves when another dock has fewer; who was sent there does not count.',
-                                               6884, 319),
+                                               6878, 318),
     'its turn: not to a patch with more workers': ('A patch to which more workers belong than to its own, itself counted, is not worth going to. The emulator '
-                                                   'does this. Counted where it is asked: one there with 26 or more left.', 1754, 3),
-    'its turn: the same without that': ('The same arrivals, however many belong to a patch.', 1756, 1),
-    'nothing acceptable: one loop left is gone': ('A miner with 1 loop left does not count. SC2 does it both ways.', 1090, 90),
+                                                   'did this until 2026-12-29. Counted where it is asked: one there with 26 or more left.', 1752, 2),
+    'its turn: the same without that': ('The same arrivals, however many belong to a patch.', 1754, 0),
+    'nothing acceptable: one loop left is gone': ('A miner with 1 loop left does not count. SC2 does it both ways.', 1075, 89),
 }
 PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
 BY_TAG = {True: [3, 1, 0, 4, 5, 2, 6, 7], False: [3, 2, 4, 1, 6, 7, 5, 0]}   # bottom base or not
@@ -195,13 +195,24 @@ def turned_twice(before, after):
     return not one(old) and any(one(old[:k][::-1]) and one(old[k:]) for k in range(len(old) + 1))
 
 
+def walks_from_the_start(workers, goal, docked):
+    """{worker: the last loop of the walk to a patch it is on when the recording begins, in the middle of a game}. Whether it comes from the nexus or was
+    sent on from another patch no row tells, and only who was sent on counts there. A decision that hangs on it is not counted."""
+    until, begins = {}, min(rs[0]['gameLoop'] for rs in workers.values())
+    for t, rs in workers.items():
+        for r in rs if begins and rs[0]['gameLoop'] == begins else []:
+            if goal(r) is None or docked(r) or goal(r) != goal(rs[0]): break
+            until[t] = r['gameLoop']
+    return until
+
+
 At = collections.namedtuple('At', 'there sent left belong')   # left: loops the one that mines still needs, 0 when nobody does
 
 
 def at_their_turn(loops, order, workers, patches, goal, docked, cargo, first=lambda other, me: other < me):
     """(loop, own patch, whether it leaves, {patch: At}) for every worker that lands at a taken dock, as it sees the others at its turn. Not given are
-    arrivals near the end of a recording, where no row tells how long somebody at a dock still needs."""
-    sent, stood, home = set(), set(), {}
+    arrivals near the end of a recording, where no row tells how long somebody at a dock still needs, and those of walks_from_the_start."""
+    sent, stood, home, unsure = set(), set(), {}, walks_from_the_start(workers, goal, docked)
     for t, rs in workers.items():
         on, last = False, None
         for a, b in zip(rs, rs[1:]):
@@ -232,7 +243,10 @@ def at_their_turn(loops, order, workers, patches, goal, docked, cargo, first=lam
                     if left is not None and left <= 46: seen[now][2].append(left)
                 elif to is not None and (t, q + 1) in sent: seen[to][1] += 1
             new = next((goal(loops[k][me]) for k in (l + 1, l + 2, l + 3) if me in loops.get(k, {}) and goal(loops[k][me]) not in (None, own)), None)
-            if known: yield l, own, new is not None, {p: At(n, s, min(left, default=0), b) for p, (n, s, left, b) in seen.items()}
+            at = {p: At(n, s, min(left, default=0), b) for p, (n, s, left, b) in seen.items()}
+            perhaps = {goal(loops[l][t]) for t in others if unsure.get(t, 0) >= l}
+            also = {p: a._replace(sent=a.sent + 1) if p in perhaps else a for p, a in at.items()}
+            if known and stays_or_leaves(own, at) == stays_or_leaves(own, also): yield l, own, new is not None, at
 
 
 def stays_or_leaves(own, seen, dock_only=False, belong=False):
@@ -364,6 +378,7 @@ def choices(d, loops, workers, patches, goal, docked):
     listed = {o['gameLoop']: {t: i for i, t in enumerate(o['rawOrder'])} for o in d.get('patchObservations') or [] if 'rawOrder' in o}
     mined = [(h['patchTag'], h['arriveLoop'] + 46) for t in d.get('trials') or [] for h in t.get('holders') or [] if h.get('arriveLoop', -1) >= 0]
     sent_on, cargo, leaves, home = set(), collections.defaultdict(list), [], {}
+    unsure = walks_from_the_start(workers, goal, docked)
     for tag, rs in workers.items():
         landed, on_the_way = None, False
         last = min(patches, key=lambda p: math.dist((rs[0]['x'], rs[0]['y']), patches[p])) if rs[0]['carrying'] else None
@@ -398,6 +413,9 @@ def choices(d, loops, workers, patches, goal, docked):
                                 is_blocked(at, p, fp, own), math.dist(at, fp[p]) / 4096, scan[p], listed.get(l, {}).get(p, 0), (at, fp[p]),
                                 is_blocked_if(at, p, fp, touching=True), is_blocked_if(at, p, fp, edges=True), len(there), sent, left, tied))
         fine = [c for c in found if not c.sent and (c.empty or c.docked == 1 and c.left <= 24)]
+        perhaps = {goal(q) for t, q in others if unsure.get(t, 0) >= l}   # somebody may have been sent there
+        if perhaps and not [c for c in fine if c.tag not in perhaps]: continue
+        fine = [c for c in fine if c.tag == new or c.tag not in perhaps]
         if not fine and in_loop[l] > 1: continue
         among = fine or found
         left_behind = sum(goal(q) == own and docked(q) for _, q in others)

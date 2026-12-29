@@ -106,6 +106,7 @@ final class RecordedTurns {
                     if (can.stream().allMatch(one::differsFrom)) {can.add(one);}
                 }
             }
+            if (walksSinceTheFirstRow(other, row)) {can.add(new Seen(Doing.IS_SENT, patches.indexOf(rows.get(0).get(other).target()), 0));}
             can.stream().filter(s -> s.left == SHORT).forEach(s -> open.add(s.patch));
             if (can.size() == 1) {seen.add(can.get(0));} else {undecided.add(can);}
         }
@@ -145,6 +146,19 @@ final class RecordedTurns {
         }
         int to = gets.target() == null ? -1 : patches.indexOf(gets.target());
         return to >= 0 && !gets.carrying() && gets.retargeted() ? new Seen(Doing.IS_SENT, to, 0) : Seen.NOTHING;
+    }
+
+    /**
+     * On its way to a patch when the recording begins, in the middle of a game, and still on that walk. Whether it comes from the nexus or was sent
+     * on from another patch is not in the recording, and only one that was sent on counts at the patch it goes to.
+     */
+    private boolean walksSinceTheFirstRow(final long worker, final int row) {
+        if (loops.get(0) == 0) {return false;}   // the start of the game: nobody was sent on yet
+        for (int i = 0; i <= row; i++) {
+            ArrivalDecisionTest.WS first = rows.get(0).get(worker), is = rows.get(i).get(worker);
+            if (first == null || is == null || is.carrying() || is.atDock() || !patches.contains(first.target()) || !Objects.equals(is.target(), first.target())) {return false;}
+        }
+        return true;
     }
 
     /**

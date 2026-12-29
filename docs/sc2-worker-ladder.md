@@ -47,13 +47,13 @@
 |---|---|---|---|
 | S1 | Stay or leave: one worker there, 24 loops or fewer left | 21 of 2856 | 21 to go |
 | S2 | Stay or leave: one worker there, exactly 25 left | 0 of 154, 5 not known | 0 to go, 5 not known |
-| S3 | Stay or leave: one worker there, 26 or more left | 4 of 5600, 45 not known | 4 to go, 45 not known |
-| S4 | Stay or leave: two or more there | 1 of 4021, 15 not known | 1 to go, 15 not known |
+| S3 | Stay or leave: one worker there, 26 or more left | 0 of 5600, 50 not known | 0 to go, 50 not known |
+| S4 | Stay or leave: two or more there | 1 of 4021, 19 not known | 1 to go, 19 not known |
 | C1 | Which patch: 2 workers on the map | 0 of 168 | **reached** |
 | C2 | Which patch: 3 to 5 workers | 18 of 362, 39 not known | 18 to go, 39 not known |
 | C3 | Which patch: 6 to 8 workers | 43 of 580, 133 not known | 43 to go, 133 not known |
-| C4 | Which patch: 9 to 12 workers | 26 of 680, 24 not known | 26 to go, 24 not known |
-| C5 | Which patch: 13 workers or more | 79 of 2566, 39 not known | 79 to go, 39 not known |
+| C4 | Which patch: 9 to 12 workers | 23 of 680, 24 not known | 23 to go, 24 not known |
+| C5 | Which patch: 13 workers or more | 75 of 2568, 46 not known | 75 to go, 46 not known |
 | C0 | Which patch: sweeps, one worker mines and one arrives | 266 of 2920 | 266 to go |
 <!-- end of decisions -->
 
@@ -92,7 +92,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1n | Record the recordings with a live opponent again, without one (370 files, 165 set-ups) | **Recorded**: 674 files, checked, in the path finder's gate and in the tests of the game code. Left: `rebalance-kill1of4`, `first-delivery-timing` and the gas walks were not made again (rungs 6, 1k, 1l); `corner-pushes.txt` and the cases of `LineClearanceTest` still come from old files; nor were the economies (`calibration/`, `multi-run/`), rung 11 | #899 | `RecordingScriptsTest`, `PathFinderScriptTest` |
 | 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | Recorded; compared under 1o. The spawn place is missing | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
-| 2 | Decide stay or leave exactly as SC2 for two workers on one patch | Open. 26 of 12631 arrivals differ, 65 not known | #902 | `ArrivalDecisionTest` |
+| 2 | Decide stay or leave exactly as SC2 for two workers on one patch | Open. 22 of 12631 arrivals differ, 74 not known | #902 | `ArrivalDecisionTest` |
 | 2a | Let a worker leave a patch on the same loop as SC2 | **Closed.** | — | `NextHarvestTest`, `GameStartTest` |
 | 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. 283 of 3874 choices of patch differ, 27 more are not known (outside the sweeps) | #925 | `ArrivalDecisionTest` |
 | 4 | Match SC2 at 24 and 36 workers, where being sent on cascades | Waits for 3 | #904 | `ArrivalDecisionTest` |
@@ -207,14 +207,15 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **2 — #902: Decide stay or leave exactly as SC2 for two workers on one patch**
 
-*What SC2 does is counted on recordings without an enemy (`decision-facts.py`); what the emulator does differently is listed in `arrival-differences-noenemy.txt`, 26 arrivals, levels S1 to S4 in "Where we are":*
+*What SC2 does is counted on recordings without an enemy (`decision-facts.py`); what the emulator does differently is listed in `arrival-differences-noenemy.txt`, 22 arrivals, levels S1 to S4 in "Where we are":*
 
-- [x] **Each worker sees the others as they stand at its own turn (2026-12-29, #925).** One rule in place of three, SC2 against itself 7181 of 7203 (physics doc §0, "Stay or leave"). It solved S2 (72 to 0), S3 (182 to 4) and S4 (421 to 1)
-- [ ] **To decide: take out "not to a patch with more workers in total".** In 4781 arrivals it changes 7: SC2 goes against it on 6 (`fix-p0-q25-top-b` L220, `production-ramp-36w-bot-a` L4090, `production-ramp-36w-top-a` L3559 and L4075, `wait-p0-w90-top-d` L228, `x25-top-d` L227) and with it on 1 (`clean-24w-bot-a` L2201, where SC2 passes over an empty dock, one of the 13 cases of "empty dock first")
+- [x] **Each worker sees the others as they stand at its own turn (2026-12-29, #925).** One rule in place of three, SC2 against itself 7175 of 7196 (physics doc §0, "Stay or leave"). It solved S2 (72 to 0), S3 (182 to 4) and S4 (421 to 1)
+- [x] **The rule "not to a patch with more workers in total" is out (2026-12-29).** SC2 has none: it decides 6 arrivals, and SC2 goes against it on all 6 (physics doc, dead ends). S3 4 to 2, C4 26 to 23, C5 79 to 77. No pick was lost
+- [x] **Who is on its way when a recording begins (2026-12-29), our reading:** no row tells whether such a worker was sent there, so what hangs on it is not known. S3 2 to 0, C5 77 to 75, 16 decisions more are not known
 
 - [x] 25 loops left: 0 of 154 differ, 5 are not known. The game follows a recorded order; how SC2 makes it is #857
 - [ ] 24 or fewer left, 21 differ: "3 against none", which the emulator does not have
-- [ ] 26 or more left, 4 differ: `production-ramp-36w-bot-a` L4090 and `production-ramp-36w-top-a` L4075 (the rule about workers in total, above), `mineral-24w-bot-a` L4401 and L4403
+- [x] 26 or more left: 0 of 5600 differ, 50 are not known
 - [ ] Two or more at the patch, 1 differs: `production-ramp-36w-top-a` L5035. SC2 leaves when another patch has fewer, those at the dock and those sent there
 - [ ] With 22 to 39 workers the mean walk jumps by up to 2 tiles when one worker is added or taken away, before and after rung 1m, although the walks themselves changed by 0.2 at most
 
@@ -241,7 +242,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [x] **No acceptable patch left (2026-12-29):** the worker goes to the patch with the fewest workers, those at the dock and those sent there counted alike, then to the nearest (`NothingAcceptableLeftTest`, the smallest case; `decision-facts.py`, "nothing acceptable: ..."). The emulator counted everybody who belongs to a patch and then put an empty dock first. C4 60 to 34, C5 260 to 192, the 12-worker start exact on the bottom base. Lost, right before: `clean-24w-bot-a` L3296, `clean-24w-top-a` L2680, `production-ramp-36w-top-a` L3588, a blocked line in each
 - [x] **30 leaves went against "the fewest workers":** 0 now (`arrival-not-fewest-noenemy.txt` is empty). They were our reading: all were seen as on the row of the arrival
 - [x] **The worker sees every other one as it stands at its own turn (2026-12-29).** In the game, in `decision-facts.py` ("its turn: ...") and foretold on 6 games it had not seen before. C4 34 to 26, C5 192 to 79, S2 to S4 see rung 2. **9 picks right before and wrong now**, each with a blocked line: `cal-p3-a-bot-a` L109, `-bot-b` L108, `-top-a` and `-top-b` L116 (right by luck: both orders were tried, and SC2 had the one we get wrong), `debug-create-36w-bot-a` L537, `debug-create-36w-top-a` L370, `mineral-16w-bot-a` L3517, `production-ramp-36w-top-a` L4867, `wait-p0-w88-top-b` L215
-- [ ] **The one large question left in C2 to C5: how much a blocked line counts.** 154 of the 160 wrong patches looked at have one. Evidence that it is more than one tile: `cal-p3-a-*`, two workers land together, and the first takes the clear line of 6.2 (top base 7.6) tiles, not the blocked one of 5.1. On the top base it cannot be computed from positions (C0, set aside); the bottom base is the place to begin
+- [ ] **The one large question left in C2 to C5: how much a blocked line counts.** 150 of the 153 wrong patches looked at have one. Evidence that it is more than one tile: `cal-p3-a-*`, two workers land together, and the first takes the clear line of 6.2 (top base 7.6) tiles, not the blocked one of 5.1. On the top base it cannot be computed from positions (C0, set aside); the bottom base is the place to begin
 - [x] The lead for level C4 of 2026-12-28, solved by the box above: at the game start the workers that come to P4 on loops 51, 55 and 58, when all 8 patches are taken, go to P5, P7 and P2 in SC2, on both bases: near patches at which somebody mines. The emulator sends them to P3, P2 and P0 (bottom) and P2, P6 and P0 (top). It puts an empty dock before the distance (`Candidate::emptyDock`). That SC2 does so is on record for *acceptable* patches (physics doc §15b, 36 of 38, partly from old recordings with a live enemy, so to be counted again); here every patch is taken or has a worker on its way, and for those nothing is on record. To be counted on all recorded arrivals first (`ArrivalDecisionTest`). The fourth worker that differs on the top base goes to the right patch, P6, another way round: probably fault G1 of rung 1p
 - [ ] Chains of two and more
 - [ ] The start with 12 workers over whole games
@@ -313,7 +314,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 **11 — #911: Economies match SC2 without tuning**
 
 - [ ] 4 to 40 workers, all three races, minerals and gas. The figures of today: physics doc, "Current Accuracy"
-- [x] The first 40 ticks with 12 workers: all 40 are equal since #925, before 30 (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`)
+- [ ] The first 40 ticks with 12 workers: all 40 have SC2's minerals since #925, before 30, but only with 2 of the emulator's seeds 42 to 49; with the other 6 one tick differs, until SC2's order is known (#857) (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`)
 - [ ] With 23 and 31 workers the emulator earns 6.1% and 4.6% too much since #924 took the fitted lock away. Not to be tuned: who is sent on, and where to, rungs 2 to 4
 - [ ] On made-up bases, and in tests with their own patches, the four small patches hold 750 minerals and the others 1500; in SC2 900 and 1800
 - [ ] Own build times, one base: 3695 against 3590 now

@@ -28,8 +28,8 @@ class ArrivalDecisionTest {
     record WS(Long target, boolean atDock, boolean carrying, float x, float y, boolean retargeted) {}
 
     /**
-     * Decisions like SC2's, other ones, and those not known: they hang on the order in which SC2 handled the workers, or on how long a miner still
-     * needed, and the recording does not have it.
+     * Decisions like SC2's, other ones, and those not known: they hang on the order in which SC2 handled the workers, on how long a miner still
+     * needed, or on where somebody came from who was walking already when the recording began, and the recording does not have it.
      */
     private static final class Count {
         private int same, differs, notKnown;
@@ -57,14 +57,14 @@ class ArrivalDecisionTest {
                 arrivals at a taken dock 12631
                 one worker there, 24 loops or fewer left: same 2835, differs 21, not known 0
                 one worker there, 25 left: same 149, differs 0, not known 5
-                one worker there, 26 or more left: same 5551, differs 4, not known 45
-                two or more there: same 4005, differs 1, not known 15
-                no acceptable patch left: 1319""", """
+                one worker there, 26 or more left: same 5550, differs 0, not known 50
+                two or more there: same 4001, differs 1, not known 19
+                no acceptable patch left: 1316""", """
                 02 workers on map: same 168, differs 0, not known 0
                 03-05: same 305, differs 18, not known 39
                 06-08: same 404, differs 43, not known 133
-                09-12: same 630, differs 26, not known 24
-                13 or more: same 2448, differs 79, not known 39
+                09-12: same 633, differs 23, not known 24
+                13 or more: same 2447, differs 75, not known 46
                 sweep: same 2654, differs 266, not known 0""");
     }
 

@@ -180,7 +180,8 @@ class DualRunCalibrationTest {
         }
         game.reset();
 
-        // EM minus SC2, tick by tick: all equal since each worker sees the others at its own turn (#925).
+        // EM minus SC2, tick by tick: all equal since each worker sees the others at its own turn (#925). With the emulator's seed 42; with 6 of the
+        // 7 seeds after it one tick differs. It hangs on who is handled first, and how SC2 decides that is open (#857).
         List<Integer> delta = new ArrayList<>();
         for (int t = 1; t <= 40; t++) {
             game.tick();
@@ -577,8 +578,8 @@ class DualRunCalibrationTest {
      * Pins the table "fixed number of workers" of the physics doc, Current Accuracy: minerals after 304 ticks, SC2 and the emulator, with
      * the physics engine off and on. A row that differs is an open gap of rungs 2 to 4 and 11, not an accepted result; it is never tuned.
      * What it does not prove: that the workers do the same. Equal totals can hide errors that cancel. And it is one seed of the emulator's
-     * shuffle: over eight seeds the rows from 16 workers on, and the one with the MULE, spread by up to 45 minerals (2026-12-29). A step
-     * smaller than that says nothing.
+     * shuffle: over the seeds 42 to 49 the rows from 16 workers on, and the one with the MULE, spread by 20 to 40 minerals, those with 6
+     * workers and Zerg by 5 to 10 (2026-12-29). A step smaller than that says nothing.
      */
     @Test
     void mineralsAtTheLastTick() {
@@ -617,10 +618,10 @@ class DualRunCalibrationTest {
                 cal-mineral-baseline-terran: SC2 3415, emulator 3425 3425
                 cal-mineral-baseline-zerg: SC2 3460, emulator 3415 3415
                 cal-mineral-saturated-16w: SC2 4345, emulator 4615 4615
-                cal-mineral-saturated-24w: SC2 4065, emulator 4255 4255
+                cal-mineral-saturated-24w: SC2 4065, emulator 4250 4250
                 cal-mineral-saturated-32w: SC2 3725, emulator 3790 3790
                 cal-mineral-saturated-40w: SC2 3705, emulator 3285 3285
-                cal-mule-isolation: SC2 3555, emulator 3565 3565
+                cal-mule-isolation: SC2 3555, emulator 3560 3560
                 """, rows.toString());
     }
 

@@ -98,6 +98,7 @@ RULES = [
     ('worth waiting: 26 loops left too', SIM, 'WORTH_WAITING_LOOPS = 25.0', 'WORTH_WAITING_LOOPS = 26.0'),
     ('two at the dock: who was sent to another patch does not count there', SIM, 'patches[i].workersThereOrSent() < occupants', 'patches[i].workersAtDock < occupants'),
     ('patch choice: a patch another worker was just sent to is free', SIM, 'if (sentThere > 0) {return false;}', ''),
+    ('patch choice: not to a patch to which more workers belong', SIM, 'if (!twoPlus && !patches[i].isAcceptable()) continue;', 'if (!twoPlus && (!patches[i].isAcceptable() || patches[i].totalWorkers > self.totalWorkers + 1)) continue;'),
     ('patch choice ignores the number of workers', SIM, '                .thenComparingInt(Candidate::workersThereOrSent)\n', ''),
     ('patch choice: who was sent there does not count', SIM, 'new Candidate(i, acceptable, patches[i].workersThereOrSent(),', 'new Candidate(i, acceptable, patches[i].workersAtDock,'),
     ('patch choice: just mined counts also when nothing is acceptable', SIM, 'acceptable && patches[i].recentlyMined', 'patches[i].recentlyMined'),

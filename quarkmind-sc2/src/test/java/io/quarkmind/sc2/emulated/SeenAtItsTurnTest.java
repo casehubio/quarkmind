@@ -85,6 +85,26 @@ class SeenAtItsTurnTest {
         assertThat(patchBehindTwo(false, new int[][]{{513896, 674363}, {513579, 674380}, {514188, 674325}}, 0)).isZero();
     }
 
+    /**
+     * {@code x25-top-d}, loop 227. Three belong to patch 7: one has just finished, one waits, and one walks there from the nexus. The last does not
+     * count, so 7 has one worker with 0 loops left, like any other acceptable patch. It is the nearest of them, and SC2 sends the worker there.
+     */
+    @Test
+    void oneThatComesFromTheNexusDoesNotCount() throws IOException {
+        JsonNode                     recording = recording("x25-top-d");
+        List<String>                 tags      = recording.get("patchPositions").properties().stream().map(java.util.Map.Entry::getKey).sorted(Comparator.comparingLong(Long::parseLong)).toList();
+        int[]                        left      = {27, 9, 13, 6, 27, 26, 27, 0}, total = {1, 1, 1, 1, 1, 1, 1, 3};
+        WorkerSimulation.PatchInfo[] patches   = new WorkerSimulation.PatchInfo[8];
+        for (int i = 0; i < 8; i++) {
+            JsonNode centre = recording.get("patchPositions").get(tags.get(i));
+            patches[i] = new WorkerSimulation.PatchInfo(SC2Fixed.fromFloat((float) centre.get(0).asDouble()), SC2Fixed.fromFloat((float) centre.get(1).asDouble()),
+                                                        false, 1, left[i], 0, total[i], true);
+        }
+
+        assertThat(target(recording, 228, 4357095426L)).isEqualTo(tags.get(7));
+        assertThat(WorkerSimulation.evaluateArrival(new io.quarkmind.domain.Point2d(522826 / 4096f, 676415 / 4096f), 6, patches).targetPatchIndex()).isEqualTo(7);
+    }
+
     /** All at patch 0, on SC2's places: one mines, one waits, and one lands that many loops before the cargo. They have their turns in the order "mines, lands, waits". */
     private static int patchBehindTwo(final boolean bottom, final int[][] places, final int left) {
         List<String>     order = List.of("mines", "lands", "waits");

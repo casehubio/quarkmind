@@ -1275,7 +1275,6 @@ class WorkerSimulation {
         PatchInfo self = patches[currentPatch];
         int occupants = self.workersAtDock;
         double minerLr = self.harvesterLr;
-        int selfTotal = self.totalWorkers + 1;
 
         boolean shouldLeave;
         boolean twoPlus = false;
@@ -1291,13 +1290,11 @@ class WorkerSimulation {
             boolean acceptableExists = false;
             for (int i = 0; i < patches.length; i++) {
                 if (i == currentPatch || patches[i].depleted) continue;
-                if (patches[i].isAcceptable() && patches[i].totalWorkers <= selfTotal) { acceptableExists = true; break; }
+                if (patches[i].isAcceptable()) { acceptableExists = true; break; }
             }
             shouldLeave = acceptableExists;
         } else {
-            // 3-against-none (selfTotal>=3 and some patch has 0 workers) is a
-            // measured SC2 rule but needs reliable per-patch totalWorkers tracking
-            // that the test PatchInfo cannot yet provide. Deferred.
+            // open (#902): "3 against none", SC2 leaves some patches to which three workers belong for one that has none at all
             shouldLeave = false;
         }
 
@@ -1321,7 +1318,7 @@ class WorkerSimulation {
         for (int i = 0; i < patches.length; i++) {
             if (i == currentPatch || patches[i].depleted) continue;
 
-            if (!twoPlus && (!patches[i].isAcceptable() || patches[i].totalWorkers > selfTotal)) continue;
+            if (!twoPlus && !patches[i].isAcceptable()) continue;
 
             int dFp = distanceFp(arrXFp, arrYFp, patches[i].centreFpX, patches[i].centreFpY);
             int wholeDistance = dFp >> 12;
