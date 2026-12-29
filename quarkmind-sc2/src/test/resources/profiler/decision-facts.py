@@ -26,6 +26,8 @@ FACTS = {
                'empty dock, and never once it has stayed for two loops.', 7178, 0),
     'next loop': ('The new patch shows on the loop after the arrival. Against it: 19 workers whose order changed one loop later, '
                   '18 of them with 16 or more workers created.', 7159, 19),
+    'sent on again': ('A worker that is sent on, stands at that patch already and finds it taken too is sent on again two loops after the '
+                      'first order: it needs no step, but one loop to be there.', 10, 0),
     'next trip': ('After the drop at the nexus the worker goes to the patch it mined last. There is no home patch.', 15648, 0),
     '24 or fewer left': ('One worker at the dock with 24 loops or fewer left: the arriving worker stays. In all 21 cases against it some '
                          'patch had no worker at all, and in 18 of them its own had 3, itself counted ("3 against none").', 2574, 21),
@@ -86,6 +88,16 @@ def harvests(workers, goal, say):
                 if there != other and max(there, other) <= l - 46: say('first come', there < other, l)
 
 
+def sent_on_again(rs, goal, say):
+    """Two new orders for one worker that takes no step between them."""
+    place, last = lambda r: (r['x'], r['y']), None
+    for i in range(2, len(rs)):
+        if goal(rs[i - 1]) is None or goal(rs[i]) is None or goal(rs[i - 1]) == goal(rs[i]): continue
+        if last and place(rs[last - 1]) == place(rs[last]) == place(rs[i - 1]):
+            say('sent on again', rs[i]['gameLoop'] == rs[last]['gameLoop'] + 2, rs[i]['gameLoop'])
+        last = i
+
+
 def read(path):
     """[finding, holds, where] for every case in one recording."""
     with open(os.path.join(HERE, path)) as f: d = json.load(f)
@@ -116,6 +128,7 @@ def read(path):
     harvests(workers, goal, say)
     for tag, rs in workers.items():
         mined, late = None, None
+        sent_on_again(rs, goal, say)
         for i in range(1, len(rs) - 1):
             before, now, after = rs[i - 1:i + 2]
             l = now['gameLoop']

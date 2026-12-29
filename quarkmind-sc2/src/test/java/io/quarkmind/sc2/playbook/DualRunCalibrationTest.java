@@ -576,7 +576,56 @@ class DualRunCalibrationTest {
                               result.expected(), result.actual());
         }
     }
-    /** Prints the tables "fixed number of workers" and "gas" of the physics doc, Current Accuracy. Measures, asserts nothing. */
+
+    /**
+     * Pins the table "fixed number of workers" of the physics doc, Current Accuracy: minerals after 304 ticks, SC2 and the emulator, with
+     * the physics engine off and on. A row that differs is an open gap of rungs 2 to 4 and 11, not an accepted result; it is never tuned.
+     * What it does not prove: that the workers do the same. Equal totals can hide errors that cancel.
+     */
+    @Test
+    void mineralsAtTheLastTick() {
+        StringBuilder rows = new StringBuilder();
+        for (String name : List.of("cal-mineral-baseline-4w", "cal-mineral-baseline-6w", "cal-mineral-baseline-8w",
+                                   "cal-mineral-baseline-10w", "cal-mineral-baseline-12w", "cal-mineral-baseline-terran",
+                                   "cal-mineral-baseline-zerg", "cal-mineral-saturated-16w", "cal-mineral-saturated-24w",
+                                   "cal-mineral-saturated-32w", "cal-mineral-saturated-40w", "cal-mule-isolation")) {
+            CalibrationBaseline baseline = loadBaseline("calibration/" + name + ".json");
+            CalibrationSnapshot sc2      = baseline.snapshots().getLast();
+            rows.append(name).append(": SC2 ").append(sc2.minerals()).append(", emulator");
+            for (boolean engine : new boolean[]{false, true}) {
+                java.io.ByteArrayOutputStream buf     = new java.io.ByteArrayOutputStream();
+                java.io.PrintStream           origOut = System.out;
+                CalibrationResult             result;
+                System.setOut(new java.io.PrintStream(buf));
+                try {
+                    // 99: the number of units may differ, the run shall reach the last tick whatever happens
+                    result = calibrate("playbooks/" + name + ".yaml", baseline, 99, engine);
+                } finally {
+                    System.setOut(origOut);
+                }
+                org.junit.jupiter.api.Assertions.assertTrue(result.passed(), name + " did not reach the last tick");
+                // calibrate prints a tick only when it differs
+                var differs = java.util.regex.Pattern.compile("\\[econ] tick " + sc2.tick() + ": minerals (\\d+) vs (\\d+)").matcher(buf.toString());
+                rows.append(' ').append(differs.find() ? differs.group(2) : String.valueOf(sc2.minerals()));
+            }
+            rows.append('\n');
+        }
+        org.junit.jupiter.api.Assertions.assertEquals("""
+                cal-mineral-baseline-4w: SC2 1165, emulator 1165 1165
+                cal-mineral-baseline-6w: SC2 1735, emulator 1745 1745
+                cal-mineral-baseline-8w: SC2 2315, emulator 2275 2275
+                cal-mineral-baseline-10w: SC2 2860, emulator 2875 2875
+                cal-mineral-baseline-12w: SC2 3415, emulator 3395 3395
+                cal-mineral-baseline-terran: SC2 3415, emulator 3395 3395
+                cal-mineral-baseline-zerg: SC2 3460, emulator 3440 3440
+                cal-mineral-saturated-16w: SC2 4345, emulator 4610 4610
+                cal-mineral-saturated-24w: SC2 4065, emulator 4250 4250
+                cal-mineral-saturated-32w: SC2 3725, emulator 3785 3785
+                cal-mineral-saturated-40w: SC2 3705, emulator 3280 3280
+                cal-mule-isolation: SC2 3555, emulator 3560 3560
+                """, rows.toString());
+    }
+/** Prints the tables "fixed number of workers" and "gas" of the physics doc, Current Accuracy. Measures, asserts nothing. */
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void totalsAtTheLastTick() {

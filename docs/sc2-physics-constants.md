@@ -271,7 +271,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 | Turning takes 3 loops | §22 | Counted by hand. That the position ignores the facing is held by every exact walk | Low value |
 | Light, armoured and the like for each unit; combat values | §11, §12 | Its test runs with `-Preport` only; no source for the combat values | Not on the ladder |
 | SC2 reports its rates every 160 loops | §14 | `RateCadenceDiagnosticTest` runs with `-Pdiagnostic` only | Rung 11 |
-| The mean walk distances, and the totals of minerals and gas but for 12 workers and the two gas ones | §0, `docs/calibration-catalogue.md` | Printed, not asserted. The totals had a live enemy | Rungs 3, 4 and 11 |
+| The mean walk distances, and the totals of gas | §0, `docs/calibration-catalogue.md` | Printed, not asserted. The totals of minerals with 4 to 36 workers are pinned since 2026-12-29 (`DualRunCalibrationTest#mineralsAtTheLastTick`) | Rungs 1l, 3, 4 and 11 |
 
 **What holds our own tools.** No rules of SC2, but the evidence above rests on them:
 

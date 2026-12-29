@@ -40,12 +40,31 @@
 | **All** | 14895 of 15163 recorded walks are exact | **268** | **1952** | |
 <!-- end of progress -->
 
+**Decisions, rungs 2 to 4.** The levels above are about walking. These are about staying, leaving and the choice of patch, smallest scenario first. `ArrivalDecisionTest` holds the table: it fails when a number here is not the one of today. A new kind of recording gets a level of its own.
+
+<!-- decisions: held by ArrivalDecisionTest -->
+| Level | Reached when no decision differs any more | Differs now | State |
+|---|---|---|---|
+| S1 | Stay or leave: one worker there, 24 loops or fewer left | 21 of 2821 | 21 to go |
+| S2 | Stay or leave: one worker there, exactly 25 left | 72 of 154 | 72 to go |
+| S3 | Stay or leave: one worker there, 26 or more left | 182 of 5642 | 182 to go |
+| S4 | Stay or leave: two or more there | 421 of 4027 | 421 to go |
+| C1 | Which patch: 2 workers on the map | 5 of 168 | 5 to go |
+| C2 | Which patch: 3 to 5 workers | 74 of 362 | 74 to go |
+| C3 | Which patch: 6 to 8 workers | 214 of 580 | 214 to go |
+| C4 | Which patch: 9 to 12 workers | 93 of 678 | 93 to go |
+| C5 | Which patch: 13 workers or more | 435 of 2503 | 435 to go |
+| C0 | Which patch: sweeps, one worker mines and one arrives; what was mined just before is not in the recording, so part of it may be our reading | 1355 of 2920 | 1355 to go |
+<!-- end of decisions -->
+
+**Whole starts, loop by loop:** 12 workers: 16 of 24 exact for 500 loops, both bases (`GameStartTest`). 8, 16, 24 and 36 workers: recorded, not compared yet (boxes under rungs 3 and 4).
+
 `--ways` sorts the wrong walks by way and by corner point. Until 2026-12-28 the score was counted on 3299 walks ("53 of 3299"), before that on 8978 with recordings of a live opponent; neither can be compared with this one.
 
 - **Game code:** one worker is exact on all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). Of 9804 walks under one order, recorded without an enemy, 9736 are exact; the other 68 are listed in `walk-differences-noenemy.txt`: 62 from the right of P3 (`p3-right-*`), 3 from patch to patch, `corner-s1` on both bases and one walk of `mineral-16w-bot-a`.
 - **No rule for a single walk.** The path finder is one rule for all walks. A walk that is still wrong waits for the reason; it gets no rule of its own.
 - **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result. Rung 2a (#924, workers that left one loop late) was put before #918 on 2026-12-28 and is done. Then, also decided on 2026-12-28, the choice of patch before #918: rung 3 (#903) first, because it has a fresh lead and holds most of what still differs at the game start, then rung 2 (#902), then #918 (train times, saving for a Hatchery: its effect is easier to measure once the workers go where SC2's go), then the rest of the ladder.
-- **Working branch:** `issue-916-one-rule-round-corners`, cut from `main` on 2026-12-26. Everything before it is on `main`.
+- **Working branches:** `issue-916-one-rule-round-corners`, cut from `main` on 2026-12-26, and `issue-924-leave-on-sc2s-loop` on top of it. Everything before them is on `main`.
 
 Update this section at the end of every session: score before and after, next step. Replace, do not add: what was found goes to the physics doc, what is left goes under its rung.
 
@@ -186,7 +205,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **2 — #902: Decide stay or leave exactly as SC2 for two workers on one patch**
 
-*What SC2 does is counted on recordings without an enemy (`decision-facts.py`); what the emulator does differently is listed in `arrival-differences-noenemy.txt`, 332 arrivals:*
+*What SC2 does is counted on recordings without an enemy (`decision-facts.py`); what the emulator does differently is listed in `arrival-differences-noenemy.txt`, 696 arrivals, levels S1 to S4 in "Where we are":*
 
 - [ ] 25 loops left, 62 differ: SC2 leaves when its unit list names the arriving worker first (121 of 122), we always leave. The list order is not known in advance (#857)
 - [ ] 24 or fewer left, 20 differ: "3 against none", which the emulator does not have
@@ -202,9 +221,11 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **3 — #903: Share out 8, 12 and 16 workers over the patches exactly as SC2**
 
+- [ ] **First: level C0, then C1 to C5, one level at a time.** C0 is the smallest scenario there is. Find out how much of it is our reading: put what the worker before mined into the patches' memory, then count again. Every wrong choice left gets a named kind, as the walks have
+- [ ] SC2's own rules for the choice as checks in `decision-facts.py`, counted on `noenemy/sweep-*`. Until then nothing holds them (physics doc, "Findings that no test holds"). The two failed ideas about the choice without a guard, ties by unit list or tag and a fixed addition for a blocked patch, are counted there too
 - [ ] Start the emulator from the first loop of `gate1-8w-p0-long`, `gate1-12w-p0` and `gather-16w-p0-long` (both bases, no enemy) and compare loop by loop. SC2's workers were created at once there, not by production; today's comparison of mean walks starts from other places
 - [ ] Which patch a leaving worker takes, one leave at a time
-- [ ] **Begin here, a lead, not tested (2026-12-28):** at the game start the workers that come to P4 on loops 51, 55 and 58, when all 8 patches are taken, go to P5, P7 and P2 in SC2, on both bases: near patches at which somebody mines. The emulator sends them to P3, P2 and P0 (bottom) and P2, P6 and P0 (top). It puts an empty dock before the distance (`Candidate::emptyDock`). That SC2 does so is on record for *acceptable* patches (physics doc §15b, 36 of 38, partly from old recordings with a live enemy, so to be counted again); here every patch is taken or has a worker on its way, and for those nothing is on record. To be counted on all recorded arrivals first (`ArrivalDecisionTest`). The fourth worker that differs on the top base goes to the right patch, P6, another way round: probably fault G1 of rung 1p
+- [ ] A lead for level C4, not tested (2026-12-28): at the game start the workers that come to P4 on loops 51, 55 and 58, when all 8 patches are taken, go to P5, P7 and P2 in SC2, on both bases: near patches at which somebody mines. The emulator sends them to P3, P2 and P0 (bottom) and P2, P6 and P0 (top). It puts an empty dock before the distance (`Candidate::emptyDock`). That SC2 does so is on record for *acceptable* patches (physics doc §15b, 36 of 38, partly from old recordings with a live enemy, so to be counted again); here every patch is taken or has a worker on its way, and for those nothing is on record. To be counted on all recorded arrivals first (`ArrivalDecisionTest`). The fourth worker that differs on the top base goes to the right patch, P6, another way round: probably fault G1 of rung 1p
 - [ ] Chains of two and more
 - [ ] `corner-s1-a` loop 98: goes against "the patch with the fewest workers"
 - [ ] The start with 12 workers over whole games

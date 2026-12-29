@@ -28,8 +28,8 @@ class ArrivalDecisionTest {
     /**
      * What it proves: which of SC2's decisions at a taken dock the emulator takes too, shown by recordings in which no enemy lived
      * (the file says {@code "opponentRemoved": true}): one worker there with 24 loops or fewer left, stay; 26 or more, leave.
-     * What it does not prove: that SC2 always leaves a dock with two or more workers. With 24 and 36 workers on the map it stays 131 times
-     * where the emulator leaves.
+     * What it does not prove: that SC2 always leaves a dock with two or more workers. With 24 and 36 workers on the map it often
+     * stays; {@code decision-facts.py} counts how often.
      * Rung 2 is open: every arrival that differs stands in the list with its loop.
      */
     @Test
@@ -309,9 +309,34 @@ class ArrivalDecisionTest {
                               twoLeaveDisagree + twoStayDisagree, forcedLeaves).strip());
         assertEquals(expectedPatches, picks.entrySet().stream().map(e -> e.getKey() + ": same patch " + e.getValue()[0] + ", other patch " + e.getValue()[1])
                                       .collect(java.util.stream.Collectors.joining("\n")));
+        levelsInTheLadder(new int[][]{{oneStayAgree, oneStayDisagree}, {at25Agree, at25Disagree},
+                                      {oneLeaveAgree + oneStayHiAgree, oneLeaveDisagree + oneStayHiDisagree},
+                                      {twoLeaveAgree + twoStayAgree, twoLeaveDisagree + twoStayDisagree}}, picks);
     }
 
-    private static String onMap(int workers) {
+
+    /** The levels of rungs 2 to 4 in the ladder say what is counted here, smallest scenario first. A level is reached at 0. */
+    private static void levelsInTheLadder(int[][] stay, Map<String, int[]> picks) throws IOException {
+        String[]   stays   = {"24 loops or fewer left", "exactly 25 left", "26 or more left"};
+        String[][] choices = {{"02 workers on map", "2 workers on the map"}, {"03-05", "3 to 5 workers"}, {"06-08", "6 to 8 workers"},
+                              {"09-12", "9 to 12 workers"}, {"13 or more", "13 workers or more"}};
+        List<String> rows = new ArrayList<>(List.of("| Level | Reached when no decision differs any more | Differs now | State |", "|---|---|---|---|"));
+        for (int i = 0; i < 4; i++) {
+            rows.add(level("S" + (i + 1), "Stay or leave: " + (i < 3 ? "one worker there, " + stays[i] : "two or more there"), stay[i]));
+        }
+        for (int i = 0; i < 5; i++) {rows.add(level("C" + (i + 1), "Which patch: " + choices[i][1], picks.get(choices[i][0])));}
+        rows.add(level("C0", "Which patch: sweeps, one worker mines and one arrives; what was mined just before is not in the recording, "
+                             + "so part of it may be our reading", picks.get("sweep")));
+        String ladder = Files.readString(Path.of("../docs/sc2-worker-ladder.md"));
+        String begin  = "<!-- decisions: held by ArrivalDecisionTest -->\n";
+        assertEquals(String.join("\n", rows), ladder.substring(ladder.indexOf(begin) + begin.length(), ladder.indexOf("\n<!-- end of decisions -->")));
+    }
+
+    private static String level(String name, String what, int[] sameAndOther) {
+        int differs = sameAndOther[1];
+        return "| %s | %s | %d of %d | %s |".formatted(name, what, differs, sameAndOther[0] + differs, differs == 0 ? "**reached**" : differs + " to go");
+    }
+private static String onMap(int workers) {
         return workers <= 2 ? "02 workers on map" : workers <= 5 ? "03-05" : workers <= 8 ? "06-08" : workers <= 12 ? "09-12" : "13 or more";
     }
 
