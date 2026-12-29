@@ -186,7 +186,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 3. Lowest whole-number part of the straight-line distance from the worker's position on the arrival loop to the patch **centre**. A patch whose line is blocked by another patch counts as at least one whole number more.
 4. A scan of the map: rows two cells high by map y, then x. One map only.
 
-*Old recordings, not counted again without an enemy:* 829 of 829 sweep arrivals, 1,235 of 1,235 comparisons between clear patches in the ranking runs where step 2 does not decide, 433 of 434 leaves in the old and controlled recordings (the miss is `fix-p0-q25-b` loop 220, #855). **How much a blocked patch counts has no exact rule:** SC2 changes the amount during a game at an identical position, mostly when a building is removed (13 of 24 removals, 7 of 130 other steps). A leave never goes to a busier patch (374 of 374) and often goes to one that already has a worker at its dock.
+*Counted without an enemy (2026-12-29, `decision-facts.py`, findings "choice: ..."), the patch taken against each one passed over:* step 1 holds in 296 of 309 choices in all recordings; the 13 against it have 10 or more workers and are open. The other steps are counted in the sweeps, where one worker mines and one arrives, and nothing goes against them: step 2 in 1076 choices, step 3 in 4594 pairs with clear lines, clear before blocked at the same whole number in 315, step 4 in 358. The worker's own patch blocks a line too, and a line that leaves a footprint straight into the target's is clear. **How much a blocked patch counts has no exact rule:** SC2 changes the amount during a game at an identical position, mostly when a building is removed (13 of 24 removals, 7 of 130 other steps). A leave never goes to a busier patch (374 of 374) and often goes to one that already has a worker at its dock.
 
 **Recording traps**
 
@@ -261,8 +261,9 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 
 | Finding | Where | Why there is no test | What it needs |
 |---|---|---|---|
-| Which patch a worker is sent on to: whole-number distance, blocked line, mined 151 to 189 loops ago, ties by a scan of the map | §15b | Counted with a live enemy. `ArrivalDecisionTest` lists where the emulator differs, not whether the rules are SC2's | A count on `noenemy/sweep-*`, rung 3 |
-| The patch a worker stands at can block its line to the next one, and a line that leaves a footprint straight into the target's is not blocked (`WorkerSimulation.isLineBlockedByPatch` does neither, although §15b "Target pick" says so) | §15b | A lead: by a script outside the build 199 of the 460 differing sweep picks go with it and 5 new ones come, all 5 in `sweep-rank-p5`. In the 266 left our pick has a blocked line every time. Not counted outside the sweeps | A check in `decision-facts.py`, then the count for C1 to C5: rung 3 |
+| How long SC2 remembers that a patch was mined: 151 to 189 loops | §15b | Counted with a live enemy. The findings leave 151 to 189 out. In the sweeps every number from 95 to 189 gives the same picks, 80 and 200 give more wrong ones (92 and 12, by a script outside the build) | A recording made for it, #854 |
+| Which patch it goes to when nothing is acceptable, or when several workers are sent on together | §0 | The rules of the choice are counted where one worker chooses alone | Levels C1 to C5, rung 3 |
+| The patch a worker stands at can block its line to the next one, and a line that leaves a footprint straight into the target's is not blocked (`WorkerSimulation.isLineBlockedByPatch` does neither, although §15b "Target pick" says so) | §15b | A lead: by a script outside the build 199 of the 460 differing sweep picks go with it and 5 new ones come, all 5 in `sweep-rank-p5`. In the 266 left our pick has a blocked line every time. Outside the sweeps, by the same script: C1 5 to 0, C2 74 to 60, C3 214 to 188, C4 93 to 89, C5 about 56 fewer, and 20 choices that agree today would not. SC2's side is held in `decision-facts.py` | The game code, once it is decided what to do about the 25: rung 3 |
 | What a worker does when its patch runs out while it waits or walks there | §0 | Not recorded in SC2. That the emulator's worker mines the empty patch for a whole harvest is pinned as a fault (`NextHarvestTest#aWorkerMinesAnEmptyPatchForAWholeHarvest`) | A recording, rung 6 |
 | When SC2 stays at a dock with two or more, with 24 and 36 workers | §0 | Not known; only the counts are held | Rung 4 |
 | 32 loops inside a geyser, geyser distances, 1044 or 1204 gas with 6 workers | §4 | Recorded with a live enemy or from replays | New recordings, rung 1l |
@@ -611,9 +612,10 @@ Every other idea that failed, in one place. "Where" names the passage with the n
 | Stay or leave | The unit list as a function of the loop | No offset from -8 to 8 makes two launches agree | §15b, ninth pass | none |
 | Stay or leave | "Two or more at the dock: always leaves" | False with 24 and 36 workers | "Auto-mining contention" | `RecordingScriptsTest#sc2DecidesAsWritten` |
 | Choice of patch | Home patches; the nearest patch nobody targets; a new choice on every trip | The next trip goes to the patch mined last | §15b Finding 5, history of patch selection | `RecordingScriptsTest#sc2DecidesAsWritten` |
-| Choice of patch | Exact distance (119 of 829 wrong), to the edge (160), between centres (278), SC2's own path query (151) | The whole-number distance fits | §15b "Target pick" | `ArrivalDecisionTest` lists each difference |
-| Choice of patch | Ties by unit list or by tag | First in 83, last in 79 of 184 | the same | none |
-| Choice of patch | A fixed addition for a blocked patch (2.15 to 2.25, whole numbers), or the way round grown footprints | Fitted; 6 and 33 misses | the same | none |
+| Choice of patch | Exact distance (119 of 829 wrong), to the edge (160), between centres (278), SC2's own path query (151) | The whole-number distance fits | §15b "Target pick"; exact distance without an enemy: 428 of 2920 wrong | `RecordingScriptsTest#sc2DecidesAsWritten` (`IDEAS`) for the exact distance |
+| Choice of patch | Ties by unit list or by tag | First in 83, last in 79 of 184. Without an enemy: 442, 421 and 327 of 2920 wrong, with the scan of the map 266 | the same | `RecordingScriptsTest#sc2DecidesAsWritten` (`IDEAS`) |
+| Choice of patch | "Not mined just before" ahead of "empty dock first" | Would explain most of the 13 choices against the empty dock, but goes wrong on 68 of 69 where the two disagree | §0 "Auto-mining contention" | `RecordingScriptsTest#sc2DecidesAsWritten` (`IDEAS`) |
+| Choice of patch | A fixed addition for a blocked patch (2.15 to 2.25, whole numbers), or the way round grown footprints | Fitted; 6 and 33 misses. Without an enemy the best addition, 2.2, is wrong on 176 of 2920 | the same | `RecordingScriptsTest#sc2DecidesAsWritten` (`IDEAS`) |
 | Gas | Congestion at the drop; a lock of 0 to 16 loops; an entry lock; collision between the workers of two geysers | No effect, or never seen in SC2 | §4, §16 "Geyser entrance queuing" | none |
 | Economy | Factors per race; tuning totals | Made up for wrong walks | §6, §17 | none |
 | Economy | An exponential mean for the rates; the report cadence as the cause of their error; 34 or 54 gas per worker and minute | Worse at 1 minute; not the main cause; a floor of 25% | §14 | none |
@@ -2121,7 +2123,7 @@ The counts in the rest of §15b come from recordings with a live enemy, except w
 | Two or more at the dock: always leaves | **Only with up to 17 workers**, 751 of 776. With 24 and 36 it stays on 1738 of 3203 | the same |
 | The next trip goes to the patch mined last | Holds, 15648 of 15648 | the same |
 | A harvest that is broken off keeps nothing | Holds, 20 of 20 | the same |
-| Which patch it goes to: nearest by whole number, blocked line, mined 151 to 189 loops ago | The emulator, which has these rules, picks another patch on 821 of 4291 | listed one by one in `arrival-differences-noenemy.txt`; the rules themselves are not counted again |
+| Which patch it goes to: nearest by whole number, clear before blocked, not mined just before, scan of the map | Holds in the sweeps, no case against it (2920 choices). Empty dock first: 296 of 309 in all recordings | the same as the first line; where the emulator differs stands in `arrival-differences-noenemy.txt` |
 | At one position the pick changes between launches | **Not seen**, 0 of 38 positions (`sweep-mix`) | no test |
 | Removing a building sets that off | **Top base only**, 11 of 24 removals; bottom base 0 of 24 | no test |
 | SC2's path distance switches between 7.081 and 7.111 | Holds, top base | no test |

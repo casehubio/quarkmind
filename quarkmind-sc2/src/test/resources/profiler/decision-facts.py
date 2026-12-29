@@ -13,7 +13,8 @@ finding first, then write the new count. Nothing else may change them.
 "At the dock" is inside the patch's footprint grown by 0.375 tiles with round corners. An arrival is the first such loop under
 that order. "Left" is the number of loops until the worker at the dock has its cargo.
 """
-import collections, json, multiprocessing as mp, os, re, sys
+import collections, json, math, multiprocessing as mp, os, re, sys
+from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HELD = os.path.join(HERE, 'path-finder-recordings.txt')
@@ -47,6 +48,33 @@ FACTS = {
     'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 288, 0),
     'patch numbers': ('arrival-differences-noenemy.txt numbers the patches by their tags, not as the documents do. Its P0, P1, ... P7 are '
                       'p3 p1 p0 p4 p5 p2 p6 p7 on the bottom base and p3 p2 p4 p1 p6 p7 p5 p0 on the top base, in every recording.', 850, 0),
+    'choice: empty dock first': ('Which patch a worker is sent on to, all recordings: one with nobody at its dock before one whose worker has '
+                                 '24 loops or fewer left. All 13 against it have 10 or more workers; why is open.', 296, 13),
+    'choice: not mined just before': ('The sweeps, one worker mines and one arrives, from here on: a patch not mined in the last 190 loops '
+                                      'before one mined in the last 150, whatever the distance.', 1076, 0),
+    'choice: whole number': ('Of two patches with a clear line the one at the lower whole number of tiles from the worker to the centre of '
+                             'the patch. Counted by pairs: the patch taken against each one passed over.', 4594, 0),
+    'choice: clear before blocked': ('At the same whole number the one with the clear line. A line is blocked when it goes through another '
+                                     "footprint, that of the worker's own patch too, and comes out on open ground before it is there.", 315, 0),
+    'choice: blocked counts one more': ('A patch with a blocked line that is taken before a clear one would also win at one whole number more. '
+                                        'So one more is the least it counts. How much it does count has no rule.', 2048, 0),
+    'choice: scan of the map': ('Still the same, both lines clear: rows two tiles high by y, then by x, the lowest first.', 358, 0),
+}
+# The choice of patch by the findings above and by ideas that failed, on the 2920 choices of the sweeps: (what it is, picks right, wrong).
+# Look here before trying one. None of them is a rule of SC2, and fewer wrong picks do not make a fitted number one.
+IDEAS = {
+    'rules': ('The rules as they stand, a blocked line counting one more. A blocked line has a part in all 266 wrong picks.', 2654, 266),
+    'own patch lets through': ("The footprint of the worker's own patch never blocks, and any other blocks even when the line leaves it straight "
+                               'into the target. The emulator does this.', 2460, 460),
+    'no memory': ('What was mined before does not matter.', 1744, 1176),
+    'exact distance': ('The distance itself in place of its whole number.', 2492, 428),
+    'ties by tag': ('Ties go to the lowest tag.', 2593, 327),
+    'ties by unit list, first': ("Ties go to the patch SC2's unit list names first.", 2478, 442),
+    'ties by unit list, last': ('Ties go to the one it names last.', 2499, 421),
+    'blocked counts 2.2 more': ('2.2 tiles are added for a blocked line before the whole number is taken: the best of the additions from 0.5 to 4. '
+                                'Fitted, and still wrong.', 2744, 176),
+    'memory before empty dock': ('A patch not mined just before comes first, even with a worker at its dock. All recordings, pairs in which an '
+                                 'empty patch was just mined and one with a worker was not.', 1, 68),
 }
 PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
 BY_TAG = {True: [3, 1, 0, 4, 5, 2, 6, 7], False: [3, 2, 4, 1, 6, 7, 5, 0]}   # bottom base or not
@@ -102,6 +130,97 @@ def sent_on_again(rs, goal, say):
         last = i
 
 
+def crossing(a, c, patch):
+    """Where the line from a to c is inside a footprint, as two parts of its length, or None. Edges belong to the footprint."""
+    lo, hi = Fraction(0), Fraction(1)
+    for i, half in (0, 4096), (1, 2048):
+        way = c[i] - a[i]
+        if way == 0:
+            if abs(a[i] - patch[i]) > half: return None
+            continue
+        ends = sorted((Fraction(patch[i] - half - a[i], way), Fraction(patch[i] + half - a[i], way)))
+        lo, hi = max(lo, ends[0]), min(hi, ends[1])
+        if lo > hi: return None
+    return lo, hi
+
+
+def is_blocked(a, to, patches, own=None):
+    """The line comes out of a footprint onto open ground before it is at the target. With own: as the emulator has it."""
+    inside = {t: x for t, c in patches.items() if t != own and (x := crossing(a, patches[to], c))}
+    if own is not None: return len(inside) > 1
+    return any(t != to and end < inside[to][0] and not any(t2 != t and x[0] <= end < x[1] for t2, x in inside.items())
+               for t, (_, end) in inside.items())
+
+
+Choice = collections.namedtuple('Choice', 'tag empty ago blocked blocked_em distance scan listed')
+
+
+def choices(d, loops, workers, patches, goal, docked):
+    """(loop, patch taken, those passed over) for every worker sent on that could choose. A patch can be chosen when no worker that was sent on
+    is on its way to it, and its dock is empty or its one worker has 24 loops or fewer left."""
+    fp = {t: (round(c[0] * 4096), round(c[1] * 4096)) for t, c in patches.items()}
+    scan = {t: i for i, t in enumerate(sorted(patches, key=lambda t: (patches[t][1] // 2, patches[t][0])))}
+    listed = {o['gameLoop']: {t: i for i, t in enumerate(o['rawOrder'])} for o in d.get('patchObservations') or [] if 'rawOrder' in o}
+    mined = [(h['patchTag'], h['arriveLoop'] + 46) for t in d.get('trials') or [] for h in t.get('holders') or [] if h.get('arriveLoop', -1) >= 0]
+    sent_on, cargo, leaves = set(), collections.defaultdict(list), []
+    for tag, rs in workers.items():
+        landed, on_the_way = None, False
+        for i, r in enumerate(rs):
+            before = rs[i - 1] if i else None
+            if before and r['carrying'] and not before['carrying'] and goal(before):
+                gap = r['gameLoop'] > before['gameLoop'] + 1   # the rows of a sweep have gaps: the harvest ended in one
+                mined.append((goal(before), landed + 46 if gap and landed is not None else r['gameLoop']))
+            if r['carrying'] and not (before and before['carrying']): cargo[tag].append(r['gameLoop'])
+            if before: on_the_way = not before['carrying'] and (on_the_way or before.get('orderTargetTag') != r.get('orderTargetTag'))
+            if on_the_way: sent_on.add((tag, r['gameLoop']))
+            arrives = docked(r) and not (before and docked(before) and goal(before) == goal(r))
+            if not docked(r): landed = None
+            elif arrives: landed = r['gameLoop']
+            new = next((goal(q) for q in rs[i + 1:i + 4] if q['gameLoop'] <= r['gameLoop'] + 3 and goal(q) not in (None, goal(r))), None)
+            if arrives and new: leaves.append((r, new))
+    for r, new in leaves:
+        l, own, at, found = r['gameLoop'], goal(r), (round(r['x'] * 4096), round(r['y'] * 4096)), []
+        others = [(t, q) for t, q in loops[l].items() if t != r['tag'] and goal(q)]
+        if not any(goal(q) == own and docked(q) for _, q in others): continue
+        for p in patches:
+            there = [t for t, q in others if goal(q) == p and docked(q)]
+            left = min((c - l for t in there for c in cargo[t] if l < c <= l + 100), default=99)
+            if p == own or len(there) > 1 or there and left > 24: continue
+            if any(goal(q) == p and not docked(q) and (t, l) in sent_on for t, q in others): continue
+            found.append(Choice(p, not there, l - max((c for m, c in mined if m == p and c <= l), default=-9999), is_blocked(at, p, fp),
+                                is_blocked(at, p, fp, own), math.dist(at, fp[p]) / 4096, scan[p], listed.get(l, {}).get(p, 0)))
+        if new in [c.tag for c in found]: yield l, next(c for c in found if c.tag == new), [c for c in found if c.tag != new]
+
+
+def judge(taken, others, sweep, say, idea):
+    """One choice against every finding about the choice of patch."""
+    if not all(taken.empty == o.empty for o in others): say('choice: empty dock first', taken.empty)
+    fresh, just = lambda c: c.ago >= 190, lambda c: c.ago <= 150
+    for o in others:
+        if taken.empty and just(taken) and not o.empty and fresh(o): idea('memory before empty dock', False)
+        if not taken.empty and fresh(taken) and o.empty and just(o): idea('memory before empty dock', True)
+    if not sweep: return
+    if fresh(taken) and any(just(o) for o in others) or just(taken) and any(fresh(o) for o in others): say('choice: not mined just before', fresh(taken))
+    whole = lambda c: int(c.distance)
+    for o in others:
+        if not (fresh(taken) and fresh(o) or just(taken) and just(o)): continue
+        if not taken.blocked and not o.blocked:
+            if whole(taken) != whole(o): say('choice: whole number', whole(taken) < whole(o))
+            else: say('choice: scan of the map', taken.scan < o.scan)
+        if whole(taken) == whole(o) and taken.blocked != o.blocked: say('choice: clear before blocked', o.blocked)
+        if taken.blocked and not o.blocked: say('choice: blocked counts one more', (whole(taken) + 1, taken.scan) < (whole(o), o.scan))
+    late = lambda c: c.ago <= 170   # how long it remembers is not measured exactly; the emulator takes 170
+    for name, key in {'rules': lambda c: (late(c), whole(c) + c.blocked, c.scan),
+                      'own patch lets through': lambda c: (late(c), whole(c) + c.blocked_em, c.scan),
+                      'no memory': lambda c: (whole(c) + c.blocked, c.scan),
+                      'exact distance': lambda c: (late(c), c.distance + c.blocked),
+                      'ties by tag': lambda c: (late(c), whole(c) + c.blocked, c.tag),
+                      'ties by unit list, first': lambda c: (late(c), whole(c) + c.blocked, c.listed),
+                      'ties by unit list, last': lambda c: (late(c), whole(c) + c.blocked, -c.listed),
+                      'blocked counts 2.2 more': lambda c: (late(c), int(c.distance + 2.2 * c.blocked), c.scan)}.items():
+        idea(name, min([taken] + others, key=key) is taken)
+
+
 def read(path):
     """[finding, holds, where] for every case in one recording."""
     with open(os.path.join(HERE, path)) as f: d = json.load(f)
@@ -132,6 +251,8 @@ def read(path):
     cargo = {t: [b['gameLoop'] for a, b in zip(rs, rs[1:]) if b['gameLoop'] == a['gameLoop'] + 1 and b['carrying'] and not a['carrying']]
              for t, rs in workers.items()}
     harvests(workers, goal, say)
+    for l, taken, others in choices(d, loops, workers, patches, goal, docked):
+        judge(taken, others, name.startswith('sweep'), lambda finding, holds: say(finding, holds, l), lambda i, right: say('idea: ' + i, right, l))
     for tag, rs in workers.items():
         mined, late = None, None
         sent_on_again(rs, goal, say)
@@ -168,11 +289,11 @@ def main():
     with open(HELD) as f: files = [l.strip() for l in f if l.strip() and not l.startswith('#')]
     with mp.Pool(min(8, os.cpu_count() or 1)) as pool: cases = [c for found in pool.map(read, files, chunksize=6) for c in found]
     wrong = ['a live enemy in ' + c[2] for c in cases if c[0] == 'LIVE ENEMY']
-    for finding, (proves, held, against) in FACTS.items():
+    for finding, (proves, held, against) in {**FACTS, **{'idea: ' + i: v for i, v in IDEAS.items()}}.items():
         mine = [c for c in cases if c[0] == finding]
         no = [c[2] for c in mine if not c[1]]
         print('%-34s %5d for, %3d against. %s' % (finding, len(mine) - len(no), len(no), proves))
-        if '--show' in sys.argv: print('\n'.join('      against: ' + c for c in no))
+        if '--show' in sys.argv and not finding.startswith('idea'): print('\n'.join('      against: ' + c for c in no))
         if (len(mine) - len(no), len(no)) != (held, against):
             wrong.append('%s: %d for and %d against, written here are %d and %d' % (finding, len(mine) - len(no), len(no), held, against))
     if wrong: sys.exit('NOT AS WRITTEN:\n' + '\n'.join(wrong))
