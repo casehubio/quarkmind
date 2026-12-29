@@ -92,7 +92,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
 | 2 | Decide stay or leave exactly as SC2 for two workers on one patch | Open. 696 of 12644 arrivals differ | #902 | `ArrivalDecisionTest` |
 | 2a | Let a worker leave a patch on the same loop as SC2 | **Closed.** | — | `NextHarvestTest`, `GameStartTest` |
-| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. 714 of 4291 choices of patch differ (outside the sweeps) | #925 (C0 and C1: #903) | `ArrivalDecisionTest` |
+| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. 714 of 4291 choices of patch differ (outside the sweeps) | #925 | `ArrivalDecisionTest` |
 | 4 | Match SC2 at 24 and 36 workers, where being sent on cascades | Waits for 3 | #904 | `ArrivalDecisionTest` |
 | 5 | Several workers on gas: who goes in, who waits, where | Waits for 1l and 2 | #905 | to be written |
 | 6 | Workers taken off or added: rebalancing as SC2 does it | Waits for 3 to 5 | #906 | to be written |
@@ -230,7 +230,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [x] **Level C0, our reading (2026-12-29):** 1355 became 460, no new line. The test did not know what was mined between the recorded rows (`RecordedHarvests`, physics doc §0 "How often it differs from SC2")
 - [x] **The line rule (2026-12-29):** a line is blocked when it goes through a footprint, that of the worker's own patch too, and comes out on open ground before the target. The emulator had neither half (`LineToPatch`, `LineToPatchTest`). C0 460 to 266, C1 5 to 0, C2 74 to 60, C3 214 to 188, C4 93 to 89, C5 435 to 377
 - [ ] **25 picks that were right before the line rule and are not now.** Nothing in them speaks against the rule: they were right by a wrong rule. In 16 a blocked line decides, and how much one counts is not known: `sweep-rank-p5-bot-a` L6620 L7467 L8314, `sweep-rank-p5-top-a` L7472 L8305, `corner-s2-bot-a` and `-b` L82, `debug-create-36w-bot-a` L267, `gather-16w-p0-long-top-b` L285, `gather-36w-p0-long-bot-a` L269, `production-ramp-36w-top-a` L4643, `side-7w-p5-bot-a` and `-b` L83, `side-7w-p5-top-b` L84, `side-8w-p5-top-a` and `-b` L83. In 9 two workers are sent on in one loop and SC2 gives one of them the second best patch: `cal-p3-a-bot-a` L112, `cal-p3-a-bot-b` L111, `debug-create-36w-bot-a` L85, `gate1-9w-p0-bot-a` and `-b` L85, `gather-36w-p0-long-bot-a` and `-b` L85, `side-8w-p4-top-a` and `-b` L79
-- [ ] **Level C0, the 266 left:** our pick has a blocked line in every one. How much that counts cannot be computed from positions (physics doc §15b, eleventh pass), so they are counted and set aside
+- [ ] **Level C0, the 266 left:** our pick has a blocked line in every one. On the top base (204) SC2 changes how much it counts at one and the same position, so it cannot be computed from positions: set aside. **On the bottom base (62) nothing speaks against a fixed amount** (0 of 46 exact positions contradict one, top base 24 of 71): open, a lead for #925
 - [ ] A lead for level C4, not tested (2026-12-28): at the game start the workers that come to P4 on loops 51, 55 and 58, when all 8 patches are taken, go to P5, P7 and P2 in SC2, on both bases: near patches at which somebody mines. The emulator sends them to P3, P2 and P0 (bottom) and P2, P6 and P0 (top). It puts an empty dock before the distance (`Candidate::emptyDock`). That SC2 does so is on record for *acceptable* patches (physics doc §15b, 36 of 38, partly from old recordings with a live enemy, so to be counted again); here every patch is taken or has a worker on its way, and for those nothing is on record. To be counted on all recorded arrivals first (`ArrivalDecisionTest`). The fourth worker that differs on the top base goes to the right patch, P6, another way round: probably fault G1 of rung 1p
 - [ ] Chains of two and more
 - [ ] `corner-s1-a` loop 98: goes against "the patch with the fewest workers"
@@ -389,7 +389,7 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 | What orders SC2's unit list, which decides at exactly 25 loops left; whether a fixed random seed repeats it (#857) | 2 |
 | When a worker stays at a dock that holds two or more, with 24 and 36 workers | 4 |
 | Two leaves nobody can explain (#855); how long a mined patch is remembered (#854) | 2, 3 |
-| How much a blocked line counts in the choice of a patch (it changes at the same position) | 3 |
+| How much a blocked line counts in the choice of a patch (on the top base it changes at the same position, on the bottom base it was never seen to) | 3 |
 | Whether SC2 has a lock between two gas drops; how waiting gas workers stand | 5 |
 | How SC2 makes mesh edges from cliff tiles: inner corners are cut at 45 degrees (chunk T). Whether that holds between two long walls | 9 |
 | How the opponent changes our workers' paths; whether revealing the map or killing cures it. 30 trial recordings, not in git: `~/.quarkmind/recordings/opponent-trials-2026-12-23/` | 12 |

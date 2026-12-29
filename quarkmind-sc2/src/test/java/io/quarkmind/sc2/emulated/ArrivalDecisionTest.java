@@ -229,7 +229,7 @@ class ArrivalDecisionTest {
                         OptionalInt byAHolder = harvests.lastByAHolder(jt, gl);
                         boolean rm = !Double.isNaN(lastHarv[j]) && (gl - lastHarv[j]) <= RECENTLY_MINED_THRESHOLD
                                      || byAHolder.isPresent() && gl - byAHolder.getAsInt() <= RECENTLY_MINED_THRESHOLD;
-                        pis[j] = new WorkerSimulation.PatchInfo(cen[j], SC2Fixed.fromFloat(cen[j].x()), SC2Fixed.fromFloat(cen[j].y()), false, wDock, hr, cl, tw, rm);
+                        pis[j] = new WorkerSimulation.PatchInfo(SC2Fixed.fromFloat(cen[j].x()), SC2Fixed.fromFloat(cen[j].y()), false, wDock, hr, cl, tw, rm);
                     }
 
                     WS ws = curr.get(wt);

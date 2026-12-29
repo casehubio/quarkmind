@@ -41,6 +41,8 @@ Across all recordings the new rule fixed 326 choices and broke 25.
 
 We have a gate against exactly that: no change may make a choice wrong that was right. It's a good gate. It would also have kept a rule we could show to be false, because the false one happened to give the right answer 25 times. I decided the rule goes in. What we're after is SC2's behaviour, and that has to come from rules proven on SC2's own recordings, not from protecting a score. The 25 are listed by name, so nobody has to rediscover them.
 
-Sixteen of them hang on something we can't work out: how much farther a blocked patch counts. SC2 changes its answer during a game at the very same position. We add one tile, which is the least it can be, and I'd call that a placeholder and not a finding. All 266 choices still wrong in the simplest case hang on it too.
+Sixteen of them hang on something we don't know: how much farther a blocked patch counts. We add one tile, which is the least it can be, and I'd call that a placeholder and not a finding. All 266 choices still wrong in the simplest case hang on it too.
+
+I had written those off, because on one of the map's two bases SC2 changes its answer during a game at the very same position. A second Claude, reviewing the work cold, asked about the other base. There it never does: 46 positions we can check, not one contradiction. So 62 of the 266 may well have a rule behind them, and I'd nearly filed them under unknowable.
 
 The other nine are more interesting. In each of them two workers are sent away on the same loop, and SC2 seems to give one of them its second choice, as if the first had already been spoken for. If that holds up, the choice isn't made worker by worker at all, and the crowded cases with 24 and 36 workers are where it would show.

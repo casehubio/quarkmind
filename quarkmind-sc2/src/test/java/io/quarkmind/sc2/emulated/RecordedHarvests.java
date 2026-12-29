@@ -34,7 +34,9 @@ final class RecordedHarvests {
     }
 
     /**
-     * The loop on which a worker had its cargo.
+     * The loop on which a worker had its cargo. Only right for one that landed at a free patch, on a row that was recorded: one that
+     * waited has its cargo 46 loops after the miner before it. So it is for all 96 harvests in the {@code sweep-*} files that end
+     * between two rows; look again before reading other files with gaps.
      *
      * @param firstRowWithCargo the first row that shows it
      * @param rowBefore         the loop of the row before that one

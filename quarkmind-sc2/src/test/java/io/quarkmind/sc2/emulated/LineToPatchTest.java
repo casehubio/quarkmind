@@ -78,6 +78,7 @@ class LineToPatchTest {
         assertThat(LineToPatch.isBlocked(10 * 4096, 8 * 4096, new int[][]{tiles(10, 14), tiles(10, 12)}, 1)).isFalse();
     }
 
+    /** An assumption, not SC2's: no recording without an enemy shows a patch at 0 minerals. */
     @Test
     void aPatchThatIsMinedOutDoesNotBlock() {
         assertThat(LineToPatch.isBlocked(10 * 4096, 8 * 4096, new int[][]{null, tiles(10, 12)}, 1)).isFalse();

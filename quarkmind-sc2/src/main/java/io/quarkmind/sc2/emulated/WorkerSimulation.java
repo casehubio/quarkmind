@@ -1193,7 +1193,6 @@ class WorkerSimulation {
     }
 
     record PatchInfo(
-            Point2d centre,
             int centreFpX,
             int centreFpY,
             boolean depleted,
@@ -1241,7 +1240,7 @@ class WorkerSimulation {
                 }
             }
             boolean recentlyMined = (currentLoop - p.lastMinedLoop) <= RECENTLY_MINED_WINDOW;
-            infos[i] = new PatchInfo(p.position, p.posXFp, p.posYFp, p.isDepleted(), atDock, harvesterLr,
+            infos[i] = new PatchInfo(p.posXFp, p.posYFp, p.isDepleted(), atDock, harvesterLr,
                                      claimed, totalWorkers, recentlyMined);
         }
         return infos;

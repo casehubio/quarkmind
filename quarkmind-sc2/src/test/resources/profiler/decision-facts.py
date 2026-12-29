@@ -51,7 +51,8 @@ FACTS = {
     'choice: empty dock first': ('Which patch a worker is sent on to, all recordings: one with nobody at its dock before one whose worker has '
                                  '24 loops or fewer left. All 13 against it have 10 or more workers; why is open.', 296, 13),
     'choice: not mined just before': ('The sweeps, one worker mines and one arrives, from here on: a patch not mined in the last 190 loops '
-                                      'before one mined in the last 150, whatever the distance.', 1076, 0),
+                                      'before one mined in the last 150, whatever the distance. Shown up to 93 loops only: no choice here has a '
+                                      'patch mined 94 to 175 loops before.', 1076, 0),
     'choice: whole number': ('Of two patches with a clear line the one at the lower whole number of tiles from the worker to the centre of '
                              'the patch. Counted by pairs: the patch taken against each one passed over.', 4594, 0),
     'choice: clear before blocked': ('At the same whole number the one with the clear line. A line is blocked when it goes through another '
