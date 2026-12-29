@@ -13,7 +13,7 @@ finding first, then write the new count. Nothing else may change them.
 "At the dock" is inside the patch's footprint grown by 0.375 tiles with round corners. An arrival is the first such loop under
 that order. "Left" is the number of loops until the worker at the dock has its cargo.
 """
-import collections, json, math, multiprocessing as mp, os, re, sys
+import collections, functools, heapq, importlib.util, itertools, json, math, multiprocessing as mp, os, re, sys
 from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -90,6 +90,10 @@ IDEAS = {
     'ties by unit list, last': ('Ties go to the one it names last.', 2499, 421),
     'blocked counts 2.2 more': ('2.2 tiles are added for a blocked line before the whole number is taken: the best of the additions from 0.5 to 4. '
                                 'Fitted, and still wrong.', 2744, 176),
+    'path pulled tight': ('A patch with a blocked line ranks by the whole tiles of the path to it, as path-finder.py finds it. Too short on 88 places of '
+                          'the bottom base, too long on none.', 2563, 357),
+    'length of the search': ('It ranks by the whole tiles of the length that search adds up from edge to edge, before the path is pulled tight. '
+                             'Too short on 63 places of the bottom base, too long on none.', 2608, 312),
     'memory before empty dock': ('A patch not mined just before comes first, even with a worker at its dock. All recordings, pairs in which an '
                                  'empty patch was just mined and one with a worker was not.', 1, 68),
 }
@@ -204,6 +208,32 @@ def is_blocked_if(a, to, patches, touching=False, edges=False):
                for t, (_, end) in inside.items())
 
 
+spec = importlib.util.spec_from_file_location('path_finder', os.path.join(HERE, 'path-finder.py'))
+path_finder = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(path_finder)
+
+
+@functools.lru_cache(None)
+def way_lengths(at, patch):
+    """Two failed ranks for a blocked line, in tiles: the path pulled tight, and the length A* adds up on its way (as Net.search does it)."""
+    pf, bottom = path_finder, patch[1] < 104 * 4096
+    if bottom: at, patch = (at[0], pf.MIRROR - at[1]), (patch[0], pf.MIRROR - patch[1])
+    net = pf.net(bottom, False, PLACES.index((patch[0] / 4096, patch[1] / 4096)))
+    points = [at, *net.route(at)[0], net.target]
+    count, done = itertools.count(), set()
+    heap = [(0, next(count), i, at, 0) for i, c in enumerate(net.cells) if net.inside(c, at)]
+    while heap:
+        _, _, i, here, gone = heapq.heappop(heap)
+        if i in done: continue
+        done.add(i)
+        if i in net.goals: return sum(math.dist(a, b) for a, b in zip(points, points[1:])) / 4096, (gone + pf.far_off(here, net.target)) / 4096
+        for k, left, right in net.next[i]:
+            to = pf.nearest(here, left, right)
+            far = gone + pf.far_off(here, to)
+            heapq.heappush(heap, (far + pf.far_off(to, net.target), next(count), k, to, far))
+    raise ValueError('no way to the patch')
+
+
 Choice = collections.namedtuple('Choice', 'tag empty ago blocked blocked_em distance scan listed line touching edges')
 
 
@@ -298,6 +328,8 @@ def judge(taken, others, sweep, say, idea, base):
                       'ties by tag': lambda c: (late(c), whole(c) + c.blocked, c.tag),
                       'ties by unit list, first': lambda c: (late(c), whole(c) + c.blocked, c.listed),
                       'ties by unit list, last': lambda c: (late(c), whole(c) + c.blocked, -c.listed),
+                      'path pulled tight': lambda c: (late(c), int(way_lengths(*c.line)[0]) if c.blocked else whole(c), c.scan),
+                      'length of the search': lambda c: (late(c), int(way_lengths(*c.line)[1]) if c.blocked else whole(c), c.scan),
                       'blocked counts 2.2 more': lambda c: (late(c), int(c.distance + 2.2 * c.blocked), c.scan)}.items():
         idea(name, min([taken] + others, key=key) is taken)
 
