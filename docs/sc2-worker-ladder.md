@@ -225,7 +225,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [x] The first miner left late because the patch was still taken when it came back: SC2 frees a patch on the loop the cargo appears, 8 loops before the miner walks, and locks nothing after it
 - [x] Two faults, not one, and in every run with more than one worker at a patch, not only at the game start
 
-**3 — #925: Share out 8, 12 and 16 workers over the patches exactly as SC2** (levels C0 and C1 were #903, done on 2026-12-29)
+**3 — #927: Share out 8, 12 and 16 workers over the patches exactly as SC2** (levels C0 and C1 were #903; how a worker sees the others, and what it does when no patch is worth going to, was #925; both done on 2026-12-29. Before #927 comes #857, the order in which SC2 handles its workers)
 
 - [ ] **Levels C2 to C5, one at a time.** C0 and C1 are done, see below. Every wrong choice left gets a named kind, as the walks have
 - [x] **Level C2 sorted, our reading (2026-12-29):** of its 60 wrong picks 11 had a blocked line only, 36 were two or more workers sent on in one loop, 13 both, none neither. The game was right with those sent on together, the test judged each alone (`TwoSentOnInOneLoopTest`, the smallest case). C2 is 14 now, a blocked line in each: 11 sent on alone, 3 groups; 2 groups are not known
