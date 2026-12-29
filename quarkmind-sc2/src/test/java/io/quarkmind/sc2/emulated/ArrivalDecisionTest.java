@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,14 +24,29 @@ class ArrivalDecisionTest {
     private static final float PATCH_HH = 0.5f;
     private static final double RECENTLY_MINED_THRESHOLD = 170.0;
 
+    /** One worker on one row. {@code retargeted}: it was sent on to its patch from another one. */
     record WS(Long target, boolean atDock, boolean carrying, float x, float y, boolean retargeted) {}
 
     /**
+     * Decisions like SC2's, other ones, and those not known: they hang on the order in which SC2 handled the workers, or on how long a miner still
+     * needed, and the recording does not have it.
+     */
+    private static final class Count {
+        private int same, differs, notKnown;
+
+        private void add(final boolean known, final boolean likeSc2) {
+            if (!known) {notKnown++;} else if (likeSc2) {same++;} else {differs++;}
+        }
+
+        @Override
+        public String toString() {return "same " + same + ", differs " + differs + ", not known " + notKnown;}
+    }
+
+    /**
      * What it proves: which of SC2's decisions at a taken dock the emulator takes too, shown by recordings in which no enemy lived
-     * (the file says {@code "opponentRemoved": true}): one worker there with 24 loops or fewer left, stay; 26 or more, leave.
-     * What it does not prove: that SC2 always leaves a dock with two or more workers. With 24 and 36 workers on the map it often
-     * stays; {@code decision-facts.py} counts how often.
-     * Rung 2 is open: every arrival that differs stands in the list with its loop.
+     * (the file says {@code "opponentRemoved": true}). Each worker sees the others as SC2 does at its turn, {@link RecordedTurns}.
+     * What it does not prove: anything about the decisions counted as "not known".
+     * Every arrival that differs stands in the list with its loop.
      */
     @Test
     void emDecisionMatchesSC2ArrivalsWithoutAnEnemy() throws IOException {
@@ -38,18 +54,18 @@ class ArrivalDecisionTest {
         Files.readAllLines(PROFILER_DIR.resolve("path-finder-recordings.txt")).stream().filter(l -> !l.isBlank() && !l.startsWith("#"))
              .map(l -> PROFILER_DIR.resolve(l.strip())).filter(ArrivalDecisionTest::hasArrivals).sorted().forEach(files::add);
         compare(files, """
-                arrivals at a taken dock 12644
-                one worker there, 24 loops or fewer left: same 2800, differs 21
-                one worker there, 25 left: same 82, differs 72
-                one worker there, 26 or more left: same 5460, differs 182
-                two or more there: same 3606, differs 421
-                no acceptable patch left: 1375""", """
-                02 workers on map: same patch 168, other patch 0, order not known 0
-                03-05: same patch 281, other patch 14, order not known 2
-                06-08: same patch 363, other patch 43, order not known 10
-                09-12: same patch 604, other patch 34, order not known 0
-                13 or more: same patch 2148, other patch 192, order not known 15
-                sweep: same patch 2654, other patch 266, order not known 0""");
+                arrivals at a taken dock 12631
+                one worker there, 24 loops or fewer left: same 2835, differs 21, not known 0
+                one worker there, 25 left: same 149, differs 0, not known 5
+                one worker there, 26 or more left: same 5551, differs 4, not known 45
+                two or more there: same 4005, differs 1, not known 15
+                no acceptable patch left: 1319""", """
+                02 workers on map: same 168, differs 0, not known 0
+                03-05: same 305, differs 18, not known 39
+                06-08: same 404, differs 43, not known 133
+                09-12: same 630, differs 26, not known 24
+                13 or more: same 2448, differs 79, not known 39
+                sweep: same 2654, differs 266, not known 0""");
     }
 
     private static List<Path> files(Path folder) throws IOException {
@@ -68,18 +84,10 @@ class ArrivalDecisionTest {
     }
 
     private void compare(List<Path> files, String expectedCounts, String expectedPatches) throws IOException {
-        int oneStayAgree = 0, oneStayDisagree = 0;
-        int oneLeaveAgree = 0, oneLeaveDisagree = 0;
-        int oneStayHiAgree = 0, oneStayHiDisagree = 0;
-        int at25Agree = 0, at25Disagree = 0;
-        int twoLeaveAgree = 0, twoLeaveDisagree = 0;
-        int twoStayAgree = 0, twoStayDisagree = 0;
-        List<String> unacceptablePicks = new ArrayList<>();
-        int forcedLeaves = 0;
-        List<String> forcedNotFewest = new ArrayList<>();
-        int total = 0;
-        List<String> exc = new ArrayList<>();
-        Map<String, int[]> picks = new TreeMap<>();
+        List<Count>        stay              = Stream.generate(Count::new).limit(4).toList();   // 24 or fewer left, 25, 26 or more, two or more there
+        Map<String, Count> picks             = new TreeMap<>();
+        List<String>       unacceptablePicks = new ArrayList<>(), forcedNotFewest = new ArrayList<>(), exc = new ArrayList<>();
+        int                forcedLeaves      = 0, total = 0;
 
         for (Path path : files) {
             JsonNode root = MAPPER.readTree(path.toFile());
@@ -87,187 +95,123 @@ class ArrivalDecisionTest {
             String name = path.getFileName().toString();
 
             JsonNode ppN = root.get("patchPositions");
-            JsonNode thN = root.get("thPosition");
             JsonNode obsN = root.get("observations");
-            if (ppN == null || ppN.isEmpty() || obsN == null || obsN.isEmpty() || thN == null) continue;
-
-            boolean hasOrders = false;
-            for (int i = 0; i < Math.min(200, obsN.size()); i++)
-                if (obsN.get(i).has("orderTargetTag")) { hasOrders = true; break; }
-            if (!hasOrders) continue;
+            if (ppN == null || ppN.isEmpty() || obsN == null || obsN.isEmpty() || root.get("thPosition") == null) {continue;}
+            if (IntStream.range(0, Math.min(200, obsN.size())).noneMatch(i -> obsN.get(i).has("orderTargetTag"))) {continue;}
 
             List<Long> pTags = new ArrayList<>();
             ppN.fieldNames().forEachRemaining(k -> pTags.add(Long.parseLong(k)));
             Collections.sort(pTags);
             int pc = pTags.size();
-            Map<Long, Integer> t2i = new HashMap<>();
             Point2d[] cen = new Point2d[pc];
             for (int i = 0; i < pc; i++) {
-                t2i.put(pTags.get(i), i);
                 JsonNode pos = ppN.get(String.valueOf(pTags.get(i)));
                 cen[i] = new Point2d((float) pos.get(0).asDouble(), (float) pos.get(1).asDouble());
             }
 
-            Map<Integer, List<JsonNode>> byLoop = new TreeMap<>();
-            for (JsonNode obs : obsN)
-                byLoop.computeIfAbsent(obs.get("gameLoop").asInt(), k -> new ArrayList<>()).add(obs);
-            List<Integer> loops = new ArrayList<>(byLoop.keySet());
+            TreeMap<Integer, List<JsonNode>> byLoop = new TreeMap<>();
+            for (JsonNode obs : obsN) {byLoop.computeIfAbsent(obs.get("gameLoop").asInt(), k -> new ArrayList<>()).add(obs);}
+            List<Integer>       loops = new ArrayList<>(byLoop.keySet());
+            List<Map<Long, WS>> rows  = rows(byLoop.values(), pTags, cen);
+            RecordedTurns       turns = new RecordedTurns(root, loops, rows, pTags, cen);
 
-            Map<Long, WS> prev = new HashMap<>();
-            Map<Long, Long> lastMinedPatch = new HashMap<>();
-            // Seed lastMinedPatch: for carrying workers on the first loop, assign nearest patch
-            if (!byLoop.isEmpty()) {
-                for (JsonNode obs : byLoop.get(loops.get(0))) {
-                    if (obs.get("carrying").asBoolean()) {
-                        long wt2 = obs.get("tag").asLong();
-                        float wx = (float) obs.get("x").asDouble(), wy = (float) obs.get("y").asDouble();
-                        double bestD = Double.MAX_VALUE; long bestP = -1;
-                        for (int j = 0; j < pc; j++) {
-                            double d = Math.sqrt(Math.pow(wx - cen[j].x(), 2) + Math.pow(wy - cen[j].y(), 2));
-                            if (d < bestD) { bestD = d; bestP = pTags.get(j); }
-                        }
-                        if (bestP >= 0) lastMinedPatch.put(wt2, bestP);
-                    }
+            Map<Long, Integer> lastMined = new HashMap<>();   // worker to patch
+            for (var w : rows.get(0).entrySet()) {   // one that carries on the first row comes from the nearest patch
+                if (w.getValue().carrying) {
+                    lastMined.put(w.getKey(), IntStream.range(0, pc).boxed().min(Comparator.comparingDouble(j -> Math.hypot(w.getValue().x - cen[j].x(), w.getValue().y - cen[j].y()))).orElseThrow());
                 }
             }
-            double[] lastHarv = new double[pc];
-            Arrays.fill(lastHarv, Double.NaN);
+            double[] lastHarvest = new double[pc];
+            Arrays.fill(lastHarvest, Double.NEGATIVE_INFINITY);
             RecordedHarvests   harvests = new RecordedHarvests(root);
             Map<Long, Integer> landed   = new HashMap<>();
 
             for (int li = 0; li < loops.size(); li++) {
-                int gl = loops.get(li);
-                Map<Long, WS> curr = new HashMap<>();
-
-                for (JsonNode obs : byLoop.get(gl)) {
-                    long wt = obs.get("tag").asLong();
-                    Long tgt = obs.has("orderTargetTag") && !obs.get("orderTargetTag").isNull()
-                            ? obs.get("orderTargetTag").asLong() : null;
-                    boolean car = obs.get("carrying").asBoolean();
-                    float x = (float) obs.get("x").asDouble();
-                    float y = (float) obs.get("y").asDouble();
-
-                    boolean dock = false;
-                    if (tgt != null && t2i.containsKey(tgt) && !car)
-                        dock = within(x, y, cen[t2i.get(tgt)].x(), cen[t2i.get(tgt)].y());
-
-                    WS p = prev.get(wt);
-                    boolean rt = false;
-                    if (p != null) {
-                        if (!car && p.carrying) rt = false;
-                        else if (!Objects.equals(p.target, tgt) && !p.carrying) rt = true;
-                        else rt = p.retargeted;
-                        if (car && !p.carrying && p.target != null && t2i.containsKey(p.target)) {
-                            lastHarv[t2i.get(p.target)] = RecordedHarvests.cargoLoop(gl, loops.get(li - 1), landed.get(wt));
-                            lastMinedPatch.put(wt, p.target);
-                        }
-                    }
-                    if (!dock) {landed.remove(wt);}
-                    else if (p == null || !p.atDock || !Objects.equals(p.target, tgt)) {landed.put(wt, gl);}
-                    curr.put(wt, new WS(tgt, dock, car, x, y, rt));
-                }
-
-                List<long[]> arrivals = new ArrayList<>();
+                int           gl   = loops.get(li), row = li;
+                Map<Long, WS> prev = li == 0 ? Map.of() : rows.get(li - 1), curr = rows.get(li);
                 for (var e : curr.entrySet()) {
-                    WS c = e.getValue();
-                    if (!c.atDock) continue;
-                    WS p = prev.get(e.getKey());
-                    if (p == null || !Objects.equals(p.target, c.target) || !p.atDock)
-                        arrivals.add(new long[]{e.getKey(), c.target});
+                    WS p = prev.get(e.getKey()), c = e.getValue();
+                    if (p != null && c.carrying && !p.carrying && p.target != null && pTags.contains(p.target)) {
+                        lastHarvest[pTags.indexOf(p.target)] = RecordedHarvests.cargoLoop(gl, loops.get(li - 1), landed.get(e.getKey()));
+                        lastMined.put(e.getKey(), pTags.indexOf(p.target));
+                    }
+                    if (!c.atDock) {landed.remove(e.getKey());} else if (arrives(p, c)) {landed.put(e.getKey(), gl);}
                 }
 
-                Moment       moment = new Moment(gl, li, curr, pTags, cen, byLoop, loops, lastMinedPatch, lastHarv, harvests);
-                List<SentOn> sentOn = new ArrayList<>();
-                List<String> notFewest = new ArrayList<>();
-                for (long[] ar : arrivals) {
-                    long wt = ar[0];
-                    long pt = ar[1];
-                    int pi = t2i.getOrDefault(pt, -1);
-                    if (pi < 0) continue;
-
-                    boolean hasOccupant = false;
-                    for (var e : curr.entrySet()) {
-                        if (e.getKey().longValue() == wt) continue;
-                        WS c2 = e.getValue();
-                        if (Objects.equals(c2.target, pt) && c2.atDock && !c2.carrying)
-                            { hasOccupant = true; break; }
-                    }
-                    if (!hasOccupant) continue;
-
-                    boolean sc2Left = false;
-                    Long newTgt = null;
-                    int leftAfter = 0;
-                    for (int fi = li + 1; fi < Math.min(li + 4, loops.size()); fi++) {
-                        for (JsonNode fo : byLoop.get(loops.get(fi))) {
-                            if (fo.get("tag").asLong() == wt) {
-                                Long ft = fo.has("orderTargetTag") && !fo.get("orderTargetTag").isNull()
-                                        ? fo.get("orderTargetTag").asLong() : null;
-                                if (ft != null && ft != pt) { sc2Left = true; newTgt = ft; leftAfter = loops.get(fi) - gl; }
-                                break;
-                            }
-                        }
-                        if (sc2Left) break;
-                    }
-
-                    // Build PatchInfo[]
-                    WorkerSimulation.PatchInfo[] pis = moment.seenBy(wt, Map.of());
-
-                    WS ws = curr.get(wt);
-                    var emDec = WorkerSimulation.evaluateArrival(new Point2d(ws.x, ws.y), pi, pis);
-                    boolean emLeft = emDec.leave();
-                    if (sc2Left) {
-                        sentOn.add(new SentOn(new SentOnTogether.Arrival(wt, new Point2d(ws.x, ws.y), pi, before -> moment.seenBy(wt, before)),
-                                              t2i.getOrDefault(newTgt, -1), emLeft ? emDec.targetPatchIndex() : SentOnTogether.STAYS));
-                    }
-                    int occ = pis[pi].workersAtDock();
-                    double mlr = pis[pi].harvesterLr();
-                    if (Double.isNaN(mlr)) mlr = 45;
+                for (var ar : curr.entrySet()) {
+                    long      wt    = ar.getKey();
+                    WS        ws    = ar.getValue();
+                    if (li + 1 == loops.size() || !turns.landsOn(li, wt)) {continue;}   // on the last row nobody sees what SC2 does
+                    List<Long> there = curr.entrySet().stream().filter(e -> e.getKey() != wt && e.getValue().atDock && ws.target.equals(e.getValue().target)).map(Map.Entry::getKey).toList();
+                    if (there.isEmpty()) {continue;}
+                    int pi = pTags.indexOf(ws.target);
                     total++;
-                    if (leftAfter > 1) {exc.add(String.format("late %s L%d SC2=leaves after %d loops EM=at once", name, gl, leftAfter));}
 
-                    if (occ >= 2) {
-                        if (sc2Left && emLeft) {
-                            twoLeaveAgree++;
-                            int em = emDec.targetPatchIndex();
-                            boolean anyAcceptable = false;
-                            for (int j = 0; j < pc; j++) {
-                                if (j != pi && pis[j].isAcceptable()) {anyAcceptable = true;}
-                            }
-                            if (anyAcceptable && !pis[em].isAcceptable()) {
-                                unacceptablePicks.add(String.format("%s L%d", name, gl));
-                            }
-                            if (!anyAcceptable) {
-                                forcedLeaves++;
-                                int fewest = Integer.MAX_VALUE;
-                                for (int j = 0; j < pc; j++) {
-                                    if (j != pi) {fewest = Math.min(fewest, thereOrSent(pis[j]));}
-                                }
-                                if (thereOrSent(pis[em]) != fewest || thereOrSent(pis[t2i.get(newTgt)]) != fewest) {
-                                    notFewest.add(String.format("%s L%d", name, gl));
-                                }
-                            }
-                        }
-                        else if (sc2Left) { twoLeaveDisagree++; exc.add(String.format("2+ %s L%d lr=%.0f SC2=leave EM=stay", name, gl, mlr)); }
-                        else if (!emLeft) twoStayAgree++;
-                        else { twoStayDisagree++; exc.add(String.format("2+ %s L%d SC2=stay EM=leave", name, gl)); }
-                    } else if (mlr == 25) {
-                        if (sc2Left == emLeft) at25Agree++;
-                        else { at25Disagree++; exc.add(String.format("25 %s L%d SC2=%s EM=%s", name, gl, sc2Left?"L":"S", emLeft?"L":"S")); }
-                    } else if (mlr <= 24) {
-                        if (sc2Left == emLeft) oneStayAgree++;
-                        else { oneStayDisagree++; exc.add(String.format("lo %s L%d lr=%.0f SC2=%s EM=%s", name, gl, mlr, sc2Left?"L":"S", emLeft?"L":"S")); }
-                    } else {
-                        if (sc2Left && emLeft) {
-                            oneLeaveAgree++;
-                        } else if (sc2Left) { oneLeaveDisagree++; exc.add(String.format("hi %s L%d lr=%.0f SC2=leave EM=stay", name, gl, mlr)); }
-                        else if (!emLeft) oneStayHiAgree++;
-                        else { oneStayHiDisagree++; exc.add(String.format("hi %s L%d lr=%.0f SC2=stay EM=leave", name, gl, mlr)); }
+                    int sc2 = RecordedTurns.STAYS;
+                    for (int fi = li + 1; fi < Math.min(li + 4, loops.size()) && sc2 == RecordedTurns.STAYS; fi++) {
+                        WS then = rows.get(fi).get(wt);
+                        if (then == null || then.target == null || then.target.equals(ws.target)) {continue;}
+                        sc2 = pTags.contains(then.target) ? pTags.indexOf(then.target) : NOT_A_PATCH;
+                        if (loops.get(fi) > gl + 1) {exc.add(String.format("late %s L%d SC2=leaves after %d loops EM=at once", name, gl, loops.get(fi) - gl));}
                     }
+
+                    int[]     belong = new int[pc];
+                    boolean[] lately = new boolean[pc];
+                    for (int j = 0; j < pc; j++) {
+                        long        patch     = pTags.get(j);
+                        int         index     = j;
+                        OptionalInt byAHolder = harvests.lastByAHolder(patch, gl);
+                        belong[j] = (int) curr.entrySet().stream().filter(e -> e.getKey() != wt).filter(e -> Objects.equals(e.getValue().target, patch)
+                                                                                                             || e.getValue().carrying && Objects.equals(lastMined.get(e.getKey()), index)).count();
+                        lately[j] = gl - lastHarvest[j] <= RECENTLY_MINED_THRESHOLD || byAHolder.isPresent() && gl - byAHolder.getAsInt() <= RECENTLY_MINED_THRESHOLD;
+                    }
+                    List<RecordedTurns.Way> ways     = turns.ways(li, wt, pi, belong, lately);
+                    List<Integer>           sentTo   = ways.stream().map(RecordedTurns.Way::to).filter(p -> p != RecordedTurns.STAYS).toList();
+                    boolean                 sc2Left  = sc2 != RecordedTurns.STAYS, known = sentTo.isEmpty() || sentTo.size() == ways.size();
+                    double                  left     = there.stream().mapToDouble(t -> turns.loopsToTheCargo(t, row)).map(l -> Double.isNaN(l) ? Double.POSITIVE_INFINITY : l).min().orElseThrow();
+                    int                     kind     = there.size() > 1 ? 3 : left <= 24 ? 0 : left == 25 ? 1 : 2;
+                    stay.get(kind).add(known, sc2Left != sentTo.isEmpty());
+                    if (!known || sc2Left == sentTo.isEmpty()) {
+                        exc.add(String.format("%s %s L%d%s SC2=%s EM=%s", List.of("lo", "25", "hi", "2+").get(kind), name, gl, kind == 0 || kind == 2 ? String.format(" lr=%.0f", left) : "",
+                                              sc2Left ? "leave" : "stay", !known ? "not known" : sentTo.isEmpty() ? "stay" : "leave"));
+                    }
+                    if (!sc2Left || sentTo.isEmpty()) {continue;}
+
+                    boolean onePatch = sentTo.size() == 1;   // SC2 sends it on, so only the ways that do can be SC2's; whether it leaves is counted above
+                    picks.computeIfAbsent(name.startsWith("sweep") ? "sweep" : onMap(curr.size()), k -> new Count()).add(onePatch || !sentTo.contains(sc2), sentTo.contains(sc2));
+                    if (!onePatch || sentTo.get(0) != sc2) {
+                        exc.add(String.format("patch %s L%d from P%d SC2=P%d EM=%s", name, gl, pi, sc2, sentTo.stream().map(p -> "P" + p).collect(java.util.stream.Collectors.joining(" or "))));
+                    }
+                    if (there.size() < 2 || !onePatch) {continue;}
+                    WorkerSimulation.PatchInfo[] seen   = ways.stream().filter(way -> way.to() != RecordedTurns.STAYS).findFirst().orElseThrow().seen();
+                    int                          em     = sentTo.get(0);
+                    List<Integer>                others = IntStream.range(0, pc).filter(j -> j != pi).boxed().toList();
+                    if (others.stream().anyMatch(j -> seen[j].isAcceptable())) {
+                        if (!seen[em].isAcceptable()) {unacceptablePicks.add(String.format("%s L%d", name, gl));}
+                        continue;
+                    }
+                    forcedLeaves++;
+                    int fewest = others.stream().mapToInt(j -> thereOrSent(seen[j])).min().orElseThrow();
+                    if (thereOrSent(seen[em]) != fewest || sc2 < 0 || thereOrSent(seen[sc2]) != fewest) {forcedNotFewest.add(String.format("%s L%d", name, gl));}
                 }
-                if (sentOn.size() == 1) {forcedNotFewest.addAll(notFewest);}   // with several, each sees where those before it were sent
-                whichPatches(picks, exc, name, curr.size(), gl, sentOn);
-                prev = curr;
             }
+        }
+
+        String counts = """
+                arrivals at a taken dock %d
+                one worker there, 24 loops or fewer left: %s
+                one worker there, 25 left: %s
+                one worker there, 26 or more left: %s
+                two or more there: %s
+                no acceptable patch left: %d
+                """.formatted(total, stay.get(0), stay.get(1), stay.get(2), stay.get(3), forcedLeaves).strip();
+        String patches = picks.entrySet().stream().map(e -> e.getKey() + ": " + e.getValue()).collect(java.util.stream.Collectors.joining("\n"));
+        if (Boolean.getBoolean("arrivals.write")) {   // to look at a change before it is taken over by hand
+            Path out = Path.of("target/arrivals");
+            Files.createDirectories(out);
+            Files.write(out.resolve("differences.txt"), exc);
+            Files.write(out.resolve("not-fewest.txt"), forcedNotFewest);
+            Files.writeString(out.resolve("counts.txt"), counts + "\n" + patches + "\n" + String.join("\n", levels(stay, picks)) + "\n");
         }
 
         // Every arrival on which SC2 and the emulator differ, about staying or leaving or about the patch, by recording and loop.
@@ -278,129 +222,65 @@ class ArrivalDecisionTest {
         // These recorded arrivals go against "the patch with the fewest workers". Open, on the ladder at rung 3.
         assertThat(forcedNotFewest).as("forced leaves where SC2 or the EM skipped the fewest-worker patch").containsExactlyElementsOf(listed("arrival-not-fewest-noenemy.txt"));
 
-        // The sweep rows cover only the time around each arrival. What was mined between them comes from RecordedHarvests.
         // Exact, not limits: an open gap must not move unnoticed. A new recording may change them; a change of the
-        // emulator may only move an arrival from "differs" to "same".
-        assertEquals(expectedCounts, """
-                arrivals at a taken dock %d
-                one worker there, 24 loops or fewer left: same %d, differs %d
-                one worker there, 25 left: same %d, differs %d
-                one worker there, 26 or more left: same %d, differs %d
-                two or more there: same %d, differs %d
-                no acceptable patch left: %d
-                """.formatted(total, oneStayAgree, oneStayDisagree, at25Agree, at25Disagree, oneLeaveAgree + oneStayHiAgree,
-                              oneLeaveDisagree + oneStayHiDisagree, twoLeaveAgree + twoStayAgree,
-                              twoLeaveDisagree + twoStayDisagree, forcedLeaves).strip());
-        assertEquals(expectedPatches, picks.entrySet().stream().map(e -> e.getKey() + ": same patch " + e.getValue()[0] + ", other patch " + e.getValue()[1] + ", order not known " + e.getValue()[2])
-                                      .collect(java.util.stream.Collectors.joining("\n")));
-        levelsInTheLadder(new int[][]{{oneStayAgree, oneStayDisagree}, {at25Agree, at25Disagree},
-                                      {oneLeaveAgree + oneStayHiAgree, oneLeaveDisagree + oneStayHiDisagree},
-                                      {twoLeaveAgree + twoStayAgree, twoLeaveDisagree + twoStayDisagree}}, picks);
-    }
-
-
-    /** The levels of rungs 2 to 4 in the ladder say what is counted here, smallest scenario first. A level is reached at 0. */
-    private static void levelsInTheLadder(int[][] stay, Map<String, int[]> picks) throws IOException {
-        String[]   stays   = {"24 loops or fewer left", "exactly 25 left", "26 or more left"};
-        String[][] choices = {{"02 workers on map", "2 workers on the map"}, {"03-05", "3 to 5 workers"}, {"06-08", "6 to 8 workers"},
-                              {"09-12", "9 to 12 workers"}, {"13 or more", "13 workers or more"}};
-        List<String> rows = new ArrayList<>(List.of("| Level | Reached when no decision differs any more | Differs now | State |", "|---|---|---|---|"));
-        for (int i = 0; i < 4; i++) {
-            rows.add(level("S" + (i + 1), "Stay or leave: " + (i < 3 ? "one worker there, " + stays[i] : "two or more there"), stay[i]));
-        }
-        for (int i = 0; i < 5; i++) {rows.add(level("C" + (i + 1), "Which patch: " + choices[i][1], picks.get(choices[i][0])));}
-        rows.add(level("C0", "Which patch: sweeps, one worker mines and one arrives", picks.get("sweep")));
+        // emulator may only move an arrival to "same".
+        assertEquals(expectedCounts, counts);
+        assertEquals(expectedPatches, patches);
         String ladder = Files.readString(Path.of("../docs/sc2-worker-ladder.md"));
         String begin  = "<!-- decisions: held by ArrivalDecisionTest -->\n";
-        assertEquals(String.join("\n", rows), ladder.substring(ladder.indexOf(begin) + begin.length(), ladder.indexOf("\n<!-- end of decisions -->")));
+        assertEquals(String.join("\n", levels(stay, picks)), ladder.substring(ladder.indexOf(begin) + begin.length(), ladder.indexOf("\n<!-- end of decisions -->")));
     }
 
-    /** {@code counts}: same, other and, for the choice of patch, not known. What is not known is not right: with it a level is not reached. */
-    private static String level(String name, String what, int[] counts) {
-        int    differs  = counts[1], unknown = counts.length > 2 ? counts[2] : 0;
-        String notKnown = unknown == 0 ? "" : ", " + unknown + " not known";
-        return "| %s | %s | %d of %d%s | %s |".formatted(name, what, differs, counts[0] + differs + unknown, notKnown,
-                                                         differs + unknown == 0 ? "**reached**" : differs + " to go" + notKnown);
+    private static final int NOT_A_PATCH = -2;
+
+    /** Every row of the recording: who is where, at a dock or not, and whether it was sent on to its patch. */
+    private static List<Map<Long, WS>> rows(final Collection<List<JsonNode>> observations, final List<Long> patches, final Point2d[] centres) {
+        List<Map<Long, WS>> rows = new ArrayList<>();
+        Map<Long, WS>       prev = Map.of();
+        for (List<JsonNode> loop : observations) {
+            Map<Long, WS> curr = new HashMap<>();
+            for (JsonNode obs : loop) {
+                long    tag     = obs.get("tag").asLong();
+                Long    target  = obs.hasNonNull("orderTargetTag") ? obs.get("orderTargetTag").asLong() : null;
+                boolean carries = obs.get("carrying").asBoolean();
+                float   x       = (float) obs.get("x").asDouble(), y = (float) obs.get("y").asDouble();
+                int     patch   = target == null ? -1 : patches.indexOf(target);
+                WS      p       = prev.get(tag);
+                boolean newOne  = p != null && !p.carrying && p.target != null && !Objects.equals(p.target, target);   // out of nothing it is the recorder's order, not SC2's
+                boolean sentOn  = p != null && (carries || !p.carrying) && (newOne || p.retargeted);
+                curr.put(tag, new WS(target, patch >= 0 && !carries && within(x, y, centres[patch].x(), centres[patch].y()), carries, x, y, sentOn));
+            }
+            rows.add(curr);
+            prev = curr;
+        }
+        return rows;
+    }
+
+    private static boolean arrives(final WS before, final WS now) {return before == null || !before.atDock || !Objects.equals(before.target, now.target);}
+
+    /** The levels of rungs 2 to 4 in the ladder say what is counted here, smallest scenario first. A level is reached at 0. */
+    private static List<String> levels(final List<Count> stay, final Map<String, Count> picks) {
+        String[]     stays   = {"one worker there, 24 loops or fewer left", "one worker there, exactly 25 left", "one worker there, 26 or more left", "two or more there"};
+        String[][]   choices = {{"02 workers on map", "2 workers on the map"}, {"03-05", "3 to 5 workers"}, {"06-08", "6 to 8 workers"},
+                                {"09-12", "9 to 12 workers"}, {"13 or more", "13 workers or more"}};
+        List<String> rows    = new ArrayList<>(List.of("| Level | Reached when no decision differs any more | Differs now | State |", "|---|---|---|---|"));
+        for (int i = 0; i < 4; i++) {rows.add(level("S" + (i + 1), "Stay or leave: " + stays[i], stay.get(i)));}
+        for (int i = 0; i < 5; i++) {rows.add(level("C" + (i + 1), "Which patch: " + choices[i][1], picks.get(choices[i][0])));}
+        rows.add(level("C0", "Which patch: sweeps, one worker mines and one arrives", picks.get("sweep")));
+        return rows;
+    }
+
+    /** What is not known is not right: with it a level is not reached. */
+    private static String level(final String name, final String what, final Count count) {
+        String notKnown = count.notKnown == 0 ? "" : ", " + count.notKnown + " not known";
+        return "| %s | %s | %d of %d%s | %s |".formatted(name, what, count.differs, count.same + count.differs + count.notKnown, notKnown,
+                                                         count.differs + count.notKnown == 0 ? "**reached**" : count.differs + " to go" + notKnown);
     }
 
     private static int thereOrSent(WorkerSimulation.PatchInfo patch) {return patch.workersAtDock() + patch.sentThere();}
 
     private static String onMap(int workers) {
         return workers <= 2 ? "02 workers on map" : workers <= 5 ? "03-05" : workers <= 8 ? "06-08" : workers <= 12 ? "09-12" : "13 or more";
-    }
-
-    /**
-     * The choice of patch on one loop, counted once as same (0), other (1) or not known (2). A worker sent on alone: its patch. Several sent on
-     * together: the patches handed out, and only when they do not hang on the order, which nobody knows.
-     */
-    private static void whichPatches(Map<String, int[]> picks, List<String> exc, String name, int workers, int loop, List<SentOn> sentOn) {
-        if (sentOn.isEmpty() || sentOn.size() == 1 && sentOn.get(0).em == SentOnTogether.STAYS) {return;}   // staying is counted above
-        int[] count = picks.computeIfAbsent(name.startsWith("sweep") ? "sweep" : onMap(workers), k -> new int[3]);
-        if (sentOn.size() == 1) {
-            SentOn one = sentOn.get(0);
-            count[one.sc2 == one.em ? 0 : 1]++;
-            if (one.sc2 != one.em) {exc.add(String.format("patch %s L%d from P%d SC2=P%d EM=P%d", name, loop, one.arrival.from(), one.sc2, one.em));}
-            return;
-        }
-        String      sc2  = SentOnTogether.written(sentOn.stream().map(SentOn::sc2).toList());
-        String      from = SentOnTogether.written(sentOn.stream().map(s -> s.arrival.from()).toList());
-        Set<String> em   = SentOnTogether.patchesHandedOut(sentOn.stream().map(SentOn::arrival).toList());
-        int         kind = em.size() > 1 ? 2 : em.contains(sc2) ? 0 : 1;
-        count[kind]++;
-        if (kind > 0) {exc.add(String.format("%s %s L%d from %s SC2=%s EM=%s", kind == 1 ? "together" : "order", name, loop, from, sc2, String.join(" or ", em)));}
-    }
-
-    /** A worker SC2 sent on: where to, and where the emulator sends it when nobody else is sent on. */
-    private record SentOn(SentOnTogether.Arrival arrival, int sc2, int em) {}
-
-    /** One recorded loop. */
-    private record Moment(int loop, int index, Map<Long, WS> workers, List<Long> patches, Point2d[] centres, Map<Integer, List<JsonNode>> byLoop, List<Integer> loops,
-                          Map<Long, Long> lastMinedPatch, double[] lastHarvest, RecordedHarvests harvests) {
-
-        /** The patches as one worker finds them when the given others (tag to patch) have been sent on already on this loop. */
-        WorkerSimulation.PatchInfo[] seenBy(long worker, Map<Long, Integer> sentOn) {
-            WorkerSimulation.PatchInfo[] infos = new WorkerSimulation.PatchInfo[patches.size()];
-            for (int j = 0; j < infos.length; j++) {
-                long    patch    = patches.get(j);
-                int     atDock   = 0, sentThere = 0, total = 0;
-                double  left     = Double.NaN;
-                for (var e : workers.entrySet()) {
-                    if (e.getKey() == worker) {continue;}
-                    WS      other = e.getValue();
-                    Integer to    = sentOn.get(e.getKey());
-                    if (to != null) {
-                        if (to == j) {
-                            total++;
-                            sentThere++;
-                        }
-                    } else if (Objects.equals(other.target, patch)) {
-                        total++;
-                        if (other.carrying) {continue;}
-                        if (other.atDock) {
-                            atDock++;
-                            double lr = findCarryLoop(e.getKey(), byLoop, loops, index, loop);
-                            if (!Double.isNaN(lr) && (Double.isNaN(left) || lr < left)) {left = lr;}
-                        } else if (other.retargeted) {sentThere++;}
-                    } else if (other.carrying && Objects.equals(lastMinedPatch.get(e.getKey()), patch)) {total++;}
-                }
-                OptionalInt byAHolder = harvests.lastByAHolder(patch, loop);
-                boolean recentlyMined = !Double.isNaN(lastHarvest[j]) && loop - lastHarvest[j] <= RECENTLY_MINED_THRESHOLD
-                                        || byAHolder.isPresent() && loop - byAHolder.getAsInt() <= RECENTLY_MINED_THRESHOLD;
-                infos[j] = new WorkerSimulation.PatchInfo(SC2Fixed.fromFloat(centres[j].x()), SC2Fixed.fromFloat(centres[j].y()), false, atDock, left, sentThere, total, recentlyMined);
-            }
-            return infos;
-        }
-    }
-
-    private static double findCarryLoop(long tag, Map<Integer, List<JsonNode>> byLoop,
-                                        List<Integer> loops, int fromIdx, int gl) {
-        for (int fi = fromIdx; fi < Math.min(fromIdx + 100, loops.size()); fi++) {
-            for (JsonNode fo : byLoop.get(loops.get(fi))) {
-                if (fo.get("tag").asLong() == tag && fo.get("carrying").asBoolean())
-                    return loops.get(fi) - gl;
-            }
-        }
-        return Double.NaN;
     }
 
     private static boolean within(float wx, float wy, float px, float py) {

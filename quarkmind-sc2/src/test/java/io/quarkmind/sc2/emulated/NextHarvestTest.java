@@ -194,13 +194,20 @@ class NextHarvestTest {
     private static Map<String, List<Row>> run(int workers, boolean bottom) {
         WorkerSimulation       sim  = started(workers, bottom);
         Map<String, List<Row>> rows = new TreeMap<>();
-        for (SimulatedWorker w : sim.allWorkers()) {rows.put(w.tag, new ArrayList<>(List.of(row(w))));}
-        sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> rows.get(tag).add(row(sim.worker(tag))));
+        Map<String, MineralPatch> order = new java.util.HashMap<>();   // as SC2 shows it: an order given on one loop is seen on the next
+        for (SimulatedWorker w : sim.allWorkers()) {
+            rows.put(w.tag, new ArrayList<>(List.of(row(w, w.assignedPatch))));
+            order.put(w.tag, w.assignedPatch);
+        }
+        sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> {
+            SimulatedWorker w = sim.worker(tag);
+            rows.get(tag).add(row(w, order.put(tag, w.assignedPatch)));
+        });
         for (int t = 0; t * SimulatedWorker.LOOPS_PER_TICK < LOOPS; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}
         return rows;
     }
 
-    private static Row row(SimulatedWorker w) {
-        return new Row(w.posXFp, w.posYFp, w.cargo > 0 ? null : w.assignedPatch, w.cargo > 0);
+    private static Row row(SimulatedWorker w, MineralPatch order) {
+        return new Row(w.posXFp, w.posYFp, w.cargo > 0 ? null : order, w.cargo > 0);
     }
 }

@@ -13,7 +13,7 @@ Checked for each file, counted from the rows and not taken from the name:
   workers   as many different workers as -Dtrace.workers asked for
   loops     no loop is missing between the first and the last (sweeps and timed arrivals record parts on purpose)
   no rows   a file without rows per loop holds what it is there for instead (NO_ROWS)
-  options   all launches of one set-up have the same options, except -Dpick.skipbase
+  options   all launches of one set-up have the same options, except -Dpick.skipbase and the random seed: one scenario may have many seeds
 
 And over all of them: the enemy has no effect. Launches of one set-up on one base are compared loop by loop. Two launches may
 part early, when chance decides which worker is first at a dock. None may part once an enemy unit has been there.
@@ -109,7 +109,7 @@ def main():
         if 'setup' in f: groups[f['setup']].append(f)
     options = collections.defaultdict(set)
     for (setup, _), g in groups.items():
-        for f in g: options[setup].add(json.dumps(f['options'], sort_keys=True))
+        for f in g: options[setup].add(json.dumps({k: v for k, v in f['options'].items() if k != 'starcraft.sc2.random-seed'}, sort_keys=True))   # one scenario, many seeds
     wrong += ['%s: launches with different options: %s' % (s, sorted(o)) for s, o in options.items() if len(o) > 1]
     equal = early = races = 0
     latest = (0, '')

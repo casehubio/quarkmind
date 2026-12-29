@@ -68,14 +68,19 @@ class GameStartTest {
      * 500 loops, else the first loop on which it does not, with "late" when the emulator does the same as SC2 one loop later for the next ten
      * loops and "other" when it does something else. Nobody is late since #924, and since #925 all go to SC2's patches: the
      * bottom base is exact, and on the top base only (-1,3) is not, which goes to the right patch another way round (rung 1p). The number is the loops on which a worker stands where SC2's does, of 6000.
+     * The workers are handled in the order the recording has: two land together on loop 46, and who comes first gets the free patch.
      */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
-            top-a | 5547 | '(-2,3) exact, (-1,3) 47 other, (0,3) exact, (1,3) exact, (2,3) exact, (3,-3) exact, (3,-2) exact, (3,-1) exact, (3,0) exact, (3,1) exact, (3,2) exact, (3,3) exact'
-            bot-a | 6000 | '(-2,3) exact, (-1,3) exact, (0,3) exact, (1,3) exact, (2,3) exact, (3,3) exact, (3,2) exact, (3,1) exact, (3,0) exact, (3,-1) exact, (3,-2) exact, (3,-3) exact'
+            top-a, top-b | 5547 | '(-2,3) exact, (-1,3) 47 other, (0,3) exact, (1,3) exact, (2,3) exact, (3,-3) exact, (3,-2) exact, (3,-1) exact, (3,0) exact, (3,1) exact, (3,2) exact, (3,3) exact'
+            bot-a, bot-b | 6000 | '(-2,3) exact, (-1,3) exact, (0,3) exact, (1,3) exact, (2,3) exact, (3,3) exact, (3,2) exact, (3,1) exact, (3,0) exact, (3,-1) exact, (3,-2) exact, (3,-3) exact'
             """)
-    void afterTheFirstWalkMostWorkersAreExactAndTheOthersGoElsewhere(String recording, int equal, String expected) throws Exception {
-        Start               start  = start(recording);
+    void afterTheFirstWalkMostWorkersAreExactAndTheOthersGoElsewhere(String recordings, int equal, String expected) throws Exception {
+        for (String recording : recordings.split(", ")) {comparedWithSc2(recording, equal, expected);}
+    }
+
+    private static void comparedWithSc2(String recording, int equal, String expected) throws Exception {
+        Start               start  = start(recording, 42, true);
         Map<String, String> actual = new LinkedHashMap<>();
         int                 same   = 0;
         for (var worker : start.sc2.entrySet()) {
@@ -89,9 +94,9 @@ class GameStartTest {
     }
 
     /**
-     * Open: the pinned score above holds for the emulator's seed 42. The workers from (-1,3) and (3,-1) land at the taken P4 on loop 46, both of
-     * them, and one free patch is left. Which of the two gets it is decided by the shuffle here; in SC2 it is (-1,3) on both bases, in both
-     * launches. So there are two starts, by seed, and no rule yet (rung 3, #903; SC2's order of units, #857). One score per base when it is found.
+     * Without SC2's order there are two starts, by our own shuffle: the workers from (-1,3) and (3,-1) land at the taken P4 on loop 46, both of
+     * them, and one free patch is left. Who is handled first gets it. With SC2's order it is the right one, see above. Open is how SC2 makes
+     * its order out of the seed (#857); one score for each base when that is known.
      */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
@@ -202,7 +207,10 @@ class GameStartTest {
 
     static Start start(String recording) throws Exception {return start(recording, 42);}   // the seed WorkerSimulation starts with
 
-    private static Start start(String recording, long seed) throws Exception {
+    private static Start start(String recording, long seed) throws Exception {return start(recording, seed, false);}
+
+    /** {@code sc2Order}: the workers are handled on every loop in the order in which SC2 handled them, which the recording has. */
+    private static Start start(String recording, long seed, boolean sc2Order) throws Exception {
         JsonNode root;
         try (InputStream in = GameStartTest.class.getResourceAsStream("/profiler/noenemy/start-12w-" + recording + "-run1.json")) {
             root = new ObjectMapper().readTree(in);
@@ -238,6 +246,22 @@ class GameStartTest {
                                        .map(p -> patchAt((float) p.get(0).asDouble(), (float) p.get(1).asDouble())).toList();
         Map<String, List<Pos>> traces = new HashMap<>();
         for (int i = 0; i < 12; i++) {traces.put(tags.get(i), new ArrayList<>(List.of(position(sim.workerPositions().get(i)))));}
+        if (sc2Order) {
+            Map<Long, String> names = new HashMap<>();   // who starts on the same place is the same worker
+            byTag.forEach((tag, rows) -> traces.forEach((name, trace) -> {if (trace.get(0).equals(position(rows.get(0)))) {names.put(tag, name);}}));
+            List<List<String>> order = new ArrayList<>();
+            for (JsonNode list : root.get("patchObservations")) {
+                assertEquals(order.size(), list.get("gameLoop").asInt());
+                order.add(list.get("rawOrder").valueStream().map(t -> names.get(t.asLong())).filter(java.util.Objects::nonNull).toList());
+            }
+            sim.turnOrder = all -> {
+                int row = traces.get("w-0").size();   // the one this loop makes
+                if (row >= order.size()) {return;}    // the last tick goes on past the recording
+                List<String> now = order.get(row);
+                assertEquals(all.size(), now.size());
+                all.sort(Comparator.comparingInt(w -> now.indexOf(w.tag)));
+            };
+        }
         sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> traces.get(tag).add(position(pos)));
         int loops = sc2.values().iterator().next().size();
         for (int t = 0; traces.get("w-0").size() < loops; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}

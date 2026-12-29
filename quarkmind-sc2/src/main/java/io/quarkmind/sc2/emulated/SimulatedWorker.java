@@ -150,6 +150,7 @@ class SimulatedWorker {
     double walkStartLoop;
     double waitingSinceLoop;
     double landedLoop;      // when it last arrived at a patch
+    double handledLoop;     // the last loop on which it had its turn
     double geyserWaitStartLoop = -1;
     Point2d gasEntryPosition;
     double walkToPatchAccum;

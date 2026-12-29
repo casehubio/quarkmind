@@ -818,10 +818,13 @@ class WorkerSimulation {
         physGasIncome             = 0;
     }
 
+    /** In which order the workers are handled on a loop: a new one each time, as in SC2 (physics doc §1b). A test may give the recorded one. */
+    java.util.function.Consumer<List<SimulatedWorker>> turnOrder = all -> Collections.shuffle(all, rng);
+
     void stepOneLoop(double currentLoop) {
         this.currentTickStartLoop = currentLoop;
 
-        Collections.shuffle(physMineralWorkers, rng);
+        turnOrder.accept(physMineralWorkers);
         for (SimulatedWorker w : physMineralWorkers) {
             physMineralIncome += stepOneMineralLoop(w, currentLoop);
         }
@@ -853,6 +856,7 @@ class WorkerSimulation {
             || w.task == WorkerTask.SCOUTING || w.task == WorkerTask.TRANSFERRING) {return 0;}
         if (w.task == WorkerTask.HARVESTING_GAS || w.task == WorkerTask.RETURNING_GAS
             || w.task == WorkerTask.DEPOSITING_GAS) {return 0;}
+        w.handledLoop = currentLoop;
 
         double  income       = 0;
         boolean loopConsumed = false;
@@ -878,45 +882,15 @@ class WorkerSimulation {
                         } else {
                             w.resetVelocity(); w.currentSpeed = 0;
                             w.position = w.targetPosition; w.syncFpFromPosition();
-                            w.landedLoop = currentLoop;
-                            tryStartMining(w, currentLoop);
+                            landed(w, currentLoop);
                         }
                     }
                     continue;
                 }
                 if (w.currentSpeed > 0) { w.resetVelocity(); w.currentSpeed = 0; w.position = w.targetPosition; w.syncFpFromPosition(); }
                 if (!w.assignedPatch.miners.contains(w)) {
-                    if (w.waitingSinceLoop <= 0 && !w.assignedPatch.miners.isEmpty()) {
-                        BaseEntry rBase = bases.get(w.baseIndex);
-                        List<MineralPatch> patches = rBase.patches();
-                        int currentIdx = patches.indexOf(w.assignedPatch);
-                        PatchInfo[] pInfos = buildPatchInfos(patches, w, currentLoop);
-                        ArrivalDecision decision = evaluateArrival(w.position, currentIdx, pInfos);
-                        if (decision.leave()) {
-                            if (rerouteCallback != null) {
-                                PatchInfo self = pInfos[currentIdx];
-                                rerouteCallback.onReroute(w.tag, currentLoop, currentIdx, decision.targetPatchIndex(), self.harvesterLr(), self.workersAtDock(), self.totalWorkers() + 1);
-                            }
-                            MineralPatch target = patches.get(decision.targetPatchIndex());
-                            w.assignedPatch = target;
-                            w.rerouted = true;
-                            setTargetWithPathFp(w, miningTargetFp(target, w));
-                            rerouteCount++;
-                            // SC2 makes the first step on this loop too. One that stands at the next patch already has none to make and is there on the next loop.
-                            loopConsumed = isInsidePatchOutline(w.position, target.position);
-                            continue;
-                        }
-                    }
-                    w.rerouted = false;
-                    if (w.waitingSinceLoop <= 0) {
-                        w.waitingSinceLoop = currentLoop;
-                        notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.WAITING_FOR_PATCH, currentLoop);
-                    }
-                    // No later retarget: SC2 retargets within 1–3 loops of arrival at an occupied dock
-                    // or not at all (physics doc §15b VERIFIED, Finding 2). A queued worker stays queued.
-                    tryStartMining(w, currentLoop);
-                    if (!w.assignedPatch.miners.contains(w)) {return income;}
-                    continue;
+                    if (w.waitingSinceLoop <= 0) {landed(w, currentLoop);} else {tryStartMining(w, currentLoop);}
+                    return income;
                 }
                 if (currentLoop >= w.phaseEndLoop) {
                     // As in SC2 the cargo, the order to go home and the free patch come on one loop. The worker stands there with its cargo
@@ -985,6 +959,39 @@ class WorkerSimulation {
     }
 
 
+    /**
+     * The worker is at its patch: it mines, waits or is sent on. SC2 decides this once, on the loop of the landing; the first step to another
+     * patch is made on the next one. One that waits stays (physics doc §15b VERIFIED, Finding 2).
+     */
+    private void landed(SimulatedWorker w, double currentLoop) {
+        w.landedLoop = currentLoop;
+        if (!w.assignedPatch.miners.isEmpty()) {
+            List<MineralPatch> patches    = bases.get(w.baseIndex).patches();
+            int                currentIdx = patches.indexOf(w.assignedPatch);
+            PatchInfo[]        pInfos     = buildPatchInfos(patches, w, currentLoop);
+            ArrivalDecision    decision   = evaluateArrival(w.position, currentIdx, pInfos);
+            if (decision.leave()) {
+                if (rerouteCallback != null) {
+                    PatchInfo self = pInfos[currentIdx];
+                    rerouteCallback.onReroute(w.tag, currentLoop, currentIdx, decision.targetPatchIndex(), self.harvesterLr(), self.workersAtDock(), self.totalWorkers() + 1);
+                }
+                MineralPatch target = patches.get(decision.targetPatchIndex());
+                w.assignedPatch = target;
+                w.rerouted      = true;
+                setTargetWithPathFp(w, miningTargetFp(target, w));
+                rerouteCount++;
+                // A walk that leads nowhere takes a loop too: one that stands at the next patch already is there two loops from now, 12 of 12.
+                if (isInsidePatchOutline(w.position, target.position)) {w.walkStartLoop = currentLoop + 2;}
+                return;
+            }
+        }
+        tryStartMining(w, currentLoop);
+        if (w.assignedPatch.miners.contains(w)) {return;}
+        w.rerouted         = false;
+        w.waitingSinceLoop = currentLoop;
+        notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.WAITING_FOR_PATCH, currentLoop);
+    }
+
     /** Test hook: the worker stands on a recorded deposit point and walks to the given patch from the next loop on. */
     void placeAtDeposit(String tag, int patch, int xFp, int yFp) {
         SimulatedWorker w = workers.get(tag);
@@ -1010,7 +1017,7 @@ class WorkerSimulation {
         WorkerPhase from = w.waitingSinceLoop > 0 ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
         w.assignedPatch.miners.add(w);
         w.rerouted         = false; // a claim lasts for the rerouted trip only
-        w.phaseEndLoop     = currentLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
+        w.phaseEndLoop     = currentLoop + harvestLoops();
         w.waitingSinceLoop = 0;
         notifyPhase(w.tag, from, WorkerPhase.MINING, currentLoop);
     }
@@ -1182,10 +1189,11 @@ class WorkerSimulation {
     void setAssignmentDistanceWeight(double weight) {
         this.assignmentDistanceWeightFp = SC2Fixed.fromString(String.valueOf(weight));
     }
-    // SC2 25-loop contention threshold: on arrival at an occupied dock, if the
-    // occupant has ≥25 loops of mining left the arriving worker leaves for another
-    // patch; if <25 it stays and waits (physics doc §0, decision 2 of #840).
-    static final double CONTENTION_REMAINING_THRESHOLD = 25.0;
+    /**
+     * With so many loops left or fewer the one that mines is waited for: by the worker that lands there, and by one looking for another patch.
+     * Counted as that worker sees it at its turn, see {@link #loopsLeft} (physics doc §0, #925).
+     */
+    static final double WORTH_WAITING_LOOPS = 25.0;
     static final int RECENTLY_MINED_WINDOW = 170;
 
     record ArrivalDecision(boolean leave, int targetPatchIndex) {
@@ -1202,11 +1210,14 @@ class WorkerSimulation {
             int totalWorkers,
             boolean recentlyMined
     ) {
+        /** How many a worker finds at a patch: those at the dock and those sent there count alike, for whether to leave and for where to go. */
+        int workersThereOrSent() {return workersAtDock + sentThere;}
+
         boolean isAcceptable() {
             if (sentThere > 0) {return false;}
             if (depleted) {return false;}
             return workersAtDock == 0
-                   || (workersAtDock == 1 && !Double.isNaN(harvesterLr) && harvesterLr <= 24);
+                   || (workersAtDock == 1 && harvesterLr <= WORTH_WAITING_LOOPS);   // not with NaN, nobody knows
         }
     }
 
@@ -1217,13 +1228,23 @@ class WorkerSimulation {
 
     RerouteCallback rerouteCallback;
 
+    private static double harvestLoops() {return SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;}
+
+    /** How long the miner still needs, for a worker whose turn it is now: one that has not had its own turn on this loop stands as on the last. */
+    private static double loopsLeft(SimulatedWorker miner, double currentLoop) {
+        return miner.phaseEndLoop - (miner.handledLoop == currentLoop ? currentLoop : currentLoop - 1);
+    }
+
     private PatchInfo[] buildPatchInfos(List<MineralPatch> patches, SimulatedWorker arrival, double currentLoop) {
         PatchInfo[] infos = new PatchInfo[patches.size()];
         for (int i = 0; i < patches.size(); i++) {
             MineralPatch p           = patches.get(i);
-            double       harvesterLr = Double.NaN;
+            double       harvesterLr = 0;   // nobody mines there: the last one has finished or the next has not begun
+            boolean      finished    = false;
             if (!p.miners.isEmpty()) {
-                harvesterLr = p.miners.get(0).phaseEndLoop - currentLoop;
+                double left = loopsLeft(p.miners.get(0), currentLoop);
+                finished = left <= 1;       // SC2 shows the cargo one loop after the harvest is over
+                if (!finished && left <= harvestLoops()) {harvesterLr = left;}
             }
             int atDock       = 0;
             int totalWorkers = 0;
@@ -1232,14 +1253,16 @@ class WorkerSimulation {
                 if (other == arrival) {continue;}
                 if (other.assignedPatch == p) {
                     totalWorkers++;
-                    if (p.miners.contains(other) || other.waitingSinceLoop > 0) {
+                    if (p.miners.contains(other)) {
+                        if (!finished) {atDock++;}
+                    } else if (other.waitingSinceLoop > 0) {
                         atDock++;
                     } else if (other.rerouted) {
                         sentThere++;
                     }
                 }
             }
-            boolean recentlyMined = (currentLoop - p.lastMinedLoop) <= RECENTLY_MINED_WINDOW;
+            boolean recentlyMined = finished || (currentLoop - p.lastMinedLoop) <= RECENTLY_MINED_WINDOW;
             infos[i] = new PatchInfo(p.posXFp, p.posYFp, p.isDepleted(), atDock, harvesterLr,
                                      sentThere, totalWorkers, recentlyMined);
         }
@@ -1261,10 +1284,10 @@ class WorkerSimulation {
             boolean lessBusyExists = false;
             for (int i = 0; i < patches.length; i++) {
                 if (i == currentPatch || patches[i].depleted) continue;
-                if (patches[i].workersAtDock < occupants) { lessBusyExists = true; break; }
+                if (patches[i].workersThereOrSent() < occupants) { lessBusyExists = true; break; }
             }
             shouldLeave = lessBusyExists;
-        } else if (occupants >= 1 && (Double.isNaN(minerLr) || minerLr >= CONTENTION_REMAINING_THRESHOLD)) {
+        } else if (occupants >= 1 && !(minerLr <= WORTH_WAITING_LOOPS)) {
             boolean acceptableExists = false;
             for (int i = 0; i < patches.length; i++) {
                 if (i == currentPatch || patches[i].depleted) continue;
@@ -1306,7 +1329,7 @@ class WorkerSimulation {
                 wholeDistance += 1;   // the least it counts in SC2; how much it does count is not known (physics doc §15b)
             }
             boolean acceptable = patches[i].isAcceptable();
-            candidates.add(new Candidate(i, acceptable, patches[i].workersAtDock + patches[i].sentThere,
+            candidates.add(new Candidate(i, acceptable, patches[i].workersThereOrSent(),
                     acceptable && patches[i].recentlyMined, wholeDistance, mapScan[i]));
         }
 

@@ -33,14 +33,26 @@ FACTS = {
     '24 or fewer left': ('One worker at the dock with 24 loops or fewer left: the arriving worker stays. In all 21 cases against it some '
                          'patch had no worker at all, and in 18 of them its own had 3, itself counted ("3 against none").', 2574, 21),
     '25 left, listed before': ("Exactly 25 left and SC2's unit list names the arriving worker before the one at the dock: it leaves. SC2 "
-                               'handles it first, so for it the harvest has one loop more left.', 61, 1),
-    '25 left, listed after': ("Exactly 25 left and SC2's unit list names it after the one at the dock: it stays.", 60, 0),
+                               'handles it first, so for it the harvest has 26 left. In the 7 against it no other patch was worth going to.', 66, 7),
+    '25 left, listed after': ("Exactly 25 left and SC2's unit list names it after the one at the dock: it stays.", 74, 0),
     'unit list: to the front or not': ("SC2's unit list from one loop to the next: it goes through the list and puts some units to the front, each before "
                                        'the last, the others keep their order. Counted by loops. Half of all units go to the front (49.99%), like the toss '
-                                       'of a coin for each. A game with the same random seed repeats the list on every loop (#857).', 108189, 0),
+                                       'of a coin for each. A game with the same random seed repeats the list on every loop (#857).', 204426, 0),
+    'unit list: turned twice when the enemy goes': ('From loop 1 to 2 of a recording, where the recorder removes the enemy, the list is turned twice. '
+                                                    'The workers make one step there as always.', 43, 0),
+    'its turn: nobody there any more': ("The worker sees the others as they stand at its own turn (from here on, where SC2's list order was recorded): those "
+                                        'the list names before it as this row has them, with the orders the next one shows, those after it as they were one '
+                                        'loop earlier. A miner whose cargo shows one loop later has finished and is not there. When that leaves nobody at '
+                                        'the dock the worker stays.', 40, 0),
+    'its turn: 25 or fewer left': ('One there, seen so, and it has 25 loops or fewer left or has not begun: the worker stays. One limit, no toss. All 20 '
+                                   'against it are among the 21 at "24 or fewer left".', 2457, 20),
+    'its turn: 26 or more left': ('One there with 26 or more left: it leaves exactly when another patch is worth going to. Nobody was sent there and '
+                                  'nobody is there, or one with 25 or fewer left.', 1756, 1),
+    'its turn: two or more there': ('Two or more there: it leaves exactly when another patch has fewer, those there and those sent there counted alike.',
+                                    2928, 1),
     'two at the dock, up to 17 workers': ('Two or more at the dock: the arriving worker leaves.', 751, 25),
-    'two at the dock, 24 or 36 workers': ('In a crowd that does not hold: SC2 stays about every second time. When it does is not known '
-                                          '(rung 4). For means leaves, against means stays.', 1465, 1738),
+    'two at the dock, 24 or 36 workers': ('In a crowd SC2 stays about every second time: when no other patch has fewer, see "its turn: two or more there". '
+                                          'For means leaves, against means stays.', 1465, 1738),
     'next harvest': ('The cargo comes 46 loops after the worker is there or after the last cargo at that patch, whichever is later. So a '
                      'patch is free on the loop the cargo appears: the miner still stands there for 8 loops, and nothing locks the patch '
                      'after it. A worker sent on is there one loop after its new order when it need not walk.', 13243, 1),
@@ -48,7 +60,7 @@ FACTS = {
     'pause': ('The first step home comes 8 loops after the cargo, also when another worker already mines there.', 16727, 0),
     'interrupted harvest': ('A harvest that is broken off keeps nothing. Sent back, the worker needs the whole 46 loops from landing to cargo '
                             'again, whether 10, 25 or 40 loops were done; told to return, it has no cargo.', 20, 0),
-    'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 288, 0),
+    'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 331, 0),
     'patch numbers': ('arrival-differences-noenemy.txt numbers the patches by their tags, not as the documents do. Its P0, P1, ... P7 are '
                       'p3 p1 p0 p4 p5 p2 p6 p7 on the bottom base and p3 p2 p4 p1 p6 p7 p5 p0 on the top base, in every recording.', 850, 0),
     'together: two patches': ('Of the workers sent on in one loop no two go to one patch, counted by pairs.', 444, 0),
@@ -112,6 +124,16 @@ IDEAS = {
     'nothing acceptable: all that belong to a patch count': ('Also those on their usual way there or at the nexus, then empty dock first. The emulator did '
                                                              'this until 2026-12-29.', 1017, 163),
     'nothing acceptable: nobody sent there comes first': ('A patch nobody was sent to before any other, then the fewest at the dock.', 983, 197),
+    'its turn: rules': ('Stay or leave where the list order was recorded: right, wrong. By the rules "its turn" above.', 7181, 22),
+    'its turn: all as on this row': ('The same rules, but every other worker is seen as this row has it, whoever comes first.', 7033, 167),
+    'its turn: all as one loop earlier': ('The same, everyone seen as one loop earlier.', 6900, 304),
+    'its turn: in the order of the list turned round': ('The same, those after it in the list seen as on this row and those before it one loop earlier.',
+                                                        6768, 433),
+    'its turn: only those at the dock count': ('With two or more there the worker leaves when another dock has fewer; who was sent there does not count.',
+                                               6884, 319),
+    'its turn: not to a patch with more workers': ('A patch to which more workers belong than to its own, itself counted, is not worth going to. The emulator '
+                                                   'does this. Counted where it is asked: one there with 26 or more left.', 1754, 3),
+    'its turn: the same without that': ('The same arrivals, however many belong to a patch.', 1756, 1),
     'nothing acceptable: one loop left is gone': ('A miner with 1 loop left does not count. SC2 does it both ways.', 1090, 90),
 }
 PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
@@ -164,6 +186,77 @@ def harvests(workers, goal, say):
         for i, (l, there, _) in enumerate(cargo):
             for _, other, _ in cargo[i + 1:]:
                 if there != other and max(there, other) <= l - 46: say('first come', there < other, l)
+
+
+def turned_twice(before, after):
+    """Read in old places the first k, backwards, and the rest must each fall and then rise."""
+    old = [before[t] for t in sorted(after, key=after.get) if t in before]
+    one = lambda places: front_or_not(dict(zip(places, places)), dict(zip(places, range(len(places)))))
+    return not one(old) and any(one(old[:k][::-1]) and one(old[k:]) for k in range(len(old) + 1))
+
+
+At = collections.namedtuple('At', 'there sent left belong')   # left: loops the one that mines still needs, 0 when nobody does
+
+
+def at_their_turn(loops, order, workers, patches, goal, docked, cargo, first=lambda other, me: other < me):
+    """(loop, own patch, whether it leaves, {patch: At}) for every worker that lands at a taken dock, as it sees the others at its turn. Not given are
+    arrivals near the end of a recording, where no row tells how long somebody at a dock still needs."""
+    sent, stood, home = set(), set(), {}
+    for t, rs in workers.items():
+        on, last = False, None
+        for a, b in zip(rs, rs[1:]):
+            new = goal(a) is not None and goal(b) is not None and goal(a) != goal(b)
+            on = b['gameLoop'] == a['gameLoop'] + 1 and goal(b) is not None and (new or on)
+            if on: sent.add((t, b['gameLoop']))
+            if on and new and (a['x'], a['y']) == (b['x'], b['y']): stood.add((t, b['gameLoop']))   # it needs this loop to be there
+            if b['carrying'] and not a['carrying']: last = goal(a)
+            home[t, b['gameLoop']] = last if b['carrying'] else goal(b)
+    there = lambda t, l: t in loops[l] and docked(loops[l][t]) and (t, l) not in stood
+    for l in order:
+        if l - 1 not in loops or l + 1 not in loops: continue
+        for me, r in loops[l].items():
+            own = goal(r)
+            if me not in order[l] or not there(me, l) or there(me, l - 1) and goal(loops[l - 1][me]) == own: continue
+            others = [t for t in loops[l] if t != me and t in order[l]]
+            if not any(goal(loops[l][t]) == own and docked(loops[l][t]) for t in others): continue
+            seen, known = {p: [0, 0, [], sum(home.get((t, l)) == p for t in others)] for p in patches}, True
+            for t in others:
+                q = l if first(order[l][t], order[l][me]) else l - 1
+                if t not in loops[q] or t not in loops[q + 1]: continue
+                now, to = goal(loops[q][t]), goal(loops[q + 1][t])
+                left = next((c - q for c in cargo[t] if c > q), None)
+                if now is not None and left == 1: continue
+                if there(t, q) and now == to:
+                    known &= left is not None
+                    seen[now][0] += 1
+                    if left is not None and left <= 46: seen[now][2].append(left)
+                elif to is not None and (t, q + 1) in sent: seen[to][1] += 1
+            new = next((goal(loops[k][me]) for k in (l + 1, l + 2, l + 3) if me in loops.get(k, {}) and goal(loops[k][me]) not in (None, own)), None)
+            if known: yield l, own, new is not None, {p: At(n, s, min(left, default=0), b) for p, (n, s, left, b) in seen.items()}
+
+
+def stays_or_leaves(own, seen, dock_only=False, belong=False):
+    """What the rules "its turn" say: (which of them, whether the worker leaves)."""
+    here, others = seen[own], [a for p, a in seen.items() if p != own]
+    worth = lambda a: not a.sent and (a.there == 0 or a.there == 1 and a.left <= 25) and (not belong or a.belong <= here.belong + 1)
+    if here.there == 0: return 'nobody there any more', False
+    if here.there > 1: return 'two or more there', any(a.there + (0 if dock_only else a.sent) < here.there for a in others)
+    return ('25 or fewer left', False) if here.left <= 25 else ('26 or more left', any(map(worth, others)))
+
+
+def judge_turns(arrivals, say):
+    """The findings "its turn", and the ideas that failed. arrivals: the same ones with one more way to look, as at_their_turn takes it."""
+    for l, own, leaves, seen in arrivals(lambda other, me: other < me):
+        rule, says = stays_or_leaves(own, seen)
+        say('its turn: ' + rule, says == leaves, l)
+        say('idea: its turn: rules', says == leaves, l)
+        say('idea: its turn: only those at the dock count', stays_or_leaves(own, seen, dock_only=True)[1] == leaves, l)
+        if rule != '26 or more left': continue
+        say('idea: its turn: not to a patch with more workers', stays_or_leaves(own, seen, belong=True)[1] == leaves, l)
+        say('idea: its turn: the same without that', says == leaves, l)
+    for name, first in {'all as on this row': lambda other, me: True, 'all as one loop earlier': lambda other, me: False,
+                        'in the order of the list turned round': lambda other, me: other > me}.items():
+        for l, own, leaves, seen in arrivals(first): say('idea: its turn: ' + name, stays_or_leaves(own, seen)[1] == leaves, l)
 
 
 def sent_on_again(rs, goal, say):
@@ -409,7 +502,9 @@ def read(path):
             say('minerals', at == {**dict.fromkeys(RICH, 1800), **dict.fromkeys(POOR, 900)}, o['gameLoop'])
         if 'rawOrder' in o: order[o['gameLoop']] = {t: i for i, t in enumerate(o['rawOrder'])}
     for l in order:
-        if l + 1 in order: say('unit list: to the front or not', front_or_not(order[l], order[l + 1]), l)
+        if l + 1 not in order: continue
+        if l == 1: say('unit list: turned twice when the enemy goes', turned_twice(order[l], order[l + 1]), l)
+        else: say('unit list: to the front or not', front_or_not(order[l], order[l + 1]), l)
     rows = d.get('observations')   # the patch geometry and the path lengths have none
     if not rows or not patches or 'carrying' not in rows[0] or not any('orderTargetTag' in r for r in rows[:400]): return out
 
@@ -422,6 +517,7 @@ def read(path):
     cargo = {t: [b['gameLoop'] for a, b in zip(rs, rs[1:]) if b['gameLoop'] == a['gameLoop'] + 1 and b['carrying'] and not a['carrying']]
              for t, rs in workers.items()}
     harvests(workers, goal, say)
+    judge_turns(lambda first: at_their_turn(loops, order, workers, patches, goal, docked, cargo, first), say)
     for l, taken, others, forced_from in choices(d, loops, workers, patches, goal, docked):
         if forced_from:
             judge_forced(taken, others, forced_from, lambda finding, holds: say(finding, holds, l), lambda i, right: say('idea: ' + i, right, l))

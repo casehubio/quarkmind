@@ -1,33 +1,3 @@
 # A worker sent on alone, with no acceptable patch left, went to one that did not have the fewest workers, those at the dock and those sent there
-# counted alike. Recordings without an enemy. In 21 of the 30 some patch had a miner with exactly 1 loop left.
-# Open, on the ladder at rung 3. Held by ArrivalDecisionTest; only a new recording may add a line.
-clean-24w-top-a-run1.json L2697
-clean-24w-top-a-run1.json L3253
-corner-s1-top-a-run1.json L98
-corner-s1-top-b-run1.json L98
-debug-create-36w-bot-a-run1.json L202
-debug-create-36w-bot-a-run1.json L506
-debug-create-36w-top-a-run1.json L282
-debug-create-36w-top-a-run1.json L626
-debug-create-36w-top-a-run1.json L809
-gather-24w-p0-long-bot-a-run1.json L1133
-gather-24w-p0-long-top-b-run1.json L1091
-gather-36w-p0-long-bot-a-run1.json L243
-gather-36w-p0-long-bot-a-run1.json L522
-gather-36w-p0-long-bot-a-run1.json L966
-gather-36w-p0-long-top-a-run1.json L583
-gather-36w-p0-long-top-a-run1.json L862
-gather-36w-p0-long-top-a-run1.json L874
-gather-36w-p0-long-top-b-run1.json L749
-gather-36w-p0-long-top-b-run1.json L1117
-mineral-24w-bot-a-run1.json L4408
-mineral-24w-bot-a-run1.json L4506
-mineral-24w-bot-a-run1.json L4773
-mineral-24w-bot-a-run1.json L4776
-mineral-24w-top-a-run1.json L4591
-production-ramp-36w-bot-a-run1.json L3874
-production-ramp-36w-bot-a-run1.json L4766
-production-ramp-36w-bot-a-run1.json L4776
-production-ramp-36w-bot-a-run1.json L6306
-production-ramp-36w-top-a-run1.json L3823
-production-ramp-36w-top-a-run1.json L4958
+# counted alike, as it saw them at its turn. Recordings without an enemy. Empty since #925: it was 30 as long as all were seen as on the row of the arrival.
+# Held by ArrivalDecisionTest; only a new recording may add a line.

@@ -67,6 +67,7 @@ class StartupMiningProfilerTest {
         int[]                     loopRef        = {0};
         boolean[]                 enemiesKilled  = {false};
         EnemyWatch                enemy          = new EnemyWatch();
+        ListOrder                 listOrder      = new ListOrder(transport);
 
         transport.runGameLoop(new SC2FrameCallback() {
             @Override
@@ -94,6 +95,9 @@ class StartupMiningProfilerTest {
                 if (loop >= 5) {
                     enemy.look(loop, allUnits);
                 }
+                listOrder.look(loop, patchPositions.entrySet().stream()
+                                                   .filter(p -> thPos[0] != null && Math.hypot(p.getValue()[0] - thPos[0][0], p.getValue()[1] - thPos[0][1]) < 15)
+                                                   .map(Map.Entry::getKey).toList());
 
                 if (!enemiesKilled[0] && loop >= 1) {
                     var killBuilder = SC2APIProtocol.Debug.DebugKillUnit.newBuilder();
@@ -168,7 +172,7 @@ class StartupMiningProfilerTest {
         out.put("totalObservations", obsList.size());
         out.put("observations", obsList);
 
-        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], out, enemy);
+        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], listOrder.addTo(out), enemy);
         System.out.printf("[%s] Wrote %d observations to %s%n", name, obsList.size(), outPath);
     }
 }

@@ -180,17 +180,13 @@ class DualRunCalibrationTest {
         }
         game.reset();
 
-        // EM minus SC2, tick by tick. Not a tolerance: an open gap, pinned exactly so that it cannot move unnoticed.
-        // Every number that is not 0 is wrong and stays open until it is 0. 39 of 40 ticks are equal since #925; on tick 30 the emulator is one
-        // load ahead, and why is not looked into.
-        List<Integer> open = List.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                     0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        // EM minus SC2, tick by tick: all equal since each worker sees the others at its own turn (#925).
         List<Integer> delta = new ArrayList<>();
         for (int t = 1; t <= 40; t++) {
             game.tick();
             delta.add(game.snapshot().minerals() - sc2Baseline.snapshots().get(t).minerals());
         }
-        assertEquals(open, delta);
+        assertEquals(java.util.Collections.nCopies(40, 0), delta);
     }
 
     @Test
@@ -614,16 +610,16 @@ class DualRunCalibrationTest {
         }
         org.junit.jupiter.api.Assertions.assertEquals("""
                 cal-mineral-baseline-4w: SC2 1165, emulator 1165 1165
-                cal-mineral-baseline-6w: SC2 1735, emulator 1745 1745
+                cal-mineral-baseline-6w: SC2 1735, emulator 1755 1755
                 cal-mineral-baseline-8w: SC2 2315, emulator 2275 2275
                 cal-mineral-baseline-10w: SC2 2860, emulator 2875 2875
                 cal-mineral-baseline-12w: SC2 3415, emulator 3425 3425
                 cal-mineral-baseline-terran: SC2 3415, emulator 3425 3425
-                cal-mineral-baseline-zerg: SC2 3460, emulator 3410 3410
+                cal-mineral-baseline-zerg: SC2 3460, emulator 3415 3415
                 cal-mineral-saturated-16w: SC2 4345, emulator 4615 4615
-                cal-mineral-saturated-24w: SC2 4065, emulator 4250 4250
-                cal-mineral-saturated-32w: SC2 3725, emulator 3770 3770
-                cal-mineral-saturated-40w: SC2 3705, emulator 3290 3290
+                cal-mineral-saturated-24w: SC2 4065, emulator 4255 4255
+                cal-mineral-saturated-32w: SC2 3725, emulator 3790 3790
+                cal-mineral-saturated-40w: SC2 3705, emulator 3285 3285
                 cal-mule-isolation: SC2 3555, emulator 3565 3565
                 """, rows.toString());
     }

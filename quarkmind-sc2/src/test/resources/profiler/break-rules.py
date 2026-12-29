@@ -22,7 +22,7 @@ FINDER, TRIANGLES, PUSH = MAIN + 'PathFinder.java', MAIN + 'GroundTriangles.java
 LINE = MAIN + 'LineToPatch.java'
 CONFIG = 'quarkmind-sc2/src/main/resources/application.properties'
 # The slow tests run only when the quick ones stay green: one red test is enough for "held", and "not held" needs them all.
-QUICK = 'RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest,TwoSentOnInOneLoopTest,NothingAcceptableLeftTest'
+QUICK = 'RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest,TwoSentOnInOneLoopTest,NothingAcceptableLeftTest,SeenAtItsTurnTest'
 SLOW = 'ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy,PathFinderTest'   # the last one alone reads walks sent on to another patch
 RUN = "mvn -q -o surefire:test@default-test -pl quarkmind-sc2 -Dtest='%s' -Dquarkus.http.test-port=0"
 CMD = RUN % QUICK + ' && ' + RUN % SLOW
@@ -88,11 +88,18 @@ RULES = [
     ('handover: the patch is taken while the miner stands there', SIM, 'if (w.assignedPatch.miners.size() >= MineralPatch.MAX_MINERS) {return;}',
      'if (w.assignedPatch.miners.size() >= MineralPatch.MAX_MINERS || currentLoop < w.assignedPatch.lastMinedLoop + 8) {return;}'),
     ('handover: who landed last mines first', SIM, '.min(Comparator.comparingDouble(w -> w.landedLoop))', '.max(Comparator.comparingDouble(w -> w.landedLoop))'),
-    ('sent on: stands for a loop first', SIM, 'loopConsumed = isInsidePatchOutline(w.position, target.position);', 'loopConsumed = true;'),
-    ('sent on: at the next patch already, there at once', SIM, 'loopConsumed = isInsidePatchOutline(w.position, target.position);', ''),
+    ('sent on: stands for a loop first', SIM, 'if (isInsidePatchOutline(w.position, target.position)) {w.walkStartLoop', 'if (true) {w.walkStartLoop'),
+    ('sent on: at the next patch already, there at once', SIM, '{w.walkStartLoop = currentLoop + 2;}', '{}'),
+    ('own turn: every other worker is seen as it stands now', SIM, '(miner.handledLoop == currentLoop ? currentLoop : currentLoop - 1)', 'currentLoop'),
+    ('own turn: every other worker is seen as on the loop before', SIM, '(miner.handledLoop == currentLoop ? currentLoop : currentLoop - 1)', '(currentLoop - 1)'),
+    ('own turn: a miner that has finished is still there', SIM, 'finished = left <= 1;', 'finished = false;'),
+    ('own turn: a miner that has not begun counts with its whole harvest', SIM, 'if (!finished && left <= harvestLoops())', 'if (!finished)'),
+    ('worth waiting: 24 loops left at most', SIM, 'WORTH_WAITING_LOOPS = 25.0', 'WORTH_WAITING_LOOPS = 24.0'),
+    ('worth waiting: 26 loops left too', SIM, 'WORTH_WAITING_LOOPS = 25.0', 'WORTH_WAITING_LOOPS = 26.0'),
+    ('two at the dock: who was sent to another patch does not count there', SIM, 'patches[i].workersThereOrSent() < occupants', 'patches[i].workersAtDock < occupants'),
     ('patch choice: a patch another worker was just sent to is free', SIM, 'if (sentThere > 0) {return false;}', ''),
     ('patch choice ignores the number of workers', SIM, '                .thenComparingInt(Candidate::workersThereOrSent)\n', ''),
-    ('patch choice: who was sent there does not count', SIM, 'patches[i].workersAtDock + patches[i].sentThere,', 'patches[i].workersAtDock,'),
+    ('patch choice: who was sent there does not count', SIM, 'new Candidate(i, acceptable, patches[i].workersThereOrSent(),', 'new Candidate(i, acceptable, patches[i].workersAtDock,'),
     ('patch choice: just mined counts also when nothing is acceptable', SIM, 'acceptable && patches[i].recentlyMined', 'patches[i].recentlyMined'),
     ('patch choice ignores the distance', SIM, '                .thenComparingInt(Candidate::wholeDistance)\n', ''),
     ('patch choice: a blocked line counts nothing', SIM, 'wholeDistance += 1;', 'wholeDistance += 0;'),
@@ -140,6 +147,7 @@ def main():
         loose += not compiles or held == (name in UNKNOWN)
         print('%-60s %s' % (name, 'DOES NOT COMPILE, proves nothing' if not compiles else ('held' if held else 'NOT HELD') if name not in UNKNOWN else
                             'held now: take it out of UNKNOWN' if held else 'an assumption: ' + UNKNOWN[name]), flush=True)
+    if not works(COMPILE % ''): sys.exit('The source is back, but does not compile: the classes in target/ are those of the last broken rule')
     sys.exit('%d rules are not as they should be' % loose if loose else 0)
 
 
