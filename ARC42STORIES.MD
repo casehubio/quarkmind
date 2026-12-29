@@ -334,7 +334,8 @@ Native image target:
   Build: mvn package -Dnative (scelight blocks native; ocraft transport blocker eliminated by #185)
 
 Electron wrapper (optional):
-  electron-app/main.js spawns Quarkus as subprocess; health-polls; opens OS window
+  electron/ (visualizer): npm start opens an OS window on a Quarkus that already runs on port 8080
+  Starting Quarkus from electron/ or electron-app/ is broken: both look for a jar of the former single-module build (#932)
   Build jar for Electron: mvn package -DskipTests -Dquarkus.profile=replay
 ```
 
@@ -910,7 +911,7 @@ Win-rate comparison remains a future item contingent on a sufficient real-SC2 ga
 
 #### Current state
 
-Phase 1 migration complete (#193) — all plugins implement `io.quarkmind.agent.TaskDefinition` (`execute(CaseContext)`, `activateIf()`, `requires()`, `produces()`). Dispatch still runs through poc `CaseEngine.createAndSolve()` via bridges. Phase 2 (engine#483 + engine#484) replaces poc engine — harness capabilities unchanged, benchmark numbers change.
+Phase 1 migration complete (#193) — all plugins implement `io.quarkmind.agent.TaskDefinition` (`execute(CaseContext)`, `activateIf()`, `requires()`, `produces()`). Phase 2 is done as well since 2026-07-02 (#207): a tick runs through `QuarkMindCaseHub.signalAndAwaitSync()`, and `TickOrchestratorWorker` runs the plugins one after another. The poc `CaseEngine` is gone; `SequenceWorker` (engine#484) is not used. The benchmark numbers above were measured on 2026-06-16, before that change.
 
 ---
 
