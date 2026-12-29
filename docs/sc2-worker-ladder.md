@@ -257,7 +257,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [ ] A worker killed (`rebalance-kill1of4`, still with a live enemy: to be recorded again)
 - [ ] Minerals to gas and back
 - [ ] A new worker joining a full base
-- [ ] A patch running out. The emulator lets a worker start on an empty patch: it stands there for a whole harvest and brings home 0 (12 workers, P4 with 50 minerals: starts on loop 648). What SC2 does is not recorded
+- [ ] A patch running out. The emulator lets a worker start on an empty patch: it stands there for a whole harvest and brings home 0 (`NextHarvestTest#aWorkerMinesAnEmptyPatchForAWholeHarvest`). What SC2 does is not recorded
 - [ ] Workers sent to a new base, minerals and gas (#863)
 
 **7 — #907: Walk to any point on open ground exactly as SC2**

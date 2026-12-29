@@ -45,7 +45,11 @@ FACTS = {
     'interrupted harvest': ('A harvest that is broken off keeps nothing. Sent back, the worker needs the whole 46 loops from landing to cargo '
                             'again, whether 10, 25 or 40 loops were done; told to return, it has no cargo.', 20, 0),
     'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 288, 0),
+    'patch numbers': ('arrival-differences-noenemy.txt numbers the patches by their tags, not as the documents do. Its P0, P1, ... P7 are '
+                      'p3 p1 p0 p4 p5 p2 p6 p7 on the bottom base and p3 p2 p4 p1 p6 p7 p5 p0 on the top base, in every recording.', 850, 0),
 }
+PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
+BY_TAG = {True: [3, 1, 0, 4, 5, 2, 6, 7], False: [3, 2, 4, 1, 6, 7, 5, 0]}   # bottom base or not
 
 
 def at_dock(x, y, patch):
@@ -109,6 +113,8 @@ def read(path):
         return out
     patches = {int(k): v[:2] for k, v in (d.get('patchPositions') or {}).items()}
     bottom, order = d.get('thPosition', (0, 0))[1] < 104, {}
+    if patches and 'thPosition' in d:
+        say('patch numbers', [(patches[t][0], 208 - patches[t][1] if bottom else patches[t][1]) for t in sorted(patches)] == [PLACES[i] for i in BY_TAG[bottom]])
     for o in d.get('patchObservations') or []:
         if o.get('minerals') and not any(c[0] == 'minerals' for c in out):
             at = {(patches[int(k)][0], 208 - patches[int(k)][1] if bottom else patches[int(k)][1]): v for k, v in o['minerals'].items()}

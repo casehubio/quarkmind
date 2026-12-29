@@ -105,7 +105,6 @@ class NextHarvestTest {
         assertNotEquals(0, sentOn);
     }
 
-
     /**
      * "First come" also when the miner is gone before its cargo. SC2 is counted for the normal handover only (1618 of 1618); for a
      * killed miner with two waiting nothing is counted yet (rung 6, #906). Until it is, the one rule holds here too, and not the order of the shuffle.
@@ -163,7 +162,38 @@ class NextHarvestTest {
         sim.onInitialWorkers(IntStream.range(0, workers).mapToObj(i -> "w-" + i).toList(), TorchesAIE.nexus(bottom), "nexus");
         return sim;
     }
-/** Every worker's state from loop 0 on, from SC2's twelve places at the start of the game (more workers start on the same places). */
+
+    /**
+     * Open, pinned exactly (rung 6, #906): a worker starts on a patch that is already empty, mines a whole harvest there and goes home with
+     * nothing. P4 holds 50 minerals here. SC2 is not on record for a patch that runs out while others wait or are on the way. Per worker
+     * the loops from its start on the empty patch to the end of that harvest.
+     */
+    @ParameterizedTest(name = "{0} workers, bottom base {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            12 | true  | 649-694
+            12 | false | 648-693
+            24 | true  | 484-529, 531-576
+            24 | false | 484-529, 531-576
+            """)
+    void aWorkerMinesAnEmptyPatchForAWholeHarvest(int workers, boolean bottom, String expected) {
+        WorkerSimulation sim = started(workers, bottom);
+        MineralPatch     p4  = sim.bases().get(0).patches().stream().filter(p -> p.position.x() == 130f).findFirst().orElseThrow();
+        p4.harvest(p4.remainingMinerals() - 50);
+        Map<String, int[]> onEmpty = new java.util.LinkedHashMap<>();
+        int[]              loops   = {0};
+        String[]           first   = {null};
+        sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> {
+            if (first[0] == null) {first[0] = tag;}
+            if (tag.equals(first[0])) {loops[0]++;}
+            if (p4.isDepleted() && p4.miners.contains(sim.worker(tag)) && task == WorkerTask.MINING_MINERALS) {
+                onEmpty.computeIfAbsent(tag, k -> new int[]{loops[0], 0})[1] = loops[0];
+            }
+        });
+        for (int t = 0; t * SimulatedWorker.LOOPS_PER_TICK < LOOPS; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}
+        assertEquals(expected, onEmpty.values().stream().map(l -> l[0] + "-" + l[1]).collect(java.util.stream.Collectors.joining(", ")));
+    }
+
+    /** Every worker's state from loop 0 on, from SC2's twelve places at the start of the game (more workers start on the same places). */
     private static Map<String, List<Row>> run(int workers, boolean bottom) {
         WorkerSimulation       sim  = started(workers, bottom);
         Map<String, List<Row>> rows = new TreeMap<>();
