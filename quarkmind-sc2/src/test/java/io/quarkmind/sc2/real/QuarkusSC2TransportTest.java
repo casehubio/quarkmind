@@ -274,6 +274,28 @@ class QuarkusSC2TransportTest {
         assertThat(botSetup.hasRace()).as("bot PlayerSetup must not set race (proto comment)").isFalse();
     }
 
+    @Test @Timeout(10)
+    void createGame_withoutASeed_leavesItToSC2() throws Exception {
+        transport = connectedTransport(server);
+        transport.createGame();
+        server.awaitRequests(2, 5000);
+        assertThat(createGameRequest().hasRandomSeed()).isFalse();
+    }
+
+    @Test @Timeout(10)
+    void createGame_sendsTheSeedItIsGiven() throws Exception {
+        transport = connectedTransport(server);
+        transport.randomSeed = java.util.Optional.of(0);   // 0 is a seed too, not "none"
+        transport.createGame();
+        server.awaitRequests(2, 5000);
+        assertThat(createGameRequest().hasRandomSeed()).isTrue();
+        assertThat(createGameRequest().getRandomSeed()).isZero();
+    }
+
+    private Sc2Api.RequestCreateGame createGameRequest() {
+        return server.received().stream().filter(Sc2Api.Request::hasCreateGame).findFirst().orElseThrow().getCreateGame();
+    }
+
     // ---------------------------------------------------------------------------
     // joinGame() — InterfaceOptions.raw = true
     // ---------------------------------------------------------------------------

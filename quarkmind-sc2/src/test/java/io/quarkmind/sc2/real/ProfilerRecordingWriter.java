@@ -15,7 +15,7 @@ class ProfilerRecordingWriter {
     static Path write(boolean removeOpponent, String setupName, float[] thPosition,
                       LinkedHashMap<String, Object> data, EnemyWatch enemy) throws IOException {
         return write(removeOpponent, setupName, thPosition, data, enemy,
-                     Path.of(System.getProperty("user.dir")).resolve("src/test/resources/profiler/noenemy"));
+                     Path.of(System.getProperty("user.dir")).resolve(System.getProperty("starcraft.sc2.recordings-dir", "src/test/resources/profiler/noenemy")));
     }
 
     static Path write(boolean removeOpponent, String setupName, float[] thPosition,
@@ -61,7 +61,7 @@ class ProfilerRecordingWriter {
     static Map<String, String> collectOptions() {
         var options = new TreeMap<String, String>();
         for (String key : System.getProperties().stringPropertyNames()) {
-            if (key.startsWith("trace.") || key.startsWith("pick.") || key.startsWith("push.") || key.startsWith("path.")) {
+            if (key.startsWith("trace.") || key.startsWith("pick.") || key.startsWith("push.") || key.startsWith("path.") || key.equals("starcraft.sc2.random-seed")) {
                 options.put(key, System.getProperty(key));
             }
         }

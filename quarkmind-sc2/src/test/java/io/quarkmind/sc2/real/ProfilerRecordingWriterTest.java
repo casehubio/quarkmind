@@ -134,6 +134,29 @@ class ProfilerRecordingWriterTest {
     }
 
     @Test
+    void theSeedIsWrittenIntoTheFile() {
+        assertFalse(ProfilerRecordingWriter.collectOptions().containsKey("starcraft.sc2.random-seed"));
+        System.setProperty("starcraft.sc2.random-seed", "7");
+        try {
+            assertEquals("7", ProfilerRecordingWriter.collectOptions().get("starcraft.sc2.random-seed"));
+            assertEquals(7, new QuarkusSC2Transport().randomSeed.orElseThrow());
+        } finally {
+            System.clearProperty("starcraft.sc2.random-seed");
+        }
+    }
+
+    @Test
+    void aTrialGoesToItsOwnFolder() throws Exception {
+        System.setProperty("starcraft.sc2.recordings-dir", tempDir.resolve("trial").toString());
+        try {
+            Path path = ProfilerRecordingWriter.write(true, "test", new float[]{126.5f, 162.5f}, sampleData(), seen("PROTOSS_NEXUS"));
+            assertTrue(path.startsWith(tempDir.resolve("trial")));
+        } finally {
+            System.clearProperty("starcraft.sc2.recordings-dir");
+        }
+    }
+
+    @Test
     void neverOverwritesExistingFile() throws Exception {
         float[] thTop = {126.5f, 162.5f};
         Path first = ProfilerRecordingWriter.write(true, "s", thTop, sampleData(), seen("PROTOSS_NEXUS"),tempDir);

@@ -1,5 +1,6 @@
 package io.quarkmind.sc2.real;
 
+import SC2APIProtocol.Raw;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.github.ocraft.s2client.protocol.observation.Observation;
@@ -11,8 +12,10 @@ import io.quarkmind.sc2.GameResult;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -27,16 +30,22 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * <li>{@code -Dstarcraft.sc2.port=8168} for several SC2s at once, each on its own port</li>
  * <li>{@code -Dstarcraft.sc2.base=top|bottom} SC2 chooses the base: a launch on the other one ends at once, writes nothing and is
  *     reported as skipped</li>
+ * <li>{@code -Dstarcraft.sc2.random-seed=1} the seed SC2 gets for the game; without it SC2 picks one (#857)</li>
+ * <li>{@code -Dstarcraft.sc2.list-order=true} also writes on every loop in which order SC2 lists the workers and patches, as
+ *     {@code patchObservations} (#925)</li>
+ * <li>{@code -Dstarcraft.sc2.recordings-dir=/some/folder} for a trial that is not to be counted with the others</li>
  * </ul>
  */
 final class SC2Recording {
 
-    private static final Set<String> BULKY      = Set.of("observations", "probes", "transits");
+    private static final Set<String> BULKY      = Set.of("patchObservations", "observations", "probes", "transits");
+    private static final Set<Integer> WORKERS   = Set.of(84, 45, 104);   // probe, SCV, drone
     private static final Set<String> TOWN_HALLS = Set.of("PROTOSS_NEXUS", "TERRAN_COMMAND_CENTER", "ZERG_HATCHERY");
 
     final         QuarkusSC2Transport transport = new QuarkusSC2Transport();
     private final EnemyWatch          enemy     = new EnemyWatch();
     private final Map<Long, float[]>  patches   = new LinkedHashMap<>();
+    private final List<Map<String, Object>> listOrder = new ArrayList<>();
     private       float[]             townHall;
     private volatile boolean          otherBase, over;
 
@@ -80,6 +89,7 @@ final class SC2Recording {
                     if (otherBase) {throw new InterruptedException("the other base");}
                 }
                 if (loop >= 22) {enemy.look(loop, units);}
+                if (Boolean.getBoolean("starcraft.sc2.list-order")) {listOrder.add(listOrder(obs.getGameLoop()));}
                 loop++;
                 recorder.onStep(obs);
             }
@@ -93,6 +103,26 @@ final class SC2Recording {
         while (!transport.isRunning() && !over) {Thread.sleep(20);}
         while (transport.isRunning()) {Thread.sleep(50);}
         assumeTrue(!otherBase, "SC2 started on the other base, nothing recorded");
+    }
+
+    /**
+     * What SC2 lists on this loop, in SC2's own order, which the unit set of the client library does not keep: our workers and the patches
+     * of the base, and what is left in each patch. Same form as the recorders of the taken dock write it.
+     */
+    private Map<String, Object> listOrder(int gameLoop) throws InterruptedException {
+        var order    = new ArrayList<Long>();
+        var minerals = new LinkedHashMap<Long, Integer>();
+        for (var u : transport.requestObservation().getObservation().getRawData().getUnitsList()) {
+            if (patches.containsKey(u.getTag())) {
+                minerals.put(u.getTag(), u.getMineralContents());
+                order.add(u.getTag());
+            } else if (u.getAlliance() == Raw.Alliance.Self && WORKERS.contains(u.getUnitType())) {order.add(u.getTag());}
+        }
+        var row = new LinkedHashMap<String, Object>();
+        row.put("gameLoop", gameLoop);
+        row.put("minerals", minerals);
+        row.put("rawOrder", order);
+        return row;
     }
 
     private void lookAround(Collection<Unit> units) {
@@ -120,6 +150,10 @@ final class SC2Recording {
 
     /** Writes a recording into profiler/noenemy/, named after its "scenario" and the base. */
     Path write(Map<String, ?> output) throws IOException {
+        if (!listOrder.isEmpty()) {
+            output = new LinkedHashMap<String, Object>(output);
+            ((Map<String, Object>) output).put("patchObservations", listOrder);
+        }
         return ProfilerRecordingWriter.write(transport.removeOpponent, (String) output.get("scenario"), townHall,
                                              arrange(output, townHall, patches), enemy);
     }

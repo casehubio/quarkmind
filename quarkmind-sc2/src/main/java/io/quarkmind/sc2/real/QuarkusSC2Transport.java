@@ -74,6 +74,10 @@ public class QuarkusSC2Transport {
     @ConfigProperty(name = "starcraft.sc2.connect.retry-interval-ms", defaultValue = "5000")
     public int connectRetryIntervalMs;
 
+    /** SC2's own random seed for the game. Empty: SC2 picks one. The recorders make this object themselves, hence the system property. */
+    @ConfigProperty(name = "starcraft.sc2.random-seed")
+    public java.util.Optional<Integer> randomSeed = java.util.Optional.ofNullable(Integer.getInteger("starcraft.sc2.random-seed"));
+
     // ---------------------------------------------------------------------------
     // Thread / lifecycle state
     // ---------------------------------------------------------------------------
@@ -140,18 +144,17 @@ public class QuarkusSC2Transport {
     /** Send {@code RequestCreateGame}. {@code realtime} NOT set — step-based control. */
     public void createGame() {
         Path mapFile = Path.of(System.getProperty("user.home"), ".quarkmind", "maps", mapName + ".SC2Map");
-        Sc2Api.Request req = Sc2Api.Request.newBuilder()
-            .setCreateGame(Sc2Api.RequestCreateGame.newBuilder()
-                .setLocalMap(Sc2Api.LocalMap.newBuilder()
-                    .setMapPath(mapFile.toAbsolutePath().toString()).build())
-                .addPlayerSetup(Sc2Api.PlayerSetup.newBuilder()
-                    .setType(Sc2Api.PlayerType.Participant).build())
-                .addPlayerSetup(Sc2Api.PlayerSetup.newBuilder()
-                    .setType(Sc2Api.PlayerType.Computer)
-                    .setRace(Race.valueOf(aiRaceStr).toSc2Api())
-                    .setDifficulty(Difficulty.valueOf(difficultyStr).toSc2Api()).build())
-                .build())
-            .build();
+        Sc2Api.RequestCreateGame.Builder game = Sc2Api.RequestCreateGame.newBuilder()
+            .setLocalMap(Sc2Api.LocalMap.newBuilder()
+                .setMapPath(mapFile.toAbsolutePath().toString()).build())
+            .addPlayerSetup(Sc2Api.PlayerSetup.newBuilder()
+                .setType(Sc2Api.PlayerType.Participant).build())
+            .addPlayerSetup(Sc2Api.PlayerSetup.newBuilder()
+                .setType(Sc2Api.PlayerType.Computer)
+                .setRace(Race.valueOf(aiRaceStr).toSc2Api())
+                .setDifficulty(Difficulty.valueOf(difficultyStr).toSc2Api()).build());
+        randomSeed.ifPresent(game::setRandomSeed);
+        Sc2Api.Request req = Sc2Api.Request.newBuilder().setCreateGame(game).build();
         try {
             sendSync(req, Duration.ofSeconds(60));
         } catch (Exception e) {
