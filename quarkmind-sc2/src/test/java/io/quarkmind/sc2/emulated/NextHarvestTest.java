@@ -81,12 +81,12 @@ class NextHarvestTest {
         assertEquals(java.util.Collections.nCopies(pauses.size(), 8), pauses);
     }
 
-    /** It arrives on loop n; on loop n + 1 the order names the next patch and the first step is made. Only one that stands at the next patch already does not walk. */
+    /** It arrives on loop n; on loop n + 1 the order names the next patch and the first step is made, from rest however fast it came. Only one that stands at the next patch already does not walk. */
     @ParameterizedTest(name = "{0} workers, bottom base {1}")
     @CsvSource({"12, true", "12, false", "16, true", "24, true", "24, false"})
     void aWorkerSentOnStepsOnTheLoopAfterItsArrival(int workers, boolean bottom) {
         List<String> wrong  = new ArrayList<>();
-        int          sentOn = 0;
+        int          sentOn = 0, fast = 0;
         for (var worker : run(workers, bottom).entrySet()) {
             List<Row> rows = worker.getValue();
             for (int i = 2; i < rows.size(); i++) {
@@ -99,10 +99,48 @@ class NextHarvestTest {
                 if (now.at(before) && !WorkerSimulation.isInsidePatchOutline(new io.quarkmind.domain.Point2d(now.x / 4096f, now.y / 4096f), now.patch.position)) {
                     wrong.add(worker.getKey() + " stands on loop " + i);
                 }
+                int step = VelocityBlend.lengthRounded(now.x - before.x, now.y - before.y);
+                if (step > VelocityBlend.ACCEL) {wrong.add(worker.getKey() + " keeps its speed on loop " + i + ", first step " + step);}
+                if (VelocityBlend.lengthRounded(before.x - rows.get(i - 2).x, before.y - rows.get(i - 2).y) > 2 * VelocityBlend.ACCEL) {fast++;}
             }
         }
         assertEquals(List.of(), wrong);
         assertNotEquals(0, sentOn);
+        assertNotEquals(0, fast, "nobody arrived faster than 80 fp per loop: only then a start from rest is not the same as braking");
+    }
+
+    /**
+     * SC2's own places, loop by loop ({@code pick-p3-s2-bot-a}, loops 73 to 76): one mines at P3, the other lands there on loop 74 with 61 fp
+     * per loop and is sent on to P0. Its first step is 40 fp straight for P0, the next 80: it starts from rest (#931).
+     */
+    @org.junit.jupiter.api.Test
+    void aWorkerSentOnWalksAsInTheRecording() throws java.io.IOException {
+        var recording = new com.fasterxml.jackson.databind.ObjectMapper().readTree(java.nio.file.Path.of("src/test/resources/profiler/noenemy/pick-p3-s2-bot-a-run1.json").toFile());
+        assertEquals(true, recording.path("opponentRemoved").asBoolean(), "no enemy lived");
+        Map<Integer, int[]> sc2 = new TreeMap<>();
+        for (var r : recording.get("observations")) {
+            if (r.get("tag").asLong() == 4356308994L) {
+                sc2.put(r.get("gameLoop").asInt(), new int[]{(int) Math.round(r.get("x").asDouble() * 4096), (int) Math.round(r.get("y").asDouble() * 4096)});
+            }
+        }
+        WorkerSimulation sim = new WorkerSimulation();
+        sim.onTownHallCompleted("nexus", TorchesAIE.nexus(true), TorchesAIE.patches(true));
+        sim.onInitialWorkers(List.of("miner", "w"), TorchesAIE.nexus(true), "nexus");
+        sim.preparePhysicsTick(71);
+        sim.placeAtDeposit("miner", 3, 517583, 173491);   // a place at P3 where a worker mined, side-3w-p3-bot-a
+        sim.worker("w").task = WorkerTask.IDLE;           // out of the way until SC2's place on loop 72
+        sim.stepOneLoop(71);
+        sim.worker("w").task = WorkerTask.MINING_MINERALS;
+        sim.placeAtDeposit("w", 3, sc2.get(72)[0], sc2.get(72)[1]);
+        SimulatedWorker w = sim.worker("w");
+        w.velXFp  = sc2.get(72)[0] - sc2.get(71)[0];
+        w.velYFp  = sc2.get(72)[1] - sc2.get(71)[1];
+        w.braking = true;
+        for (int loop = 73; loop <= 76; loop++) {
+            sim.stepOneLoop(loop);
+            assertEquals(List.of(sc2.get(loop)[0], sc2.get(loop)[1]), List.of(w.posXFp, w.posYFp), "loop " + loop);
+        }
+        assertEquals(0, sim.bases().get(0).patches().indexOf(w.assignedPatch));
     }
 
     /**

@@ -99,6 +99,7 @@ RULES = [
      'if (w.assignedPatch.miners.size() >= MineralPatch.MAX_MINERS || currentLoop < w.assignedPatch.lastMinedLoop + 8) {return;}'),
     ('handover: who landed last mines first', SIM, '.min(Comparator.comparingDouble(w -> w.landedLoop))', '.max(Comparator.comparingDouble(w -> w.landedLoop))'),
     ('sent on: stands for a loop first', SIM, 'if (isInsidePatchOutline(w.position, target.position)) {w.walkStartLoop', 'if (true) {w.walkStartLoop'),
+    ('sent on: does not start from rest', SIM, 'rerouteCount++;\n', 'rerouteCount++; w.velXFp = 80;\n'),
     ('sent on: at the next patch already, there at once', SIM, '{w.walkStartLoop = currentLoop + 2;}', '{}'),
     ('sent on: a worker taken off still counts as sent on when it goes to a patch again', SIM, '        w.rerouted         = false;\n        if (w.baseIndex < 0', '        if (w.baseIndex < 0'),
     ('own turn: every other worker is seen as it stands now', SIM, '(miner.handledLoop == currentLoop ? currentLoop : currentLoop - 1)', 'currentLoop'),

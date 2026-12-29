@@ -302,7 +302,7 @@ def check(found, write):
     broken = []
     with mp.get_context('fork').Pool(max(2, mp.cpu_count() - 2)) as pool: paths = pool.map(path, range(len(CASES)), chunksize=40)
     facts.PATHS.update((id(c.walk), p) for c, p in zip(CASES, paths))
-    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.side_doors(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), facts.equal(now, CASES), facts.too_long(now, CASES), ideas.check(FILE, DOC, IDEAS)):
+    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.side_doors(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), facts.from_rest(CASES), facts.equal(now, CASES), facts.too_long(now, CASES), ideas.check(FILE, DOC, IDEAS)):
         print('   %s %s' % ('BROKEN' if wrong else 'holds ', title))
         for b in wrong[:8]: print('      FINDING BROKEN', b)
         broken += wrong

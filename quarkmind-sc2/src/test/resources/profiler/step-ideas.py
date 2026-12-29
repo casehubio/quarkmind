@@ -175,7 +175,8 @@ BRAKES = {
 def decisions(path):
     """
     {(last step, way to the centre, home, braking already, way to the new centre, brakes now)} of one recording, on straight steps between
-    40 fp and a stand. On the loop on which its order names another patch a worker steers for the new one and still brakes for the old one.
+    40 fp and a stand. On the loop on which its order names another patch a worker that came with up to 80 fp per loop seems to brake for the
+    old one: it starts from rest, and braking gives the same 40 fp (path-finder-facts.py, "from rest"; six cases).
     """
     with open(path) as f: d = json.load(f)
     if d.get('opponentRemoved') is not True: sys.exit('LIVE ENEMY: ' + path)

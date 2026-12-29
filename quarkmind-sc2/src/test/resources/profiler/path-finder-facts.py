@@ -13,6 +13,7 @@ document is worked out again some day, so add it here in the same commit.
   let go     how near to P4 a worker is when SC2 lets go of P4's point before it is there (fault P)
   P2 point   SC2 lets go of P2's upper left point early too, up to 670 fp from it (fault P2 point)
   points     the points beside a corner on a slanted edge: 905 fp, but 906 at P2 on the bottom base (fault 1 fp)
+  from rest  a worker SC2 sends on at a taken dock starts from rest, however fast it came
   equal      a point exactly as far away as the last step was long counts as reached
   too long   a step made longer than 720 fp by a push: when SC2 halves it and when it cuts it back (fault G2c)
 
@@ -413,6 +414,24 @@ def points(pf, cases):
         steps = {k: len(s) for k, s in found[at].items()}
         if set(steps) != {n}: wrong.append('%s on the %s base: %d fp expected, steps that decide: %s' % (at[0], 'bottom' if at[1] else 'top', n, steps))
     return wrong, 'points: 905 fp at three slanted corners, 906 at P2 on the bottom base (%d steps decide)' % sum(len(s) for f in found.values() for s in f.values())
+
+
+# ---- from rest ----
+
+FROM_REST = 4749   # different walks after SC2 sent on a worker that came with more than 80 fp per loop
+
+
+def from_rest(cases):
+    """Sent on by SC2 at a taken dock a worker starts from rest, however fast it came: its first step is at most 40 fp long. Up to 80 fp per
+    loop braking gives a step of 40 too, so only faster ones decide. Six slow ones were read as "it still brakes for the old patch" (#931)."""
+    wrong, fast = [], 0
+    for c in cases:
+        if c.kind != 'sc2': continue
+        (x, y), (a, b) = c.walk.at[:2]
+        if math.hypot(a - x, b - y) >= 40.5: wrong.append('from rest: %s loop %d, first step %.1f fp after %.1f' % (c.walk.file, c.walk.loop, math.hypot(a - x, b - y), math.hypot(*c.velocity)))
+        fast += math.hypot(*c.velocity) >= 80.5
+    if fast < FROM_REST: wrong.append('from rest: %d workers came faster than 80 fp per loop, %d before' % (fast, FROM_REST))
+    return wrong, 'from rest: sent on by SC2, the first step is 40 fp however fast the worker came, %d of %d' % (fast - len(wrong), fast)
 
 
 # ---- equal ----
