@@ -336,7 +336,8 @@ class ArrivalDecisionTest {
         int differs = sameAndOther[1];
         return "| %s | %s | %d of %d | %s |".formatted(name, what, differs, sameAndOther[0] + differs, differs == 0 ? "**reached**" : differs + " to go");
     }
-private static String onMap(int workers) {
+
+    private static String onMap(int workers) {
         return workers <= 2 ? "02 workers on map" : workers <= 5 ? "03-05" : workers <= 8 ? "06-08" : workers <= 12 ? "09-12" : "13 or more";
     }
 

@@ -105,15 +105,69 @@ class NextHarvestTest {
         assertNotEquals(0, sentOn);
     }
 
-    /** Every worker's state from loop 0 on, from SC2's twelve places at the start of the game (more workers start on the same places). */
-    private static Map<String, List<Row>> run(int workers, boolean bottom) {
-        WorkerSimulation sim  = new WorkerSimulation();
-        List<String>     tags = IntStream.range(0, workers).mapToObj(i -> "w-" + i).toList();
+
+    /**
+     * "First come" also when the miner is gone before its cargo. SC2 is counted for the normal handover only (1618 of 1618); for a
+     * killed miner with two waiting nothing is counted yet (rung 6, #906). Until it is, the one rule holds here too, and not the order of the shuffle.
+     */
+    @org.junit.jupiter.api.Test
+    void whoLandedFirstMinesNextWhenTheMinerDies() {
+        List<String> wrong = new ArrayList<>();
+        int          cases = 0;
+        for (int stop = 5; stop < 60; stop++) {
+            WorkerSimulation sim = started(40, true);
+            for (int t = 0; t < stop; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}
+            for (MineralPatch patch : List.copyOf(sim.bases().get(0).patches())) {
+                List<SimulatedWorker> waiting = sim.allWorkers().stream().filter(w -> w.assignedPatch == patch && w.waitingSinceLoop > 0)
+                                                   .sorted(java.util.Comparator.comparingDouble(w -> w.landedLoop)).toList();
+                if (patch.miners.isEmpty() || waiting.size() < 2 || waiting.get(0).landedLoop == waiting.get(1).landedLoop) {continue;}
+                sim.onWorkerDied(patch.miners.get(0).tag);
+                sim.tick(stop * (double) SimulatedWorker.LOOPS_PER_TICK);
+                cases++;
+                if (patch.miners.get(0) != waiting.get(0)) {wrong.add("tick " + stop + ": landed on " + waiting.get(0).landedLoop + " and waits, " + patch.miners.get(0).landedLoop + " mines");}
+                break;
+            }
+        }
+        assertEquals(List.of(), wrong);
+        assertNotEquals(0, cases);
+    }
+
+    /** Nothing of the old trip is left on a worker that was taken off and is sent to a patch again: it does not wait there yet, and it does not stand still first. */
+    @org.junit.jupiter.api.Test
+    void aWorkerTakenOffAndSentAgainStartsAfresh() {
+        List<String> wrong   = new ArrayList<>();
+        int          waited  = 0, stood = 0;
+        for (int stop = 5; stop < 60; stop++) {
+            WorkerSimulation sim = started(24, true);
+            for (int t = 0; t < stop; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}
+            double now = stop * (double) SimulatedWorker.LOOPS_PER_TICK;
+            for (SimulatedWorker w : sim.allWorkers()) {
+                if (w.waitingSinceLoop > 0) {waited++;}
+                if (w.walkStartLoop > now) {stood++;}
+            }
+            sim.pauseAllWorkers();
+            sim.syncMineralWorkersFromGt(new int[]{24});
+            for (SimulatedWorker w : sim.allWorkers()) {
+                if (w.waitingSinceLoop > 0 || w.walkStartLoop > now) {wrong.add("tick " + stop + ": " + w.tag + " waits since " + w.waitingSinceLoop + ", walks from " + w.walkStartLoop);}
+            }
+        }
+        assertEquals(List.of(), wrong);
+        assertNotEquals(0, waited);
+        assertNotEquals(0, stood);
+    }
+
+    private static WorkerSimulation started(int workers, boolean bottom) {
+        WorkerSimulation sim = new WorkerSimulation();
         sim.setGeysers(TorchesAIE.geysers(bottom));
         sim.onTownHallCompleted("nexus", TorchesAIE.nexus(bottom), TorchesAIE.patches(bottom));
-        sim.onInitialWorkers(tags, TorchesAIE.nexus(bottom), "nexus");
+        sim.onInitialWorkers(IntStream.range(0, workers).mapToObj(i -> "w-" + i).toList(), TorchesAIE.nexus(bottom), "nexus");
+        return sim;
+    }
+/** Every worker's state from loop 0 on, from SC2's twelve places at the start of the game (more workers start on the same places). */
+    private static Map<String, List<Row>> run(int workers, boolean bottom) {
+        WorkerSimulation       sim  = started(workers, bottom);
         Map<String, List<Row>> rows = new TreeMap<>();
-        for (String tag : tags) {rows.put(tag, new ArrayList<>(List.of(row(sim.worker(tag)))));}
+        for (SimulatedWorker w : sim.allWorkers()) {rows.put(w.tag, new ArrayList<>(List.of(row(w))));}
         sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> rows.get(tag).add(row(sim.worker(tag))));
         for (int t = 0; t * SimulatedWorker.LOOPS_PER_TICK < LOOPS; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}
         return rows;

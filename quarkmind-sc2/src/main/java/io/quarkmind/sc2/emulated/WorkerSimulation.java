@@ -1059,8 +1059,10 @@ class WorkerSimulation {
                       .min(Comparator.comparingDouble(w -> w.landedLoop));
     }
 
+    /** Starts the harvest when the patch is free and nobody stands there who landed earlier. */
     private void tryStartMining(SimulatedWorker w, double currentLoop) {
         if (w.assignedPatch.miners.size() >= MineralPatch.MAX_MINERS) {return;}
+        if (firstWaitingAt(w.assignedPatch).filter(first -> first.landedLoop < w.landedLoop).isPresent()) {return;}
         WorkerPhase from = w.waitingSinceLoop > 0 ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
         w.assignedPatch.miners.add(w);
         w.rerouted         = false; // a claim lasts for the rerouted trip only
@@ -1191,6 +1193,8 @@ class WorkerSimulation {
     }
 
     private void assignToNearestPatch(SimulatedWorker w, double currentLoop) {
+        w.waitingSinceLoop = 0;   // nothing of the trip before is left
+        w.walkStartLoop    = 0;
         if (w.baseIndex < 0 || w.baseIndex >= bases.size()) {
             w.task = WorkerTask.IDLE;
             return;
@@ -1223,13 +1227,9 @@ class WorkerSimulation {
         w.walkToPatchAccum = 0;
         setTargetWithPathFp(w, miningTargetFp(nearest, w));
         w.task = WorkerTask.MINING_MINERALS;
-        if (w.isAtFinalTarget()) {
-            if (nearest.miners.size() < MineralPatch.MAX_MINERS || nearest.miners.contains(w)) {
-                if (!nearest.miners.contains(w)) {nearest.miners.add(w);}
-                w.phaseEndLoop     = currentLoop + SimulatedWorker.APPROACH_ANIMATION_LOOPS + SimulatedWorker.MINING_DURATION_LOOPS;
-                w.waitingSinceLoop = 0;
-                notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.MINING, currentLoop);
-            }
+        if (w.isAtFinalTarget() && !nearest.miners.contains(w)) {
+            w.landedLoop = currentLoop;
+            tryStartMining(w, currentLoop);
         }
     }
 

@@ -625,7 +625,8 @@ class DualRunCalibrationTest {
                 cal-mule-isolation: SC2 3555, emulator 3560 3560
                 """, rows.toString());
     }
-/** Prints the tables "fixed number of workers" and "gas" of the physics doc, Current Accuracy. Measures, asserts nothing. */
+
+    /** Prints the tables "fixed number of workers" and "gas" of the physics doc, Current Accuracy. Measures, asserts nothing. */
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void totalsAtTheLastTick() {

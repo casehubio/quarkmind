@@ -66,8 +66,8 @@ class GameStartTest {
     /**
      * Open, pinned exactly: what goes wrong after the first walk. Per starting slot "exact" when the worker stands where SC2's does on all
      * 500 loops, else the first loop on which it does not, with "late" when the emulator does the same as SC2 one loop later for the next ten
-     * loops and "other" when it does something else. Nobody is late since #924; "other" goes to another patch than in SC2 or waits where SC2
-     * does not (rungs 2 and 3). The number is the loops on which a worker stands where SC2's does, of 6000.
+     * loops and "other" when it does something else. Nobody is late since #924. The three that come last go to another patch than in
+     * SC2 (rungs 2 and 3); on the top base (-1,3) goes to the right one another way round, and (3,2) finds one of the three at its patch. The number is the loops on which a worker stands where SC2's does, of 6000.
      */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
@@ -86,6 +86,30 @@ class GameStartTest {
             for (int loop = 0; loop < sc2.size(); loop++) {if (sc2.get(loop).equals(em.get(loop))) {same++;}}
         }
         assertEquals(equal + ": " + expected, same + ": " + actual.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).collect(Collectors.joining(", ")));
+    }
+
+    /**
+     * Open: the pinned score above holds for the emulator's seed 42. The workers from (-1,3) and (3,-1) land at the taken P4 on loop 46, both of
+     * them, and one free patch is left. Which of the two gets it is decided by the shuffle here; in SC2 it is (-1,3) on both bases, in both
+     * launches. So there are two starts, by seed, and no rule yet (rung 3, #903; SC2's order of units, #857). One score per base when it is found.
+     */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', textBlock = """
+            top-a | 3563, 4016
+            bot-a | 3758, 4664
+            """)
+    void whoOfTwoThatLandTogetherIsSentOnHangsOnTheSeed(String recording, String expected) throws Exception {
+        java.util.TreeSet<Integer> scores = new java.util.TreeSet<>();
+        for (long seed = 42; seed < 52; seed++) {
+            Start start = start(recording, seed);
+            int   same  = 0;
+            for (var worker : start.sc2.entrySet()) {
+                List<Pos> em = start.em.get(worker.getKey());
+                for (int loop = 0; loop < worker.getValue().size(); loop++) {if (worker.getValue().get(loop).equals(em.get(loop))) {same++;}}
+            }
+            scores.add(same);
+        }
+        assertEquals(expected, scores.stream().map(String::valueOf).collect(Collectors.joining(", ")));
     }
 
     /** SC2's orders on loop 0, and the patch the emulator's workers are given. */
@@ -176,7 +200,9 @@ class GameStartTest {
     /** Traces by starting position, one entry per loop, loop 0 first. */
     record Start(List<Integer> sc2Orders, List<Integer> emOrders, Map<Pos, List<Pos>> sc2, Map<Pos, Integer> firstArrival, Map<Pos, List<Pos>> em) {}
 
-    static Start start(String recording) throws Exception {
+    static Start start(String recording) throws Exception {return start(recording, 42);}   // the seed WorkerSimulation starts with
+
+    private static Start start(String recording, long seed) throws Exception {
         JsonNode root;
         try (InputStream in = GameStartTest.class.getResourceAsStream("/profiler/noenemy/start-12w-" + recording + "-run1.json")) {
             root = new ObjectMapper().readTree(in);
@@ -203,6 +229,7 @@ class GameStartTest {
         List<String> tags = new ArrayList<>();
         for (int i = 0; i < 12; i++) {tags.add("w-" + i);}
         WorkerSimulation sim = new WorkerSimulation();
+        sim.setSeed(seed);
         sim.setGeysers(TorchesAIE.geysers(bottom));
         sim.onTownHallCompleted("nexus", base, TorchesAIE.patches(bottom));
         sim.onInitialWorkers(tags, base, "nexus");

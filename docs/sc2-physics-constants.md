@@ -173,7 +173,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 
 - One rule covers the first three lines: **it leaves when the loops left, plus one if SC2 lists it first, come to 26 or more, and an acceptable patch exists.**
 - *Acceptable* = no worker that was sent on is already walking to it, and its dock is empty or holds one worker with 24 or fewer loops left.
-- *3 against none:* all 20 leaves at 24 or fewer go to a patch that has no worker at all; in 18 of them its own patch has 3, itself counted, in 2 it has 2. In old recordings 4 against 1 stays, so it is not a difference of 3. A worker on its first walk to a patch does not count for it.
+- *3 against none:* all 21 leaves at 24 or fewer go to a patch that has no worker at all; in 18 of them its own patch has 3, itself counted, in 3 it does not. In old recordings 4 against 1 stays, so it is not a difference of 3. A worker on its first walk to a patch does not count for it.
 - *Exactly 25:* SC2 reorders its unit list on every loop and differently on every launch, so launches with identical positions go both ways. The one case against the rule is `p3rot-q25-bot-c` loop 206.
 - *Two or more at the dock.* Until 2026-12-28 this said "always leaves, 189 of 191". That came from recordings with at most 23 workers; the crowded ones were left out of the count. In 16 of the 18 stays two or three workers arrive on that very loop, and one of them stays; the other two are `ctl-unq-w1-c-bot-b` loop 135 and `fill-chain-w1-a-bot-a` loop 181.
 - *Old recordings, not counted again:* a leave never goes to a busier patch (374 of 374). When no patch is acceptable it goes to the one with the fewest workers; without an enemy 17 of 690 such leaves do not, 15 of them with 24 or 36 workers.
@@ -264,6 +264,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 | Which patch a worker is sent on to: whole-number distance, blocked line, mined 151 to 189 loops ago, ties by a scan of the map | §15b | Counted with a live enemy. `ArrivalDecisionTest` lists where the emulator differs, not whether the rules are SC2's | A count on `noenemy/sweep-*`, rung 3 |
 | When SC2 stays at a dock with two or more, with 24 and 36 workers | §0 | Not known; only the counts are held | Rung 4 |
 | 32 loops inside a geyser, geyser distances, 1044 or 1204 gas with 6 workers | §4 | Recorded with a live enemy or from replays | New recordings, rung 1l |
+| Who mines next when the miner dies or is taken off: the one that landed first, as at a normal handover | §0 | The emulator does it (`NextHarvestTest#whoLandedFirstMinesNextWhenTheMinerDies`); for SC2 only the normal handover is counted | A count on `rebalance-kill1of4-*`; with two waiting probably a new recording, rung 6 |
 | Cargo and standing time of a MULE | §4 | Fitted to one total; its test compares the emulator with itself | A recording, rung 10 |
 | Distances of the patches on TorchesAIE | §5 | Geometry, no test on the numbers | Low value: every exact walk depends on the positions |
 | Where new workers appear, their first delivery | §16 | Recorded with a live enemy | A new recording, rung 1k |
@@ -1367,9 +1368,10 @@ Until this day the race models of Terran and Zerg put the town hall at (8, 8) wh
 
 **What #924 changed.** A patch is free on the loop its miner has the cargo (before: 8 loops later, and for a worker that had not waited 30 loops later), and a worker sent on steps on the loop of its decision. The fitted lock of 22 loops had hidden the other side: with 23 and 31 workers the emulator now earns too much, not too little. The lock had covered that fault. Where it comes from is not known; who is sent on, and where to, still differs from SC2 (rungs 2 to 4). The lock is not to come back for it.
 
-**The start with 12 workers:** on 4664 (bottom) and 4016 (top) of 6000 loops a worker stands exactly where SC2's does, before on 2024 and 2008. 9 and 7 of the 12 are exact on all 500 loops (`GameStartTest#afterTheFirstWalkMostWorkersAreExactAndTheOthersGoElsewhere`). 30 of the first 40 ticks are equal, before 22, and on the others the emulator is one load behind (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`). What is left is a decision and no walk:
+**The start with 12 workers:** on 4664 (bottom) and 4016 (top) of 6000 loops a worker stands exactly where SC2's does, before on 2024 and 2008. 9 and 7 of the 12 are exact on all 500 loops (`GameStartTest#afterTheFirstWalkMostWorkersAreExactAndTheOthersGoElsewhere`). These numbers hold for the emulator's seed 42 and 42 more of the seeds 42 to 141; with the other 57 it is 3758 and 3563 loops, 7 and 6 workers, because the shuffle sends on the other one of two workers that land together (`#whoOfTwoThatLandTogetherIsSentOnHangsOnTheSeed`). 30 of the first 40 ticks are equal, before 22, and on the others the emulator is one load behind (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`). What is left with seed 42:
 
-- *Another patch.* Three of the 12 (bottom) and five (top) are sent elsewhere than in SC2, or on where SC2 lets them wait. Rungs 2 and 3.
+- *Another patch.* The three that come last to P4, on both bases. Rungs 2 and 3.
+- *Another way,* top base only: one goes to the right patch, P6, but round the other side (fault G1 of rung 1p). A second one is right in everything until loop 212, when it finds one of the three at its patch.
 
 **Minerals and gas with SC2's own build times** (`pinned*` tests of `DualRunCalibrationTest`; last tick of the recording, 304 for one base, 449 for two):
 
