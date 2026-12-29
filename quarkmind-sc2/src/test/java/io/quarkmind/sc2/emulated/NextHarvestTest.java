@@ -172,21 +172,18 @@ class NextHarvestTest {
     @CsvSource(delimiter = '|', textBlock = """
             12 | true  | 649-694
             12 | false | 648-693
-            24 | true  | 484-529, 531-576
-            24 | false | 484-529, 531-576
+            24 | true  | 485-530, 531-576
+            24 | false | 485-530, 531-576
             """)
     void aWorkerMinesAnEmptyPatchForAWholeHarvest(int workers, boolean bottom, String expected) {
         WorkerSimulation sim = started(workers, bottom);
         MineralPatch     p4  = sim.bases().get(0).patches().stream().filter(p -> p.position.x() == 130f).findFirst().orElseThrow();
         p4.harvest(p4.remainingMinerals() - 50);
         Map<String, int[]> onEmpty = new java.util.LinkedHashMap<>();
-        int[]              loops   = {0};
-        String[]           first   = {null};
+        // The loop is the simulation's own: the workers report in another order on every loop, so none of them can serve as the clock.
         sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> {
-            if (first[0] == null) {first[0] = tag;}
-            if (tag.equals(first[0])) {loops[0]++;}
             if (p4.isDepleted() && p4.miners.contains(sim.worker(tag)) && task == WorkerTask.MINING_MINERALS) {
-                onEmpty.computeIfAbsent(tag, k -> new int[]{loops[0], 0})[1] = loops[0];
+                onEmpty.computeIfAbsent(tag, k -> new int[]{(int) loop + 1, 0})[1] = (int) loop + 1;
             }
         });
         for (int t = 0; t * SimulatedWorker.LOOPS_PER_TICK < LOOPS; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}
