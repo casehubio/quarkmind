@@ -99,7 +99,7 @@ Work from the top, after what "Order of work" above puts first. One rung at a ti
 | 12 | How a live opponent changes our workers' paths | Last for workers, by decision | #912 | to be written |
 | 13 | Move army units by the same walking rules as workers | After the workers, under #629 | #913 | to be written |
 
-Along the way, no rungs: #914 (three red tests that check the old walk), #915 (limits in old tests, listed in `limits-left.txt`).
+Along the way, no rungs: #915 (limits in old tests, listed in `limits-left.txt`).
 
 ## Use cases per open rung
 

@@ -30,7 +30,7 @@ emulated/SC2SinLUTTest.java 5
 emulated/TerranEmulatedGameTest.java 3
 emulated/TwoWorkerRerouteDiagnosticTest.java 1
 emulated/WalkDistanceInstrumentationTest.java 10
-emulated/WorkerSimulationTest.java 36
+emulated/WorkerSimulationTest.java 34
 emulated/WorkersAlwaysArriveTest.java 1
 emulated/ZergEmulatedGameTest.java 4
 emulated/ZergParallelTrainingTest.java 1

@@ -31,6 +31,8 @@ COMPILE = 'mvn -q -o resources:resources compiler:compile %scompiler:testCompile
 UNKNOWN = {'line that ends exactly at the clearance is clear': 'no recorded line ends exactly 1024 fp from a footprint'}
 
 RULES = [
+    ('target +1 fp from the centre of the patch', SIM, 'return new int[]{pcx, pcy};\n    }\n\n    private int[] depositTargetFp', 'return new int[]{pcx + 1, pcy};\n    }\n\n    private int[] depositTargetFp'),
+    ('target +1 fp from the centre of the nexus', SIM, 'w.setPath(pathTo(w.baseIndex, null));\n        return new int[]{bx, by};', 'w.setPath(pathTo(w.baseIndex, null));\n        return new int[]{bx + 1, by};'),
     ('dock outline +1 fp', CONFIG, 'geometry.arrival-outline-radius=0.375', 'geometry.arrival-outline-radius=0.375245'),
     ('dock outline -1 fp', CONFIG, 'geometry.arrival-outline-radius=0.375', 'geometry.arrival-outline-radius=0.374756'),
     ('deposit outline +1 fp', CONFIG, 'geometry.worker-deposit-radius=0.375', 'geometry.worker-deposit-radius=0.375245'),

@@ -437,27 +437,6 @@ class WorkerSimulation {
     }
 
 
-    double rerouteDistance(Point2d from, Point2d to) {
-        int fromXFp = SC2Fixed.fromFloat(from.x());
-        int fromYFp = SC2Fixed.fromFloat(from.y());
-        int toXFp   = SC2Fixed.fromFloat(to.x());
-        int toYFp   = SC2Fixed.fromFloat(to.y());
-        if (pathfinder == null) {
-            return SC2Fixed.toDouble(distanceFp(fromXFp, fromYFp, toXFp, toYFp));
-        }
-        java.util.List<Point2d> path = pathfinder.findPath(from, to);
-        if (path.size() < 2) {
-            return SC2Fixed.toDouble(distanceFp(fromXFp, fromYFp, toXFp, toYFp));
-        }
-        int totalFp = 0;
-        for (int i = 1; i < path.size(); i++) {
-            totalFp += distanceFp(SC2Fixed.fromFloat(path.get(i - 1).x()), SC2Fixed.fromFloat(path.get(i - 1).y()),
-                                  SC2Fixed.fromFloat(path.get(i).x()), SC2Fixed.fromFloat(path.get(i).y()));
-        }
-        return SC2Fixed.toDouble(totalFp);
-    }
-
-
     List<Point2d> workerPositions() {
         return workers.values().stream().map(w -> w.position).toList();
     }

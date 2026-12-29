@@ -354,7 +354,7 @@ None -- QuarkMind is a leaf application. No other CaseHub module depends on it.
 
 ## Testing
 
-Which tests exist, what each measures and how to run the SC2 recorders: `docs/guides/test-catalog.md`. Three old tests check a walk that is gone and are red (#914).
+Which tests exist, what each measures and how to run the SC2 recorders: `docs/guides/test-catalog.md`.
 
 - **Unit tests** (plain JUnit, no CDI): domain records, `SimulatedGame`, `EmulatedGame` (all race models), `IntentQueue`, `MockPipelineTest`, `ScenarioLibrary`, `GameStateTranslator`, `TerrainGrid`, `AStarPathfinder`, `PathfindingMovement`, `AbilityMapping`, `ReplayCommandExtractor`, `IEM10CommandExtractor`, `SC2TrainTimeCalibrationTest`, `SC2BuildTimeCalibrationTest`, coaching position verification, commentary accumulation, pattern classification, dominance weight calculation
 - **Integration tests** (`@QuarkusTest`; the `*IT` classes are skipped unless you pass `-DskipITs=false`): `QaEndpointsTest`, `FullMockPipelineIT`, `AdaptivePluginSelectionIT`, `TrustWeightedStrategyIT`, `StrategyOutcomeRecordIT`, `LedgerAuditIT`, `FlowEconomicsTaskIT`, `DroolsScoutingTaskIT`, `DroolsTacticsTaskIT`, `AdvisoryIntegrationIT`, `CommentaryIntegrationIT`, `CoachingIntegrationIT`, `SummarisationPipelineIT`, `MomentBrokerIT`
