@@ -15,10 +15,11 @@ import java.util.TreeMap;
 import java.util.stream.Stream;
 
 /**
- * Every complete walk to a patch or home in the SC2 recordings, read from the rows. File names are not trusted.
+ * Every walk to a patch or home in the SC2 recordings, read from the rows. File names are not trusted.
  *
  * <p>A walk starts from rest or from the deposit point, and ends on the last loop before the
- * worker stands still or its cargo changes. Its order names one patch from the second loop on. Recordings without orders are used only when they
+ * worker stands still, its cargo changes or its order names another patch (from the second loop on), or where the recording breaks off.
+ * The rest of the way after a new order is not here: {@code sent-on-walks.py} and {@link PathFinderTest} hold it. Recordings without orders are used only when they
  * hold one worker, which goes to the patch it was sent to; with several, the destination is not on record.
  * A walk recorded twice loop for loop counts once, with the fewest workers it was seen with.
  */
@@ -37,10 +38,11 @@ final class RecordedWalks {
      * @param workers the most workers on the map on any loop of the walk
      * @param firstPatch the patch the order names on the first loop. In 3 of 6199 recorded starts it is another one: SC2 sends
      *                   the worker on after one step, and that step heads for the first patch (aband-chain-q12, -q20, -q20b)
+     * @param ended   false when the recording breaks off on the way: where SC2 stops is then not on record
      */
-    record Walk(String file, long tag, int firstLoop, boolean bottom, boolean home, int patch, int workers, int[][] at, int firstPatch) {
+    record Walk(String file, long tag, int firstLoop, boolean bottom, boolean home, int patch, int workers, int[][] at, int firstPatch, boolean ended) {
         Walk(String file, long tag, int firstLoop, boolean bottom, boolean home, int patch, int workers, int[][] at) {
-            this(file, tag, firstLoop, bottom, home, patch, workers, at, patch);
+            this(file, tag, firstLoop, bottom, home, patch, workers, at, patch, true);
         }
 
         String name() {return file + " worker " + tag + " loop " + firstLoop + (home ? " home from P" : " to P") + patch;}
@@ -139,13 +141,14 @@ final class RecordedWalks {
                 }
                 int     j        = i + 1;
                 boolean carrying = r.get(j).carrying;
-                while (j + 1 < r.size() && r.get(j + 1).loop == r.get(j).loop + 1 && moved(r, j + 1) && r.get(j + 1).carrying == carrying) {j++;}
+                while (j + 1 < r.size() && r.get(j + 1).loop == r.get(j).loop + 1 && moved(r, j + 1) && r.get(j + 1).carrying == carrying
+                       && (carrying || j < i + 2 || r.get(j + 1).order == r.get(j).order)) {j++;}
                 boolean ended = j + 1 < r.size() && r.get(j + 1).loop == r.get(j).loop + 1;
                 int     patch = -1;
-                if (ended && carrying && !r.get(j + 1).carrying) {
+                if (!carrying) {
+                    patch = orders ? patchOf.getOrDefault(r.get(j).order, -1) : told;
+                } else if (!ended || !r.get(j + 1).carrying) {
                     patch = mined(r, i, orders, patchOf, told);
-                } else if (ended && !carrying) {
-                    patch = goal(r.subList(i + 1, j + 1), orders, patchOf, told);
                 }
                 int firstPatch = carrying || !orders ? patch : patchOf.getOrDefault(r.get(i + 1).order, -1);
                 if (patch >= 0 && firstPatch >= 0 && j - i >= 8) {
@@ -155,7 +158,7 @@ final class RecordedWalks {
                         at[k - i] = new int[]{r.get(k).x, r.get(k).y};
                         most      = Math.max(most, onMap.get(r.get(k).loop));
                     }
-                    out.add(new Walk(file, worker.getKey(), r.get(i).loop, bottom, carrying, patch, most, at, firstPatch));
+                    out.add(new Walk(file, worker.getKey(), r.get(i).loop, bottom, carrying, patch, most, at, firstPatch, ended));
                 }
                 i = j;
             }
@@ -171,13 +174,6 @@ final class RecordedWalks {
         }
         // The cargo flag clears one loop after the worker lands on the deposit point, when it has already taken its first step out.
         return r.get(i).loop == r.get(i - 1).loop + 1 && (!moved(r, i) || r.get(i + 1).carrying != r.get(i).carrying);
-    }
-
-    /** The patch the order names on every loop after the first, or the one the only worker was sent to. -1 when there is no such patch. */
-    private static int goal(List<Row> walk, boolean orders, Map<Long, Integer> patchOf, int told) {
-        if (!orders) {return told;}
-        long order = walk.get(walk.size() - 1).order;
-        return walk.stream().skip(1).allMatch(q -> q.order == order) ? patchOf.getOrDefault(order, -1) : -1;
     }
 
     /**

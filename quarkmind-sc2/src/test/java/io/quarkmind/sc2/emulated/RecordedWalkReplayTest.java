@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  *
  * <p>No tolerance: a loop on which the emulator differs, by 1 fp or more, fails the test unless that very loop is listed
  * in {@code walk-differences-noenemy.txt} with that very difference. The list holds the open gaps. A change of the emulator may only
- * remove entries; only a new recording may add some.
+ * remove entries; only a new recording may add some, or a walk that was not compared before (#931).
  */
 class RecordedWalkReplayTest {
 
@@ -46,11 +46,11 @@ class RecordedWalkReplayTest {
     @Test
     void everyLoopOfEveryWalkRecordedWithoutAnEnemy() throws Exception {
         compare(RecordedWalks.withoutEnemy(), "walk-differences-noenemy.txt", """
-                1: 918 walks, 29512 loops, exact 29370, off by 1 fp 0, direction 128, braking 14, stop 0
-                2: 431 walks, 12659 loops, exact 12122, off by 1 fp 2, direction 489, braking 46, stop 0
-                3-5: 1350 walks, 43708 loops, exact 43660, off by 1 fp 0, direction 44, braking 4, stop 0
-                6-12: 2619 walks, 82804 loops, exact 82804, off by 1 fp 0, direction 0, braking 0, stop 0
-                13+: 6704 walks, 213077 loops, exact 213063, off by 1 fp 1, direction 9, braking 4, stop 0""");
+                1: 1081 walks, 32756 loops, exact 32614, off by 1 fp 0, direction 128, braking 14, stop 0
+                2: 569 walks, 15885 loops, exact 15260, off by 1 fp 2, direction 571, braking 52, stop 0
+                3-5: 1497 walks, 47309 loops, exact 47232, off by 1 fp 0, direction 73, braking 4, stop 0
+                6-12: 3753 walks, 106076 loops, exact 106076, off by 1 fp 0, direction 0, braking 0, stop 0
+                13+: 8077 walks, 252880 loops, exact 252784, off by 1 fp 6, direction 86, braking 4, stop 0""");
     }
 
     private void compare(List<RecordedWalks.Walk> recorded, String list, String expected) throws Exception {
@@ -118,7 +118,7 @@ class RecordedWalkReplayTest {
         }
         SimulatedWorker end = walk.worker();
         put(end, at[last], vx, vy, braking);
-        if (!docked(end)) {
+        if (walk.ended() && !docked(end)) {
             v.stop++;   // SC2 stopped here
             v.differences.append(" ").append(last).append(":goes on");
         }

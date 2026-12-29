@@ -1,12 +1,11 @@
 # Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | fault | wrong loops.
 # All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk or a new recording.
-walks read | all | 17381
-left out | home: no patch on record | 41
-left out | home: the recording ends or has a gap | 1393
-left out | out: no patch on record | 94
-left out | out: the recording ends or has a gap | 1870
-left out | out: to the first patch, then sent on | 3498
-left out | out: under 8 loops | 391
+walks read | all | 20336
+left out | home: no patch on record | 49
+left out | home: under 8 loops | 394
+left out | out: no patch on record | 95
+left out | out: under 8 loops | 624
+left out | sent on: under 3 loops | 481
 left out | whole file: no row for each worker and loop | 14
 P0 to P3 | bottom | sweep-c3-bot-a | loop 5358 | tag 4356046895 | sent on by SC2 | G1 | 2
 P0 to P3 | bottom | sweep-c3-bot-a | loop 6723 | tag 4356046908 | sent on by SC2 | G1 | 3
@@ -39,6 +38,7 @@ P2 to P6 | top | like-for-like-36w-run2 | loop 7793 | tag 4354736129 | sent on b
 P2 to P6 | top | production-ramp-36w-top-a | loop 3340 | tag 4357619714 | sent on by SC2 | G2c | 1
 P2 to P6 | top | production-ramp-36w-top-a | loop 4498 | tag 4359979010 | sent on by SC2 | G1 | 3
 P2 to P6 | top | production-ramp-36w-top-a | loop 4897 | tag 4361814017 | sent on by SC2 | G2c | 1
+P3 to P0 | bottom | p3-right-00-bot-a | loop 46 | tag 4354998274 | one order | P0 side | 11
 P3 to P0 | bottom | p3-right-00-bot-a | loop 46 | tag 4355260418 | one order | P0 side | 15
 P3 to P0 | bottom | p3-right-01-bot-a | loop 46 | tag 4356571138 | one order | P0 side | 5
 P3 to P0 | bottom | p3-right-02-bot-a | loop 46 | tag 4355260418 | one order | P0 side | 14
@@ -51,15 +51,18 @@ P3 to P0 | bottom | p3-right-08-bot-a | loop 46 | tag 4356308994 | one order | P
 P3 to P0 | bottom | p3-right-09-bot-a | loop 46 | tag 4354211842 | one order | P0 side | 11
 P3 to P0 | bottom | p3-right-10-bot-a | loop 46 | tag 4354998274 | one order | P0 side | 4
 P3 to P0 | bottom | p3-right-11-bot-a | loop 46 | tag 4354736130 | one order | P0 side | 12
+P3 to P0 | bottom | p3-right-12-bot-a | loop 46 | tag 4356046850 | one order | P0 side | 10
 P3 to P0 | bottom | p3-right-13-bot-a | loop 46 | tag 4354473986 | one order | P0 side | 10
 P3 to P0 | bottom | p3-right-13-bot-a | loop 46 | tag 4356571138 | one order | P0 side | 8
 P3 to P0 | bottom | p3-right-14-bot-a | loop 46 | tag 4355522562 | one order | P0 side | 8
+P3 to P0 | bottom | p3-right-14-bot-a | loop 46 | tag 4356046850 | one order | P0 side | 9
 P3 to P0 | bottom | p3-right-15-bot-a | loop 46 | tag 4355522562 | one order | P0 side | 18
 P3 to P0 | bottom | p3-right-16-bot-a | loop 46 | tag 4354998274 | one order | P0 side | 20
 P3 to P0 | bottom | p3-right-17-bot-a | loop 46 | tag 4355260418 | one order | P0 side | 20
 P3 to P0 | bottom | p3-right-18-bot-a | loop 46 | tag 4354211842 | one order | P0 side | 18
 P3 to P0 | bottom | p3-right-19-bot-a | loop 46 | tag 4356833282 | one order | P0 side | 18
 P3 to P0 | top | like-for-like-24w-run2 | loop 4541 | tag 4358144003 | sent on by SC2 | P0 side | 7
+P3 to P0 | top | p3-right-00-top-a | loop 46 | tag 4355260418 | one order | P0 side | 16
 P3 to P0 | top | p3-right-00-top-a | loop 46 | tag 4355522562 | one order | P0 side | 15
 P3 to P0 | top | p3-right-01-top-a | loop 46 | tag 4354211842 | one order | P0 side | 13
 P3 to P0 | top | p3-right-02-top-a | loop 46 | tag 4356308994 | one order | P0 side | 14
@@ -72,8 +75,10 @@ P3 to P0 | top | p3-right-08-top-a | loop 46 | tag 4355260418 | one order | P0 s
 P3 to P0 | top | p3-right-09-top-a | loop 46 | tag 4355784706 | one order | P0 side | 11
 P3 to P0 | top | p3-right-10-top-a | loop 46 | tag 4354211842 | one order | P0 side | 4
 P3 to P0 | top | p3-right-11-top-a | loop 46 | tag 4355260418 | one order | P0 side | 12
+P3 to P0 | top | p3-right-12-top-a | loop 46 | tag 4355522562 | one order | P0 side | 10
 P3 to P0 | top | p3-right-13-top-a | loop 46 | tag 4354211842 | one order | P0 side | 8
 P3 to P0 | top | p3-right-13-top-a | loop 46 | tag 4354473986 | one order | P0 side | 10
+P3 to P0 | top | p3-right-14-top-a | loop 46 | tag 4354211842 | one order | P0 side | 9
 P3 to P0 | top | p3-right-14-top-a | loop 46 | tag 4356833282 | one order | P0 side | 8
 P3 to P0 | top | p3-right-15-top-a | loop 46 | tag 4354211842 | one order | P0 side | 18
 P3 to P0 | top | p3-right-16-top-a | loop 46 | tag 4355784706 | one order | P0 side | 20
@@ -110,6 +115,12 @@ P3 to P4 | top | p3-right-16-top-a | loop 46 | tag 4357095426 | one order | G2c 
 P3 to P4 | top | p3-right-17-top-a | loop 46 | tag 4357095426 | one order | G2c | 1
 P3 to P4 | top | p3-right-24-top-a | loop 46 | tag 4356571138 | one order | G2c | 1
 P3 to P4 | top | p3-right-25-top-a | loop 46 | tag 4356833282 | one order | G2c | 1
+P3 to P4 | top | p3-right-26-top-a | loop 46 | tag 4354473986 | one order | K | 9
+P3 to P4 | top | p3-right-27-top-a | loop 46 | tag 4354473986 | one order | K | 10
+P3 to P4 | top | p3-right-28-top-a | loop 46 | tag 4354211842 | one order | K | 10
+P3 to P4 | top | p3-right-29-top-a | loop 46 | tag 4356571138 | one order | K | 10
+P3 to P4 | top | p3-right-30-top-a | loop 46 | tag 4356833282 | one order | K | 10
+P3 to P4 | top | p3-right-31-top-a | loop 46 | tag 4356046850 | one order | G2c | 1
 P3 to P4 | top | sweep-map-p3-p4-top-a | loop 10403 | tag 4355260468 | sent on by SC2 | K | 3
 P3 to P4 | top | sweep-map-p3-p4-top-a | loop 15495 | tag 4334813197 | sent on by SC2 | K | 3
 P3 to P4 | top | sweep-map-p3-p4-top-a | loop 16954 | tag 4334813209 | sent on by SC2 | K | 3
@@ -281,5 +292,12 @@ home from P6 | bottom | like-for-like-24w | loop 4535 | tag 4358668291 | one ord
 home from P6 | bottom | like-for-like-36w | loop 7273 | tag 4363124737 | one order | 1 fp | 1
 home from P6 | bottom | production-ramp-36w-bot-a | loop 4774 | tag 4359454722 | one order | 1 fp | 1
 to P0 | bottom | mineral-16w-bot-a | loop 3938 | tag 4356308993 | one order | P | 2
+to P0 | top | debug-create-36w-top-a | loop 46 | tag 4363386881 | one order | nexus side | 17
+to P0 | top | reroute-4w1p-top-a | loop 50 | tag 4355522561 | one order | P | 2
+to P1 | bottom | production-ramp-36w-bot-a | loop 4460 | tag 4356571137 | one order | P | 2
 to P3 | bottom | corner-s1-bot-a | loop 46 | tag 4357619714 | one order | P | 2
+to P3 | top | corner-s1-top-a | loop 46 | tag 4354473986 | one order | G1 | 21
+to P3 | top | corner-s1-top-a | loop 46 | tag 4355784706 | one order | G1 | 14
 to P3 | top | corner-s1-top-a | loop 46 | tag 4357619714 | one order | P | 2
+to P5 | bottom | corner-s1-bot-a | loop 46 | tag 4357095426 | one order | P0 gap | 14
+to P5 | bottom | corner-s1-bot-a | loop 46 | tag 4358668290 | one order | P0 gap | 14

@@ -478,14 +478,15 @@ def read(path):
                 i += 1
                 continue
             j, carrying, patch = i + 1, r[i + 1][3], -1
-            while j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1 and moved(r, j + 1) and r[j + 1][3] == carrying: j += 1
-            ended = j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1
-            sent_on = not carrying and len({q[4] for q in r[i + 2:j + 1]}) > 1   # its order names one patch from the second loop on
+            # it ends on the last loop before the worker stands still or its cargo changes, before its order names another patch (from the second
+            # loop on; sent-on-walks.py goes on from there), or where the recording breaks off
+            while (j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1 and moved(r, j + 1) and r[j + 1][3] == carrying
+                   and (carrying or j < i + 2 or r[j + 1][4] == r[j][4])): j += 1
             if carrying: patch = mined(r, i, orders, patch_of, told)
-            elif not sent_on: patch = patch_of.get(r[j][4], -1) if orders else told
+            else: patch = patch_of.get(r[j][4], -1) if orders else told
             first = patch if carrying or not orders else patch_of.get(r[i + 1][4], -1)
-            why = ('the recording ends or has a gap' if not ended else 'stops with its cargo' if carrying and r[j + 1][3]
-                   else 'to the first patch, then sent on' if sent_on else 'no patch on record' if patch < 0 or first < 0
+            goes_on = j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1
+            why = ('stops with its cargo' if carrying and goes_on and r[j + 1][3] else 'no patch on record' if patch < 0 or first < 0
                    else 'under 8 loops' if j - i < 8 else None)
             if why: left[('home: ' if carrying else 'out: ') + why] += 1
             else:

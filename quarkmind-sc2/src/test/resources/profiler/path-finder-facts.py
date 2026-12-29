@@ -191,7 +191,7 @@ def sides(pf, cases):
 
 # Fault K. From the right side of P3 to P4: SC2 goes below P5 up to the first height and over its top from the second, fp from P3's centre;
 # then how many starts, and how much longer the way over the top is than the one below, at most
-OVER_P5 = {False: (-549, -228, 19, 1211), True: (-2099, -1948, 32, 3292)}
+OVER_P5 = {False: (-549, -349, 25, 1397), True: (-2099, -1948, 32, 3292)}
 
 
 def over_p5(pf, cases):
@@ -224,7 +224,7 @@ def over_p5(pf, cases):
 # ---- the sides of a target that stand against another patch ----
 
 # starts right of P3 (p3-right-*) to P0 on each base; walks from P6 to P5 that go past its right side
-SIDE_DOORS = 33, 2
+SIDE_DOORS = 36, 2
 
 
 def side_doors(pf, cases):
@@ -315,7 +315,7 @@ def last_leg(pf, cases):
 # where 10000 d - 69 u is at most the first number and keeps the point from the second on. One line for both ways and both bases. What
 # makes it is not known (rows 53 and 54), so it is a finding and no rule.
 LET_GO_LINE = 69, 12179369, 12186530
-LET_GO_P3 = 1150, 1173, 1124   # to P3 from outside: lets go from the first distance from P4 to the second, keeps it up to the third
+LET_GO_P3 = 1150, 1173, 1124, 1721  # to P3 from outside: lets go from the first distance from P4 to the second, keeps it up to the third and from the fourth on
 # from P4, P5 and P7 to P5 and P7, no farther from P4 than SC2 always lets go on the ways to P0 and P1: it keeps the point, so many times
 LET_GO_NEAR, LET_GO_NEVER = 1217, 150
 
@@ -357,7 +357,8 @@ def let_go(pf, cases):
     if (max(goes, default=0), min(keeps, default=0)) != LET_GO_LINE[1:]:
         wrong.append('past P4 to P0 and P1: let go up to %s, kept from %s on' % (max(goes, default=0), min(keeps, default=0)))
     keeps, goes = found[3]
-    if (min(goes, default=0), max(goes, default=0), max(keeps, default=0)) != LET_GO_P3:
+    first, last = min(goes, default=0), max(goes, default=0)
+    if (first, last, max((d for d in keeps if d < last), default=0), min((d for d in keeps if d >= last), default=0)) != LET_GO_P3:
         wrong.append('P4 to P3: let go at %s, kept at %s' % (sorted(goes), sorted(keeps)[-12:]))
     keeps, goes = [found[5][i] + found[7][i] for i in (0, 1)]
     if goes or len(keeps) < LET_GO_NEVER: wrong.append('past P4 to P5 and P7, as near as on the ways to P0 and P1: let go %d times and kept %d times, never let go of before, %d times kept' % (len(goes), len(keeps), LET_GO_NEVER))
@@ -444,7 +445,7 @@ def equal(pf, cases):
 
 # A push made the step longer than 720 fp. By base, in fp from the corner, rounded to a tenth: a start up to the first distance is halved,
 # one from the second on is cut back. Then how many different steps are halved, and how many cut back
-TOO_LONG = {False: (1025.7, 1028.2, 65, 44), True: (1028.4, 1037.3, 42, 23)}
+TOO_LONG = {False: (1025.7, 1028.2, 65, 50), True: (1028.4, 1037.3, 42, 23)}
 CUT_AFTER_PUSHED = 3   # different steps cut back although the one before was pushed
 NEITHER = 8   # different steps that are neither halved nor cut back
 
@@ -496,7 +497,8 @@ small = lambda wrong: max(max(abs(x), abs(y)) for _, x, y in wrong) <= 2
 FAULTS = [
     ('G2c', 'a step that is too long: cut back to 720 or halved', 'set aside', lambda way, at, wrong, cut: cut),
     ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3
-     or way == 'P7 to P6' and at.startswith('P2NW(') or way in ('P6 to P4', 'P6 to P5', 'P7 to P4') and len(wrong) > 2),
+     or way == 'P7 to P6' and at.startswith('P2NW(') or way in ('P6 to P4', 'P6 to P5', 'P7 to P4') and len(wrong) > 2
+     or way == 'to P3' and at.startswith(('P7SW(', 'P7SE('))),
     ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
     ('S', 'out of P3: down round P0 or over P3, as G1', 'set aside', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
     ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905; home from P6 SC2 so lets go of it a loop earlier", 'set aside',
@@ -507,6 +509,10 @@ FAULTS = [
     ('P6 point', "P1 to P2: the script lets go of P6's upper right corner point one loop before SC2 does; the only walk that shows it", 'open', lambda way, at, wrong, cut: way == 'P1 to P2' and len(wrong) == 2),
     ('P7 top', "home from P4: just inside P7's upper right corner SC2 pushes the worker straight up, the script off the right side first; ten loops later G2c", 'open',
      lambda way, at, wrong, cut: way == 'home from P4' and at.startswith('P7NE(')),
+    ('P0 gap', "to P5 on the bottom base: halfway along the straight way SC2 turns for P0's lower corner, two walks at one place; on the top base the same starts go straight", 'open',
+     lambda way, at, wrong, cut: way == 'to P5' and at == 'target'),
+    ('nexus side', "to P0 from a start close to the nexus: SC2 steers for the nexus's corner point (1280, -210), which the script's path leaves out", 'open',
+     lambda way, at, wrong, cut: way == 'to P0' and at.startswith('NEn(1263')),
     ('new', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
 
 
