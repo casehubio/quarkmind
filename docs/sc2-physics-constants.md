@@ -269,7 +269,8 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 | Finding | Where | Why there is no test | What it needs |
 |---|---|---|---|
 | How long SC2 remembers that a patch was mined, beyond 93 loops | §15b | No choice without an enemy has a patch mined 94 to 175 loops before. "151 to 189" was counted with a live enemy. That the sweeps cannot tell is held: 94, 170 and 189 loops give 266 wrong picks, 80 gives 358, 200 gives 278 (`decision-facts.py`, `IDEAS`) | A recording made for it, #854 |
-| Removing a building changes how much a blocked line counts: 11 of 24 removals on the top base, 0 of 24 on the bottom base | §15b | Counted by a script outside the build | The count as a check, #925 |
+| Removing a building changes how much a blocked line counts: 11 of 24 removals on the top base, 0 of 24 on the bottom base | §15b | Counted by a script outside the build | The count as a check, #927 |
+| A worker that lands where others wait but nobody mines (the miner was taken off) decides like any other | §0 | An assumption: it follows from the rules, no recording shows it. The emulator does it so (`WorkerSimulation.landed`) | A recording |
 | A mined-out patch does not block a line | §0 | An assumption of the emulator (`LineToPatchTest#aPatchThatIsMinedOutDoesNotBlock`); no recording without an enemy shows a patch at 0 minerals | A recording, rung 6 |
 | Which random numbers make SC2's order of its workers | §1b | The order decides who is sent on and where to. Recorded it can be followed, not foretold. Of 314 decisions that are "not known" most hang on it | #857 |
 | What a worker does when its patch runs out while it waits or walks there | §0 | Not recorded in SC2. That the emulator's worker mines the empty patch for a whole harvest is pinned as a fault (`NextHarvestTest#aWorkerMinesAnEmptyPatchForAWholeHarvest`) | A recording, rung 6 |
@@ -289,7 +290,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 - *The emulator repeats itself* (#843): two fresh games in one JVM are the same on every loop, and a mesh built twice has its triangles in the same order. `TwoFreshGamesTest`; with the old fault put back it turns red.
 - *A recorder writes no file when an enemy lives on:* a unit seen on a third loop (the kill takes two), a second town hall, or nothing seen at all. `EnemyWatchTest`.
 
-**Shown by breaking them.** `profiler/break-rules.py` changes each of 67 rules in the game code by the smallest amount and runs only tests that read recordings without an enemy: 66 turn a test red (60 rules run on 2026-12-28 with #924; the four of the line to a patch, and the two older ones of the choice again, on 2026-12-29 with #903; "a patch another worker was just sent to is taken" and the three on the number of workers on the same day with #925). The last one is an *assumption*, not a rule: whether a line that *ends* exactly 1024 fp from a footprint is walked. No recorded line does. (A line that *passes* a corner at the limit is another thing, and held.)
+**Shown by breaking them.** `profiler/break-rules.py` changes each of 76 rules in the game code by the smallest amount and runs only tests that read recordings without an enemy: 75 turn a test red (all run on 2026-12-29 with #925). The last one is an *assumption*, not a rule: whether a line that *ends* exactly 1024 fp from a footprint is walked. No recorded line does. (A line that *passes* a corner at the limit is another thing, and held.)
 
 **A live opponent changes our recordings (settled, 2026-12-23).** Every game is played against SC2's computer player. The recorders meant to kill it, but SC2 only gives us the units in sight, so its base lived on. Six games of 12 workers on the top base, with the opponent alive and hidden: from loop 898 or 899 on, four of them show other first three steps home from P6 (towards a point near (517100, 658535) instead of P1's corner point). One of the four changed back by loop 1023. Three games of 3300 loops with the opponent killed, one against each race: none.
 
@@ -2614,7 +2615,7 @@ New workers appear on the edge of the nexus towards the middle of the minerals, 
 
 ### Also not modelled
 
-- Two contention rules: SC2's coin toss at exactly 25 loops left, and "3 against none" (§0).
+- One contention rule: "3 against none" (§0, #902). And SC2's own order of its workers on each loop, which the emulator shuffles in its own way (§1b, #857).
 - Cliffs between a town hall and a far patch: workers walk straight over them (§0, rung 9).
 - Acceleration per unit type (§20) and facing (§22).
 - Random weapon speed (§1b).

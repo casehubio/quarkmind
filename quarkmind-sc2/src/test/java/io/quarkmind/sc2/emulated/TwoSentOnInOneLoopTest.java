@@ -48,7 +48,7 @@ class TwoSentOnInOneLoopTest {
         assertThat(List.of(orderOnTheNextLoop(second, 85, left), orderOnTheNextLoop(second, 85, right))).containsExactly(4, 7);
     }
 
-    /** Judged as if the other were not sent on, both want p0. That is how {@code ArrivalDecisionTest} reads them. */
+    /** Judged as if the other were not sent on, both want p0. {@code ArrivalDecisionTest} read them so until 2026-12-29. */
     @Test
     void eachAloneWouldGoToP0() {
         assertThat(pick(LEFT, NOBODY)).isEqualTo(0);
@@ -67,7 +67,7 @@ class TwoSentOnInOneLoopTest {
         assertThat(SentOnTogether.patchesHandedOut(List.of(arrival(1, LEFT), arrival(2, RIGHT)))).containsExactly("P0+P5");
     }
 
-    /** The game itself: they land on loop 85 and are sent on on loop 86, whichever of the two the shuffle takes first. */
+    /** The game itself: they land and are sent on on loop 85 and make the first step on loop 86, whichever of the two the shuffle takes first. */
     @Test
     void theGameSendsThemToTheSameTwoPatchesAsSc2() {
         Set<List<Integer>> ways = new HashSet<>();

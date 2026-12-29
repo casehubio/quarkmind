@@ -75,7 +75,7 @@ FACTS = {
                                            'the row of the arrival 29 went against it.', 1091, 0),
     'nothing acceptable: the nearest of them': ('Of those with equally many, both lines clear: the lowest whole number of tiles, then the scan of the map. '
                                                 'By pairs. Seen as on the row of the arrival 41 went against it.', 1286, 0),
-    'choice: empty dock first': ('Which patch a worker is sent on to, seen at its own turn, and the sweeps: one with nobody at its dock before one whose '
+    'choice: empty dock first': ('Which patch a worker is sent on to, seen at its own turn (no sweep has a case): one with nobody at its dock before one whose '
                                  'worker has 25 loops or fewer left. Seen as on the row of the arrival 12 went against it.', 292, 1),
     'choice: not mined just before': ('The sweeps, one worker mines and one arrives, from here on: a patch not mined in the last 190 loops '
                                       'before one mined in the last 150, whatever the distance. Shown up to 93 loops only: no choice here has a '

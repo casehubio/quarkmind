@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * <li>{@code -Dstarcraft.sc2.port=8168} for several SC2s at once, each on its own port</li>
  * <li>{@code -Dstarcraft.sc2.base=top|bottom} SC2 chooses the base: a launch on the other one ends at once, writes nothing and is
  *     reported as skipped</li>
- * <li>{@code -Dstarcraft.sc2.random-seed=1} the seed SC2 gets for the game; without it SC2 picks one (#857)</li>
+ * <li>{@code -Dstarcraft.sc2.random-seed=1} the seed SC2 gets for the game; where the enemy is removed no game is created without it (#857)</li>
  * <li>{@code -Dstarcraft.sc2.list-order=true} also writes in which order SC2 lists the workers and patches, see {@link ListOrder}</li>
  * <li>{@code -Dstarcraft.sc2.recordings-dir=/some/folder} for a trial that is not to be counted with the others</li>
  * </ul>

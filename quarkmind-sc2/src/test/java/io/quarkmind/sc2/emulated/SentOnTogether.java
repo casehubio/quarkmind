@@ -11,7 +11,7 @@ import java.util.TreeSet;
 import java.util.function.Function;
 
 /**
- * Workers sent on in one loop. One is handled after the other, and each sees where those before it were sent. In which order is not known, and SC2
+ * Workers sent on in one loop. One is handled after the other, and each sees where those before it were sent. In which order only SC2's unit list tells, where it was recorded, and SC2
  * does it both ways from the same places. So nothing is chosen here: the emulator's rules run through every order, and what comes out is which
  * patches are handed out, not to whom. Only when every order hands out the same patches can that be compared with SC2.
  */
