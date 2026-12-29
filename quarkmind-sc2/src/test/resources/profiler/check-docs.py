@@ -1,14 +1,14 @@
 """Do the documents about SC2's physics still point at things that exist? (#928)
   python3 check-docs.py          every reference that leads nowhere, exit code 1 when there is one
 It knows nothing about whether a sentence is true: that a rule holds is the matter of the tests a document names. It holds: tests and their methods, classes and their
-members, files, settings, commits, sections, passages named as §N "Title", and that every failed idea of decision-facts.py is named in a table row of these documents
+members, files, settings, commits, sections, passages named as §N "Title" (of the physics document) or `docs/x.md` "Title", in comments of the code too, and that every failed idea of decision-facts.py is named in a table row of these documents
 (the failed ideas of path-finder-ideas.py are held by compare-walks.py --check). Something that is not ours, or is named because it is gone, stands in OUTSIDE."""
 import importlib.util, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '../../../../..'))
 PHYSICS = 'docs/sc2-physics-constants.md'
-DOCS = [PHYSICS, 'docs/sc2-worker-ladder.md', 'docs/calibration-catalogue.md', 'docs/guides/emulator-calibration-process.md', 'docs/guides/test-catalog.md',
+DOCS = [PHYSICS, 'docs/sc2-path-finder.md', 'docs/sc2-dead-ends.md', 'docs/sc2-worker-ladder.md', 'docs/calibration-catalogue.md', 'docs/guides/emulator-calibration-process.md', 'docs/guides/test-catalog.md',
         'docs/sc2-mesh-question.md', 'CLAUDE.md']
 OUTSIDE = {'sc2_pathing/sim/navmesh.py', 'docs/protocol.md', 'DetourPathCorridor.cpp', 'TorchesAIE_v4.SC2Map', 'ExecuteInfo.txt',
            '../parent/docs/INDEX.md', '../parent/docs/brief/PLATFORM-BRIEF.md'}
@@ -84,10 +84,24 @@ def main():
     names, wrong = tree(), []
     classes = java(names)
     settings = ''.join(text_of(p) for f in ('application.properties', 'PhysicsConfig.java') for p in names.get(f, []))
-    physics = text_of(PHYSICS)
-    sections = {m.group(1) for m in re.finditer(r'^#{2,5} (\d+[a-z]?)\. ', physics, re.M)}
-    titles = passages(physics)
-    rows, commits = [], {}
+    parts = re.split(r'^## (\d+[a-z]?)\. ', text_of(PHYSICS), flags=re.M)
+    sections = {n: passages('## ' + text) for n, text in zip(parts[1::2], parts[2::2])}
+    rows, commits, titles = [], {}, {p: passages(text_of(p)) for f, ps in names.items() if f.startswith('sc2-') and f.endswith('.md') for p in ps}
+
+    def pointers(where, line):
+        for s in re.findall(r'§(\d+[a-z]?)', line):
+            if s not in sections: wrong.append('%s no section §%s' % (where, s))
+        for s, title in re.findall(r'§(\d+[a-z]?) (?:\\?"|\(")([^"\\]+)\\?"', line):
+            if s in sections and not any(plain(title) in t for t in sections[s]): wrong.append('%s no passage §%s "%s"' % (where, s, title))
+        for path, title in re.findall(r'(docs/[\w/-]+\.md)`? "([^"]+)"', line):
+            if path in titles and not any(plain(title) in t for t in titles[path]): wrong.append('%s no passage "%s" in %s' % (where, title, path))
+
+    for f, ps in names.items():
+        if f.endswith(('.java', '.py')) and f != os.path.basename(__file__):
+            for p in ps:
+                if 'quarkmind-sc2/' in p and '§' in text_of(p):
+                    for n, line in enumerate(text_of(p).split('\n'), 1):
+                        if re.search(r'physics[ -](doc|constants)', line, re.I): pointers('%s:%d' % (p, n), line)
     for doc in DOCS:
         fence = False
         for n, line in enumerate(text_of(doc).split('\n'), 1):
@@ -98,10 +112,7 @@ def main():
                 what = leads_nowhere(q, names, classes, settings)
                 if what: wrong.append('%s:%d %s %s' % (doc, n, what, q))
                 if re.fullmatch(r"[0-9a-f]{8,12}", q) and re.search("[a-f]", q): commits.setdefault(q, []).append("%s:%d" % (doc, n))
-            for s in re.findall(r'§(\d+[a-z]?)', line):
-                if s not in sections: wrong.append('%s:%d no section §%s' % (doc, n, s))
-            for s, title in re.findall(r'§(\d+[a-z]?) "([^"]+)"', line):
-                if not any(plain(title) in t for t in titles): wrong.append('%s:%d no passage §%s "%s"' % (doc, n, s, title))
+            pointers('%s:%d' % (doc, n), line)
     for sha in sorted(missing_commits(sorted(commits))): wrong.append("%s no commit %s" % (commits[sha][0], sha))
     for idea in failed_ideas():
         if not any('`%s`' % idea in r for r in rows): wrong.append('decision-facts.py: no table row names the failed idea "%s"' % idea)

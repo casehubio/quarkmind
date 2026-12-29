@@ -340,7 +340,7 @@ def idea_job(a):
 
 
 IDEAS = os.path.join(HERE, 'path-finder-ideas.txt')
-DOC = os.path.join(os.path.dirname(LADDER), 'sc2-physics-constants.md')
+DOC = os.path.join(os.path.dirname(LADDER), 'sc2-dead-ends.md')
 
 
 def try_ideas():

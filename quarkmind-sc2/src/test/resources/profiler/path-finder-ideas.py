@@ -6,7 +6,7 @@ An idea is a change of the script's own text. compare-walks.py --ideas (about a 
 and on every eighth of the others, and writes path-finder-ideas.txt: exact walks won, lost, wrong loops. Run it after every change of
 path-finder.py; compare-walks.py --check fails while the file belongs to another state of the script.
 
-A new row in "What does not work" (docs/sc2-physics-constants.md, section 0) needs an entry here in the same commit: in IDEAS, or in
+A new row in "What does not work" (docs/sc2-dead-ends.md) needs an entry here in the same commit: in IDEAS, or in
 NO_CODE with the reason. The number is the row's.
 """
 import hashlib, os, re, types
@@ -190,8 +190,8 @@ def state(path):
 def table_rows(doc):
     """The numbers of the rows of "What does not work"."""
     with open(doc) as f: text = f.read()
-    text = text[text.index('#### What does not work: every failed idea'):]
-    return {int(n) for n in re.findall(r'^\| (\d+) \|', text[:text.index('\n#### ', 10)], re.M)}
+    text = text[text.index('## What does not work: every failed idea'):]
+    return {int(n) for n in re.findall(r'^\| (\d+) \|', text[:text.index('\n## ', 10)], re.M)}
 
 
 def check(path, doc, pins):
