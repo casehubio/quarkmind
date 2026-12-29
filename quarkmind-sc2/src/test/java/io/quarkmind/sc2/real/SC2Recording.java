@@ -33,6 +33,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * <li>{@code -Dstarcraft.sc2.random-seed=1} the seed SC2 gets for the game; without it SC2 picks one (#857)</li>
  * <li>{@code -Dstarcraft.sc2.list-order=true} also writes on every loop in which order SC2 lists the workers and patches, as
  *     {@code patchObservations} (#925)</li>
+ * <li>{@code -Dstarcraft.sc2.list-all-until=600} with it: before that loop also the whole list, every unit SC2 names ({@code everyUnit}),
+ *     and type, side and place of each when it first shows ({@code firstSeen}) (#857)</li>
  * <li>{@code -Dstarcraft.sc2.recordings-dir=/some/folder} for a trial that is not to be counted with the others</li>
  * </ul>
  */
@@ -46,6 +48,7 @@ final class SC2Recording {
     private final EnemyWatch          enemy     = new EnemyWatch();
     private final Map<Long, float[]>  patches   = new LinkedHashMap<>();
     private final List<Map<String, Object>> listOrder = new ArrayList<>();
+    private final Set<Long>           seen      = new java.util.HashSet<>();
     private       float[]             townHall;
     private volatile boolean          otherBase, over;
 
@@ -112,7 +115,11 @@ final class SC2Recording {
     private Map<String, Object> listOrder(int gameLoop) throws InterruptedException {
         var order    = new ArrayList<Long>();
         var minerals = new LinkedHashMap<Long, Integer>();
+        var everyUnit = new ArrayList<Long>();
+        var firstSeen = new LinkedHashMap<Long, String>();
         for (var u : transport.requestObservation().getObservation().getRawData().getUnitsList()) {
+            everyUnit.add(u.getTag());
+            if (seen.add(u.getTag())) {firstSeen.put(u.getTag(), u.getUnitType() + " " + u.getAlliance() + " " + u.getPos().getX() + " " + u.getPos().getY());}
             if (patches.containsKey(u.getTag())) {
                 minerals.put(u.getTag(), u.getMineralContents());
                 order.add(u.getTag());
@@ -122,6 +129,10 @@ final class SC2Recording {
         row.put("gameLoop", gameLoop);
         row.put("minerals", minerals);
         row.put("rawOrder", order);
+        if (gameLoop < Integer.getInteger("starcraft.sc2.list-all-until", 0)) {
+            row.put("everyUnit", everyUnit);
+            if (!firstSeen.isEmpty()) {row.put("firstSeen", firstSeen);}
+        }
         return row;
     }
 
