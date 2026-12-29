@@ -179,6 +179,7 @@ final class SC2Recording {
         if (enemy.alive() != null) {throw new IllegalStateException("a live enemy, the recording is useless: " + enemy.alive());}
         var        mapper = new ObjectMapper();
         ObjectNode marked = mapper.createObjectNode().put("opponentRemoved", true);
+        marked.put("randomSeed", Integer.getInteger("starcraft.sc2.random-seed"));
         marked.set("enemySeen", mapper.valueToTree(enemy.types()));
         marked.set("enemyKilled", mapper.valueToTree(enemy.killed()));
         marked.setAll((ObjectNode) mapper.readTree(json));

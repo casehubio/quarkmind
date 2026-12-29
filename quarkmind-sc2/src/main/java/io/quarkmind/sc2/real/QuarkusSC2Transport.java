@@ -143,6 +143,9 @@ public class QuarkusSC2Transport {
 
     /** Send {@code RequestCreateGame}. {@code realtime} NOT set — step-based control. */
     public void createGame() {
+        if (removeOpponent && randomSeed.isEmpty()) {
+            throw new IllegalStateException("a recording needs a known seed, or it can never be repeated: -Dstarcraft.sc2.random-seed=1");
+        }
         Path mapFile = Path.of(System.getProperty("user.home"), ".quarkmind", "maps", mapName + ".SC2Map");
         Sc2Api.RequestCreateGame.Builder game = Sc2Api.RequestCreateGame.newBuilder()
             .setLocalMap(Sc2Api.LocalMap.newBuilder()

@@ -142,6 +142,7 @@ These cause silent failures — read before making changes in the relevant area.
 - **Never infer a worker's mineral patch from positions.** Record SC2 order targets with `HarvestGatherOrderTraceProfilerTest` / `SustainedMiningOrderTraceProfilerTest`. See physics doc §15b VERIFIED.
 - **`-Pdiagnostic` runs only `@Tag("diagnostic")` tests.** An untagged test named in `-Dtest` under that profile is silently skipped and the build is green. Run untagged tests in a separate invocation without the profile.
 - **SC2's start base varies between launches, and the two TorchesAIE bases are not behavioural mirror images.** Check `thPosition` in each recording and compare runs from the same base only. `HarvestInterruptProfilerTest` records a single probe pulled off mid-harvest.
+- **Every SC2 recording needs a known random seed:** `-Dstarcraft.sc2.random-seed=N`; a recorder does not start without. The same seed gives the same game, loop by loop; one scenario may have many seeds. Seeds of the recordings made before 2026-12-29: `docs/sc2-recording-seeds.tsv`. Protocol: `docs/protocols/sc2-recordings-need-a-known-seed.md`.
 - **SC2 remembers earlier trials inside one launch.** A probe pulled off with a MOVE order changes later decisions, and a patch mined in the last 151–189 loops ranks behind one that was not. Use one trial per launch for stay-or-leave recordings (`-Dtrace.trials=1`).
 - **Real SC2 on macOS needs the sideloaded Base96883 engine** at `~/.quarkmind/sc2-96883/`. Run recorders with `-Psc2`; rebuild steps are in physics doc §0 Recording SC2 Baselines.
 

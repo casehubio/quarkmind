@@ -292,6 +292,18 @@ class QuarkusSC2TransportTest {
         assertThat(createGameRequest().getRandomSeed()).isZero();
     }
 
+    @Test @Timeout(10)
+    void createGame_aRecorderWithoutASeed_doesNotStart() throws Exception {
+        transport = connectedTransport(server);
+        transport.removeOpponent = true;
+        assertThatThrownBy(transport::createGame).hasMessageContaining("starcraft.sc2.random-seed");
+        assertThat(server.received()).noneMatch(Sc2Api.Request::hasCreateGame);
+        transport.randomSeed = java.util.Optional.of(1);
+        transport.createGame();
+        server.awaitRequests(2, 5000);
+        assertThat(createGameRequest().getRandomSeed()).isEqualTo(1);
+    }
+
     private Sc2Api.RequestCreateGame createGameRequest() {
         return server.received().stream().filter(Sc2Api.Request::hasCreateGame).findFirst().orElseThrow().getCreateGame();
     }

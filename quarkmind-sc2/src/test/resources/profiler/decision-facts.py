@@ -35,6 +35,9 @@ FACTS = {
     '25 left, listed before': ("Exactly 25 left and SC2's unit list names the arriving worker before the one at the dock: it leaves. SC2 "
                                'handles it first, so for it the harvest has one loop more left.', 61, 1),
     '25 left, listed after': ("Exactly 25 left and SC2's unit list names it after the one at the dock: it stays.", 60, 0),
+    'unit list: to the front or not': ("SC2's unit list from one loop to the next: it goes through the list and puts some units to the front, each before "
+                                       'the last, the others keep their order. Counted by loops. Half of all units go to the front (49.99%), like the toss '
+                                       'of a coin for each. A game with the same random seed repeats the list on every loop (#857).', 108189, 0),
     'two at the dock, up to 17 workers': ('Two or more at the dock: the arriving worker leaves.', 751, 25),
     'two at the dock, 24 or 36 workers': ('In a crowd that does not hold: SC2 stays about every second time. When it does is not known '
                                           '(rung 4). For means leaves, against means stays.', 1465, 1738),
@@ -113,6 +116,14 @@ IDEAS = {
 }
 PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
 BY_TAG = {True: [3, 1, 0, 4, 5, 2, 6, 7], False: [3, 2, 4, 1, 6, 7, 5, 0]}   # bottom base or not
+
+
+def front_or_not(before, after):
+    """Can the list have come about by putting some to the front, each before the last, and leaving the others? Then old places first fall, then rise."""
+    places = [before[t] for t in sorted(after, key=after.get) if t in before]
+    k = 1
+    while k < len(places) and places[k] < places[k - 1]: k += 1
+    return all(a < b for a, b in zip(places[k:], places[k + 1:]))
 
 
 def at_dock(x, y, patch):
@@ -397,6 +408,8 @@ def read(path):
             at = {(patches[int(k)][0], 208 - patches[int(k)][1] if bottom else patches[int(k)][1]): v for k, v in o['minerals'].items()}
             say('minerals', at == {**dict.fromkeys(RICH, 1800), **dict.fromkeys(POOR, 900)}, o['gameLoop'])
         if 'rawOrder' in o: order[o['gameLoop']] = {t: i for i, t in enumerate(o['rawOrder'])}
+    for l in order:
+        if l + 1 in order: say('unit list: to the front or not', front_or_not(order[l], order[l + 1]), l)
     rows = d.get('observations')   # the patch geometry and the path lengths have none
     if not rows or not patches or 'carrying' not in rows[0] or not any('orderTargetTag' in r for r in rows[:400]): return out
 
