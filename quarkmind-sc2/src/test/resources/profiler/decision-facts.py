@@ -28,6 +28,7 @@ LONGEST = {8: [2.2921, 2.3035, 2.5505, 3.4097, 3.3053, 3.5733, 3.2883, 3.3164],
            16: [2.3334, 2.3409, 2.547, 3.4189, 3.3722, 3.5989, 3.3059, 3.3636],
            24: [2.344, 2.3364, 2.5505, 3.4098, 3.3541, 3.6168, 3.3059, 3.3636],
            36: [2.3161, 2.3035, 2.5602, 3.4132, 3.5288, 3.6239, 3.5475, 3.3631]}   # tiles to P0 ... P7, by the number of workers
+FAR_SIDE = {4: lambda right, up: right >= 1, 6: lambda right, up: up >= .5}   # where a worker stands beside the patch, in tiles from its centre, as on the top base
 LAUNCHES_APART = {(8, True): 0.0, (8, False): 0.005, (12, True): 0.1, (12, False): 0.005, (16, True): 0.117, (16, False): 0.158,
                   (24, True): 0.277, (24, False): 0.044, (36, True): 0.097, (36, False): 0.103}   # tiles
 
@@ -58,7 +59,11 @@ FACTS = {
     '24 workers: sent on during a trip': ('The same.', 136, 452),
     '36 workers: sent on during a trip': ('The same.', 267, 301),
     'longest trip without being sent on': ('For each patch and each number of workers, both bases together: LONGEST, to 0.0001 tiles. The longest of all goes to P5 with 8 '
-                                           'workers and with 36. To P4 and P6 it is 0.22 and 0.26 tiles longer with 36 than with 8; why is not looked into.', 40, 0),
+                                           'workers and with 36. To P4 and P6 it is 0.22 and 0.26 tiles longer with 36 than with 8; why: the next finding.', 40, 0),
+    'the longest trips start where a worker comes home from the far side': (
+        'To P4 and P6, 8 to 36 workers: a worker that was sent on comes to the patch from outside and mines on its far side (P4 right, P6 top). It walks home to '
+        'another place at the nexus, and its next trip, straight to the same patch, is longer than all those of the others. So being sent on makes the trip after it '
+        'longer too; nobody was in the way (#931).', 9, 0),
     'mean walk as in the table': ('The mean way of these trips, for each number of workers and each base, is the one in the table of the physics '
                                   'document (MEAN_WALK), to 0.001 tiles.', 10, 0),
     'two launches, one base: means apart': ('The mean way of all these trips, sent on or not, in two launches with equally many workers on the same base: LAUNCHES_APART, to '
@@ -595,16 +600,17 @@ def turns_at_the_nexus(workers, say):
 
 
 def trips(workers, patches):
-    """(tiles walked, the patches its order named) for every trip from the drop at the nexus to the cargo."""
+    """(tiles walked, the patches its order named, the same patches of the trip before and where it stood at the end of that) for every trip
+    from the drop at the nexus to the cargo."""
     for rs in workers.values():
-        walked = None
+        walked = before = None
         for a, b in zip(rs, rs[1:]):
             if a['carrying'] and not b['carrying']: walked, targets = 0, set()
             elif walked is not None:
                 walked += math.dist((a['x'], a['y']), (b['x'], b['y']))
                 if b['carrying']:
-                    yield walked, targets
-                    walked = None
+                    yield walked, targets, before
+                    walked, before = None, (targets, (b['x'], b['y']))
             if walked is not None and b.get('orderTargetTag') in patches: targets.add(b['orderTargetTag'])
 
 
@@ -632,6 +638,14 @@ def longest(cases):
     most = collections.defaultdict(float)
     for key, way in cases: most[key] = max(most[key], way)
     return [['longest trip without being sent on', round(way, 4) == LONGEST.get(number, [0] * 8)[patch], '%d workers to P%d: %.4f' % (number, patch, way)] for (number, patch), way in sorted(most.items())]
+
+
+def far_side(cases):
+    """Trips straight to P4 or P6 whose worker had mined on the side away from the nexus before: longer than every other trip there, and sent on
+    the trip before."""
+    usual = {p: max(way for patch, way, far, _ in cases if patch == p and not far) for p in FAR_SIDE}
+    return [['the longest trips start where a worker comes home from the far side', way > usual[patch] and sent, 'to P%d: %.4f, the others up to %.4f, sent on before: %s' % (patch, way, usual[patch], sent)]
+            for patch, way, far, sent in cases if far]
 
 
 def mean_walks(cases):
@@ -682,8 +696,12 @@ def read(path):
     alone = re.match(r'(?:gate1|gather)-(8w-p0-long|12w-p0|16w-p0-long|24w-p0-long|36w-p0-long)-(?:top|bot)-', name)
     if alone:
         number = {t: BY_TAG[bottom][i] for i, t in enumerate(sorted(patches))}
-        for way, targets in trips(workers, patches):
+        for way, targets, before in trips(workers, patches):
             sent = len(targets) > 1
+            if not sent and before:
+                patch, (x, y) = min(targets), before[1]
+                right, up = x - patches[patch][0], (patches[patch][1] - y) * (1 if bottom else -1)
+                if number[patch] in FAR_SIDE: out.append(['FAR SIDE', (number[patch], way, FAR_SIDE[number[patch]](right, up), len(before[0]) > 1), name])
             say('%d workers: sent on during a trip' % len(workers), sent)
             if len(targets) == 1: out.append(['LONGEST', ((len(workers), number[min(targets)]), way), name])
             out += [['WALK', (len(workers), bottom, way), name], ['WAY', (len(workers), bottom, way), name]]
@@ -740,7 +758,7 @@ def read(path):
 def main():
     with open(HELD) as f: files = [l.strip() for l in f if l.strip() and not l.startswith('#')]
     with mp.Pool(min(8, os.cpu_count() or 1)) as pool: cases = [c for found in pool.map(read, files, chunksize=6) for c in found]
-    cases += mean_walks([c[1] for c in cases if c[0] == 'WALK']) + longest([c[1] for c in cases if c[0] == 'LONGEST']) + one_rank([c[1:] for c in cases if c[0] == 'BOUND']) + launches_apart([c[1:] for c in cases if c[0] == 'WAY']) + launches_alike([c[1] for c in cases if c[0] == 'TOGETHER'])
+    cases += mean_walks([c[1] for c in cases if c[0] == 'WALK']) + longest([c[1] for c in cases if c[0] == 'LONGEST']) + far_side([c[1] for c in cases if c[0] == 'FAR SIDE']) + one_rank([c[1:] for c in cases if c[0] == 'BOUND']) + launches_apart([c[1:] for c in cases if c[0] == 'WAY']) + launches_alike([c[1] for c in cases if c[0] == 'TOGETHER'])
     wrong = ['a live enemy in ' + c[2] for c in cases if c[0] == 'LIVE ENEMY']
     for finding, (proves, held, against) in {**FACTS, **{'idea: ' + i: v for i, v in IDEAS.items()}}.items():
         mine = [c for c in cases if c[0] == finding]
