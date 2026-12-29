@@ -92,7 +92,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
 | 2 | Decide stay or leave exactly as SC2 for two workers on one patch | Open. 696 of 12644 arrivals differ | #902 | `ArrivalDecisionTest` |
 | 2a | Let a worker leave a patch on the same loop as SC2 | **Closed.** | — | `NextHarvestTest`, `GameStartTest` |
-| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. 714 of 4291 choices of patch differ (outside the sweeps) | #903 | `ArrivalDecisionTest` |
+| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. 714 of 4291 choices of patch differ (outside the sweeps) | #925 (C0 and C1: #903) | `ArrivalDecisionTest` |
 | 4 | Match SC2 at 24 and 36 workers, where being sent on cascades | Waits for 3 | #904 | `ArrivalDecisionTest` |
 | 5 | Several workers on gas: who goes in, who waits, where | Waits for 1l and 2 | #905 | to be written |
 | 6 | Workers taken off or added: rebalancing as SC2 does it | Waits for 3 to 5 | #906 | to be written |
@@ -219,9 +219,9 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [x] The first miner left late because the patch was still taken when it came back: SC2 frees a patch on the loop the cargo appears, 8 loops before the miner walks, and locks nothing after it
 - [x] Two faults, not one, and in every run with more than one worker at a patch, not only at the game start
 
-**3 — #903: Share out 8, 12 and 16 workers over the patches exactly as SC2**
+**3 — #925: Share out 8, 12 and 16 workers over the patches exactly as SC2** (levels C0 and C1 were #903, done on 2026-12-29)
 
-- [ ] **First: level C0, then C1 to C5, one level at a time.** C0 is the smallest scenario there is. How much of it was our reading is counted, see below. Every wrong choice left gets a named kind, as the walks have
+- [ ] **Levels C2 to C5, one at a time.** C0 and C1 are done, see below. Every wrong choice left gets a named kind, as the walks have
 - [x] SC2's own rules for the choice are checks in `decision-facts.py` (2026-12-29), counted on `noenemy/sweep-*`: none has a case against it. The failed ideas are counted beside them (`IDEAS`)
 - [ ] Empty dock first: 13 of 309 go against it, all with 10 or more workers. One idea failed (`IDEAS`, "memory before empty dock"). Belongs to levels C4 and C5
 - [ ] Start the emulator from the first loop of `gate1-8w-p0-long`, `gate1-12w-p0` and `gather-16w-p0-long` (both bases, no enemy) and compare loop by loop. SC2's workers were created at once there, not by production; today's comparison of mean walks starts from other places
