@@ -46,11 +46,11 @@ class RecordedWalkReplayTest {
     @Test
     void everyLoopOfEveryWalkRecordedWithoutAnEnemy() throws Exception {
         compare(RecordedWalks.withoutEnemy(), "walk-differences-noenemy.txt", """
-                1: 1081 walks, 32756 loops, exact 32614, off by 1 fp 0, direction 128, braking 14, stop 0
-                2: 569 walks, 15885 loops, exact 15260, off by 1 fp 2, direction 571, braking 52, stop 0
-                3-5: 1497 walks, 47309 loops, exact 47232, off by 1 fp 0, direction 73, braking 4, stop 0
-                6-12: 3753 walks, 106076 loops, exact 106076, off by 1 fp 0, direction 0, braking 0, stop 0
-                13+: 8077 walks, 252880 loops, exact 252784, off by 1 fp 6, direction 86, braking 4, stop 0""");
+                1: 1067 walks, 32506 loops, exact 32364, off by 1 fp 0, direction 128, braking 14, stop 0
+                2: 519 walks, 14721 loops, exact 14096, off by 1 fp 2, direction 571, braking 52, stop 0
+                3-5: 1412 walks, 45585 loops, exact 45508, off by 1 fp 0, direction 73, braking 4, stop 0
+                6-12: 2787 walks, 86764 loops, exact 86764, off by 1 fp 0, direction 0, braking 0, stop 0
+                13+: 7956 walks, 250481 loops, exact 250385, off by 1 fp 6, direction 86, braking 4, stop 0""");
     }
 
     private void compare(List<RecordedWalks.Walk> recorded, String list, String expected) throws Exception {

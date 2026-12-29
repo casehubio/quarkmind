@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PathFinderTest {
 
     /**
-     * The game code and {@code profiler/path-finder.py} are one path finder: on every loop of every recorded walk, 20336 of them, both
+     * The game code and {@code profiler/path-finder.py} are one path finder: on every loop of every recorded walk, 19074 of them, both
      * steer for the same point and end the step on the same fp. So all that {@code compare-walks.py --check} holds for the script,
      * every exact walk and every finding about SC2, holds for the game too. Without an enemy only, as the script reads them.
      */
@@ -26,7 +26,7 @@ class PathFinderTest {
         assertEquals(0, script.exitCode(), script.output());
         List<String> lines = Files.readAllLines(steps), different = lines.parallelStream().flatMap(l -> differences(l).stream()).toList();
         assertEquals(List.of(), different.stream().limit(20).toList(), different.size() + " loops differ");
-        assertEquals(20336, lines.size(), "walks");
+        assertEquals(19074, lines.size(), "walks");
     }
 
     /** base, h for home, first patch, patch | per loop: SC2's place, the aim, the end of the step (0 0: not made by one step from here). */

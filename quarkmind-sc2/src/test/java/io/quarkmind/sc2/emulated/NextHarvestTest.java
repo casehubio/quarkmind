@@ -110,37 +110,42 @@ class NextHarvestTest {
     }
 
     /**
-     * SC2's own places, loop by loop ({@code pick-p3-s2-bot-a}, loops 73 to 76): one mines at P3, the other lands there on loop 74 with 61 fp
-     * per loop and is sent on to P0. Its first step is 40 fp straight for P0, the next 80: it starts from rest (#931).
+     * SC2's own places, loop by loop ({@code p3-right-26-top-a}, only these two workers on the map): one stands at P4 and mines since loop 70, the
+     * other lands there on loop 77 with 516 fp per loop and is sent on to P7. Its first step is 39 fp, the next 78, 117: from rest (#931).
+     * From SC2 are the places of both on loop 75 and the speed of the second; all the rest the game does by itself, to its stop at P7 on loop 98.
      */
     @org.junit.jupiter.api.Test
     void aWorkerSentOnWalksAsInTheRecording() throws java.io.IOException {
-        var recording = new com.fasterxml.jackson.databind.ObjectMapper().readTree(java.nio.file.Path.of("src/test/resources/profiler/noenemy/pick-p3-s2-bot-a-run1.json").toFile());
+        var recording = new com.fasterxml.jackson.databind.ObjectMapper().readTree(java.nio.file.Path.of("src/test/resources/profiler/noenemy/p3-right-26-top-a-run1.json").toFile());
         assertEquals(true, recording.path("opponentRemoved").asBoolean(), "no enemy lived");
-        Map<Integer, int[]> sc2 = new TreeMap<>();
+        Map<Long, Map<Integer, int[]>> sc2 = new TreeMap<>();
         for (var r : recording.get("observations")) {
-            if (r.get("tag").asLong() == 4356308994L) {
-                sc2.put(r.get("gameLoop").asInt(), new int[]{(int) Math.round(r.get("x").asDouble() * 4096), (int) Math.round(r.get("y").asDouble() * 4096)});
-            }
+            sc2.computeIfAbsent(r.get("tag").asLong(), t -> new TreeMap<>())
+               .put(r.get("gameLoop").asInt(), new int[]{(int) Math.round(r.get("x").asDouble() * 4096), (int) Math.round(r.get("y").asDouble() * 4096)});
         }
-        WorkerSimulation sim = new WorkerSimulation();
-        sim.onTownHallCompleted("nexus", TorchesAIE.nexus(true), TorchesAIE.patches(true));
-        sim.onInitialWorkers(List.of("miner", "w"), TorchesAIE.nexus(true), "nexus");
-        sim.preparePhysicsTick(71);
-        sim.placeAtDeposit("miner", 3, 517583, 173491);   // a place at P3 where a worker mined, side-3w-p3-bot-a
-        sim.worker("w").task = WorkerTask.IDLE;           // out of the way until SC2's place on loop 72
-        sim.stepOneLoop(71);
+        assertEquals(java.util.Set.of(4354211842L, 4354473986L), sc2.keySet());
+        int[]               miner = sc2.get(4354211842L).get(75);
+        Map<Integer, int[]> at    = sc2.get(4354473986L);
+        WorkerSimulation    sim   = new WorkerSimulation();
+        sim.setGeysers(TorchesAIE.geysers(false));
+        sim.setTerrainGrid(TorchesAIE.terrain());         // the edge of the ground is near: without it the first step is 4 fp off
+        sim.onTownHallCompleted("nexus", TorchesAIE.nexus(false), TorchesAIE.patches(false));
+        sim.onInitialWorkers(List.of("miner", "w"), TorchesAIE.nexus(false), "nexus");
+        sim.preparePhysicsTick(74);
+        sim.placeAtDeposit("miner", 4, miner[0], miner[1]);
+        sim.worker("w").task = WorkerTask.IDLE;           // out of the way until SC2's place on loop 75
+        sim.stepOneLoop(74);
         sim.worker("w").task = WorkerTask.MINING_MINERALS;
-        sim.placeAtDeposit("w", 3, sc2.get(72)[0], sc2.get(72)[1]);
+        sim.placeAtDeposit("w", 4, at.get(75)[0], at.get(75)[1]);
         SimulatedWorker w = sim.worker("w");
-        w.velXFp  = sc2.get(72)[0] - sc2.get(71)[0];
-        w.velYFp  = sc2.get(72)[1] - sc2.get(71)[1];
+        w.velXFp  = at.get(75)[0] - at.get(74)[0];
+        w.velYFp  = at.get(75)[1] - at.get(74)[1];
         w.braking = true;
-        for (int loop = 73; loop <= 76; loop++) {
+        for (int loop = 76; loop <= 99; loop++) {
             sim.stepOneLoop(loop);
-            assertEquals(List.of(sc2.get(loop)[0], sc2.get(loop)[1]), List.of(w.posXFp, w.posYFp), "loop " + loop);
+            assertEquals(List.of(at.get(loop)[0], at.get(loop)[1]), List.of(w.posXFp, w.posYFp), "loop " + loop);
         }
-        assertEquals(0, sim.bases().get(0).patches().indexOf(w.assignedPatch));
+        assertEquals(7, sim.bases().get(0).patches().indexOf(w.assignedPatch));
     }
 
     /**

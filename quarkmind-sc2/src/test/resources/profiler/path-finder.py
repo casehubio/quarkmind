@@ -446,6 +446,9 @@ Walk = collections.namedtuple('Walk', 'file tag loop bottom home patch first wor
 def moved(r, i): return r[i][1:3] != r[i - 1][1:3]
 
 
+def begins(r, i): return i == 0 or r[i][0] != r[i - 1][0] + 1   # the first row of a worker, or the first after a gap in the recording
+
+
 def starts(r, i):
     if r[i + 1][0] != r[i][0] + 1 or not moved(r, i + 1): return False
     if i == 0: return rounded_length((r[1][1] - r[0][1], r[1][2] - r[0][2])) <= 40
@@ -475,6 +478,10 @@ def read(path):
         i = 0
         while i < len(r) - 1:
             if not starts(r, i):
+                if begins(r, i) and r[i + 1][0] == r[i][0] + 1 and moved(r, i + 1):   # where it set off is not on record, so neither is its path
+                    j = i + 1
+                    while j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1 and moved(r, j + 1) and r[j + 1][3] == r[i + 1][3]: j += 1
+                    left[('home: ' if r[i + 1][3] else 'out: ') + ('under 8 loops' if j - i < 8 else 'under way on the first row')] += 1
                 i += 1
                 continue
             j, carrying, patch = i + 1, r[i + 1][3], -1
@@ -523,7 +530,10 @@ def recorded_walks(pool):
     for _, left in got: LEFT_OUT.update(left)
     found = sorted((w for ws, _ in got for w in ws), key=lambda w: (w.workers, w.file, w.tag, w.loop))
     for w in found: different.setdefault((w.bottom, w.home, w.patch, w.at), w)
-    return list(different.values())
+    # a walk the end of a recording cut off counts only when no longer one begins the same way: it says nothing that one does not
+    same_start = collections.defaultdict(list)
+    for w in different.values(): same_start[w.bottom, w.home, w.patch, w.at[:9]].append(w.at)
+    return [w for w in different.values() if not any(len(at) > len(w.at) and at[:len(w.at)] == w.at for at in same_start[w.bottom, w.home, w.patch, w.at[:9]])]
 
 
 # ---- walking ----

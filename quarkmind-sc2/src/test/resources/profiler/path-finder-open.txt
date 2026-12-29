@@ -1,10 +1,12 @@
 # Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | fault | wrong loops.
 # All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk or a new recording.
-walks read | all | 20336
+walks read | all | 19074
 left out | home: no patch on record | 49
-left out | home: under 8 loops | 394
+left out | home: under 8 loops | 521
+left out | home: under way on the first row | 95
 left out | out: no patch on record | 95
-left out | out: under 8 loops | 624
+left out | out: under 8 loops | 6303
+left out | out: under way on the first row | 3380
 left out | sent on: under 3 loops | 481
 left out | whole file: no row for each worker and loop | 14
 P0 to P3 | bottom | sweep-c3-bot-a | loop 5358 | tag 4356046895 | sent on by SC2 | G1 | 2
@@ -291,10 +293,7 @@ home from P5 | top | like-for-like-24w-run2 | loop 4657 | tag 4359454723 | one o
 home from P6 | bottom | like-for-like-24w | loop 4535 | tag 4358668291 | one order | 1 fp | 1
 home from P6 | bottom | like-for-like-36w | loop 7273 | tag 4363124737 | one order | 1 fp | 1
 home from P6 | bottom | production-ramp-36w-bot-a | loop 4774 | tag 4359454722 | one order | 1 fp | 1
-to P0 | bottom | mineral-16w-bot-a | loop 3938 | tag 4356308993 | one order | P | 2
 to P0 | top | debug-create-36w-top-a | loop 46 | tag 4363386881 | one order | nexus side | 17
-to P0 | top | reroute-4w1p-top-a | loop 50 | tag 4355522561 | one order | P | 2
-to P1 | bottom | production-ramp-36w-bot-a | loop 4460 | tag 4356571137 | one order | P | 2
 to P3 | bottom | corner-s1-bot-a | loop 46 | tag 4357619714 | one order | P | 2
 to P3 | top | corner-s1-top-a | loop 46 | tag 4354473986 | one order | G1 | 21
 to P3 | top | corner-s1-top-a | loop 46 | tag 4355784706 | one order | G1 | 14

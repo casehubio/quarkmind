@@ -62,8 +62,8 @@ FACTS = {
                                            'workers and with 36. To P4 and P6 it is 0.22 and 0.26 tiles longer with 36 than with 8; why: the next finding.', 40, 0),
     'the longest trips start where a worker comes home from the far side': (
         'To P4 and P6, 8 to 36 workers: a worker that was sent on comes to the patch from outside and mines on its far side (P4 right, P6 top). It walks home to '
-        'another place at the nexus, and its next trip, straight to the same patch, is longer than all those of the others. So being sent on makes the trip after it '
-        'longer too; nobody was in the way (#931).', 9, 0),
+        'another place at the nexus, and its next trip, straight to the same patch, is longer than all those of the others; nobody was in the way. 8 trips to P6, '
+        'one to P4. Only for these far sides: after being sent on to P3 or P5 the next trip is on average no longer (#931).', 9, 0),
     'mean walk as in the table': ('The mean way of these trips, for each number of workers and each base, is the one in the table of the physics '
                                   'document (MEAN_WALK), to 0.001 tiles.', 10, 0),
     'two launches, one base: means apart': ('The mean way of all these trips, sent on or not, in two launches with equally many workers on the same base: LAUNCHES_APART, to '

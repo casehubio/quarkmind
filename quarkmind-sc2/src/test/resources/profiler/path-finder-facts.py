@@ -71,7 +71,7 @@ CUTS = [('P2 and P7', 7, ((130, 163), (132, 162)), ((130, 163), (132, 162)), '45
         ('nexus and P1', 6, ((127, 160.5), (130, 159)), ((127, 158.5), (130, 160)), '4 and 2 walks'),
         ('P3 and the edge of the ground', 6, ((122, 173), (127, 167)), ((125, 167), (130, 173)), '9 and 9 walks')]
 # corners of the target that are not in the mesh, because they lie on the side of a patch made earlier; the same on both bases.
-# P0's (126, 166) is not settled: the rule leaves it out, and all 66 starts that can tell speak against that (p3-right-*, fault P0 side)
+# P0's (126, 166) is not settled: the rule leaves it out, and all 72 starts that can tell speak against that (p3-right-*, fault P0 side)
 LEFT_OUT = {5: [(130, 165)], 6: [(131, 160), (131, 161)], 7: [(130, 164)]}
 # sides of a patch: can a worker sent to that patch walk in there?
 SIDES = [(7, (130, 163), (130, 164), False), (5, (130, 165), (130, 166), False), (4, (129, 164), (129, 165), True)]
@@ -243,8 +243,9 @@ def side_doors(pf, cases):
             into[w.bottom] += 1
             if not right: wrong.append("P3 to P0: %s does not end at P0's right side" % w.file)
         if w.patch == 5:
-            all5 += 1
-            ends += right
+            if pf.length(max(0, abs(x) - 4096), max(0, abs(y) - 2048)) <= 1536:   # it got there; others are sent on or cut off before
+                all5 += 1
+                ends += right
             past += x > 0 and y >= 2048 and any(p[0] > pf.fp(130) and abs(p[1] - pf.fp(165.5)) < 2048 for p in line)
     if (into[False], into[True], past) != (SIDE_DOORS[0], *SIDE_DOORS): wrong.append('into P0 by the right side %d (top) and %d (bottom), past P5 %d; expected %d on each base, %d' % (into[False], into[True], past, *SIDE_DOORS))
     if ends: wrong.append("%d walks end at P5's right side, none before" % ends)
@@ -514,25 +515,25 @@ def too_long(pf, cases):
 # name, what is wrong, state, and which walks: f(way, point the script steers for on the first wrong loop, wrong loops, does "cut back" make it right)
 small = lambda wrong: max(max(abs(x), abs(y)) for _, x, y in wrong) <= 2
 FAULTS = [
-    ('G2c', 'a step that is too long: cut back to 720 or halved', 'set aside', lambda way, at, wrong, cut: cut),
-    ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3
+    ('G2c', 'a step that is too long: cut back to 720 or halved', 'set aside', lambda way, at, wrong, cut, bottom: cut),
+    ('G1', 'which way round a patch', 'set aside', lambda way, at, wrong, cut, bottom: way in ('P0 to P3', 'P1 to P6') or way in ('P4 to P6', 'P5 to P6', 'P7 to P6') and at.startswith('P2SW(-1263') or way == 'P2 to P6' and wrong[0][0] <= 3
      or way == 'P7 to P6' and at.startswith('P2NW(') or way in ('P6 to P4', 'P6 to P5', 'P7 to P4') and len(wrong) > 2
      or way == 'to P3' and at.startswith(('P7SW(', 'P7SE('))),
-    ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
-    ('S', 'out of P3: down round P0 or over P3, as G1', 'set aside', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
-    ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905; home from P6 SC2 so lets go of it a loop earlier", 'set aside',
-     lambda way, at, wrong, cut: len(wrong) == 1 and (small(wrong) or way == 'home from P6' and at == 'P2NE(1280,-905)')),
-    ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
-    ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts; the same rule is right at P5 and P7", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P0'),
-    ('P2 point', "P2 to P1 and P6: P2's upper left corner point is let go of early, as P's, from 670 fp on", 'set aside', lambda way, at, wrong, cut: way in ('P2 to P1', 'P2 to P6') and at.startswith('P2NW(') and len(wrong) == 1),
-    ('P6 point', "P1 to P2: the script lets go of P6's upper right corner point one loop before SC2 does; the only walk that shows it", 'open', lambda way, at, wrong, cut: way == 'P1 to P2' and len(wrong) == 2),
+    ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut, bottom: at.startswith(('P4SW(', 'P4NE('))),
+    ('S', 'out of P3: down round P0 or over P3, as G1', 'set aside', lambda way, at, wrong, cut, bottom: way in ('P3 to P7', 'P3 to P6')),
+    ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905; home from P6 SC2 so lets go of it a loop earlier (at `production-ramp-36w-bot-a` 4774 only if a point exactly as far away as the last step counts as reached)", 'set aside',
+     lambda way, at, wrong, cut, bottom: len(wrong) == 1 and (small(wrong) or bottom and way == 'home from P6' and at == 'P2NE(1280,-905)')),
+    ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut, bottom: way == 'P3 to P4'),
+    ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts; the same rule is right at P5 and P7", 'set aside', lambda way, at, wrong, cut, bottom: way == 'P3 to P0'),
+    ('P2 point', "P2 to P1 and P6: P2's upper left corner point is let go of early, as P's, from 670 fp on", 'set aside', lambda way, at, wrong, cut, bottom: way in ('P2 to P1', 'P2 to P6') and at.startswith('P2NW(') and len(wrong) == 1),
+    ('P6 point', "P1 to P2: the script lets go of P6's upper right corner point one loop before SC2 does; the only walk that shows it", 'open', lambda way, at, wrong, cut, bottom: way == 'P1 to P2' and len(wrong) == 2),
     ('P7 top', "home from P4: just inside P7's upper right corner SC2 pushes the worker straight up, the script off the right side first; ten loops later G2c", 'open',
-     lambda way, at, wrong, cut: way == 'home from P4' and at.startswith('P7NE(')),
+     lambda way, at, wrong, cut, bottom: way == 'home from P4' and at.startswith('P7NE(')),
     ('P0 gap', "to P5 on the bottom base: halfway along the straight way SC2 turns for P0's lower corner, two walks at one place; on the top base the same starts go straight", 'open',
-     lambda way, at, wrong, cut: way == 'to P5' and at == 'target'),
+     lambda way, at, wrong, cut, bottom: bottom and way == 'to P5' and at == 'target'),
     ('nexus side', "to P0 from a start close to the nexus: SC2 steers for the nexus's corner point (1280, -210), which the script's path leaves out", 'open',
-     lambda way, at, wrong, cut: way == 'to P0' and at.startswith('NEn(1263')),
-    ('new', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
+     lambda way, at, wrong, cut, bottom: way == 'to P0' and at.startswith('NEn(1263')),
+    ('new', 'not looked into yet', 'open', lambda way, at, wrong, cut, bottom: True)]
 
 
 def fault(*a): return next(name for name, _, _, is_it in FAULTS if is_it(*a))

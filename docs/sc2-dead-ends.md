@@ -75,7 +75,7 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 57 | The corner is moved at right angles to the average of its two edges of the tunnel (jdxdev, "RTS Pathfinding 3") | (1276, -106) at P0, where only (1280, 0) fits | 2026-12-23 |
 | 65 | The push goes round the sides of a footprint in another order | All 24 orders in which each side has both its corners, and the 7 other rounds in which one corner is left out as in the rule: each loses 11 or more and wins none | G2b, 2026-12-29 |
 | 66 | In the search for the place after a push `near` moves along while `far` doubles | Wrong on 10 of the 28 ends deeper than 512 fp in `ClearancePushTest`. Changes no recorded walk: none is pushed from that deep | #898, 2026-12-29 |
-| 67 | A worker that stands before a side is pushed straight off that side; only beside a corner does the push go round one side after the other | 0 / 82 on all walks, 95 wrong loops more. Before the lower and upper side only: 0 / 1. It came from the one step of 229 that speaks against the rule: `gather-36w-p0-long-top-a` 652, loop 12, 44 fp inside P7's upper right corner, where SC2 pushes straight up (fault "P7 top") | #931, 2026-12-29 |
+| 67 | A worker that stands before a side is pushed straight off that side; only beside a corner does the push go round one side after the other | 0 / 82 on all walks, 95 wrong loops more. Before the lower and upper side only: 0 / 1. It came from the one recorded step known to speak against the rule: `gather-36w-p0-long-top-a` 652, loop 12, 44 fp inside P7's upper right corner, where SC2 pushes straight up (fault "P7 top") | #931, 2026-12-29 |
 
 *The step* (chunks G2a, G2c, L)
 

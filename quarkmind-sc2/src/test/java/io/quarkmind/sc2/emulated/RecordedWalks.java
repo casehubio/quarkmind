@@ -21,7 +21,8 @@ import java.util.stream.Stream;
  * worker stands still, its cargo changes or its order names another patch (from the second loop on), or where the recording breaks off.
  * The rest of the way after a new order is not here: {@code sent-on-walks.py} and {@link PathFinderTest} hold it. Recordings without orders are used only when they
  * hold one worker, which goes to the patch it was sent to; with several, the destination is not on record.
- * A walk recorded twice loop for loop counts once, with the fewest workers it was seen with.
+ * A walk recorded twice loop for loop counts once, with the fewest workers it was seen with; one that is the beginning of a longer one does not count.
+ * A worker already under way on its first row, or on the first after a gap, is left out: where it set off is not on record.
  */
 final class RecordedWalks {
 
@@ -36,7 +37,7 @@ final class RecordedWalks {
      * @param patch   the patch walked to, or walked home from
      * @param at      SC2's position on every loop, the start first
      * @param workers the most workers on the map on any loop of the walk
-     * @param firstPatch the patch the order names on the first loop. In 3 of 6199 recorded starts it is another one: SC2 sends
+     * @param firstPatch the patch the order names on the first loop. In 6 of 6910 recorded starts it is another one: SC2 sends
      *                   the worker on after one step, and that step heads for the first patch (aband-chain-q12, -q20, -q20b)
      * @param ended   false when the recording breaks off on the way: where SC2 stops is then not on record
      */
@@ -92,8 +93,14 @@ final class RecordedWalks {
         found.sort(Comparator.comparingInt(Walk::workers).thenComparing(Walk::file).thenComparingLong(Walk::tag).thenComparingInt(Walk::firstLoop));
         Map<String, Walk> different = new java.util.LinkedHashMap<>();
         for (Walk w : found) {different.putIfAbsent(w.bottom + " " + w.home + w.patch + Arrays.deepToString(w.at), w);}
-        return List.copyOf(different.values());
+        // One the end of a recording cut off counts only when no longer one begins the same way: it says nothing that one does not.
+        Map<String, List<Walk>> sameStart = new HashMap<>();
+        for (Walk w : different.values()) {sameStart.computeIfAbsent(start(w), k -> new ArrayList<>()).add(w);}
+        return different.values().stream().filter(w -> sameStart.get(start(w)).stream().noneMatch(
+                o -> o.at.length > w.at.length && Arrays.deepEquals(Arrays.copyOf(o.at, w.at.length), w.at))).toList();
     }
+
+    private static String start(Walk w) {return w.bottom + " " + w.home + w.patch + Arrays.deepToString(Arrays.copyOf(w.at, 9));}
 
     private static List<Walk> read(Path path) {
         JsonNode root;
