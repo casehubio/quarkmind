@@ -48,6 +48,11 @@ FACTS = {
     'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 288, 0),
     'patch numbers': ('arrival-differences-noenemy.txt numbers the patches by their tags, not as the documents do. Its P0, P1, ... P7 are '
                       'p3 p1 p0 p4 p5 p2 p6 p7 on the bottom base and p3 p2 p4 p1 p6 p7 p5 p0 on the top base, in every recording.', 850, 0),
+    'together: two patches': ('Of the workers sent on in one loop no two go to one patch, counted by pairs.', 444, 0),
+    'together: the same patches': ('Situations recorded more than once, every worker on the map at the same place with the same order: SC2 hands out the '
+                                   'same patches.', 85, 4),
+    'together: the same worker to the same patch': ('The same situations: each worker gets the same patch again. In 43 it does not, so who comes '
+                                                    'first does not follow from the places, and no rule by place or distance can hold.', 46, 43),
     'choice: empty dock first': ('Which patch a worker is sent on to, all recordings: one with nobody at its dock before one whose worker has '
                                  '24 loops or fewer left. All 13 against it have 10 or more workers; why is open.', 296, 13),
     'choice: not mined just before': ('The sweeps, one worker mines and one arrives, from here on: a patch not mined in the last 190 loops '
@@ -140,6 +145,31 @@ def sent_on_again(rs, goal, say):
         if last and place(rs[last - 1]) == place(rs[last]) == place(rs[i - 1]):
             say('sent on again', rs[i]['gameLoop'] == rs[last]['gameLoop'] + 2, rs[i]['gameLoop'])
         last = i
+
+
+def sent_on_together(loops, workers, goal, docked, bottom, names):
+    """(where every worker on the map stands and goes, the patch each of them is sent to) for each loop on which several are sent on."""
+    ways, at = collections.defaultdict(list), lambda r: (r['x'], r['y'], names.get(r.get('orderTargetTag'), -1), r['carrying'])
+    for tag, rs in workers.items():
+        for i, r in enumerate(rs):
+            if not docked(r) or i and docked(rs[i - 1]) and goal(rs[i - 1]) == goal(r): continue
+            if not any(t != tag and goal(q) == goal(r) and docked(q) for t, q in loops[r['gameLoop']].items()): continue
+            new = next((goal(q) for q in rs[i + 1:i + 4] if q['gameLoop'] <= r['gameLoop'] + 3 and goal(q) not in (None, goal(r))), None)
+            if new: ways[r['gameLoop']].append((at(r), names[new]))
+    for l, sent in ways.items():
+        if len(sent) > 1: yield l, (bottom, tuple(sorted(at(q) for q in loops[l].values()))), sorted(sent)
+
+
+def launches_alike(cases):
+    """The findings "together: the same ...": every situation that was recorded more than once."""
+    seen, out = collections.defaultdict(list), []
+    for key, sent, where in cases: seen[key].append((sent, where))
+    for ways in seen.values():
+        if len(ways) < 2: continue
+        where = ', '.join(w for _, w in ways)
+        out.append(['together: the same patches', len({tuple(sorted(p for _, p in sent)) for sent, _ in ways}) == 1, where])
+        out.append(['together: the same worker to the same patch', len({tuple(sent) for sent, _ in ways}) == 1, where])
+    return out
 
 
 def crossing(a, c, patch):
@@ -306,6 +336,12 @@ def read(path):
         judge(taken, others, name.startswith('sweep'), lambda finding, holds: say(finding, holds, l), lambda i, right: say('idea: ' + i, right, l),
               'bottom' if bottom else 'top')
         if name.startswith('sweep'): out += [['BOUND', ('bottom' if bottom else 'top', *b), name] for b in bounds(taken, others)]
+    names = {t: BY_TAG[bottom][i] for i, t in enumerate(sorted(patches))}
+    for l, key, sent in sent_on_together(loops, workers, goal, docked, bottom, names):
+        to = [p for _, p in sent]
+        for i, p in enumerate(to):
+            for q in to[i + 1:]: say('together: two patches', p != q, l)
+        out.append(['TOGETHER', (key, sent, '%s loop %d' % (name, l)), name])
     for tag, rs in workers.items():
         mined, late = None, None
         sent_on_again(rs, goal, say)
@@ -341,7 +377,7 @@ def read(path):
 def main():
     with open(HELD) as f: files = [l.strip() for l in f if l.strip() and not l.startswith('#')]
     with mp.Pool(min(8, os.cpu_count() or 1)) as pool: cases = [c for found in pool.map(read, files, chunksize=6) for c in found]
-    cases += one_rank([c[1] for c in cases if c[0] == 'BOUND'])
+    cases += one_rank([c[1] for c in cases if c[0] == 'BOUND']) + launches_alike([c[1] for c in cases if c[0] == 'TOGETHER'])
     wrong = ['a live enemy in ' + c[2] for c in cases if c[0] == 'LIVE ENEMY']
     for finding, (proves, held, against) in {**FACTS, **{'idea: ' + i: v for i, v in IDEAS.items()}}.items():
         mine = [c for c in cases if c[0] == finding]

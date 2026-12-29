@@ -61,6 +61,12 @@ class TwoSentOnInOneLoopTest {
         assertThat(pick(RIGHT, 0)).isEqualTo(5);
     }
 
+    /** What can be compared with SC2 without knowing who comes first: every order hands out p0 and p5. */
+    @Test
+    void everyOrderHandsOutTheSamePatches() {
+        assertThat(SentOnTogether.patchesHandedOut(List.of(arrival(1, LEFT), arrival(2, RIGHT)))).containsExactly("P0+P5");
+    }
+
     /** The game itself: they land on loop 85 and are sent on on loop 86, whichever of the two the shuffle takes first. */
     @Test
     void theGameSendsThemToTheSameTwoPatchesAsSc2() {
@@ -91,8 +97,17 @@ class TwoSentOnInOneLoopTest {
         return List.of(patches.indexOf(sim.worker("left").assignedPatch), patches.indexOf(sim.worker("right").assignedPatch));
     }
 
-    /** The emulator's choice for a worker at p3, where one mines and has 40 loops left. {@code claimed}: the patch the other was just sent to. */
+    private static SentOnTogether.Arrival arrival(final long tag, final int[] at) {
+        return new SentOnTogether.Arrival(tag, new Point2d(at[0] / 4096f, at[1] / 4096f), 3,
+                                          sentOn -> patches(sentOn.values().stream().findFirst().orElse(NOBODY)));
+    }
+
     private static int pick(final int[] at, final int claimed) {
+        return WorkerSimulation.evaluateArrival(new Point2d(at[0] / 4096f, at[1] / 4096f), 3, patches(claimed)).targetPatchIndex();
+    }
+
+    /** One mines at p3 and has 40 loops left, nobody is anywhere else. {@code claimed}: the patch the other one was just sent to. */
+    private static WorkerSimulation.PatchInfo[] patches(final int claimed) {
         List<Resource>               patches = TorchesAIE.patches(true);
         WorkerSimulation.PatchInfo[] infos   = new WorkerSimulation.PatchInfo[8];
         for (int i = 0; i < 8; i++) {
@@ -101,7 +116,7 @@ class TwoSentOnInOneLoopTest {
             infos[i] = new WorkerSimulation.PatchInfo(SC2Fixed.fromFloat(centre.x()), SC2Fixed.fromFloat(centre.y()), false, there,
                                                       there == 1 ? 40 : Double.NaN, i == claimed, i == claimed ? 1 : there, false);
         }
-        return WorkerSimulation.evaluateArrival(new Point2d(at[0] / 4096f, at[1] / 4096f), 3, infos).targetPatchIndex();
+        return infos;
     }
 
     private static JsonNode recording(final String name) throws IOException {
