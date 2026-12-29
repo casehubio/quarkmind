@@ -131,8 +131,7 @@ final class RecordedWalks {
         int        told = workers.size() == 1 && !orders ? root.path("targetPatchIndex").asInt(-1) : -1;
         List<Walk> out  = new ArrayList<>();
         for (var worker : workers.entrySet()) {
-            List<Row> r    = worker.getValue();
-            int       from = -1;   // the patch the cargo came from
+            List<Row> r = worker.getValue();
             for (int i = 0; i < r.size() - 1; ) {
                 if (!startsAt(r, i)) {
                     i++;
@@ -144,10 +143,9 @@ final class RecordedWalks {
                 boolean ended = j + 1 < r.size() && r.get(j + 1).loop == r.get(j).loop + 1;
                 int     patch = -1;
                 if (ended && carrying && !r.get(j + 1).carrying) {
-                    patch = from;
+                    patch = mined(r, i, orders, patchOf, told);
                 } else if (ended && !carrying) {
                     patch = goal(r.subList(i + 1, j + 1), orders, patchOf, told);
-                    from  = patch;
                 }
                 int firstPatch = carrying || !orders ? patch : patchOf.getOrDefault(r.get(i + 1).order, -1);
                 if (patch >= 0 && firstPatch >= 0 && j - i >= 8) {
@@ -180,6 +178,16 @@ final class RecordedWalks {
         if (!orders) {return told;}
         long order = walk.get(walk.size() - 1).order;
         return walk.stream().skip(1).allMatch(q -> q.order == order) ? patchOf.getOrDefault(order, -1) : -1;
+    }
+
+    /**
+     * The patch the cargo on row i came from: the one the order named on the last loop without cargo. Not the one the worker walked to: SC2 can
+     * have sent it on since, also without a step, when it stands at the next patch already (P3 to P0, P6 to P2). -1 when it is not on record.
+     */
+    private static int mined(List<Row> r, int i, boolean orders, Map<Long, Integer> patchOf, int told) {
+        while (i >= 0 && r.get(i).carrying) {i--;}
+        if (i < 0 || r.get(i + 1).loop != r.get(i).loop + 1) {return -1;}
+        return orders ? patchOf.getOrDefault(r.get(i).order, -1) : told;
     }
 
     private static boolean moved(List<Row> r, int i) {return r.get(i).x != r.get(i - 1).x || r.get(i).y != r.get(i - 1).y;}

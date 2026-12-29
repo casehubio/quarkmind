@@ -1,29 +1,29 @@
-# Failed ideas on path-finder.py 7a756705e45bc4de, 6794 walks: row of "What does not work" | idea | exact walks won | lost | wrong loops. Written by compare-walks.py --ideas.
-1 | every side of the target that touches another footprint is shut | won 8 | lost 2234 | wrong loops +36643
-3 | corners on the side of an earlier patch left out of every patch, not only the target | won 0 | lost 951 | wrong loops +12332
-5 | the target patch as one open area | won 2 | lost 106 | wrong loops +1352
-6 | measured over the middles of the edges | won 46 | lost 265 | wrong loops +2431
+# Failed ideas on path-finder.py e5e44f605983640a, 7071 walks: row of "What does not work" | idea | exact walks won | lost | wrong loops. Written by compare-walks.py --ideas.
+1 | every side of the target that touches another footprint is shut | won 8 | lost 2243 | wrong loops +36949
+3 | corners on the side of an earlier patch left out of every patch, not only the target | won 0 | lost 958 | wrong loops +12516
+5 | the target patch as one open area | won 2 | lost 105 | wrong loops +1319
+6 | measured over the middles of the edges | won 46 | lost 266 | wrong loops +2441
 6 | measured to where the straight line to the target meets the edge | won 28 | lost 52 | wrong loops -6
 7 | the way so far is the tight path up to the edge | won 23 | lost 333 | wrong loops +3896
 8 | the straight distance to the target counts 1.5 times | won 28 | lost 153 | wrong loops +1756
-8 | only the straight distance to the target counts | won 32 | lost 772 | wrong loops +6558
-11 | cuts on a circle by one diagonal, mirrored: upper left to lower right | won 5 | lost 51 | wrong loops +474
+8 | only the straight distance to the target counts | won 32 | lost 793 | wrong loops +7033
+11 | cuts on a circle by one diagonal, mirrored: upper left to lower right | won 5 | lost 52 | wrong loops +482
 12 | cuts on a circle by one diagonal, mirrored: lower left to upper right | won 45 | lost 215 | wrong loops +1759
-17 | a near point is left out only if it is the last | won 0 | lost 834 | wrong loops +3288
-18 | search again only when no point is left | won 0 | lost 91 | wrong loops +1936
-20 | only points the worker steers for count as the last one | won 0 | lost 160 | wrong loops +282
-22 | let go when the line to the nearest point of the target is clear | won 0 | lost 124 | wrong loops +1071
-23 | the target's own corners count while walking too | won 0 | lost 53 | wrong loops +1777
-25 | points too near each other go after smoothing, not before | won 0 | lost 273 | wrong loops +1663
+17 | a near point is left out only if it is the last | won 0 | lost 847 | wrong loops +3316
+18 | search again only when no point is left | won 0 | lost 92 | wrong loops +1935
+20 | only points the worker steers for count as the last one | won 0 | lost 187 | wrong loops +345
+22 | let go when the line to the nearest point of the target is clear | won 0 | lost 120 | wrong loops +1023
+23 | the target's own corners count while walking too | won 0 | lost 58 | wrong loops +1836
+25 | points too near each other go after smoothing, not before | won 0 | lost 285 | wrong loops +1883
 29 | on arrival the target at once when it is in sight | won 0 | lost 2 | wrong loops -26
-30 | the speed may grow to 760, the step is cut back to 720 | won 0 | lost 1592 | wrong loops +10876
+30 | the speed may grow to 760, the step is cut back to 720 | won 0 | lost 1822 | wrong loops +11595
 31 | a step made too long by a push is always cut back, never halved | won 44 | lost 55 | wrong loops +43
 37 | measured over the place on the edge with the shortest way over it to the target | won 6 | lost 56 | wrong loops +305
 38 | P6's corners in the gap between P1 and P2 stay in the mesh | won 24 | lost 21 | wrong loops -58
-39 | smoothing takes out only points the worker itself sees past | won 0 | lost 207 | wrong loops +508
-40 | let go within 1226 fp of a footprint when the line ahead passes it by 795 fp | won 31 | lost 353 | wrong loops +658
-41 | a corner point is pushed off the whole patch, one side after the other, as a worker is | won 6 | lost 11 | wrong loops +7
-42 | the same, starting with the left side | won 9 | lost 0 | wrong loops -10
+39 | smoothing takes out only points the worker itself sees past | won 0 | lost 239 | wrong loops +541
+40 | let go within 1226 fp of a footprint when the line ahead passes it by 795 fp | won 31 | lost 354 | wrong loops +658
+41 | a corner point is pushed off the whole patch, one side after the other, as a worker is | won 7 | lost 11 | wrong loops +6
+42 | the same, starting with the left side | won 10 | lost 0 | wrong loops -11
 43 | the way is measured over edges shortened by 1536 fp, the points stay at 1280 | won 2 | lost 23 | wrong loops +195
 44 | the way is measured over edge ends that are pushed off the footprints, as the points are | won 7 | lost 21 | wrong loops +343
 8 | the straight distance to the target counts 0.75 times | won 35 | lost 7 | wrong loops -590
@@ -36,16 +36,18 @@
 51 | the search runs from the target back and ends as soon as it touches the worker's triangle | won 31 | lost 87 | wrong loops +301
 55 | a point is reached when its distance in whole fp is less than the last step's | won 0 | lost 2 | wrong loops +2
 4 | going into the target by a side that stands against another footprint costs 1000 fp more | won 6 | lost 41 | wrong loops +852
-19 | a new path is taken only when it puts another point before the old one | won 0 | lost 60 | wrong loops +1770
-19 | a new path is taken only when its first point is in sight | won 0 | lost 57 | wrong loops -44
-24 | a line is clear only if it crosses every shortened edge on its way | won 1 | lost 1723 | wrong loops +35787
-26 | a footprint the worker stands close to, up to 1100 fp, does not block a line | won 0 | lost 539 | wrong loops +726
-56 | the ends of the edges are shortened along the edge only, never pushed off the footprint | won 0 | lost 1122 | wrong loops +6400
-58 | a line counts only up to the target's edge, not to its centre | won 0 | lost 32 | wrong loops +871
-59 | a point is let go of at a fixed 395 fp | won 0 | lost 353 | wrong loops +567
+19 | a new path is taken only when it puts another point before the old one | won 0 | lost 68 | wrong loops +1778
+19 | a new path is taken only when its first point is in sight | won 0 | lost 60 | wrong loops -43
+24 | a line is clear only if it crosses every shortened edge on its way | won 1 | lost 1831 | wrong loops +38314
+26 | a footprint the worker stands close to, up to 1100 fp, does not block a line | won 0 | lost 540 | wrong loops +719
+56 | the ends of the edges are shortened along the edge only, never pushed off the footprint | won 0 | lost 1133 | wrong loops +6587
+58 | a line counts only up to the target's edge, not to its centre | won 0 | lost 29 | wrong loops +815
+59 | a point is let go of at a fixed 395 fp | won 0 | lost 368 | wrong loops +587
 60 | corners of the target on the side of any patch are left out, not only of an earlier one | won 32 | lost 241 | wrong loops +1675
 61 | the ground's edge comes into the mesh before the footprints | won 0 | lost 9 | wrong loops +27
 61 | the ground's edge runs anticlockwise | won 0 | lost 18 | wrong loops +54
 62 | the search ends in the left one of two triangles that hold the target's centre | won 3 | lost 49 | wrong loops +765
-65 | the push goes right, top, left, bottom, each side with both its corners | won 0 | lost 15 | wrong loops +19
+65 | the push goes right, top, left, bottom, each side with both its corners | won 0 | lost 16 | wrong loops +21
 65 | the push goes top, left, bottom, right, the corner between right and top left to the right side | won 0 | lost 11 | wrong loops +14
+67 | a worker that stands before a side is pushed straight off it, only beside a corner one side after the other | won 0 | lost 50 | wrong loops +62
+67 | the same before the lower and the upper side only | won 0 | lost 1 | wrong loops +1

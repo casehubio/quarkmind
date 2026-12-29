@@ -435,7 +435,7 @@ What is measured, by which test, and what the test pins. Nothing here is tuned. 
 
 | What | Test | Pinned today |
 |---|---|---|
-| Walks under one order | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | 9736 of 9804 exact on every loop; the other 68 stand in `walk-differences-noenemy.txt` |
+| Walks under one order | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | 11947 of 12022 exact on every loop; the other 75 stand in `walk-differences-noenemy.txt` |
 | One worker alone, whole cycles | `LiveWorkerCycleTest` | exact on all 8 patches of both bases |
 | Stay or leave at a taken dock | `ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy` | 22 of 12548 differ, 72 more are not known; listed in `arrival-differences-noenemy.txt` |
 | Which patch a worker is sent on to | the same | 159 of 4358 differ, 242 more are not known |

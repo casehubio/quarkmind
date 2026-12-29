@@ -1,6 +1,13 @@
 # Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | fault | wrong loops.
 # All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk or a new recording.
-walks read | all | 15163
+walks read | all | 17381
+left out | home: no patch on record | 41
+left out | home: the recording ends or has a gap | 1393
+left out | out: no patch on record | 94
+left out | out: the recording ends or has a gap | 1870
+left out | out: to the first patch, then sent on | 3498
+left out | out: under 8 loops | 391
+left out | whole file: no row for each worker and loop | 14
 P0 to P3 | bottom | sweep-c3-bot-a | loop 5358 | tag 4356046895 | sent on by SC2 | G1 | 2
 P0 to P3 | bottom | sweep-c3-bot-a | loop 6723 | tag 4356046908 | sent on by SC2 | G1 | 3
 P0 to P3 | bottom | sweep-c3-bot-a | loop 8088 | tag 4356046921 | sent on by SC2 | G1 | 3
@@ -266,6 +273,13 @@ P7 to P6 | top | p2p-sent-p7-p6-top | loop 78 | tag 4357095426 | sent on by us |
 P7 to P6 | top | production-ramp-36w-top-a | loop 3940 | tag 4356308993 | sent on by SC2 | G2c | 1
 P7 to P6 | top | production-ramp-36w-top-a | loop 5175 | tag 4356308993 | sent on by SC2 | G2c | 1
 P7 to P6 | top | production-ramp-36w-top-a | loop 650 | tag 4356046849 | sent on by SC2 | G2c | 1
+home from P4 | top | gather-36w-p0-long-top-a | loop 652 | tag 4360765441 | one order | P7 top | 2
+home from P5 | bottom | mineral-36w-bot-a | loop 6593 | tag 4358144003 | one order | G2c | 1
+home from P5 | top | like-for-like-24w-run2 | loop 4105 | tag 4358668291 | one order | G2c | 1
+home from P5 | top | like-for-like-24w-run2 | loop 4657 | tag 4359454723 | one order | G2c | 1
+home from P6 | bottom | like-for-like-24w | loop 4535 | tag 4358668291 | one order | 1 fp | 1
+home from P6 | bottom | like-for-like-36w | loop 7273 | tag 4363124737 | one order | 1 fp | 1
+home from P6 | bottom | production-ramp-36w-bot-a | loop 4774 | tag 4359454722 | one order | 1 fp | 1
 to P0 | bottom | mineral-16w-bot-a | loop 3938 | tag 4356308993 | one order | P | 2
 to P3 | bottom | corner-s1-bot-a | loop 46 | tag 4357619714 | one order | P | 2
 to P3 | top | corner-s1-top-a | loop 46 | tag 4357619714 | one order | P | 2

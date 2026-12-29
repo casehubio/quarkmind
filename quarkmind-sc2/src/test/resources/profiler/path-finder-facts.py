@@ -13,12 +13,19 @@ document is worked out again some day, so add it here in the same commit.
   let go     how near to P4 a worker is when SC2 lets go of P4's point before it is there (fault P)
   P2 point   SC2 lets go of P2's upper left point early too, up to 670 fp from it (fault P2 point)
   points     the points beside a corner on a slanted edge: 905 fp, but 906 at P2 on the bottom base (fault 1 fp)
+  equal      a point exactly as far away as the last step was long counts as reached
   too long   a step made longer than 720 fp by a push: when SC2 halves it and when it cuts it back (fault G2c)
 
 FAULTS names the fault behind every walk that is still wrong; compare-walks.py --progress counts them.
 Places are in tiles as on the top base; the bottom one is mirrored, y becomes 208 - y.
 """
 import collections, json, math, os
+
+PATHS = {}   # what the script steers for on each loop, by id of the walk: compare-walks.py works them out side by side, which is much faster
+
+
+def path(pf, w): return PATHS.get(id(w)) or pf.follow(w)
+
 
 # ---- order ----
 
@@ -326,7 +333,7 @@ def let_go(pf, cases):
         if w.patch in (5, 7) and not any(off_p4((x, pf.MIRROR - y if w.bottom else y)) <= LET_GO_NEAR for x, y in w.at[1:]): continue
         n, map_y = pf.net(w.bottom, False, w.patch), lambda y: pf.MIRROR - y if w.bottom else y
         boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
-        for k, a in enumerate(pf.follow(w)):
+        for k, a in enumerate(path(pf, w)):
             p, q, v = w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1]) if k else (0, 0)
             at, reach = (p[0], map_y(p[1])), lambda t: pf.next_place(p, v, (t[0] - p[0], map_y(t[1]) - p[1]), q, boxes) == q
             raw = n.search(at)
@@ -367,7 +374,7 @@ def p2_point(pf, cases):
     """As at P4, SC2 lets go of a corner point before the worker is there, and steers for the next one. The script does it on arrival."""
     keeps, goes = [], []
     for c in {(c.walk.bottom, c.walk.at): c for c in cases if not c.walk.home and (c.source, c.walk.patch) in ((2, 1), (2, 6))}.values():
-        w, aims = c.walk, pf.follow(c.walk)
+        w, aims = c.walk, path(pf, c.walk)
         map_y = lambda y: pf.MIRROR - y if w.bottom else y
         boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
         for k in range(1, len(aims) - 1):
@@ -392,10 +399,9 @@ def points(pf, cases):
     found, wrong = collections.defaultdict(lambda: collections.defaultdict(set)), []
     for c in cases:
         w = c.walk
-        if w.home or (c.source, w.patch) not in ((4, 6), (5, 6), (7, 6), (6, 7), (2, 4), (7, 4), (6, 4)): continue
         map_y = lambda y: pf.MIRROR - y if w.bottom else y
-        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
-        for k, a in enumerate(pf.follow(w)):
+        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if w.home or i != w.patch]
+        for k, a in enumerate(path(pf, w)):
             at = next((n for n, x, y, side in (('P2NE', 132, 162, 1), ('P7SW', 130, 163, -1)) if a[0] == pf.fp(x) + 1280 * side and abs(a[1] - pf.fp(y)) in (905, 906)), None)
             if not k or not at: continue
             p, q, v = w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1])
@@ -408,29 +414,56 @@ def points(pf, cases):
     return wrong, 'points: 905 fp at three slanted corners, 906 at P2 on the bottom base (%d steps decide)' % sum(len(s) for f in found.values() for s in f.values())
 
 
+# ---- equal ----
+
+EQUAL = 2   # different steps on which the point is exactly as far away as the last step was long
+
+
+def equal(pf, cases):
+    """The script takes the next point when this one is NEARER than the last step was long. Twice on record it is exactly as far, once on each
+    base and at two points, and both times SC2 goes on to the next one: so for SC2 "not farther" is there. Known since the walks home after
+    being sent on are read (#931). One of the two is P2's point on the bottom base, at its place in SC2 (906, ALONG above)."""
+    kept, let_go = set(), set()
+    for c in cases:
+        w, aims = c.walk, path(pf, c.walk)
+        map_y = lambda y: pf.MIRROR - y if w.bottom else y
+        for k in range(1, len(aims)):
+            a, p, q, v = aims[k - 1], w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1])
+            if w.bottom and a == (pf.fp(132) + 1280, pf.fp(162) - 905): a = a[0], a[1] - 1
+            then = next((t for t in aims[k:] if t != aims[k - 1]), None)
+            if then is None or pf.square((p[0], map_y(p[1])), a) != v[0] ** 2 + v[1] ** 2: continue
+            boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp((208 - y if w.bottom else y) - .5), pf.fp((208 - y if w.bottom else y) + .5)) for i, (x, y) in enumerate(pf.PATCHES) if w.home or i != w.patch]
+            reach = lambda t: pf.next_place(p, v, (t[0] - p[0], map_y(t[1]) - p[1]), q, boxes) == q
+            if reach(a) != reach(then): (kept if reach(a) else let_go).add((p, v, q))
+    wrong = ['equal: SC2 keeps a point exactly as far away as the last step was long: %s' % sorted(kept)] if kept else []
+    if len(let_go) != EQUAL: wrong.append('equal: %d steps let go at exactly the length of the last step, %d expected' % (len(let_go), EQUAL))
+    return wrong, 'equal: exactly as far as the last step was long, SC2 lets go, %d of %d' % (len(let_go), len(let_go) + len(kept))
+
+
 # ---- too long ----
 
 # A push made the step longer than 720 fp. By base, in fp from the corner, rounded to a tenth: a start up to the first distance is halved,
-# one from the second on is cut back. Then how many different steps: halved after a pushed one, halved after a free one, cut after a free one
-TOO_LONG = {False: (1025.7, 1028.2, 61, 3, 41), True: (1028.4, 1037.3, 34, 8, 22)}
+# one from the second on is cut back. Then how many different steps are halved, and how many cut back
+TOO_LONG = {False: (1025.7, 1028.2, 65, 44), True: (1028.4, 1037.3, 42, 23)}
+CUT_AFTER_PUSHED = 3   # different steps cut back although the one before was pushed
 NEITHER = 8   # different steps that are neither halved nor cut back
 
 
 def too_long(pf, cases):
     """Fault G2c. SC2 takes the middle between start and pushed end, rounded down, or cuts the step back to 720; either way it pushes once
-    more, and one of the two is right to the fp, but for the steps in NEITHER: what SC2 does there is not known. After a pushed step it never cuts back: such a worker still stands within 1026 fp of the corner. On
-    each base the distance of the start from the corner parts the two, but not by one number: 1028.2 is cut on the top base, 1028.4 halved
-    on the bottom one. So it is a finding and no rule."""
+    more, and one of the two is right to the fp, but for the steps in NEITHER: what SC2 does there is not known. On each base the distance of
+    the start from the corner parts the two, but not by one number: 1028.2 is cut on the top base, 1028.4 halved on the bottom one. So it is
+    a finding and no rule. That the step before was pushed decides nothing: until the walks home were counted too (#931) every such worker
+    stood within 1026 fp of the corner, and all were halved; three that come home from P5 stand farther off and are cut back."""
     corners = {b: [(pf.fp(x + a), pf.fp(208 - y - c if b else y + c)) for x, y in pf.PATCHES for a in (-1, 1) for c in (-.5, .5)] for b in (False, True)}
     seen, neither, half = {}, set(), pf.PARTS['half']
     for c in cases:
         w = c.walk
-        if w.home or c.source is None: continue
         v = [(q[0] - p[0], q[1] - p[1]) for p, q in zip(w.at, w.at[1:])]
         near = {k: min(math.dist(w.at[k], z) for z in corners[w.bottom]) for k in range(1, len(v)) if v[k - 1][0] ** 2 + v[k - 1][1] ** 2 > 600 ** 2}
         if not any(d < 1200 for d in near.values()): continue
-        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp((208 - y if w.bottom else y) - .5), pf.fp((208 - y if w.bottom else y) + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
-        aims = [(x, pf.MIRROR - y if w.bottom else y) for x, y in pf.follow(w)]
+        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp((208 - y if w.bottom else y) - .5), pf.fp((208 - y if w.bottom else y) + .5)) for i, (x, y) in enumerate(pf.PATCHES) if w.home or i != w.patch]
+        aims = [(x, pf.MIRROR - y if w.bottom else y) for x, y in path(pf, w)]
 
         def end(k, how, boxes):
             pf.PARTS['half'] = how
@@ -446,13 +479,14 @@ def too_long(pf, cases):
             seen[w.at[k], v[k - 1], w.at[k + 1]] = w.bottom, w.at[k + 1] == halved, pushed, round(d, 1)
     pf.PARTS['half'], wrong = half, []
     for bottom, expected in TOO_LONG.items():
-        steps = {(h, p): [s[3] for s in seen.values() if s[:3] == (bottom, h, p)] for h in (True, False) for p in (True, False)}
-        found = max(steps[True, True] + steps[True, False], default=0), min(steps[False, True] + steps[False, False], default=0), *(len(steps[key]) for key in ((True, True), (True, False), (False, False)))
-        if steps[False, True]: wrong.append('%d steps after a pushed one are cut back, %s base; none before' % (len(steps[False, True]), 'bottom' if bottom else 'top'))
-        if found != expected: wrong.append('a step too long by a push, %s base: halved up to %s fp from the corner, cut from %s on, steps %d, %d and %d; expected %s' % ('bottom' if bottom else 'top', *found, expected))
+        halved, cut = ([s[3] for s in seen.values() if s[:2] == (bottom, h)] for h in (True, False))
+        found = max(halved, default=0), min(cut, default=0), len(halved), len(cut)
+        if found != expected: wrong.append('a step too long by a push, %s base: halved up to %s fp from the corner, cut from %s on, %d and %d steps; expected %s' % ('bottom' if bottom else 'top', *found, expected))
+    pushed = sum(p and not h for _, h, p, _ in seen.values())
+    if pushed != CUT_AFTER_PUSHED: wrong.append('%d steps after a pushed one are cut back, %d expected' % (pushed, CUT_AFTER_PUSHED))
     if len(neither) != NEITHER: wrong.append('%d steps too long by a push are neither halved nor cut back, %d expected: %s' % (len(neither), NEITHER, sorted(neither)))
-    n = [sum(e[i] for e in TOO_LONG.values()) for i in (2, 3, 4)]
-    return wrong, 'too long: after a pushed step always halved (%d of %d); after a free one %d halved, %d cut back, parted on each base by how far from the corner it starts; %d are neither' % (n[0], n[0], *n[1:], NEITHER)
+    n = [sum(e[i] for e in TOO_LONG.values()) for i in (2, 3)]
+    return wrong, 'too long: %d halved, %d cut back, parted on each base by how far from the corner the step starts; %d cut back after a pushed step; %d are neither' % (*n, CUT_AFTER_PUSHED, NEITHER)
 
 
 # ---- faults ----
@@ -465,11 +499,14 @@ FAULTS = [
      or way == 'P7 to P6' and at.startswith('P2NW(') or way in ('P6 to P4', 'P6 to P5', 'P7 to P4') and len(wrong) > 2),
     ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut: at.startswith(('P4SW(', 'P4NE('))),
     ('S', 'out of P3: down round P0 or over P3, as G1', 'set aside', lambda way, at, wrong, cut: way in ('P3 to P7', 'P3 to P6')),
-    ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905", 'set aside', lambda way, at, wrong, cut: small(wrong) and len(wrong) == 1),
+    ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905; home from P6 SC2 so lets go of it a loop earlier", 'set aside',
+     lambda way, at, wrong, cut: len(wrong) == 1 and (small(wrong) or way == 'home from P6' and at == 'P2NE(1280,-905)')),
     ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P4'),
     ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts; the same rule is right at P5 and P7", 'set aside', lambda way, at, wrong, cut: way == 'P3 to P0'),
     ('P2 point', "P2 to P1 and P6: P2's upper left corner point is let go of early, as P's, from 670 fp on", 'set aside', lambda way, at, wrong, cut: way in ('P2 to P1', 'P2 to P6') and at.startswith('P2NW(') and len(wrong) == 1),
     ('P6 point', "P1 to P2: the script lets go of P6's upper right corner point one loop before SC2 does; the only walk that shows it", 'open', lambda way, at, wrong, cut: way == 'P1 to P2' and len(wrong) == 2),
+    ('P7 top', "home from P4: just inside P7's upper right corner SC2 pushes the worker straight up, the script off the right side first; ten loops later G2c", 'open',
+     lambda way, at, wrong, cut: way == 'home from P4' and at.startswith('P7NE(')),
     ('new', 'not looked into yet', 'open', lambda way, at, wrong, cut: True)]
 
 

@@ -195,7 +195,10 @@ IDEAS = [
     (62, "the search ends in the left one of two triangles that hold the target's centre", [("max(self.goals, key=lambda i: sum(", "min(self.goals, key=lambda i: sum(")]),
     (65, 'the push goes right, top, left, bottom, each side with both its corners', [(PUSH, "    for side in ((x1, x1, y0, y1), (x0, x1, y1, y1), (x0, x0, y0, y1), (x0, x1, y0, y0)): p = pushed(p, side)\n")]),
     (65, 'the push goes top, left, bottom, right, the corner between right and top left to the right side',
-     [(PUSH, "    if p[0] <= x1: p = pushed(p, (x0, x1, y1, y1))\n    for side in ((x0, x0, y0, y1), (x0, x1, y0, y0), (x1, x1, y0, y1)): p = pushed(p, side)\n")])]
+     [(PUSH, "    if p[0] <= x1: p = pushed(p, (x0, x1, y1, y1))\n    for side in ((x0, x0, y0, y1), (x0, x1, y0, y0), (x1, x1, y0, y1)): p = pushed(p, side)\n")]),
+    (67, 'a worker that stands before a side is pushed straight off it, only beside a corner one side after the other',
+     [("x0 < p[0] < x1 and y0 < p[1] < y1: return pushed(p, box)", "x0 <= p[0] <= x1 or y0 <= p[1] <= y1: return pushed(p, box)")]),
+    (67, 'the same before the lower and the upper side only', [("x0 < p[0] < x1 and y0 < p[1] < y1: return pushed(p, box)", "x0 <= p[0] <= x1: return pushed(p, box)")])]
 
 # rows without code, and why
 NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 9: 'a second search; measured by hand, 2026-12-27',

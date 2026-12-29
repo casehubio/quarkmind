@@ -162,6 +162,11 @@ def score(found):
     print('   %-15s %3d of %4d walks wrong, %4d loops' % ('all', sum(map(bool, found)), len(found), sum(map(len, found))))
 
 
+def left_out():
+    print('   not compared, by reason (a walk recorded twice counts twice):')
+    for k, n in sorted(now.LEFT_OUT.items()): print('   %6d %s' % (n, k))
+
+
 def by_way(found):
     ways = collections.defaultdict(list)
     for c, r in zip(CASES, found):
@@ -272,8 +277,11 @@ def pinned(found):
             for i, c in enumerate(CASES) if found[i]}
 
 
+def path(i): return now.follow(CASES[i].walk)
+
+
 def check(found, write):
-    is_now, before, were = pinned(found), {}, 0
+    is_now, before, were, left = pinned(found), {}, 0, {}
     assert len(is_now) == sum(map(bool, found)), 'two walks share a name'
     if os.path.exists(OPEN):
         with open(OPEN) as f:
@@ -281,6 +289,7 @@ def check(found, write):
                 if l[0] == '#' or not l.strip(): continue
                 k, name, n = l.rstrip('\n').rsplit(' | ', 2)
                 if k == 'walks read': were = int(n)
+                elif k == 'left out': left[name] = int(n)
                 else: before[k] = name, int(n)
     if were > len(found): sys.exit('FAILED: only %d walks read, %d before: recordings are missing' % (len(found), were))
     worse = [k for k in is_now if is_now[k][1] > before.get(k, ('', 0))[1]]
@@ -289,7 +298,9 @@ def check(found, write):
     for k in worse: print('   %s %s: %s, %d loops wrong, %d in the list' % ('WORSE' if k in before else 'LOST', k, *is_now[k], before.get(k, ('', 0))[1]))
     for k in better + other: print('   changed %s: %s now, %s in the list' % (k, is_now.get(k, 'exact'), before[k]))
     broken = []
-    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.side_doors(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), facts.too_long(now, CASES), ideas.check(FILE, DOC, IDEAS)):
+    with mp.get_context('fork').Pool(max(2, mp.cpu_count() - 2)) as pool: paths = pool.map(path, range(len(CASES)), chunksize=40)
+    facts.PATHS.update((id(c.walk), p) for c, p in zip(CASES, paths))
+    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.side_doors(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), facts.equal(now, CASES), facts.too_long(now, CASES), ideas.check(FILE, DOC, IDEAS)):
         print('   %s %s' % ('BROKEN' if wrong else 'holds ', title))
         for b in wrong[:8]: print('      FINDING BROKEN', b)
         broken += wrong
@@ -299,12 +310,17 @@ def check(found, write):
             f.write('# Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | fault | wrong loops.\n'
                     '# All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk or a new recording.\n')
             f.write('walks read | all | %d\n' % len(found))
+            f.writelines('left out | %s | %d\n' % k for k in sorted(now.LEFT_OUT.items()))
             f.writelines('%s | %s | %d\n' % (k, *v) for k, v in sorted(is_now.items()))
         ladder(progress(found))
         print('written: %d walks, %d loops%s' % (len(is_now), sum(map(len, found)), '; %d are new or worse, name them in the commit message' % len(worse) if worse else ''))
         return
     if not os.path.exists(PARTS) or ideas.state(FILE) not in open(PARTS).readline():
         sys.exit('FAILED: path-finder-parts.txt was counted with another state of the script or of the recordings: run --parts and commit')
+    if left != now.LEFT_OUT:
+        left_out()
+        sys.exit('FAILED: other walks are left out than path-finder-open.txt says (reason: listed, now): %s' % {
+            k: (left.get(k, 0), now.LEFT_OUT[k]) for k in sorted({*left, *now.LEFT_OUT}) if left.get(k, 0) != now.LEFT_OUT[k]})
     stale = ladder() != progress(found)
     if stale: print('   the progress table in the ladder is not the one of today')
     if broken or worse or better or other or stale: sys.exit('FAILED' if broken or worse else 'FAILED, only because something is better or the table is old: run --pin and commit')
@@ -418,7 +434,9 @@ def main():
     for n in names:
         print(n)
         score(found[n])
-    if args and args[0] == '--progress': return print('\n'.join(progress(found['now'])))
+    if args and args[0] == '--progress':
+        left_out()
+        return print('\n'.join(progress(found['now'])))
     if args and args[0] in ('--check', '--pin'):
         won, both, bad = against_game(found['now'], tell=False)
         print('   %s game code: right and wrong on the same walks as the script; %d are wrong in both' % ('BROKEN' if bad or won else 'holds ', both))

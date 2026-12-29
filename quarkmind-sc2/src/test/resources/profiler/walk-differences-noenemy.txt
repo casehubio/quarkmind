@@ -71,3 +71,10 @@
 17 on map, corner-s1-bot-a worker 4357619714 loop 46 to P3: 10:62,0 12:210,-26
 17 on map, corner-s1-top-a worker 4357619714 loop 46 to P3: 10:62,0 12:210,26
 23 on map, mineral-16w-bot-a worker 4356308993 loop 3938 to P0: 12:-8,48 13:-8,28
+27 on map, like-for-like-24w-run2 worker 4358668291 loop 4105 home from P5: 23:358,23
+27 on map, like-for-like-24w-run2 worker 4359454723 loop 4657 home from P5: 23:358,17
+28 on map, like-for-like-24w worker 4358668291 loop 4535 home from P6: 9:1,0
+29 on map, production-ramp-36w-bot-a worker 4359454722 loop 4774 home from P6: 9:80,-11
+36 on map, gather-36w-p0-long-top-a worker 4360765441 loop 652 home from P4: 12:-6,0 22:98,344
+36 on map, mineral-36w-bot-a worker 4358144003 loop 6593 home from P5: 23:358,-58
+39 on map, like-for-like-36w worker 4363124737 loop 7273 home from P6: 9:86,-11

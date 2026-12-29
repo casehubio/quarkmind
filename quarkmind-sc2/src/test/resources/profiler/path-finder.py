@@ -453,12 +453,13 @@ def starts(r, i):
 
 
 def read(path):
-    """The walks of one file, as RecordedWalks#read finds them."""
+    """The walks of one file, as RecordedWalks#read finds them, and how many it leaves out, by reason."""
+    whole_file, left = lambda why: ([], collections.Counter({'whole file: ' + why: 1})), collections.Counter()
     with open(path) as f: root = json.load(f)
     rows = root.get('observations') if isinstance(root, dict) else None
-    if not rows or 'carrying' not in rows[0] or 'tag' not in rows[0]: return []
-    if not root.get('opponentRemoved'): return []   # a live opponent changes our workers' ways: such a recording proves nothing
-    file =re.sub(r'(-run1)?\.json$', '', os.path.basename(path))
+    if not rows or 'carrying' not in rows[0] or 'tag' not in rows[0]: return whole_file('no row for each worker and loop')
+    if not root.get('opponentRemoved'): return whole_file('a live enemy')   # it changes our workers' ways: such a recording proves nothing
+    file = re.sub(r'(-run1)?\.json$', '', os.path.basename(path))
     bottom, on_map, workers = rows[len(rows) // 2]['y'] < 104, collections.Counter(), collections.defaultdict(list)
     for o in rows:
         on_map[o['gameLoop']] += 1
@@ -467,32 +468,43 @@ def read(path):
     for tag, v in (root.get('patchPositions') or {}).items():
         x, y = (v[0], v[1]) if isinstance(v, list) else (v['x'], v['y'])
         if (x, 208 - y if bottom else y) in PATCHES: patch_of[int(tag)] = PATCHES.index((x, 208 - y if bottom else y))
-    if not orders and len(workers) > 1: return []
+    if not orders and len(workers) > 1: return whole_file('several workers, no orders')
     told = root.get('targetPatchIndex', -1) if not orders else -1
     out = []
     for tag, r in workers.items():
-        i, source = 0, -1
+        i = 0
         while i < len(r) - 1:
             if not starts(r, i):
                 i += 1
                 continue
             j, carrying, patch = i + 1, r[i + 1][3], -1
             while j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1 and moved(r, j + 1) and r[j + 1][3] == carrying: j += 1
-            if j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1:
-                if carrying and not r[j + 1][3]: patch = source
-                elif not carrying:
-                    named = {q[4] for q in r[i + 1:j + 1][1:]}   # its order names one patch from the second loop on
-                    patch = told if not orders else patch_of.get(r[j][4], -1) if len(named) <= 1 else -1
-                    source = patch
+            ended = j + 1 < len(r) and r[j + 1][0] == r[j][0] + 1
+            sent_on = not carrying and len({q[4] for q in r[i + 2:j + 1]}) > 1   # its order names one patch from the second loop on
+            if carrying: patch = mined(r, i, orders, patch_of, told)
+            elif not sent_on: patch = patch_of.get(r[j][4], -1) if orders else told
             first = patch if carrying or not orders else patch_of.get(r[i + 1][4], -1)
-            if patch >= 0 and first >= 0 and j - i >= 8:
+            why = ('the recording ends or has a gap' if not ended else 'stops with its cargo' if carrying and r[j + 1][3]
+                   else 'to the first patch, then sent on' if sent_on else 'no patch on record' if patch < 0 or first < 0
+                   else 'under 8 loops' if j - i < 8 else None)
+            if why: left[('home: ' if carrying else 'out: ') + why] += 1
+            else:
                 out.append(Walk(file, tag, r[i][0], bottom, carrying, patch, first, max(on_map[q[0]] for q in r[i:j + 1]),
                                 tuple(q[1:3] for q in r[i:j + 1])))
             i = j
-    return out
+    return out, left
+
+
+def mined(r, i, orders, patch_of, told):
+    """The patch the cargo on row i came from: the one the order named on the last loop without cargo. Not the one the worker walked to:
+    SC2 can have sent it on since, also without a step, when it stands at the next patch already (P3 to P0, P6 to P2). -1: not on record."""
+    while i >= 0 and r[i][3]: i -= 1
+    if i < 0 or r[i + 1][0] != r[i][0] + 1: return -1
+    return patch_of.get(r[i][4], -1) if orders else told
 
 
 HELD = os.path.join(HERE, 'path-finder-recordings.txt')
+LEFT_OUT = collections.Counter()   # what recorded_walks did not take, by reason. A walk recorded twice counts twice here
 
 
 def recordings():
@@ -505,8 +517,10 @@ def recordings():
 
 
 def recorded_walks(pool):
-    files = recordings()
-    found, different = sorted((w for ws in pool.map(read, files, chunksize=4) for w in ws), key=lambda w: (w.workers, w.file, w.tag, w.loop)), {}
+    got, different = pool.map(read, recordings(), chunksize=4), {}
+    LEFT_OUT.clear()
+    for _, left in got: LEFT_OUT.update(left)
+    found = sorted((w for ws, _ in got for w in ws), key=lambda w: (w.workers, w.file, w.tag, w.loop))
     for w in found: different.setdefault((w.bottom, w.home, w.patch, w.at), w)
     return list(different.values())
 

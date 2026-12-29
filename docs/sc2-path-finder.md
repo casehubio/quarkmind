@@ -30,7 +30,7 @@ What is known to differ from SC2 is named where it belongs and listed in "Not se
 
 *Walking*, on each loop, in this order:
 
-1. The point is nearer than the last step was long: the worker is there. Take the next point, also when the target is in sight already.
+1. The point is nearer than the last step was long: the worker is there. Take the next point, also when the target is in sight already. (*Open, #931:* exactly as far counts for SC2 too, 2 of 2, once on each base; the script and the game still ask for nearer. `path-finder-facts.py`, "equal".)
 2. If not, it is on its way to the last point of the path as it was before smoothing, and the target is in sight: go there.
 3. The line to what it steers for now is blocked: search again. If the new path only leaves this point out, stay on the old one.
 4. The last point, not just taken, is nearer than 1024 fp: search again.
@@ -45,7 +45,7 @@ So only the *last* point is let go of early; every other one is kept until the w
 *The step.* Blend, speed and braking: `docs/sc2-physics-constants.md` §0. "Near" (no turning, within 1536 fp) is asked before "slow" (below 64 fp per loop). Then the worker is pushed off every patch in its way ("Nobody comes nearer" below). A step may not be longer than 720 fp:
 
 - No push, but longer than 720, which rounding alone can do: always cut back to 720, never halved.
-- Made longer by the push: SC2 halves it or cuts it back to 720, and pushes once more. Half means the middle between start and pushed end, rounded down on the map's axes. One of the two is right to the fp, but for 8 steps that are neither (`path-finder-facts.py`, `NEITHER`). *When SC2 does which is open* (fault G2c); the script always halves. Known: a step after a pushed one is never cut back, and on each base the distance of the start from the corner parts the two (`path-finder-facts.py`, "too long").
+- Made longer by the push: SC2 halves it or cuts it back to 720, and pushes once more. Half means the middle between start and pushed end, rounded down on the map's axes. One of the two is right to the fp, but for 8 steps that are neither (`path-finder-facts.py`, `NEITHER`). *When SC2 does which is open* (fault G2c); the script always halves. Known: on each base the distance of the start from the corner parts the two (`path-finder-facts.py`, "too long"). Whether the step before was pushed decides nothing: that such a step is always halved was true only as long as the walks home were not counted; three home from P5 are cut back (#931).
 - The next step starts from a speed of 720 at most, also when the push made the last one longer.
 
 *Reading a recording:* whether SC2 went faster or braked is read from the length *after* the push. A push shortens a step as much as braking does.
