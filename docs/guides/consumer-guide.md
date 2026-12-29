@@ -94,7 +94,7 @@ Four implementations:
 
 ### Scouting Intel System
 
-`ScoutingIntelBroker` publishes intel to `quarkmind-scouting-intel` via `casehub-qhorus`. Intel types defined in `ScoutingIntelType`: enemy army composition, threat position, build order detection, pattern assessments, and strategy transitions. Consumers implement `ScoutingIntelConsumer` with `ScoutingIntelPreferences` to declare interest. `StrategyTaxonomy.transitionPath(from, to)` looks up curated coaching advice for known archetype transitions (e.g., Marine Rush → Bio Timing) from `strategy-taxonomy.yaml`.
+`ScoutingIntelBroker` publishes intel to `quarkmind-scouting-intel` via `casehub-qhorus`. Intel types defined in `ScoutingIntelType`: threat position, posture, timing alert, army size, build order, pattern assessment, strategy transition, and response recommendation. Consumers implement `ScoutingIntelConsumer` with `ScoutingIntelPreferences` to declare interest. `StrategyTaxonomy.transitionPath(from, to)` looks up curated coaching advice for known archetype transitions (e.g., Marine Rush → Bio Timing) from `strategy-taxonomy.yaml`.
 
 ### LLM Advisory and Coaching
 
@@ -143,7 +143,7 @@ Replay controls, emulated config, terrain, CBR statistics and the WebSockets are
 
 ### Quick Start
 
-Prerequisites: Java 21+, Maven 3.9+, CaseHub installed to local Maven repo.
+Prerequisites: Java 21+, Maven 3.9+, and the CaseHub artifacts from GitHub Packages (needs a GitHub token for the server `github` in `~/.m2/settings.xml`) or installed locally from the casehubio repos.
 
 ```bash
 # Once, from the repo root

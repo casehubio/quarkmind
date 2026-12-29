@@ -6,7 +6,7 @@
 
 A Quarkus application that plays StarCraft II (Protoss) as a **plugin platform**.
 
-The agent provides scaffolding, SC2 connection, and a [CaseHub](https://github.com/casehub) blackboard control loop. Intelligence is provided by swappable plugins behind CDI seams — swap a plugin by dropping in a new `@ApplicationScoped` bean, no wiring changes needed.
+The agent provides scaffolding, SC2 connection, and a [CaseHub](https://github.com/casehubio) blackboard control loop. Intelligence is provided by swappable plugins behind CDI seams — swap a plugin by dropping in a new `@ApplicationScoped` bean, no wiring changes needed.
 
 Primary purpose is R&D: a living testbed for [Drools](https://www.drools.org/), Quarkus Flow, and CaseHub (a Blackboard/CMMN framework).
 
@@ -17,10 +17,7 @@ Primary purpose is R&D: a living testbed for [Drools](https://www.drools.org/), 
 ### Prerequisites
 
 - Java 21+, Maven 3.9+
-- CaseHub installed to local Maven repo:
-  ```bash
-  cd /path/to/casehub && mvn install -DskipTests
-  ```
+- The CaseHub artifacts (`io.casehub`, `0.4-SNAPSHOT`). Maven takes them from GitHub Packages, which needs a GitHub token for the server `github` in `~/.m2/settings.xml`. Without one, run `mvn install -DskipTests` in each [casehubio](https://github.com/casehubio) repo that is needed
 
 ### Run (no SC2 needed — mock mode)
 

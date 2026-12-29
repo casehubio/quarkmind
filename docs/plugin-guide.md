@@ -118,7 +118,7 @@ Game state is available in the `CaseContext` via typed accessor methods. All key
 | Key constant | Type | Written by |
 |---|---|---|
 | `STRATEGY` | `String` | `StrategyTask` — e.g. `"MACRO"`, `"ATTACK"`, `"DEFEND"` |
-| `CRISIS` | `String` | Any plugin — signals an emergency condition |
+| `CRISIS` | `String` | Nothing yet — reserved for signalling an emergency condition |
 
 ### Reading values
 

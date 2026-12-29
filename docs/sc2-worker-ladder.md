@@ -6,14 +6,14 @@
 
 ## Where we are
 
-- **Order of work,** before the ladder from the top, since rungs 2 and 3 wait for it: **#857** (the order in which SC2 handles its units, and the seed; no rung of its own: what is known stands in physics doc §1b), **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
+- **Order of work,** before the ladder from the top: **#931** (rung 1k: walks home after being sent on are not compared yet, so the walking levels below do not count them; no new recording needed), then what rungs 2 and 3 wait for: **#857** (the order in which SC2 handles its units, and the seed; no rung of its own: what is known stands in physics doc §1b), **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
 - **Walking.** The game walks by SC2's path finder. One worker alone is exact to and from all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). The walks still wrong each have a named fault (tables below, rung 1p). All but P6 point are set aside until there is new evidence.
-- **The game start with 12 workers.** Given the order SC2 handled its workers in, which the recordings have, all 12 (bottom base) and 11 of 12 (top base) stand where SC2's do for 500 loops. The one left takes another way round, fault G1. With the emulator's own shuffle this hangs on its seed, because two workers land at P4 on one loop: over the seeds 42 to 51 the top base has 5094 or 5547 of 6000 loops right, the bottom base 5094 or 6000 (`GameStartTest`). That is why #857 comes first.
+- **The game start with 12 workers.** Given the order SC2 handled its workers in, which the recordings have, all 12 (bottom base) and 11 of 12 (top base) stand where SC2's do for 500 loops. The one left takes another way round, fault G1. With the emulator's own shuffle this hangs on its seed, because two workers land at P4 on one loop: over the seeds 42 to 51 the top base has 5094 or 5547 of 6000 loops right, the bottom base 5094 or 6000 (`GameStartTest`). That is why #857 comes before rungs 2 and 3.
 - **8, 16, 24 and 36 workers** are recorded, not compared loop by loop yet (boxes under rungs 3 and 4).
 - **Evidence.** Only recordings without an enemy count, at any loop (see "How to work"). They lie in `profiler/noenemy/`; the path finder's gate and the tests of the game code read all of them.
 - **What holds it.** Every finding is a check and every failed idea is code: `path-finder-facts.py`, `decision-facts.py`, `path-finder-ideas.py`. Which test holds which rule: "Settled rules and the tests that hold them", physics doc §0.
 
-**Progress.** `compare-walks.py --progress` prints these two tables and `--pin` writes them here; the gate fails when they are old. A level is reached at 0, not before.
+**Progress.** `compare-walks.py --progress` prints these two tables and `--pin` writes them here; the gate fails when they are old. A level is reached at 0, not before. *Which test holds a level:* 1 to 3 `PathFinderScriptTest` (the script), 4 `PathFinderTest` (the game code steers and steps as the script on every recorded loop); the walks under one order also `RecordedWalkReplayTest` (the game code against SC2). *Not counted yet:* walks home after a trip on which SC2 sent the worker on (#931); "Wrong now" can go up when they are.
 
 <!-- progress: written by compare-walks.py --pin -->
 | Level | Reached when no walk is wrong any more | Wrong now | State |
@@ -69,7 +69,7 @@ Work from the top, after what "Order of work" above puts first. One rung at a ti
 
 | Rung | What | State | Issue | Test |
 |---|---|---|---|---|
-| 1a | Stopping line: first loop inside the outline | **Closed.** | — | `LiveWorkerCycleTest` |
+| 1a | Stopping line: first loop inside the outline | **Closed.** | — | `RecordedWalkReplayTest`, `LiveWorkerCycleTest` |
 | 1b | Deposit: land in one loop, first step out in the next | **Closed.** | — | `LiveWorkerCycleTest` |
 | 1c | Whole cycles on P1, straight and level | **Closed.** | — | `LiveWorkerCycleTest` |
 | 1d | Rounding of a single step | **Closed.** | — | `RecordedWalkReplayTest`, `VelocityBlendTest` |
@@ -83,11 +83,11 @@ Work from the top, after what "Order of work" above puts first. One rung at a ti
 | 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Closed.** | — | `RecordedWalkReplayTest`, `PathFinderTest`, `PathFinderScriptTest` |
 | 1j | Make the last 22 differing mineral walks exact | **Waits for fault P of 1p.** Of those 22 walks only `corner-s1` is left, 2 loops on each base | #898 | `RecordedWalkReplayTest` |
 | 1p | Find what the path finder of 1o does not explain yet | **Set aside** until there is new evidence. How many walks, and which faults: "Where we are" | #923 | `RecordedWalkReplayTest`, `PathFinderScriptTest` |
-| 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | All recorded. Not compared: the way from the spawn place | #900 | `RecordedWalkReplayTest` |
+| 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | **Next, with #931.** All recorded. Not compared: walks home after being sent on (#931), the way from the spawn place | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
 | 2 | Decide stay or leave exactly as SC2 for two workers on one patch | **Open, after 3.** Levels S1 to S4 | #902 | `ArrivalDecisionTest` |
 | 2a | Let a worker leave a patch on the same loop as SC2 | **Closed.** | — | `NextHarvestTest`, `GameStartTest` |
-| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next, after #857**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. Levels C0 and C2 to C5 | #927 | `ArrivalDecisionTest` |
+| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **After #931 and #857**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. Levels C0 and C2 to C5 | #927 | `ArrivalDecisionTest` |
 | 4 | Match SC2 at 24 and 36 workers, where being sent on cascades | Waits for 3 | #904 | `ArrivalDecisionTest` |
 | 5 | Several workers on gas: who goes in, who waits, where | Waits for 1l and 2 | #905 | to be written |
 | 6 | Workers taken off or added: rebalancing as SC2 does it | Waits for 3 to 5 | #906 | to be written |
@@ -138,6 +138,9 @@ What each earlier chunk found: `docs/benchmarks/sc2-path-finder-log.md`.
 
 - [x] All 56 pairs of patches are on record on each base (`p2p-rest-*`, `p2p-sent-*`). P3 to P0 needs no walk from the dock on the nexus side
 - [ ] From each patch to every other one: level 2 at 0
+- [ ] **#931, first:** the walks home after a trip on which SC2 sent the worker on. `path-finder.py`, `walks()`, drops them without a word. Compare them, name the fault of every wrong one, and let the script say how many walks it leaves out and why
+- [ ] #931: on the loop of a new order SC2 steers for the new patch and still brakes for the old one, 6 of 6 (`step-ideas.py`, "brakes: for the new target at once"). Does the emulator? A test on one of the six
+- [ ] #931: why the longest walk to P4 and P6 is longer with 36 workers than with 8 (`decision-facts.py`, `LONGEST`)
 - [ ] Home from every side of a patch a worker can stand on
 - [ ] From the place where a new worker appears to each patch. SC2: (127.38, 47.34) on the bottom base, (126.63, 161.41) on the top one, no mirror image (`decision-facts.py`, "a new worker appears"). The emulator's place on the top base is about 0.2 tiles beside it, with SC2's own build times 0.84 tiles (physics doc §16). The walks are in `noenemy/first-delivery-timing-*`
 - [ ] Record what is missing, one worker alone, then compare
@@ -320,6 +323,7 @@ The rules of the choice: physics doc §0, "Which patch it goes to"; the checks: 
 | Open chunks are worked on smallest fault first; what needs a new idea is set aside (2026-12-27) | Large ones took two or three failed ideas each. The small ones since F2 won 58 walks and lost 2 |
 | G1, K and S are closed to more forms of the measure (2026-12-28). They are opened again only with new evidence or another kind of explanation | About 680 forms were tried, none is right |
 | The choice of patch comes before #918 (2026-12-28), and rung 3 before rung 2 | A choice can be compared wherever SC2 sends a worker on; the effect of train times is easier to measure once the workers go where SC2's go |
+| Values such as train times and health may come from SC2's own data files (SC2GameData), but only where all its layers agree; where they differ, a recording first (2026-12-29) | The files are SC2's, but which layer counts is not written in them (physics doc §7 to §13) |
 | `path-finder.py` is changed only with the result of `compare-walks.py` in the commit | An exact walk lost must not go unseen |
 | Replaced models go to `docs/benchmarks/sc2-physics-history.md`, word for word | Nobody tries them again |
 
@@ -354,6 +358,9 @@ Not on the ladder. Nobody works on these while a rung is open.
 | Small test and config faults, old names in tests | #864, #872 |
 | Health and shields of 50 of 68 unit types are placeholders | #862 |
 | Economics plugin throws on every tick | #865 |
+| Larva, inject, Chrono Boost, energy and morphs do not run as in SC2 (rung 11 needs them) | #929 |
+| Six building footprints differ from SC2, and army units see buildings a tile too wide (rungs 8 and 13 need them) | #930 |
+| Our own CI does not compile, because the engine publishes no snapshot; the build of casehub-all shows whether our tests pass | #926 |
 | 37 of 236 replay runs crash in the NavMesh triangulation. Mining never uses the NavMesh; rung 7 is the first that does, so it is done just before | #917 |
 | Idle, scouting and building workers do not walk to where they are sent; they stand still. With the physics engine on they used to walk on to an old target (until 1m) | rung 7, #907 |
 
@@ -363,8 +370,6 @@ Written for models that are gone. Do not work from their text. All listed are op
 
 | Issues | What to do |
 |---|---|
-| #855 | Close: both leaves it asks about come from recordings with a live enemy or without the field, so they are no evidence |
-| #880 | Superseded by #901 (rung 1l): one of the tests it names is disabled, and its gas numbers come from a building beside the geyser |
 | #874 | Superseded by #902 (rung 2) |
 | #841, #845, #875, #877, #878 | Superseded by #927 (rung 3); its recordings decide |
 | #844, #847, #879 | Superseded by #904 (rung 4). The premise of #847 was disproved |

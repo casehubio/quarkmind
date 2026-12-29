@@ -22,17 +22,17 @@
 - **SC2 engine seam:** `SC2Engine` interface; `IntentQueue`; `GameStarted`/`GameStopped` CDI events; sealed `Intent` interface (12 permits: `BuildIntent`, `TrainIntent`, `AttackIntent`, `MoveIntent`, `BlinkIntent`, `MuleCalldownIntent`, `ResearchIntent`, `MorphIntent`, `AbilityIntent`, `UnitDiedIntent`, `BuildingBornIntent`, `BuildingDiedIntent`); `TimedIntent`
 - **Mock, emulated, replay, emulated-sc2, and real SC2 profiles**
 - **`EmulatedGame`** -- full physics simulation: per-worker mining simulated game loop by game loop (`WorkerSimulation`, `SimulatedWorker`, `MineralPatch`, `GasSlot`), parallel training queues, sub-tick train timing, building cost deduction, vespene harvesting, combat (damage, armour, Hardened Shield), blink mechanics, auto-engage, visibility grid (`VisibilityGrid`, `TileVisibility`), building collision with rectangular footprints (#733), enemy AI (`EnemyBehavior`, `TechTree`, `ReactiveStrategy`)
-- **`RaceModel`** plugin seam for multi-race `EmulatedGame`: `ProtossRaceModel`, `TerranRaceModel` (MULE calldown and expiry; the MULE mines like a worker), `ZergRaceModel` (larva regen, EGG morphing, Queen energy + auto-inject, Overlord supply); `RaceModelFactory`
+- **`RaceModel`** plugin seam for multi-race `EmulatedGame`: `ProtossRaceModel`, `TerranRaceModel` (MULE calldown and expiry; the MULE mines like a worker), `ZergRaceModel` (larva regen, EGG morphing, Queen energy + auto-inject); `RaceModelFactory`
 - **`ReplayValidationHarness`** -- replay ground truth vs `EmulatedGame` per-tick economic divergence
 - **`IEM10CommandExtractor`** -- extracts `List<TimedIntent>` from SC2EGSet JSON `gameEvents` using IEM10-era abilLink constants
 - **Pathfinding:** `NavMesh`, `NavMeshBuilder`, `NavMeshPathfinder` (triangulated mesh, funnel paths) for gas walks and other worker walks; `BaseLayout`, `GroundTriangles` and `PathFinder` (SC2's own path finder, #916) for walks to and from minerals. `profiler/path-finder.py` is the same in Python: change both together, `PathFinderTest` compares them on every recorded loop; `ClearancePathfindingMovement` (paths by unit radius, #805) for army units. `TerrainGrid` (HIGH/LOW/RAMP/WALL height model), `AStarPathfinder` and `PathfindingMovement` are the older tile-based movement; only tests use them now
 - **Three.js 3D visualiser:** 65+ unit/building sprites across all 3 races, fog of war, terrain shading, click-to-inspect panel, replay scrub control, Electron wrapper
 - **Hierarchical event summarisation:** `MomentDetectionTask` (Drools rule unit), `GamePhaseSummariser`, `GameArcSummariser`; four-level temporal abstraction: raw ticks -> moments -> phases -> arcs. Pre-positioned for `casehub-agency` migration.
-- **LLM advisory team:** 12 `AgentDescriptor` configurations in `QuarkMindAgentRegistrar`: 6 advisory (crisis/strategic/economic x 2 dispositions), 4 commentary (reactive/narrative x 2 dispositions), 2 coaching (directive/socratic). `DispositionAwareRoutingStrategy`, `AdvisoryWorkerFactory`, multi-dimensional trust scoring via `MilestoneOutcomeRecorder`.
+- **LLM advisory team:** 12 `AgentDescriptor` configurations in `QuarkMindAgentRegistrar`: 6 advisory (crisis/strategic/economic x 2 dispositions), 4 commentary (reactive/narrative x 2 dispositions), 2 coaching (directive/socratic). `DispositionAwareRoutingStrategy`, `AdvisoryWorkerFactory`, trust scoring via `AdvisoryMilestoneOutcomeRecorder`.
 - **Commentary system:** `CommentaryWorkerFactory` creates reactive + narrative workers; `CommentaryAccumulator` manages output accumulation; `CommentaryTriggerBuilder` generates triggers from game events; `NarrativeContextHolder` maintains cross-tick narrative state
 - **Coaching system:** `CoachingWorkerFactory`, `CoachingTriggerBuilder`, `CoachingComplianceEvaluator` (position-based verification: `ArmyCentroidMovement`, `ExpansionPlacement`, `UnitsNearLocation`, `LocationResolver`), `CoachingSessionSelector`, `CoachingEffectivenessTrustRecorder`
 - **Enemy strategy classifier:** `CascadingPatternClassifier` (three-tier cascade: Drools → Bayesian fusion → LLM) + `PatternClassificationRuleUnit` (Drools CEP); `ConfidenceRevision` (decay, counter-indication, multi-archetype publishing); `AssessmentSource` tags tier origin (DROOLS/FUSION/LLM); `HypothesisTrackerFusion` fuses the binary ONNX detector outputs and carries the result from one assessment to the next; `DetectorOrchestrator` (Bayesian Junction Tree, `EvidenceFusionEngine`) is used only with `quarkmind.classifier.fusion.mode=detector`; neither gets the Drools markers; race guards prevent false positives in cross-race matchups
-- **Dominance assessment:** `MultiFactorDominanceAssessor` (economy, tech, army value, base count); `DominanceWeightStrategy` SPI with `TemporalDominanceWeightStrategy`, `SituationalDominanceWeightStrategy` (deprecated), `DroolsDominanceWeightStrategy` (DRL rule-driven); `WeightContext`, `WeightModifier`
+- **Dominance assessment:** `MultiFactorDominanceAssessor` (economy, tech, army value, base count, map control); `DominanceWeightStrategy` SPI with `TemporalDominanceWeightStrategy`, `SituationalDominanceWeightStrategy` (deprecated), `DroolsDominanceWeightStrategy` (DRL rule-driven); `WeightContext`, `WeightModifier`
 - **Strategy taxonomy:** `StrategyTaxonomy` -- 69 `StrategyArchetype` entries across all 3 races, 3 game phases, 6 categories; matchup-keyed counter data (`CounterEntry`, `CounterInfo`)
 - **Dynamic phase detection:** `StateBasedPhaseResolver` implements `PhaseResolver`; resolves `GamePhase` from supply thresholds, expansion count, tech tier presence, and game time
 - **CBR integration:** `SC2StrategyRouterTask` queries `CbrRecordStore` for past game experiences; `SC2GameCbrCase` captures matchup + game state features; `SC2CbrRetentionObserver` records outcomes
@@ -77,14 +77,16 @@ quarkmind-sc2/src/main/java/io/quarkmind/
                        ScoutingIntelConsumer, ScoutingIntelPayload, ScoutingIntelType,
                        MomentDetectionSeam, SummarisationTickable
   agent/cbr/           SC2StrategyRouterTask, SC2GameCbrCase, SC2CbrRetentionObserver,
-                       SC2CbrSchemaRegistrar, SC2ImplementationRoutingStrategy
+                       SC2CbrSchemaRegistrar, SC2ImplementationRoutingStrategy,
+                       TemporalCbrTask (a live plugin, runs last), TimelineSampler,
+                       SC2AdvisoryCbrRetentionObserver
   agent/               DominanceAssessor, MultiFactorDominanceAssessor,
                        DominanceWeightStrategy, DroolsDominanceWeightStrategy,
                        SituationalDominanceWeightStrategy, TemporalDominanceWeightStrategy,
                        WeightContext, WeightModifier,
                        DispositionAwareRoutingStrategy, StrategyTaxonomy,
                        StateBasedPhaseResolver, PhaseResolverProducer,
-                       MilestoneOutcomeRecorder, MilestoneConfig,
+                       MilestoneOutcomeRecorder, AdvisoryMilestoneOutcomeRecorder, MilestoneConfig,
                        MilestoneTrigger, MilestoneEvent,
                        ScoutingIntelBroker, PluginDecisionEvent, AdvisoryTriggerBuilder
   plugin/              DroolsStrategyTask, BasicEconomicsTask, BasicScoutingTask,
@@ -126,7 +128,7 @@ quarkmind-sc2/src/main/java/io/quarkmind/
   qa/workbench/        WorkbenchSocket, WorkbenchBroadcaster, WorkbenchEnricher, payloads
 ```
 
-`electron/main.js` (Electron native window wrapper) is at the repo root.
+Two Electron window wrappers are at the repo root: `electron/` (live visualizer) and `electron-app/` (replay viewer). Both still look for a jar of the former single-module build in `target/` at the repo root, so neither can start Quarkus any more. `npm start` in `electron/` opens a window on a Quarkus that already runs on port 8080.
 
 **Drools rule files (6):**
 
@@ -203,10 +205,10 @@ If a plugin throws, `TickOrchestratorWorker` logs the error and runs the rest of
 
 ### Dominance Assessment Pipeline
 
-1. `MultiFactorDominanceAssessor` computes per-factor scores: economy, tech, army value, base count
+1. `MultiFactorDominanceAssessor` computes per-factor scores: economy, tech, army value, base count, map control
 2. `DominanceWeightStrategy` SPI resolves factor weights per game phase and situation
 3. `DroolsDominanceWeightStrategy` uses DRL rules (`DominanceWeightAdjustment.drl`) for weight resolution
-4. `WeightModifier` records enable rule-based weight adjustments with `WeightContext` (pattern assessments, phase, army composition)
+4. `WeightModifier` records enable rule-based weight adjustments with `WeightContext` (game frame, phase, pattern assessments)
 
 ### Coach Mode Pipeline
 
@@ -251,10 +253,10 @@ Pre-positioned for `casehub-agency` migration.
 | `PlayerState` | Per-player state: units, buildings, completed upgrades, minerals, vespene, supply. Production queues, pending completions and movement and combat maps are in `PhysicsState`. The staging area is in `EnemyBehavior`. |
 | `PlayerBehavior` | Interface: `tick(GameState, IntentQueue)` -- drives decisions for one player per tick |
 | `EnemyBehavior` | `implements PlayerBehavior`; owns production loop, tech-tree gating, attack launch, retreat, strategy switching |
-| `RaceModel` | Plugin seam for race-specific `EmulatedGame` behaviour. Methods: `seedInitialState`, `tickPassive`, `canProduce` (takes `PlayerStateView`, returns `ProductionDecision`: PROCEED/BLOCKED — structurally read-only, #165), `onProductionCommitted`, `onUnitSpawned`, `onCalldown` (default no-op; handles direct ability-use spawns e.g. MULE; receives full `PlayerState`), `trainCount` (default 1; `ZergRaceModel` returns 2 for ZERGLING). Forward-compatible with #74 (pluggable races). |
-| `ProtossRaceModel` | `RaceModel` for Protoss: seeds 12 Probes + NEXUS; all production methods no-op. |
+| `RaceModel` | Plugin seam for race-specific `EmulatedGame` behaviour. Methods: `seedInitialState`, `tickPassive`, `canProduce` (takes `PlayerStateView`, returns `ProductionDecision`: PROCEED/BLOCKED — structurally read-only, #165), `onProductionCommitted`, `onUnitSpawned`, `onCalldown` (default no-op; handles direct ability-use spawns e.g. MULE; receives full `PlayerState`), `trainCount` (default 1; `ZergRaceModel` returns 2 for ZERGLING), `onBuildingComplete`, `handleAbility` (Chrono Boost, MULE calldown), `trainingSpeedMultiplier`, `buildWorkerPauseTicks`, `workerType`, `townHallTypes`. Forward-compatible with #74 (pluggable races). |
+| `ProtossRaceModel` | `RaceModel` for Protoss: seeds 12 Probes + NEXUS; `canProduce` always returns PROCEED, the other production methods are no-op; Nexus energy regen in `tickPassive`, spent on Chrono Boost. |
 | `TerranRaceModel` | `RaceModel` for Terran: seeds 12 SCVs + CC; `canProduce` always returns PROCEED (no larva gate); MULE calldown via `MuleCalldownIntent` → `handleMuleCalldown` → `onCalldown` (spawns MULE at OC position, registers expiry); the MULE mines as a worker and expires in `tickPassive`. |
-| `ZergRaceModel` | `RaceModel` for Zerg: seeds 12 Drones + HATCHERY + OVERLORD (supply=14); larva counter per hatchery with 245-loop regen; EGG unit spawned on morph commit (FIFO queue per hatchery); Queen energy regen + auto-inject in `tickPassive`; Overlord supply via `onUnitSpawned`. |
+| `ZergRaceModel` | `RaceModel` for Zerg: seeds 12 Drones + HATCHERY + OVERLORD (supply=14); larva counter per hatchery with 245-loop regen; EGG unit spawned on morph commit (FIFO queue per hatchery); Queen energy regen + auto-inject in `tickPassive`. Overlord supply is not here: `EmulatedGame` adds it from `SC2Data.unitSupplyProvided`. |
 | `EnemyStrategyLibrary` | Static registry of 9 named strategies (3 Protoss, 3 Zerg, 3 Terran) + `REACTIVE`; `forName(String)` and `randomForRace(Race)` return fresh instances |
 | `EnemyStrategy` | Interface: `name()`, `race()`, `mineralsPerTick()`, `attackConfig()`, `nextUnit(obs)`, `shouldSwitch(obs)` |
 | `FixedBuildOrderStrategy` | Loops a fixed `List<UnitType>`, never switches |
@@ -300,7 +302,7 @@ Enables full agent stack testing against emulated physics using the real SC2 pro
 
 ## Visualizer
 
-Three.js 3D visualizer renders game state each tick, served over WebSocket, wrapped in Electron.
+Three.js 3D visualizer renders game state each tick, served over WebSocket, in a browser or an Electron window.
 
 | Component | Role |
 |-----------|------|
@@ -309,7 +311,7 @@ Three.js 3D visualizer renders game state each tick, served over WebSocket, wrap
 | `visualizer.html` | Loads `blocks/workbench-blocks.js` (Vite-built Lit components), three.min.js, and visualizer.js; Quinoa manages the webui build |
 | `src/main/webui/` | Vite + Lit project: `qm-pattern-page`, `qm-coaching-page`, `qm-strategy-page`, `qm-commentary-page` render inside `<blocks-detail-pane>` Shadow DOM |
 | `WorkbenchSocket` | WebSocket endpoint (`/ws/workbench`); pushes pattern/strategy/coaching/commentary events and commentary history-on-connect |
-| `electron/main.js` | Spawns Quarkus as subprocess, health-polls, opens OS window |
+| `electron/main.js` | With `npm start`: opens an OS window on a running Quarkus. Starting Quarkus itself (`npm run start:app`) is broken, see Code Organisation |
 
 **Renderer migration:** PixiJS 8 (E1-E13) replaced by Three.js (E14) for 3D orbiting camera, terrain height, directional sprite sheets.
 
@@ -342,7 +344,7 @@ quarkmind
   -> ocraft-s2client-protocol 0.4.21          (SC2 protobuf types; no Vert.x/RxJava2 -- bot jar removed)
   -> jts-core 1.19.0                          (NavMesh triangulation)
   -> LangChain4j                              (LLM integration for advisory/commentary/coaching)
-  -> quarkus-smallrye-fault-tolerance          (SC2 connection resilience: @CircuitBreaker, @Retry, @Fallback)
+  -> quarkus-smallrye-fault-tolerance          (@Fallback on the SC2 connection)
   -> quarkus-messaging                         (SmallRye Reactive Messaging -- in-memory channel to EconomicsFlow)
   -> quarkus-jdbc-h2                           (H2 for qhorus named datasource)
   -> Playwright 1.49.0                         (E2E visualizer testing, test scope)
@@ -383,7 +385,7 @@ Which tests exist, what each measures and how to run the SC2 recorders: `docs/gu
 - NavMesh pathfinding with funnel paths
 - `PhysicsEngine` moves army units only. Workers walk by `SimulatedWorker.moveOneLoop` in every set-up (`docs/sc2-physics-constants.md` §0)
 
-**Harness layer:** Layers 1-7 complete. 12 LLM agent configurations. CBR strategy routing. 58-archetype strategy taxonomy with matchup-keyed counter data. Dynamic phase resolution. Trust scoring at game end for strategies and at milestones for LLM advisors. The economics plugin throws on every tick (#865).
+**Harness layer:** Layers 1-7 complete. 12 LLM agent configurations. CBR strategy routing. 69-archetype strategy taxonomy with matchup-keyed counter data. Dynamic phase resolution. Trust scoring at game end for strategies and at milestones for LLM advisors. The economics plugin throws on every tick (#865).
 
 **Classifier:** Drools CEP pattern detection with confidence revision (decay, counter-indication, multi-archetype publishing). Race-guarded rules. >= 70% accuracy against IEM10 dataset.
 

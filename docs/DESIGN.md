@@ -82,7 +82,7 @@ Plain Java records in `domain/` — no framework dependencies, always native-com
 | `plugin/drools/` | Drools Rule Units: `StrategyRuleUnit`, `TacticsRuleUnit`, `ScoutingRuleUnit`, `.drl` rule files |
 | `plugin/flow/` | Quarkus Flow: `EconomicsFlow`, `FlowEconomicsTask`, `GameStateTick` (flow-specific tick snapshot carrying domain state + `ResourceBudget`) |
 | `qa/` | QA REST endpoints, `GameStateBroadcaster` (WebSocket push), `SpriteProxyResource` (Liquipedia CORS proxy) — dev/test only (`@UnlessBuildProfile("prod")`) |
-| `electron/` (repo root) | Electron wrapper — `main.js` spawns Quarkus as subprocess, health-polls, manages window |
+| `electron/` (repo root) | Electron window for the visualizer. `npm start` opens it on a Quarkus that already runs on port 8080. Starting Quarkus itself (`npm run start:app`) is broken: `main.js` looks for a jar of the former single-module build |
 | `META-INF/resources/` | `visualizer.js` (Three.js WebGL renderer — WebSocket client, 3D terrain, directional sprites, fog of war, unit inspect panel); `three.min.js` served at `/sprites/three.min.js` |
 
 Not listed here: `agent/cbr/`, `sc2/detector/`, `sc2/map/`, `sc2/playbook/`, `qa/workbench/` and most packages under `plugin/`. See Code Organisation in `docs/guides/contributor-guide.md`.
@@ -177,8 +177,8 @@ A Three.js live visualizer renders game state each tick in a 3D orbiting-camera 
 |---|---|
 | `GameStateBroadcaster` | `SC2Engine` frame listener; pushes JSON game state to all WebSocket clients on each tick |
 | `visualizer.js` | Three.js WebGL renderer: 3D terrain plane, directional canvas-2D sprite textures per unit type, fog of war, health tinting, unit/building inspect panel, SC2-style and free-orbit camera modes |
-| `visualizer.html` | Loads `three.min.js` from `/sprites/three.min.js`, then `visualizer.js`; no build step |
-| `electron/main.js` | Spawns Quarkus as subprocess, health-polls until ready, opens OS window |
+| `visualizer.html` | Loads `/blocks/workbench-blocks.js` (Lit components, built by Vite from `src/main/webui` through Quinoa), then `three.min.js` from `/sprites/three.min.js`, then `visualizer.js`; the last two have no build step |
+| `electron/main.js` | Opens an OS window on a running Quarkus; it can no longer start Quarkus itself, see Component Structure |
 
 **Renderer migration:** The original PixiJS 8 renderer (E1–E13) was replaced by Three.js in E14 to support a 3D orbiting camera, terrain height, and directional sprite sheets. The server-side `GameStateBroadcast` protocol is unchanged.
 

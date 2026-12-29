@@ -6,13 +6,11 @@ This document covers all run modes, configuration options, the QA REST API, and 
 
 ## Prerequisites
 
+Maven takes the CaseHub artifacts (`io.casehub`, `0.4-SNAPSHOT`) from GitHub Packages, which needs a GitHub token for the server `github` in `~/.m2/settings.xml`. Without one, run `mvn install -DskipTests` in each casehubio repo that is needed.
+
 Before running for the first time:
 
 ```bash
-# 1. Install CaseHub to local Maven repo
-cd /path/to/casehub && mvn install -DskipTests
-
-# 2. Build
 cd /path/to/quarkmind && mvn install -DskipTests
 ```
 
@@ -101,7 +99,6 @@ mvn quarkus:dev -pl quarkmind-sc2 -Dquarkus.profile=sc2
 SC2 connection config in `application.properties`:
 
 ```properties
-%sc2.starcraft.sc2.host=127.0.0.1
 %sc2.starcraft.sc2.port=8168
 %sc2.starcraft.sc2.map=TorchesAIE_v4
 %sc2.starcraft.sc2.difficulty=VERY_EASY
@@ -122,7 +119,6 @@ curl -X POST http://localhost:8092/sc2/start
 | `starcraft.tick.interval` | `500ms` | How often the agent observes and decides |
 | `starcraft.replay.file` | `replays/aiarena_protoss/Nothing_4720936.SC2Replay` in `%replay` | Path to `.SC2Replay` file |
 | `starcraft.replay.player` | `1` | 1-indexed player to track as "our" player |
-| `starcraft.sc2.host` | `127.0.0.1` | SC2 API host |
 | `starcraft.sc2.port` | `8168` | SC2 API port |
 | `starcraft.sc2.map` | `TorchesAIE_v4` | Map name for SC2 games |
 | `starcraft.sc2.difficulty` | `VERY_EASY` | AI opponent difficulty |
@@ -131,13 +127,15 @@ curl -X POST http://localhost:8092/sc2/start
 | `emulated.player.race` | `PROTOSS` | Our race in emulated mode |
 | `emulated.enemy.race` | `PROTOSS` | Enemy race in emulated mode |
 | `emulated.enemy.strategy` | empty | Name of the enemy strategy; empty means one chosen at random for its race |
-| `starcraft.sc2.opponent-race` | `RANDOM` | Race of SC2's AI opponent |
+| `starcraft.sc2.race` | `PROTOSS` | Our race in SC2 games |
+| `starcraft.sc2.ai.race` | `RANDOM` | Race of SC2's AI opponent |
+| `starcraft.sc2.random-seed` | – | Seed of the game: the same seed gives the same game. Every SC2 recording needs one |
 | `starcraft.sc2.game-count` | `1` | Games played one after the other |
 | `starcraft.sc2.executable-path` | – | SC2 engine to start, when not the one in `ExecuteInfo.txt` |
 | `quarkmind.commentary.enabled` | `false`; `true` in `%replay` | LLM commentary |
 | `quarkmind.tactics.kite.strategy` | `direct`; `terrain-aware` in `%emulated` and `%emulated-sc2` | How ranged units step back |
 
-The `starcraft.sc2.*` defaults are set for the `%sc2` profile.
+`application.properties` sets `starcraft.sc2.*` for the `%sc2` profile. Two entries there are read by nothing: `starcraft.sc2.host` (the connection always goes to `127.0.0.1`) and `starcraft.sc2.opponent-race` (use `starcraft.sc2.ai.race`).
 
 ---
 
