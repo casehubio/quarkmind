@@ -274,6 +274,7 @@ Nothing counts as settled without a row here. `SettledRulesTest` fails the build
 | Rung | Rule | State | Test | Recordings |
 |---|---|---|---|---|
 | 1a | A walk ends on the first loop inside the outline: footprint plus 0.375 | Held: ±1 fp is noticed | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
+| 1a | The worker steers for the centre of the patch or nexus, not for a point on its edge | Held: 1 fp beside it is noticed | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy`, `PathFinderTest#steersAndStepsAsTheScriptOnEveryRecordedLoop` | every walk recorded without an enemy |
 | 1b | Lands on the deposit point in one loop, steps out in the next | Held | `LiveWorkerCycleTest#depositPointIsReachedBeforeTheFirstStepOut` | `noenemy/one-worker-p1-top-a` |
 | 1b | The nexus outline has its corners cut by 1.5 | Held: ±1 fp is noticed | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1c | Whole cycles of a lone worker | Held: cycle lengths equal SC2 and every loop is at SC2's exact position, on all 8 patches of both bases | `LiveWorkerCycleTest#cycleLengthsEqualSC2`, `LiveWorkerCycleTest#loopsAtSC2sExactPosition` | `noenemy/one-worker-p*` |

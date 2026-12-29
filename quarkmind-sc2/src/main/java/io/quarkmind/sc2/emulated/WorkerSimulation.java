@@ -969,6 +969,10 @@ class WorkerSimulation {
         notifyPhase(w.tag, WorkerPhase.WALKING_TO_PATCH, WorkerPhase.WAITING_FOR_PATCH, currentLoop);
     }
 
+    /** Sets a worker off for a patch of its base, or home when {@code patch} is -1, as every walk of the game begins. For replaying recorded walks. */
+    void setOff(SimulatedWorker w, int patch) {
+        setTargetWithPathFp(w, patch < 0 ? depositTargetFp(w) : miningTargetFp(bases.get(w.baseIndex).patches().get(patch), w));
+    }
     /** Test hook: the worker stands on a recorded deposit point and walks to the given patch from the next loop on. */
     void placeAtDeposit(String tag, int patch, int xFp, int yFp) {
         SimulatedWorker w = workers.get(tag);

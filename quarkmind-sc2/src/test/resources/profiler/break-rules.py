@@ -31,8 +31,16 @@ COMPILE = 'mvn -q -o resources:resources compiler:compile %scompiler:testCompile
 UNKNOWN = {'line that ends exactly at the clearance is clear': 'no recorded line ends exactly 1024 fp from a footprint'}
 
 RULES = [
-    ('target +1 fp from the centre of the patch', SIM, 'return new int[]{pcx, pcy};\n    }\n\n    private int[] depositTargetFp', 'return new int[]{pcx + 1, pcy};\n    }\n\n    private int[] depositTargetFp'),
-    ('target +1 fp from the centre of the nexus', SIM, 'w.setPath(pathTo(w.baseIndex, null));\n        return new int[]{bx, by};', 'w.setPath(pathTo(w.baseIndex, null));\n        return new int[]{bx + 1, by};'),
+    ('steers for a place 1 fp beside the centre of the patch', FINDER, 'target  = new int[]{to.x(), to.y()};', 'target  = new int[]{to.x() + (to.kind() == Kind.PATCH ? 1 : 0), to.y()};'),
+    ('steers for a place 1 fp beside the centre of the nexus', FINDER, 'target  = new int[]{to.x(), to.y()};', 'target  = new int[]{to.x() + (to.kind() == Kind.TOWN_HALL ? 1 : 0), to.y()};'),
+    ('outline of the patch 1 fp further right', SIM, 'return new int[]{pcx, pcy};\n    }\n\n    private int[] depositTargetFp', 'return new int[]{pcx + 1, pcy};\n    }\n\n    private int[] depositTargetFp'),
+    ('outline of the patch 1 fp further up', SIM, 'return new int[]{pcx, pcy};\n    }\n\n    private int[] depositTargetFp', 'return new int[]{pcx, pcy + 1};\n    }\n\n    private int[] depositTargetFp'),
+    ('outline of the nexus 1 fp further right', SIM, 'w.setPath(pathTo(w.baseIndex, null));\n        return new int[]{bx, by};', 'w.setPath(pathTo(w.baseIndex, null));\n        return new int[]{bx + 1, by};'),
+    ('outline of the nexus 1 fp further up', SIM, 'w.setPath(pathTo(w.baseIndex, null));\n        return new int[]{bx, by};', 'w.setPath(pathTo(w.baseIndex, null));\n        return new int[]{bx, by + 1};'),
+    ('size: patch 1 fp wider to each side', CONFIG, 'geometry.patch-hw=1.0', 'geometry.patch-hw=1.000245'),
+    ('size: patch 1 fp higher to each side', CONFIG, 'geometry.patch-hh=0.5', 'geometry.patch-hh=0.500245'),
+    ('size: nexus 1 fp wider to each side', CONFIG, 'geometry.nexus-hw=2.5', 'geometry.nexus-hw=2.500245'),
+    ('size: nexus 1 fp higher to each side', CONFIG, 'geometry.nexus-hh=2.5', 'geometry.nexus-hh=2.500245'),
     ('dock outline +1 fp', CONFIG, 'geometry.arrival-outline-radius=0.375', 'geometry.arrival-outline-radius=0.375245'),
     ('dock outline -1 fp', CONFIG, 'geometry.arrival-outline-radius=0.375', 'geometry.arrival-outline-radius=0.374756'),
     ('deposit outline +1 fp', CONFIG, 'geometry.worker-deposit-radius=0.375', 'geometry.worker-deposit-radius=0.375245'),

@@ -26,7 +26,6 @@ final class RecordedWalks {
 
     static final int         HOME    = -1;
     static final int         MIRROR  = 208 * 4096;
-    static final int[]       NEXUS   = {509952, 653312};
     /** TorchesAIE, top base, in fp12. The bottom base is the same with y mirrored to 208 - y. */
     static final int[][]     PATCHES = {{512000, 677888}, {536576, 653312}, {536576, 661504}, {516096, 681984},
                                         {532480, 673792}, {528384, 677888}, {540672, 657408}, {536576, 669696}};
@@ -46,26 +45,27 @@ final class RecordedWalks {
 
         String name() {return file + " worker " + tag + " loop " + firstLoop + (home ? " home from P" : " to P") + patch;}
 
-        /** The emulator's worker with this walk's target, set up as WorkerSimulation does it. */
+        /** The emulator's worker with this walk's target, set off by WorkerSimulation. */
         SimulatedWorker worker() {return worker(patch);}
 
         SimulatedWorker workerOnFirstLoop() {return worker(firstPatch);}
 
         private SimulatedWorker worker(int patch) {
-            SimulatedWorker w      = new SimulatedWorker("w", new io.quarkmind.domain.Point2d(0, 0), 0);
-            int[]           target = home ? NEXUS : PATCHES[patch];
-            w.targetPosition = new io.quarkmind.domain.Point2d(target[0] / 4096f, (bottom ? MIRROR - target[1] : target[1]) / 4096f);
-            w.syncTargetFpFromPosition();
-            if (home) {
-                w.setOutline(WorkerSimulation.NEXUS_HW_FP, WorkerSimulation.NEXUS_HH_FP,
-                             WorkerSimulation.WORKER_DEPOSIT_RADIUS_FP, WorkerSimulation.NEXUS_CHAMFER_FP);
-            } else {
-                w.setOutline(WorkerSimulation.PATCH_HW_FP, WorkerSimulation.PATCH_HH_FP, WorkerSimulation.ARRIVAL_OUTLINE_RADIUS_FP, 0);
-            }
-            w.setPath(home ? TorchesAIE.home(bottom) : TorchesAIE.toPatch(bottom, patch));
-            w.resetVelocity();
+            SimulatedWorker w = new SimulatedWorker("w", new io.quarkmind.domain.Point2d(0, 0), 0);
+            GAME[bottom ? 1 : 0].setOff(w, home ? HOME : patch);
             return w;
         }
+    }
+
+    /** The emulator at the top and at the bottom base. It sets every replayed worker off itself: no copy here of where a walk leads and ends. */
+    private static final WorkerSimulation[] GAME = {game(false), game(true)};
+
+    private static WorkerSimulation game(boolean bottom) {
+        WorkerSimulation sim = new WorkerSimulation();
+        sim.setGeysers(TorchesAIE.geysers(bottom));
+        sim.onTownHallCompleted("nexus", TorchesAIE.nexus(bottom), TorchesAIE.patches(bottom));
+        sim.setTerrainGrid(TorchesAIE.terrain());
+        return sim;
     }
 
     private record Row(int loop, int x, int y, boolean carrying, long order) {}
