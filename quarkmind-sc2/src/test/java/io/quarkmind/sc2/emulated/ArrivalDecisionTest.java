@@ -44,12 +44,12 @@ class ArrivalDecisionTest {
                 one worker there, 26 or more left: same 5460, differs 182
                 two or more there: same 3606, differs 421
                 no acceptable patch left: 1375""", """
-                02 workers on map: same patch 163, other patch 5
-                03-05: same patch 288, other patch 74
-                06-08: same patch 366, other patch 214
-                09-12: same patch 585, other patch 93
-                13 or more: same patch 2068, other patch 435
-                sweep: same patch 2460, other patch 460""");
+                02 workers on map: same patch 168, other patch 0
+                03-05: same patch 302, other patch 60
+                06-08: same patch 392, other patch 188
+                09-12: same patch 589, other patch 89
+                13 or more: same patch 2126, other patch 377
+                sweep: same patch 2654, other patch 266""");
     }
 
     private static List<Path> files(Path folder) throws IOException {

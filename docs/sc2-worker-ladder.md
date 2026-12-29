@@ -49,12 +49,12 @@
 | S2 | Stay or leave: one worker there, exactly 25 left | 72 of 154 | 72 to go |
 | S3 | Stay or leave: one worker there, 26 or more left | 182 of 5642 | 182 to go |
 | S4 | Stay or leave: two or more there | 421 of 4027 | 421 to go |
-| C1 | Which patch: 2 workers on the map | 5 of 168 | 5 to go |
-| C2 | Which patch: 3 to 5 workers | 74 of 362 | 74 to go |
-| C3 | Which patch: 6 to 8 workers | 214 of 580 | 214 to go |
-| C4 | Which patch: 9 to 12 workers | 93 of 678 | 93 to go |
-| C5 | Which patch: 13 workers or more | 435 of 2503 | 435 to go |
-| C0 | Which patch: sweeps, one worker mines and one arrives | 460 of 2920 | 460 to go |
+| C1 | Which patch: 2 workers on the map | 0 of 168 | **reached** |
+| C2 | Which patch: 3 to 5 workers | 60 of 362 | 60 to go |
+| C3 | Which patch: 6 to 8 workers | 188 of 580 | 188 to go |
+| C4 | Which patch: 9 to 12 workers | 89 of 678 | 89 to go |
+| C5 | Which patch: 13 workers or more | 377 of 2503 | 377 to go |
+| C0 | Which patch: sweeps, one worker mines and one arrives | 266 of 2920 | 266 to go |
 <!-- end of decisions -->
 
 **Whole starts, loop by loop:** 12 workers: 16 of 24 exact for 500 loops, both bases, with seed 42; 13 of 24 with more than half of the seeds (`GameStartTest`). 8, 16, 24 and 36 workers: recorded, not compared yet (boxes under rungs 3 and 4).
@@ -92,7 +92,7 @@ Work from the top. One rung at a time. A rung is closed only when it equals SC2;
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
 | 2 | Decide stay or leave exactly as SC2 for two workers on one patch | Open. 696 of 12644 arrivals differ | #902 | `ArrivalDecisionTest` |
 | 2a | Let a worker leave a patch on the same loop as SC2 | **Closed.** | — | `NextHarvestTest`, `GameStartTest` |
-| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. 821 of 4291 choices of patch differ (outside the sweeps) | #903 | `ArrivalDecisionTest` |
+| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. 714 of 4291 choices of patch differ (outside the sweeps) | #903 | `ArrivalDecisionTest` |
 | 4 | Match SC2 at 24 and 36 workers, where being sent on cascades | Waits for 3 | #904 | `ArrivalDecisionTest` |
 | 5 | Several workers on gas: who goes in, who waits, where | Waits for 1l and 2 | #905 | to be written |
 | 6 | Workers taken off or added: rebalancing as SC2 does it | Waits for 3 to 5 | #906 | to be written |
@@ -228,7 +228,9 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [ ] Which patch a leaving worker takes, one leave at a time
 - [ ] **Two workers that land at one patch on one loop:** which one is sent on. The emulator shuffles; in SC2 the start with 12 workers always goes the same way ((-1,3) leaves, (3,-1) stays, both bases, both launches). Every score of a start hangs on it (`GameStartTest#whoOfTwoThatLandTogetherIsSentOnHangsOnTheSeed`), so judge a change with more than one seed until it is found. Belongs with SC2's order of units (#857)
 - [x] **Level C0, our reading (2026-12-29):** 1355 became 460, no new line. The test did not know what was mined between the recorded rows (`RecordedHarvests`, physics doc §0 "How often it differs from SC2")
-- [ ] **Level C0, the line rule, a lead:** the emulator never lets the patch a worker stands at block its line, SC2 seems to. By a script 460 would become 266, C1 0 (from 5), and C2 to C5 fall too. 25 choices that agree today would differ: in 16 a blocked line decides, in 9 two workers are sent on in one loop and SC2 gives one of them the second best patch. None speaks against the rule. The check stands in `decision-facts.py` ("own patch lets through"); left are the effect on C1 to C5 and the game code. In the 266 left our pick has a blocked line: how much that counts cannot be computed (physics doc §15b, eleventh pass), so they are counted and set aside
+- [x] **The line rule (2026-12-29):** a line is blocked when it goes through a footprint, that of the worker's own patch too, and comes out on open ground before the target. The emulator had neither half (`LineToPatch`, `LineToPatchTest`). C0 460 to 266, C1 5 to 0, C2 74 to 60, C3 214 to 188, C4 93 to 89, C5 435 to 377
+- [ ] **25 picks that were right before the line rule and are not now.** Nothing in them speaks against the rule: they were right by a wrong rule. In 16 a blocked line decides, and how much one counts is not known: `sweep-rank-p5-bot-a` L6620 L7467 L8314, `sweep-rank-p5-top-a` L7472 L8305, `corner-s2-bot-a` and `-b` L82, `debug-create-36w-bot-a` L267, `gather-16w-p0-long-top-b` L285, `gather-36w-p0-long-bot-a` L269, `production-ramp-36w-top-a` L4643, `side-7w-p5-bot-a` and `-b` L83, `side-7w-p5-top-b` L84, `side-8w-p5-top-a` and `-b` L83. In 9 two workers are sent on in one loop and SC2 gives one of them the second best patch: `cal-p3-a-bot-a` L112, `cal-p3-a-bot-b` L111, `debug-create-36w-bot-a` L85, `gate1-9w-p0-bot-a` and `-b` L85, `gather-36w-p0-long-bot-a` and `-b` L85, `side-8w-p4-top-a` and `-b` L79
+- [ ] **Level C0, the 266 left:** our pick has a blocked line in every one. How much that counts cannot be computed from positions (physics doc §15b, eleventh pass), so they are counted and set aside
 - [ ] A lead for level C4, not tested (2026-12-28): at the game start the workers that come to P4 on loops 51, 55 and 58, when all 8 patches are taken, go to P5, P7 and P2 in SC2, on both bases: near patches at which somebody mines. The emulator sends them to P3, P2 and P0 (bottom) and P2, P6 and P0 (top). It puts an empty dock before the distance (`Candidate::emptyDock`). That SC2 does so is on record for *acceptable* patches (physics doc §15b, 36 of 38, partly from old recordings with a live enemy, so to be counted again); here every patch is taken or has a worker on its way, and for those nothing is on record. To be counted on all recorded arrivals first (`ArrivalDecisionTest`). The fourth worker that differs on the top base goes to the right patch, P6, another way round: probably fault G1 of rung 1p
 - [ ] Chains of two and more
 - [ ] `corner-s1-a` loop 98: goes against "the patch with the fewest workers"

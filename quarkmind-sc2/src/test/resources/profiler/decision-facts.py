@@ -65,7 +65,7 @@ FACTS = {
 IDEAS = {
     'rules': ('The rules as they stand, a blocked line counting one more. A blocked line has a part in all 266 wrong picks.', 2654, 266),
     'own patch lets through': ("The footprint of the worker's own patch never blocks, and any other blocks even when the line leaves it straight "
-                               'into the target. The emulator does this.', 2460, 460),
+                               'into the target. The emulator did this until 2026-12-29.', 2460, 460),
     'no memory': ('What was mined before does not matter.', 1744, 1176),
     'exact distance': ('The distance itself in place of its whole number.', 2492, 428),
     'ties by tag': ('Ties go to the lowest tag.', 2593, 327),
@@ -145,7 +145,7 @@ def crossing(a, c, patch):
 
 
 def is_blocked(a, to, patches, own=None):
-    """The line comes out of a footprint onto open ground before it is at the target. With own: as the emulator has it."""
+    """The line comes out of a footprint onto open ground before it is at the target. With own: the failed idea "own patch lets through"."""
     inside = {t: x for t, c in patches.items() if t != own and (x := crossing(a, patches[to], c))}
     if own is not None: return len(inside) > 1
     return any(t != to and end < inside[to][0] and not any(t2 != t and x[0] <= end < x[1] for t2, x in inside.items())

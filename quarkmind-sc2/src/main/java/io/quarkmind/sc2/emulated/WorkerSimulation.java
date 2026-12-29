@@ -458,62 +458,6 @@ class WorkerSimulation {
     }
 
 
-    /**
-     * Returns true if the straight line from {@code from} to {@code to} is blocked
-     * by any mineral patch rectangle other than the two excluded patches.
-     * Used by the dock-retarget pick rule (decision 1, #840): a blocked patch
-     * counts as {@code floor(distance) + 1} instead of its straight-line distance.
-     */
-    static boolean isLineBlockedByPatch(Point2d from, Point2d to,
-                                        List<MineralPatch> patches,
-                                        MineralPatch exclude1, MineralPatch exclude2) {
-        int fromXFp = SC2Fixed.fromFloat(from.x()), fromYFp = SC2Fixed.fromFloat(from.y());
-        int toXFp   = SC2Fixed.fromFloat(to.x()), toYFp = SC2Fixed.fromFloat(to.y());
-        for (MineralPatch p : patches) {
-            if (p == exclude1 || p == exclude2) {continue;}
-            if (p.isDepleted()) {continue;}
-            if (lineIntersectsRectFp(fromXFp, fromYFp, toXFp, toYFp, p.posXFp, p.posYFp, PATCH_HW_FP, PATCH_HH_FP)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    static boolean lineIntersectsRectFp(int p1xFp, int p1yFp, int p2xFp, int p2yFp,
-                                        int cxFp, int cyFp, int hwFp, int hhFp) {
-        int minXFp = cxFp - hwFp, maxXFp = cxFp + hwFp;
-        int minYFp = cyFp - hhFp, maxYFp = cyFp + hhFp;
-        if (p1xFp >= minXFp && p1xFp <= maxXFp && p1yFp >= minYFp && p1yFp <= maxYFp) {return true;}
-        if (p2xFp >= minXFp && p2xFp <= maxXFp && p2yFp >= minYFp && p2yFp <= maxYFp) {return true;}
-        int dxFp = p2xFp - p1xFp;
-        int dyFp = p2yFp - p1yFp;
-        if (dxFp != 0) {
-            int tFp = SC2Fixed.div(minXFp - p1xFp, dxFp);
-            if (tFp >= 0 && tFp <= SC2Fixed.ONE) {
-                int yFp = p1yFp + SC2Fixed.mul(tFp, dyFp);
-                if (yFp >= minYFp && yFp <= maxYFp) {return true;}
-            }
-            tFp = SC2Fixed.div(maxXFp - p1xFp, dxFp);
-            if (tFp >= 0 && tFp <= SC2Fixed.ONE) {
-                int yFp = p1yFp + SC2Fixed.mul(tFp, dyFp);
-                if (yFp >= minYFp && yFp <= maxYFp) {return true;}
-            }
-        }
-        if (dyFp != 0) {
-            int tFp = SC2Fixed.div(minYFp - p1yFp, dyFp);
-            if (tFp >= 0 && tFp <= SC2Fixed.ONE) {
-                int xFp = p1xFp + SC2Fixed.mul(tFp, dxFp);
-                if (xFp >= minXFp && xFp <= maxXFp) {return true;}
-            }
-            tFp = SC2Fixed.div(maxYFp - p1yFp, dyFp);
-            if (tFp >= 0 && tFp <= SC2Fixed.ONE) {
-                int xFp = p1xFp + SC2Fixed.mul(tFp, dxFp);
-                if (xFp >= minXFp && xFp <= maxXFp) {return true;}
-            }
-        }
-        return false;
-    }
-
     List<Point2d> workerPositions() {
         return workers.values().stream().map(w -> w.position).toList();
     }
@@ -1337,9 +1281,9 @@ class WorkerSimulation {
 
         if (!shouldLeave) return ArrivalDecision.STAY;
 
-        List<MineralPatch> patchObjs = new ArrayList<>();
-        for (PatchInfo pi : patches) {
-            patchObjs.add(new MineralPatch(pi.centre, 0, pi.depleted ? 0 : 1000));
+        int[][] centres = new int[patches.length][];
+        for (int i = 0; i < patches.length; i++) {
+            if (!patches[i].depleted) {centres[i] = new int[]{patches[i].centreFpX, patches[i].centreFpY};}
         }
 
         // With two or more at the dock the arrival always leaves, but it only goes to a patch that is claimed or busy
@@ -1364,9 +1308,8 @@ class WorkerSimulation {
 
             int dFp = distanceFp(arrXFp, arrYFp, patches[i].centreFpX, patches[i].centreFpY);
             int wholeDistance = dFp >> 12;
-            if (isLineBlockedByPatch(arrivalPos, patches[i].centre, patchObjs,
-                    patchObjs.get(currentPatch), patchObjs.get(i))) {
-                wholeDistance += 1;
+            if (LineToPatch.isBlocked(arrXFp, arrYFp, centres, i)) {
+                wholeDistance += 1;   // the least it counts in SC2; how much it does count is not known (physics doc §15b)
             }
             boolean empty = patches[i].workersAtDock == 0;
             candidates.add(new Candidate(i, patches[i].isAcceptable(),

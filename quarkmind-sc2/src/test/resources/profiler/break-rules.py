@@ -19,6 +19,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 MAIN = 'quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/'
 WORKER, BLEND, SIM = MAIN + 'SimulatedWorker.java', MAIN + 'VelocityBlend.java', MAIN + 'WorkerSimulation.java'
 FINDER, TRIANGLES, PUSH = MAIN + 'PathFinder.java', MAIN + 'GroundTriangles.java', MAIN + 'ClearancePush.java'
+LINE = MAIN + 'LineToPatch.java'
 CONFIG = 'quarkmind-sc2/src/main/resources/application.properties'
 # The slow tests run only when the quick ones stay green: one red test is enough for "held", and "not held" needs them all.
 QUICK = 'RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest'
@@ -91,6 +92,10 @@ RULES = [
     ('sent on: at the next patch already, there at once', SIM, 'loopConsumed = isInsidePatchOutline(w.position, target.position);', ''),
     ('patch choice ignores whether the dock is empty', SIM, '                .thenComparing(Candidate::emptyDock, Comparator.reverseOrder())\n', ''),
     ('patch choice ignores the distance', SIM, '                .thenComparingInt(Candidate::wholeDistance)\n', ''),
+    ('patch choice: a blocked line counts nothing', SIM, 'wholeDistance += 1;', 'wholeDistance += 0;'),
+    ('patch choice: the own patch does not block the line', SIM, 'if (!patches[i].depleted) {centres[i]', 'if (!patches[i].depleted && i != currentPatch) {centres[i]'),
+    ('patch choice: a line straight from a footprint into the target is blocked', LINE, ' && comesOutBeforeTheTarget(parts, i, target)', ''),
+    ('patch choice: open ground between footprints that touch', LINE, 'parts[i].leaveOf) < 0) {return false;}', 'parts[i].leaveOf) < -1) {return false;}'),
 ]
 
 
