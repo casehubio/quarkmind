@@ -22,6 +22,16 @@ class RecordingScriptsTest {
     }
 
     /**
+     * Every test, file, setting, commit and passage that the documents about SC2's physics name exists, and every failed idea of
+     * {@code decision-facts.py} has its row in docs/sc2-dead-ends.md (#928). Whether a sentence is true is not asked here.
+     */
+    @Test
+    void theDocumentsPointAtThingsThatExist() throws Exception {
+        var gate = ProfilerScript.run("check-docs.py");
+        assertEquals(0, gate.exitCode(), gate.output());
+    }
+
+    /**
      * What SC2 itself does at a taken dock (rung 2), with the exact number of cases for and against each finding: an order changes only on
      * arrival at a taken dock; the next trip goes to the patch mined last; with 25 loops left SC2's unit list decides; a harvest that is
      * broken off keeps nothing; what each patch holds at the start. The script says for each what it proves, and names every case against

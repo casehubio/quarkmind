@@ -15,7 +15,7 @@ import java.util.PriorityQueue;
 import java.util.Set;
 
 /**
- * SC2's way to one target round a base: one path finder for all walks to minerals and home (#916, physics doc §0 "One path finder").
+ * SC2's way to one target round a base: one path finder for all walks to minerals and home (#916, docs/sc2-path-finder.md "One path finder").
  * Whole fp, no constants but SC2's own: 1024 fp is the clearance to a footprint, 1280 fp the worker's inner radius.
  *
  * <ol>

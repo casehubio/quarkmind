@@ -14,8 +14,8 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Patch retargeting behaviour read from SC2 unit orders — physics doc §15b
- * "VERIFIED — patch retargeting mechanism" (#840).
+ * When a worker changes its patch, in the emulator alone (#840). SC2's side is counted by {@code profiler/decision-facts.py}
+ * ("target", "next loop", "sent on again", "next trip"); the rules: physics doc §0 "Auto-mining contention".
  */
 class DockRetargetTest {
 
@@ -35,8 +35,7 @@ class DockRetargetTest {
     static final double SC2_MAX_RETARGET_DELAY_LOOPS = 3;
 
     /**
-     * §15b Finding 2: in sustained-order-16w no retarget was observed later than 3 loops
-     * after arrival — a worker that queues at a dock stays queued there. Each worker is
+     * SC2 sends nobody on who has stayed for two loops ("target" in decision-facts.py): a worker that queues at a dock stays queued there. Each worker is
      * checked on its own: once it has been waiting at a dock for more than 3 loops, the
      * patch it targets must not change until it has mined.
      */
@@ -150,8 +149,7 @@ class DockRetargetTest {
     }
 
     /**
-     * §15b Finding 4: there is no home patch. 179/179 SC2 trips begin with the gather order
-     * targeting the patch the worker picked up from on the previous trip. One worker's story:
+     * There is no home patch: every SC2 trip begins with the gather order targeting the patch the worker picked up from on the previous trip. One worker's story:
      * it sets out for patch A, is retargeted at A's dock, mines patch B — its next trip targets B.
      */
     @Test
@@ -168,7 +166,7 @@ class DockRetargetTest {
     }
 
     /**
-     * §15b Finding 3: retargets chain dock to dock. One worker's story: retargeted at A's dock
+     * Retargets chain dock to dock. One worker's story: retargeted at A's dock
      * to B, it arrives at B's occupied dock and is retargeted again there, from that dock.
      */
     @Test

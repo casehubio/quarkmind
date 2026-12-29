@@ -961,7 +961,7 @@ class WorkerSimulation {
 
     /**
      * The worker is at its patch: it mines, waits or is sent on. SC2 decides this once, on the loop of the landing; the first step to another
-     * patch is made on the next one. One that waits stays (physics doc §15b VERIFIED, Finding 2).
+     * patch is made on the next one. One that waits stays (decision-facts.py, "target").
      */
     private void landed(SimulatedWorker w, double currentLoop) {
         w.landedLoop = currentLoop;
@@ -1134,8 +1134,8 @@ class WorkerSimulation {
             assignToNearestPatch(w, currentLoop);
             return;
         }
-        // No home patch: the next trip targets the patch last mined (physics doc §15b VERIFIED,
-        // Finding 4 — 179/179 SC2 trips). assignedPatch still holds it from the trip just finished.
+        // No home patch: the next trip targets the patch last mined (decision-facts.py, "next trip":
+        // no trip against it). assignedPatch still holds it from the trip just finished.
         // No from-base reroute: workers don't check patch occupancy before walking (#840).
         setTargetWithPathFp(w, miningTargetFp(w.assignedPatch, w));
         w.task = WorkerTask.MINING_MINERALS;
@@ -1322,7 +1322,7 @@ class WorkerSimulation {
             int dFp = distanceFp(arrXFp, arrYFp, patches[i].centreFpX, patches[i].centreFpY);
             int wholeDistance = dFp >> 12;
             if (LineToPatch.isBlocked(arrXFp, arrYFp, centres, i)) {
-                wholeDistance += 1;   // the least it counts in SC2; how much it does count is not known (physics doc §15b)
+                wholeDistance += 1;   // the least it counts in SC2; how much it does count is not known (#927)
             }
             boolean acceptable = patches[i].isAcceptable();
             candidates.add(new Candidate(i, acceptable, patches[i].workersThereOrSent(),

@@ -303,7 +303,7 @@ class DualRunCalibrationTest {
         double errPct = (emGas - sc2Gas) * 100.0 / sc2Gas;
         System.out.printf("[Gas 3w] SC2=%d EM=%d err=%.1f%%%n", sc2Gas, emGas, errPct);
         assertTrue(emGas > 0, "EM produced no gas — calibration failed to reach tick 304");
-        // structural floor: vespene MAPE ≈ 25.1% (physics doc §gas, #639 decomposition)
+        // No proof of anything: in the recording the gas building stands beside the geyser (physics doc §4, rung 1l, #901).
         assertTrue(Math.abs(errPct) <= 26.0,
                    "Gas 3w vespene error " + errPct + "% exceeds 26% threshold");
     }

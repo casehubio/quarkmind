@@ -1591,9 +1591,9 @@ class WalkDistanceInstrumentationTest {
         }
 
         double emMean    = trips.stream().mapToDouble(d -> d).average().orElse(0);
-        double sc2Target = 2.92;
+        double sc2Target = 2.928;   // top base, no enemy: "mean walk as in the table" in decision-facts.py. Loop by loop: RecordedWalkReplayTest
         double errorPct  = Math.abs(emMean - sc2Target) / sc2Target * 100;
-        assertThat(emMean).as("Walk-to-patch at 1.0 w/p on TorchesAIE should be within ±15%% of SC2 (2.92u), got %.2fu (%.1f%%)", emMean, errorPct)
+        assertThat(emMean).as("Walk-to-patch at 1.0 w/p on TorchesAIE should be within ±15%% of SC2 (2.928u), got %.2fu (%.1f%%)", emMean, errorPct)
                           .isBetween(sc2Target * 0.85, sc2Target * 1.15);
     }
 

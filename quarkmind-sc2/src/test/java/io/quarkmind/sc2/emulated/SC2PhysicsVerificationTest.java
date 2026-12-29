@@ -573,8 +573,7 @@ class SC2PhysicsVerificationTest {
 //     all dock within 0.04u of each other. A retargeted worker on
 //     patch (129,163.5) docks 0.78u away — different approach angle,
 //     different dock point. No facing direction, no face assignment.
-//     Physics doc §0 L85: "Workers sharing a patch have no separate
-//     dock slots."
+//     Physics doc §0 "How a worker walks": there is no dock point.
 // ══════════════════════════════════════════════════════════════════
 
     // SC2's side is held exactly: "same way" in profiler/path-finder-facts.py (same start, same patch, same walk, whoever else is there) and

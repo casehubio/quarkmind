@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * One worker alone on the map, walking to P4 from the tile three to the side of the nexus (rung 1h of the physics ladder,
- * docs/sc2-physics-constants.md §0). Its straight line reaches P4's footprint exactly 0.25 tiles from P7's corner, and
+ * docs/sc2-path-finder.md). Its straight line reaches P4's footprint exactly 0.25 tiles from P7's corner, and
  * SC2 goes round. Recordings {@code noenemy/lone-s30-p4-*}, no enemy on the map. No tolerance.
  */
 class LoneWalkTest {

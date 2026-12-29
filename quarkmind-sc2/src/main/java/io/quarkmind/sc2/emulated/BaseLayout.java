@@ -115,7 +115,7 @@ final class BaseLayout {
 
     /**
      * Whole tiles that a worker can reach from the town hall, the tiles under footprints among them. Every inner corner of the
-     * outline is cut at 45 degrees, one tile along each wall, as SC2 does it (physics doc §0, chunk T).
+     * outline is cut at 45 degrees, one tile along each wall, as SC2 does it (docs/sc2-path-finder.md).
      */
     private static List<int[][]> outlines(List<Footprint> footprints, TerrainGrid terrain) {
         Footprint   hall  = footprints.stream().filter(f -> f.kind == Kind.TOWN_HALL).findFirst().orElseThrow();
