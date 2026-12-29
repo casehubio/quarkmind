@@ -54,7 +54,7 @@
 | C3 | Which patch: 6 to 8 workers | 214 of 580 | 214 to go |
 | C4 | Which patch: 9 to 12 workers | 93 of 678 | 93 to go |
 | C5 | Which patch: 13 workers or more | 435 of 2503 | 435 to go |
-| C0 | Which patch: sweeps, one worker mines and one arrives; what was mined just before is not in the recording, so part of it may be our reading | 1355 of 2920 | 1355 to go |
+| C0 | Which patch: sweeps, one worker mines and one arrives | 460 of 2920 | 460 to go |
 <!-- end of decisions -->
 
 **Whole starts, loop by loop:** 12 workers: 16 of 24 exact for 500 loops, both bases, with seed 42; 13 of 24 with more than half of the seeds (`GameStartTest`). 8, 16, 24 and 36 workers: recorded, not compared yet (boxes under rungs 3 and 4).
@@ -221,12 +221,13 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 
 **3 — #903: Share out 8, 12 and 16 workers over the patches exactly as SC2**
 
-- [ ] **First: level C0, then C1 to C5, one level at a time.** C0 is the smallest scenario there is. Find out how much of it is our reading: put what the worker before mined into the patches' memory, then count again. Every wrong choice left gets a named kind, as the walks have
+- [ ] **First: level C0, then C1 to C5, one level at a time.** C0 is the smallest scenario there is. How much of it was our reading is counted, see below. Every wrong choice left gets a named kind, as the walks have
 - [ ] SC2's own rules for the choice as checks in `decision-facts.py`, counted on `noenemy/sweep-*`. Until then nothing holds them (physics doc, "Findings that no test holds"). The two failed ideas about the choice without a guard, ties by unit list or tag and a fixed addition for a blocked patch, are counted there too
 - [ ] Start the emulator from the first loop of `gate1-8w-p0-long`, `gate1-12w-p0` and `gather-16w-p0-long` (both bases, no enemy) and compare loop by loop. SC2's workers were created at once there, not by production; today's comparison of mean walks starts from other places
 - [ ] Which patch a leaving worker takes, one leave at a time
 - [ ] **Two workers that land at one patch on one loop:** which one is sent on. The emulator shuffles; in SC2 the start with 12 workers always goes the same way ((-1,3) leaves, (3,-1) stays, both bases, both launches). Every score of a start hangs on it (`GameStartTest#whoOfTwoThatLandTogetherIsSentOnHangsOnTheSeed`), so judge a change with more than one seed until it is found. Belongs with SC2's order of units (#857)
-- [ ] **First: level C0, our reading.** The sweep files say under `trials` which patches were held and used just before; `ArrivalDecisionTest` does not read it. Rough count: in 943 of the 1355 our pick had just been used and SC2's had not, which SC2 ranks last. Read it, then see what is left. A blocked line stays: how much it counts cannot be computed (physics doc §15b, eleventh pass)
+- [x] **Level C0, our reading (2026-12-29):** 1355 became 460, no new line. The test did not know what was mined between the recorded rows (`RecordedHarvests`, physics doc §0 "How often it differs from SC2")
+- [ ] **Level C0, the line rule, a lead:** the emulator never lets the patch a worker stands at block its line, SC2 seems to. By a script 460 would become 266, with 5 new ones. First a check in `decision-facts.py`, then the effect on C1 to C5, then the game code. In the 266 left our pick has a blocked line: how much that counts cannot be computed (physics doc §15b, eleventh pass), so they are counted and set aside
 - [ ] A lead for level C4, not tested (2026-12-28): at the game start the workers that come to P4 on loops 51, 55 and 58, when all 8 patches are taken, go to P5, P7 and P2 in SC2, on both bases: near patches at which somebody mines. The emulator sends them to P3, P2 and P0 (bottom) and P2, P6 and P0 (top). It puts an empty dock before the distance (`Candidate::emptyDock`). That SC2 does so is on record for *acceptable* patches (physics doc §15b, 36 of 38, partly from old recordings with a live enemy, so to be counted again); here every patch is taken or has a worker on its way, and for those nothing is on record. To be counted on all recorded arrivals first (`ArrivalDecisionTest`). The fourth worker that differs on the top base goes to the right patch, P6, another way round: probably fault G1 of rung 1p
 - [ ] Chains of two and more
 - [ ] `corner-s1-a` loop 98: goes against "the patch with the fewest workers"

@@ -49,7 +49,7 @@ class ArrivalDecisionTest {
                 06-08: same patch 366, other patch 214
                 09-12: same patch 585, other patch 93
                 13 or more: same patch 2068, other patch 435
-                sweep: same patch 1565, other patch 1355""");
+                sweep: same patch 2460, other patch 460""");
     }
 
     private static List<Path> files(Path folder) throws IOException {
@@ -132,6 +132,8 @@ class ArrivalDecisionTest {
             }
             double[] lastHarv = new double[pc];
             Arrays.fill(lastHarv, Double.NaN);
+            RecordedHarvests   harvests = new RecordedHarvests(root);
+            Map<Long, Integer> landed   = new HashMap<>();
 
             for (int li = 0; li < loops.size(); li++) {
                 int gl = loops.get(li);
@@ -156,10 +158,12 @@ class ArrivalDecisionTest {
                         else if (!Objects.equals(p.target, tgt) && !p.carrying) rt = true;
                         else rt = p.retargeted;
                         if (car && !p.carrying && p.target != null && t2i.containsKey(p.target)) {
-                            lastHarv[t2i.get(p.target)] = gl;
+                            lastHarv[t2i.get(p.target)] = RecordedHarvests.cargoLoop(gl, loops.get(li - 1), landed.get(wt));
                             lastMinedPatch.put(wt, p.target);
                         }
                     }
+                    if (!dock) {landed.remove(wt);}
+                    else if (p == null || !p.atDock || !Objects.equals(p.target, tgt)) {landed.put(wt, gl);}
                     curr.put(wt, new WS(tgt, dock, car, x, y, rt));
                 }
 
@@ -222,7 +226,9 @@ class ArrivalDecisionTest {
                                 tw++;
                             }
                         }
-                        boolean rm = !Double.isNaN(lastHarv[j]) && (gl - lastHarv[j]) <= RECENTLY_MINED_THRESHOLD;
+                        OptionalInt byAHolder = harvests.lastByAHolder(jt, gl);
+                        boolean rm = !Double.isNaN(lastHarv[j]) && (gl - lastHarv[j]) <= RECENTLY_MINED_THRESHOLD
+                                     || byAHolder.isPresent() && gl - byAHolder.getAsInt() <= RECENTLY_MINED_THRESHOLD;
                         pis[j] = new WorkerSimulation.PatchInfo(cen[j], SC2Fixed.fromFloat(cen[j].x()), SC2Fixed.fromFloat(cen[j].y()), false, wDock, hr, cl, tw, rm);
                     }
 
@@ -294,7 +300,7 @@ class ArrivalDecisionTest {
         // These recorded arrivals go against "the patch with the fewest workers". Open, on the ladder at rung 3.
         assertThat(forcedNotFewest).as("forced leaves where SC2 or the EM skipped the fewest-worker patch").containsExactlyElementsOf(listed("arrival-not-fewest-noenemy.txt"));
 
-        // The sweep rows cover only the time around each arrival, so what was mined shortly before is missing there.
+        // The sweep rows cover only the time around each arrival. What was mined between them comes from RecordedHarvests.
         // Exact, not limits: an open gap must not move unnoticed. A new recording may change them; a change of the
         // emulator may only move an arrival from "differs" to "same".
         assertEquals(expectedCounts, """
@@ -325,8 +331,7 @@ class ArrivalDecisionTest {
             rows.add(level("S" + (i + 1), "Stay or leave: " + (i < 3 ? "one worker there, " + stays[i] : "two or more there"), stay[i]));
         }
         for (int i = 0; i < 5; i++) {rows.add(level("C" + (i + 1), "Which patch: " + choices[i][1], picks.get(choices[i][0])));}
-        rows.add(level("C0", "Which patch: sweeps, one worker mines and one arrives; what was mined just before is not in the recording, "
-                             + "so part of it may be our reading", picks.get("sweep")));
+        rows.add(level("C0", "Which patch: sweeps, one worker mines and one arrives", picks.get("sweep")));
         String ladder = Files.readString(Path.of("../docs/sc2-worker-ladder.md"));
         String begin  = "<!-- decisions: held by ArrivalDecisionTest -->\n";
         assertEquals(String.join("\n", rows), ladder.substring(ladder.indexOf(begin) + begin.length(), ladder.indexOf("\n<!-- end of decisions -->")));
