@@ -25,6 +25,8 @@ The main tests by category (not exhaustive: about 530 test files exist) and how 
 - Classifier Python tests: `test_upgrade_mapping_sync`, `test_feature_vector_dimensions`, `test_labelling_hybrid`, `test_era_stratification`, `test_reconstituted_ingest`, `test_reconstitution_validation`, `test_binary_catalog`, `test_train_binary`, `test_cross_version_validation`
 - Package-private static methods on CDI beans are tested from the same package without CDI — make them `static` (not `private`) to enable this.
 
+**Several Maven test runs at the same time** need a folder of their own each: `-DtempDir=surefire-1`, `surefire-2`, ... Without it two of three parallel runs ran the same 55 classes on 2026-12-29, a mixture that belonged to neither. Both were green, while `RecordedWalkReplayTest` and `PathFinderTest` had not run at all. Probably both read one file in `target/surefire`; with folders of their own every class ran exactly once. Afterwards compare the classes that ran, not only the exit code.
+
 **Integration tests** (`@QuarkusTest`, full CDI context):
 - `*IT` classes are skipped by default, also by `mvn verify` (`skipITs=true` in the root `pom.xml`). Run them with `mvn verify -pl quarkmind-sc2 -DskipITs=false`
 - Use `@Inject` to get beans; scheduler is disabled — call `orchestrator.gameTick()` directly
