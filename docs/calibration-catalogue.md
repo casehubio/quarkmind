@@ -1,6 +1,6 @@
 # Calibration Recordings Catalogue
 
-**Recorded again without an enemy (#899, 2026-12-28).** Every file says `"opponentRemoved": true`, and `CalibrationBaselinesTest` holds that; the old files lie in `calibration/live-enemy/`, nothing reads them. **The gas numbers are still no evidence:** the gas building stands beside its geyser in every gas and two-base file (physics doc §4, #901). `cal-army-navmesh-zergling`, `-roach` and `-ultralisk` hold Larva and Overlord instead of the unit; their tests are disabled. **Which default test holds a number:** 12 workers `WorkersAlwaysArriveTest` (2% at tick 300) and `DualRunCalibrationTest#mineralsInTheFirst40Ticks`; army positions `ArmyPositionDualRunTest`. The two gas comparisons of `DualRunCalibrationTest` are disabled (#901). **All other totals below are held by no test:** they are printed, or only the number of workers is asserted.
+**No enemy (#899).** Every economy and army baseline says `"opponentRemoved": true`, and `CalibrationBaselinesTest` holds that. The `*-buildings.json` files and `protoss-probe-economy-fixture` have no such field: they hold building places and a test fixture, no evidence of what workers do. The files with a live enemy lie in `calibration/live-enemy/`, nothing reads them. **The gas numbers are still no evidence:** the gas building stands beside its geyser in every gas and two-base file (physics doc §4, #901). In `cal-army-navmesh-zergling`, `-roach` and `-ultralisk` the unit appears only after the first snapshot, which holds Larva and Overlord; the test takes the start place from the first one, so these three are disabled (#817). **Which default test holds a number:** the minerals of the 12 recordings with a fixed number of workers, all three races, and of the MULE run `DualRunCalibrationTest#mineralsAtTheLastTick` (SC2's total and ours); 12 workers also `#mineralsInTheFirst40Ticks` and `WorkersAlwaysArriveTest` (2% at tick 300); army positions `ArmyPositionDualRunTest`. The two gas comparisons of `DualRunCalibrationTest` are disabled (#901). **Held by no test:** the totals of gas, two bases, expansion and `cal-single-base-probes`. They are printed, or only the number of workers is asserted.
 
 **Map:** TorchesAIE_v4 (all recordings)
 **Location:** `quarkmind-sc2/src/test/resources/calibration/`
@@ -72,7 +72,7 @@ EM totals are not kept here: run `mvn test -pl quarkmind-sc2 -Pdiagnostic -Dtest
 | `cal-gas-dual-6w` | Protoss | 305 | 6 workers on 2 geysers (3/geyser) |
 | `cal-mule-isolation` | Terran | 305 | MULE income with workers and Orbital Command |
 | `cal-expansion-transfer` | Protoss | 305 | Expand at 20 supply, measure transfer delay |
-| `cal-worker-speed-single` | Protoss | 122 | Single worker trip timing measurement |
+| `cal-worker-speed-single` | Protoss | 122 | 12 workers for 122 ticks, the same as `cal-mineral-baseline-12w`. No single worker, whatever the name says |
 | `cal-mineral-baseline-4w` | Protoss | 305 | 4-worker mineral rate (0.5/patch) |
 | `cal-mineral-baseline-6w` | Protoss | 305 | 6-worker mineral rate (0.75/patch) |
 | `cal-mineral-baseline-10w` | Protoss | 305 | 10-worker mineral rate (1.25/patch) |
@@ -113,9 +113,9 @@ The second town hall of the two-base recordings does not stand at a mineral line
 
 ## Notes
 
-MULEs mine by trips (25 minerals, 20-loop overhead, #717). Both were fitted to one total, which the emulator now misses by 18.8%. `MuleCargoVerificationTest` only checks that the emulator uses its own constant.
+MULEs mine by trips (25 minerals, 20-loop overhead, #717). The overhead was fitted to one total, the cargo is from SC2's data. That the emulator comes within 0.1% of the total proves nothing about the MULE (rung 10). `MuleCargoVerificationTest` only checks that the emulator uses its own constant.
 
-Buildings go through the normal build lifecycle (`BuildIntent`) at a placeholder position, because the EM does not use SC2's placement (#716).
+Buildings go through the normal build lifecycle (`BuildIntent`). The `pinned*` tests of `DualRunCalibrationTest` put them where SC2 did (from the `*-buildings.json` file); the `dualRun*` tests use a placeholder position (#716).
 
 ---
 
@@ -141,5 +141,5 @@ Buildings go through the normal build lifecycle (`BuildIntent`) at a placeholder
 3. **Chrono Boost economy** — Chrono timing has no SC2 ground truth
 4. **Inject Larva** — Zerg larvae mechanics have no SC2 ground truth
 5. **Terran/Zerg worker cadence** — cadence variance may differ by worker unit
-5. **Mineral depletion** — playbook exists (900 ticks) but no SC2 recording
-6. **Gas saturation** — dual gas with training (more realistic than economy-only gas playbooks)
+6. **Mineral depletion** — playbook exists (900 ticks) but no SC2 recording
+7. **Gas saturation** — dual gas with training (more realistic than economy-only gas playbooks)

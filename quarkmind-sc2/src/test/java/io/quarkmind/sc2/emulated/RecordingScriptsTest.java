@@ -22,8 +22,30 @@ class RecordingScriptsTest {
     }
 
     /**
+     * Speed, spacing and start of eight kinds of army units, a miner that walks through a standing worker, and how 24 workers spread over
+     * the patches, in SC2 (#928).
+     */
+    @Test
+    void otherUnitsInSC2AreAsWritten() throws Exception {
+        var gate = ProfilerScript.run("unit-facts.py");
+        assertEquals(0, gate.exitCode(), gate.output());
+    }
+
+    /**
+     * One step of a worker and when it brakes, from recordings without an enemy: the rules make 80633 different steps and decide 318534
+     * times whether to brake, none wrong, and each idea that failed is as wrong as written (#928). That SC2 makes no other step is
+     * held by {@link PathFinderScriptTest}, which compares every loop of the walks.
+     */
+    @Test
+    void theIdeasAboutOneStepStillFail() throws Exception {
+        var gate = ProfilerScript.run("step-ideas.py");
+        assertEquals(0, gate.exitCode(), gate.output());
+    }
+
+    /**
      * Every test, file, setting, commit and passage that the documents about SC2's physics name exists, and every failed idea of
-     * {@code decision-facts.py} has its row in docs/sc2-dead-ends.md (#928). Whether a sentence is true is not asked here.
+     * {@code decision-facts.py} and {@code step-ideas.py} has its row in docs/sc2-dead-ends.md, with its count (#928). Whether a sentence is
+     * true is not asked here, nor any other number in it.
      */
     @Test
     void theDocumentsPointAtThingsThatExist() throws Exception {

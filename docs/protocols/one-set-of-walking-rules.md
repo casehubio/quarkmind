@@ -8,6 +8,7 @@ severity: critical
 refs:
   - docs/sc2-worker-ladder.md
   - docs/sc2-physics-constants.md
+  - docs/sc2-path-finder.md
 violation_hint: 'A second method that computes a step, a target or a stop for a worker; or a walk change checked only in WorkerSimulation alone'
 created: 2026-12-24
 ---

@@ -1,6 +1,6 @@
 # SC2, recorded: where a worker ends that would come nearer than 1024 fp to the corner of a footprint.
 # x y = end of its step, or the place a probe was created at, seen from the corner, both away from the footprint, in fp
-# X Y = where SC2 put it. From push-rest-a, push-alone-a, push-placed-a, -b, -c (corners of P0, P1, P7). Every pair once.
+# X Y = where SC2 put it. Corners of P0, P1, P7. Every pair once. The pairs were read from old files with a live enemy; that each X Y is a place SC2 uses without one is checked by derived-files.py (push-*-top-a, push-*-bot-a).
 193 130 850 572
 202 136 850 572
 210 142 849 573

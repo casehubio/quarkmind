@@ -1,8 +1,8 @@
 """Do the documents about SC2's physics still point at things that exist? (#928)
   python3 check-docs.py          every reference that leads nowhere, exit code 1 when there is one
-It knows nothing about whether a sentence is true: that a rule holds is the matter of the tests a document names. It holds: tests and their methods, classes and their
-members, files, settings, commits, sections, passages named as §N "Title" (of the physics document) or `docs/x.md` "Title", in comments of the code too, and that every failed idea of decision-facts.py is named in a table row of these documents
-(the failed ideas of path-finder-ideas.py are held by compare-walks.py --check). Something that is not ours, or is named because it is gone, stands in OUTSIDE."""
+It knows nothing about whether a sentence is true: that a rule holds is the matter of the tests a document names. It holds: classes, tests and their methods, classes and their
+members, files, settings, commits, sections, passages named as §N "Title" (of the physics document) or `docs/x.md` "Title", in comments of the code too, and that every failed idea of decision-facts.py and step-ideas.py is named in a table row of these documents that has its count, as the table of mean walks has those of decision-facts.py
+(the failed ideas of path-finder-ideas.py are held by compare-walks.py --check). A number anywhere else in a sentence is not looked at. Something that is not ours, or is named because it is gone, stands in OUTSIDE."""
 import importlib.util, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,8 +12,11 @@ DOCS = [PHYSICS, 'docs/sc2-path-finder.md', 'docs/sc2-dead-ends.md', 'docs/sc2-w
         'docs/sc2-mesh-question.md', 'CLAUDE.md']
 OUTSIDE = {'sc2_pathing/sim/navmesh.py', 'docs/protocol.md', 'DetourPathCorridor.cpp', 'TorchesAIE_v4.SC2Map', 'ExecuteInfo.txt',
            '../parent/docs/INDEX.md', '../parent/docs/brief/PLATFORM-BRIEF.md'}
+OUTSIDE |= {'FootprintData.xml', 'UnitData.xml', 'void.xml', 'liberty.xml', 'LateralAcceleration', 'TurningRate', 'InnerRadius', 'SeparationRadius', 'ChronoBoostEnergyCost', 'SquareRoot'}   # SC2's data, and OpenBW's
+OUTSIDE |= {a + b for a in ('', 'Hash', 'LinkedHash', 'Tree', 'Enum', 'IdentityHash', 'Array') for b in ('Map', 'Set', 'List')}
 JDK = ('IdentityHashMap.', 'System.', 'TreeMap.', 'HashMap.', 'Math.', 'StrictMath.')
-BASELINES = {'rules', 'rules, bottom base', 'rules, top base', 'nothing acceptable: rules', 'its turn: rules', 'its turn: the same without that'}  # what the ideas are compared with
+BASELINES = {'rules', 'rules, bottom base', 'rules, top base', 'nothing acceptable: rules', 'its turn: rules', 'its turn: the same without that',
+             'step: the rule', 'brakes: the rule'}  # what the ideas are compared with
 
 
 def text_of(path): return open(os.path.join(ROOT, path), encoding='utf-8').read()
@@ -52,16 +55,29 @@ def passages(text):
 
 def missing_commits(shas):
     """Those git does not know. A clone without its history knows nothing, so it is not asked."""
-    if not shas or git("rev-parse", "--is-shallow-repository").strip() != "false": return set()
+    if git("rev-parse", "--is-shallow-repository").strip() != "false":
+        print('NOT CHECKED: %d commits, this clone has no history' % len(shas))
+        return set()
     answers = git("cat-file", "--batch-check", given="".join(s + "^{commit}\n" for s in shas)).split("\n")
     return {s for s, a in zip(shas, answers) if a.endswith(("missing", "ambiguous"))}
 
 
+def in_numbers(row): return set(re.findall(r'(?<![\d.])\d+(?:\.\d+)?(?![\d]|\.\d)', row))
+
+
 def failed_ideas():
-    spec = importlib.util.spec_from_file_location('decision_facts', os.path.join(HERE, 'decision-facts.py'))
-    facts = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(facts)
-    return [idea for idea in facts.IDEAS if idea not in BASELINES]
+    """[(script, idea, its counts)], and the mean walks: {workers: numbers its row has}"""
+    def script(name):
+        spec = importlib.util.spec_from_file_location(name.replace('-', '_'), os.path.join(HERE, name + '.py'))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    decisions, steps = script('decision-facts'), script('step-ideas')
+    ideas = [('decision-facts.py', i, [wrong]) for i, (_, _, wrong) in decisions.IDEAS.items()] + \
+            [('step-ideas.py', i, [n for n in c if n] if isinstance(c, tuple) else [c]) for i, c in steps.COUNTS.items()]
+    walks = {}
+    for (workers, _), way in decisions.MEAN_WALK.items(): walks.setdefault(workers, []).append('%.3fu' % way)
+    return [i for i in ideas if i[1] not in BASELINES], walks
 
 
 def leads_nowhere(q, names, classes, settings):
@@ -70,20 +86,20 @@ def leads_nowhere(q, names, classes, settings):
     a_file = re.fullmatch(r'[\w./-]+\.(java|py|md|json|txt|tsv|gz|properties|drl|xml|yaml|yml|csv|onnx)', q)
     if a_file:
         base = q.split('/')[-1]
-        if a_file.group(1) in ('xml', 'yaml', 'yml', 'csv', 'onnx'): return None
         return None if base in names and ('/' not in q or any(p.endswith(q.lstrip('./')) for p in names[base])) else 'no file'
     m = re.fullmatch(r'([A-Z]\w*(?:Test|IT))(?:[#.](\w+))?(?:\(\))?', q) or re.fullmatch(r'([A-Z]\w*[a-z]\w*)[#.](\w+)(?:\(\))?', q)
     if m:
         if m.group(1) not in classes: return 'no class'
         return 'no member' if m.group(2) and not re.search(r'\b%s\b' % m.group(2), classes[m.group(1)]) else None
-    if re.fullmatch(r'(starcraft|quarkmind)(\.[a-z0-9-]+){2,}', q): return None if q in settings or q.split('.')[-1] in settings else 'no setting'
+    if re.fullmatch(r'(starcraft|quarkmind)(\.[a-z0-9-]+){2,}', q): return None if re.search(re.escape(q) + r'(?![\w.-])', settings) else 'no setting'
+    if re.fullmatch(r'(?:[A-Z][a-z0-9]+){2,}', q) and q not in classes: return 'no class'
     return None
 
 
 def main():
     names, wrong = tree(), []
     classes = java(names)
-    settings = ''.join(text_of(p) for f in ('application.properties', 'PhysicsConfig.java') for p in names.get(f, []))
+    settings = '\n'.join([text_of(p) for p in names.get('application.properties', [])] + [t for t in classes.values() if 'starcraft.' in t or 'quarkmind.' in t])
     parts = re.split(r'^## (\d+[a-z]?)\. ', text_of(PHYSICS), flags=re.M)
     sections = {n: passages('## ' + text) for n, text in zip(parts[1::2], parts[2::2])}
     rows, commits, titles = [], {}, {p: passages(text_of(p)) for f, ps in names.items() if f.startswith('sc2-') and f.endswith('.md') for p in ps}
@@ -108,14 +124,19 @@ def main():
             if line.startswith('```'): fence = not fence
             if fence: continue
             if line.startswith('|'): rows.append(line)
-            for q in re.findall(r'`([^`\s]+)`', line):
+            for q in re.findall(r'`([^`\s]+)`', line) + re.findall(r'`(?:python3 )?([\w./-]+\.(?:py|sh)) [^`]*`', line):
                 what = leads_nowhere(q, names, classes, settings)
                 if what: wrong.append('%s:%d %s %s' % (doc, n, what, q))
                 if re.fullmatch(r"[0-9a-f]{8,12}", q) and re.search("[a-f]", q): commits.setdefault(q, []).append("%s:%d" % (doc, n))
             pointers('%s:%d' % (doc, n), line)
     for sha in sorted(missing_commits(sorted(commits))): wrong.append("%s no commit %s" % (commits[sha][0], sha))
-    for idea in failed_ideas():
-        if not any('`%s`' % idea in r for r in rows): wrong.append('decision-facts.py: no table row names the failed idea "%s"' % idea)
+    ideas, walks = failed_ideas()
+    for script, idea, counts in ideas:
+        mine = [r for r in rows if '`%s`' % idea in r]
+        if not mine: wrong.append('%s: no table row names the failed idea "%s"' % (script, idea))
+        elif not any({str(n) for n in counts} <= in_numbers(r) for r in mine): wrong.append('%s: no row of the failed idea "%s" has its count %s' % (script, idea, counts))
+    for workers, ways in walks.items():
+        if not any(re.match(r'\| [\d.]+ \| %d \|' % workers, r) and all(w in r for w in ways) for r in rows): wrong.append('%s: no row of mean walks with %d workers has %s' % (PHYSICS, workers, ways))
     for w in wrong: print(w)
     print('%d references lead nowhere' % len(wrong))
     return bool(wrong)

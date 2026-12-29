@@ -149,7 +149,7 @@ P4 to P6 | bottom | gather-36w-p0-long-bot-b | loop 269 | tag 4362076161 | sent 
 P4 to P6 | bottom | gather-36w-p0-long-bot-b | loop 827 | tag 4354998274 | sent on by SC2 | 1 fp | 1
 P4 to P6 | bottom | like-for-like-24w | loop 4828 | tag 4354736129 | sent on by SC2 | 1 fp | 1
 P4 to P6 | bottom | like-for-like-36w | loop 6739 | tag 4356833281 | sent on by SC2 | 1 fp | 1
-P4 to P6 | bottom | p2p-sent-p4-p6-bot | loop 79 | tag 4356833282 | p2p-sent | G1 | 12
+P4 to P6 | bottom | p2p-sent-p4-p6-bot | loop 79 | tag 4356833282 | sent on by us | G1 | 12
 P4 to P6 | bottom | production-ramp-36w-bot-a | loop 3594 | tag 4356046849 | sent on by SC2 | 1 fp | 1
 P4 to P6 | bottom | production-ramp-36w-bot-a | loop 3643 | tag 4361027585 | sent on by SC2 | P | 1
 P4 to P6 | bottom | production-ramp-36w-bot-a | loop 4914 | tag 4362862593 | sent on by SC2 | G1 | 16
@@ -205,7 +205,7 @@ P5 to P6 | top | mineral-24w-top-a | loop 4961 | tag 4356571137 | sent on by SC2
 P5 to P6 | top | order-trace-16w-dockface | loop 1532 | tag 4356833281 | sent on by SC2 | G1 | 24
 P5 to P6 | top | order-trace-16w-dockface | loop 1652 | tag 4354473985 | sent on by SC2 | G1 | 24
 P5 to P6 | top | p2p-rest-p5-p6-top | loop 46 | tag 4354211842 | p2p-rest | G1 | 24
-P5 to P6 | top | p2p-sent-p5-p6-top | loop 84 | tag 4354736130 | p2p-sent | G1 | 20
+P5 to P6 | top | p2p-sent-p5-p6-top | loop 84 | tag 4354736130 | sent on by us | G1 | 20
 P5 to P6 | top | production-ramp-36w-top-a | loop 3823 | tag 4357095425 | sent on by SC2 | G1 | 11
 P5 to P6 | top | production-ramp-36w-top-a | loop 5739 | tag 4354736129 | sent on by SC2 | G1 | 23
 P5 to P6 | top | side-7w-p5-top-a | loop 84 | tag 4356046850 | sent on by SC2 | G1 | 23
@@ -231,7 +231,7 @@ P7 to P0 | bottom | like-for-like-24w | loop 3432 | tag 4354211841 | sent on by 
 P7 to P0 | bottom | mineral-16w-bot-a | loop 3938 | tag 4356308993 | sent on by SC2 | P | 2
 P7 to P0 | bottom | production-ramp-36w-bot-a | loop 2754 | tag 4360503298 | sent on by SC2 | P | 2
 P7 to P0 | top | clean-24w-top-a | loop 2447 | tag 4358406146 | sent on by SC2 | P | 2
-P7 to P0 | top | reroute-4w1p-top-a | loop 50 | tag 4355522561 | p2p-sent | P | 2
+P7 to P0 | top | reroute-4w1p-top-a | loop 50 | tag 4355522561 | sent on by us | P | 2
 P7 to P4 | top | gather-36w-p0-long-top-a | loop 554 | tag 4360503298 | sent on by SC2 | G1 | 21
 P7 to P6 | bottom | debug-create-36w-bot-a | loop 274 | tag 4357619714 | sent on by SC2 | G1 | 8
 P7 to P6 | bottom | debug-create-5w-far-bot-a | loop 82 | tag 4356308994 | sent on by SC2 | G1 | 9
@@ -245,7 +245,7 @@ P7 to P6 | bottom | like-for-like-24w | loop 4408 | tag 4358668291 | sent on by 
 P7 to P6 | bottom | like-for-like-24w | loop 4644 | tag 4356308993 | sent on by SC2 | G2c | 1
 P7 to P6 | bottom | mineral-24w-bot-a | loop 4773 | tag 4355522561 | sent on by SC2 | G1 | 9
 P7 to P6 | bottom | p2p-rest-p7-p6-bot | loop 46 | tag 4355522562 | p2p-rest | G1 | 7
-P7 to P6 | bottom | p2p-sent-p7-p6-bot | loop 78 | tag 4354211842 | p2p-sent | G1 | 6
+P7 to P6 | bottom | p2p-sent-p7-p6-bot | loop 78 | tag 4354211842 | sent on by us | G1 | 6
 P7 to P6 | bottom | production-ramp-36w-bot-a | loop 3228 | tag 4359454722 | sent on by SC2 | G1 | 8
 P7 to P6 | bottom | production-ramp-36w-bot-a | loop 4233 | tag 4356046849 | sent on by SC2 | G1 | 7
 P7 to P6 | bottom | production-ramp-36w-bot-a | loop 4648 | tag 4359454722 | sent on by SC2 | G1 | 6
@@ -262,7 +262,7 @@ P7 to P6 | top | gather-24w-p0-long-top-a | loop 294 | tag 4355260418 | sent on 
 P7 to P6 | top | gather-36w-p0-long-top-a | loop 506 | tag 4360503298 | sent on by SC2 | G2c | 1
 P7 to P6 | top | like-for-like-24w-run2 | loop 3959 | tag 4358668291 | sent on by SC2 | G2c | 1
 P7 to P6 | top | like-for-like-24w-run2 | loop 4511 | tag 4359454723 | sent on by SC2 | G2c | 1
-P7 to P6 | top | p2p-sent-p7-p6-top | loop 78 | tag 4357095426 | p2p-sent | G2c | 1
+P7 to P6 | top | p2p-sent-p7-p6-top | loop 78 | tag 4357095426 | sent on by us | G2c | 1
 P7 to P6 | top | production-ramp-36w-top-a | loop 3940 | tag 4356308993 | sent on by SC2 | G2c | 1
 P7 to P6 | top | production-ramp-36w-top-a | loop 5175 | tag 4356308993 | sent on by SC2 | G2c | 1
 P7 to P6 | top | production-ramp-36w-top-a | loop 650 | tag 4356046849 | sent on by SC2 | G2c | 1

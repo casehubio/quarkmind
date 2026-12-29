@@ -14,7 +14,7 @@ package io.quarkmind.sc2.emulated;
  * </ol>
  *
  * <p>One {@link #normalise} serves all three places and {@link #length} uses the same inverse length. Checked on every
- * recorded step that steers straight for its target: all 132476 different ones are equal (#895).
+ * recorded step that steers straight for its target: every different one is equal (#895, VelocityBlendTest).
  */
 public final class VelocityBlend {
 

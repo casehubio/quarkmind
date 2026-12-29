@@ -23,6 +23,13 @@ CROWD = 24   # workers on the map; the recordings hold 1 to 17, or 24 and 36
 BORN = {True: {(11787, -4770), (11798, -4765), (11807, -4756)}, False: {(8715, 7847), (8724, 7840), (8731, 7830)}}   # fp from the nexus; bottom base, top base
 MEAN_WALK = {(8, True): 2.923, (8, False): 2.928, (12, True): 3.036, (12, False): 2.975, (16, True): 3.056, (16, False): 3.078,
              (24, True): 4.064, (24, False): 4.006, (36, True): 4.323, (36, False): 4.403}   # tiles; the physics document has the same table
+LONGEST = {8: [2.2921, 2.3035, 2.5505, 3.4097, 3.3053, 3.5733, 3.2883, 3.3164],
+           12: [2.2966, 2.3013, 2.5601, 3.4099, 3.3053, 3.6008, 3.4966, 3.3619],
+           16: [2.3334, 2.3409, 2.547, 3.4189, 3.3722, 3.5989, 3.3059, 3.3636],
+           24: [2.344, 2.3364, 2.5505, 3.4098, 3.3541, 3.6168, 3.3059, 3.3636],
+           36: [2.3161, 2.3035, 2.5602, 3.4132, 3.5288, 3.6239, 3.5475, 3.3631]}   # tiles to P0 ... P7, by the number of workers
+LAUNCHES_APART = {(8, True): 0.0, (8, False): 0.005, (12, True): 0.1, (12, False): 0.005, (16, True): 0.117, (16, False): 0.158,
+                  (24, True): 0.277, (24, False): 0.044, (36, True): 0.097, (36, False): 0.103}   # tiles
 
 # finding: (what it proves, cases for it, cases against it)
 FACTS = {
@@ -32,6 +39,8 @@ FACTS = {
                   '18 of them with 16 or more workers created.', 7159, 19),
     'sent on again': ('A worker that is sent on, stands at that patch already and finds it taken too is sent on again two loops after the '
                       'first order: it needs no step, but one loop to be there.', 10, 0),
+    'sent on 12 times in one trip': ('Trips from the nexus to the cargo on which the worker is sent on 12 times; against it those with more. No trip on '
+                                     'record has more.', 1, 0),
     'next trip': ('After the drop at the nexus the worker goes to the patch it mined last. There is no home patch.', 15648, 0),
     '24 or fewer left': ('One worker at the dock with 24 loops or fewer left: the arriving worker stays. In all 21 cases against it some '
                          'patch had no worker at all, and in 18 of them its own had 3, itself counted. That is no rule, see "against a patch '
@@ -48,12 +57,17 @@ FACTS = {
     '16 workers: sent on during a trip': ('The same.', 11, 469),
     '24 workers: sent on during a trip': ('The same.', 136, 452),
     '36 workers: sent on during a trip': ('The same.', 267, 301),
+    'longest trip without being sent on': ('For each patch and each number of workers, both bases together: LONGEST, to 0.0001 tiles. The longest of all goes to P5 with 8 '
+                                           'workers and with 36. To P4 and P6 it is 0.22 and 0.26 tiles longer with 36 than with 8; why is not looked into.', 40, 0),
     'mean walk as in the table': ('The mean way of these trips, for each number of workers and each base, is the one in the table of the physics '
                                   'document (MEAN_WALK), to 0.001 tiles.', 10, 0),
+    'two launches, one base: means apart': ('The mean way of all these trips, sent on or not, in two launches with equally many workers on the same base: LAUNCHES_APART, to '
+                                            '0.001 tiles. The largest is 0.277, the next 0.158. How little a mean over many workers says, no rule.', 10, 0),
     'a new worker appears': ('A worker trained at the nexus is first seen at one of three places 11 to 13 fp apart, (127.38, 47.34) on the bottom base and '
                              '(126.63, 161.41) on the top base. The one is not the mirror image of the other.', 48, 0),
     'a turn at the nexus takes 3 loops': ('From the way in to the way out: the facing changes by more than a degree on the loop of the drop and the next two. '
-                                          'Afterwards it is only corrected, by less.', 204, 0),
+                                          'Afterwards it is only corrected, by less. Against it: 2 workers of aband-chain-* that our recorder gives another order one step '
+                                          'after the drop; they turn on for a fourth loop. Counted where all seven loops are recorded.', 10249, 2),
     'a larva every 240 loops': ('The enemy hatchery left standing makes a larva 240 loops after the one before, which was killed at once.', 476, 0),
     'patches face 270 degrees': ('Every mineral patch of the map, once the map is revealed. The facing says nothing about its footprint.', 308, 0),
     'unit list: the same when asked twice': ("Two requests on one loop give SC2's unit list in the same order.", 5760, 0),
@@ -121,6 +135,7 @@ FACTS = {
     'choice: one rank, bottom base': ('One blocked patch seen from one exact position, over all sweeps: every choice says how high or how low its rank '
                                       'can be. Counted are those bounded on both sides; for means that one fixed rank fits.', 46, 0),
     'choice: one rank, top base': ('The same on the top base, where SC2 ranks the same place differently from game to game: no rule by position can hold there.', 47, 24),
+    'choice: no one rank, between two launches': ('Those 24: each launch alone would allow one rank. Against it: it changes within a launch.', 23, 1),
     'choice: scan of the map': ('Still the same, both lines clear: rows two tiles high by y, then by x, the lowest first.', 358, 0),
 }
 # The choice of patch by the findings above and by ideas that failed, on the 2920 choices of the sweeps: (what it is, picks right, wrong).
@@ -139,6 +154,8 @@ IDEAS = {
                                'into the target. The emulator did this until 2026-12-29.', 2460, 460),
     'no memory': ('What was mined before does not matter.', 1744, 1176),
     'exact distance': ('The distance itself in place of its whole number.', 2492, 428),
+    'distance to the edge': ('The whole number of the distance to the nearest edge of the patch, not to its centre.', 2507, 413),
+    'between centres': ("The whole number of the distance from the centre of the worker's own patch, not from the worker.", 2302, 618),
     'ties by tag': ('Ties go to the lowest tag.', 2593, 327),
     'ties by unit list, first': ("Ties go to the patch SC2's unit list names first.", 2478, 442),
     'ties by unit list, last': ('Ties go to the one it names last.', 2499, 421),
@@ -166,7 +183,9 @@ IDEAS = {
                                                6878, 318),
     'its turn: not to a patch with more workers': ('A patch to which more workers belong than to its own, itself counted, is not worth going to. The emulator '
                                                    'did this until 2026-12-29. Counted where it is asked: one there with 26 or more left.', 1752, 2),
-    'its turn: the same without that': ('The same arrivals, however many belong to a patch.', 1754, 0),}
+    'its turn: the same without that': ('The same arrivals, however many belong to a patch.', 1754, 0),
+    'its turn: leaves when another patch has 3 fewer': ('One there with 25 or fewer left: it leaves when to some other patch at least 3 workers fewer belong than to its own, '
+                                                        'itself counted. That it always stays is wrong on 20 only.', 2290, 187),}
 PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
 BY_TAG = {True: [3, 1, 0, 4, 5, 2, 6, 7], False: [3, 2, 4, 1, 6, 7, 5, 0]}   # bottom base or not
 
@@ -302,6 +321,7 @@ def judge_turns(arrivals, say):
         say('idea: its turn: rules', says == leaves, l)
         belong, none = seen[own].belong + 1, [p for p, a in seen.items() if p != own and not a.there and not a.sent and not a.belong]
         if rule == '25 or fewer left' and none: say('against a patch without a worker: own patch %s' % ('3' if belong == 3 else 'any other number'), leaves, l)
+        if rule == '25 or fewer left': say('idea: its turn: leaves when another patch has 3 fewer', leaves == any(belong - a.belong >= 3 for p, a in seen.items() if p != own), l)
         if rule == '25 or fewer left' and belong == 4 and min(a.belong for p, a in seen.items() if p != own) == 1: say('4 against 1', not leaves, l)
         say('idea: its turn: only those at the dock count', stays_or_leaves(own, seen, dock_only=True)[1] == leaves, l)
         if rule != '26 or more left': continue
@@ -405,7 +425,7 @@ def way_lengths(at, patch):
     raise ValueError('no way to the patch')
 
 
-Choice = collections.namedtuple('Choice', 'tag empty ago blocked blocked_em distance scan listed line touching edges docked sent left tied')
+Choice = collections.namedtuple('Choice', 'tag empty ago blocked blocked_em distance scan listed line touching edges docked sent left tied to_edge centres')
 
 
 def choices(d, loops, workers, patches, goal, docked, turns):
@@ -450,7 +470,8 @@ def choices(d, loops, workers, patches, goal, docked, turns):
             tied = sum(goal(q) == p for _, q in others) + sum(home.get((t, l)) == p for t in loops[l] if t != r['tag'])
             found.append(Choice(p, not there, l - max((c for m, c in mined if m == p and c <= l), default=-9999), is_blocked(at, p, fp),
                                 is_blocked(at, p, fp, own), math.dist(at, fp[p]) / 4096, scan[p], listed.get(l, {}).get(p, 0), (at, fp[p]),
-                                is_blocked_if(at, p, fp, touching=True), is_blocked_if(at, p, fp, edges=True), there, sent, left, tied))
+                                is_blocked_if(at, p, fp, touching=True), is_blocked_if(at, p, fp, edges=True), there, sent, left, tied,
+                                math.hypot(max(abs(at[0] - fp[p][0]) - 4096, 0), max(abs(at[1] - fp[p][1]) - 2048, 0)) / 4096, math.dist(fp[own], fp[p]) / 4096))
         fine = [c for c in found if not c.sent and (c.empty or c.docked == 1 and c.left <= (25 if seen else 24))]
         if not seen and not fine: continue
         among, left_behind = fine or found, seen and seen[own].there
@@ -483,14 +504,18 @@ def bounds(taken, others):
 
 
 def one_rank(cases):
-    """The findings "one rank": they need the choices of all recordings together."""
-    least, most, out = {}, {}, []
-    for base, line, side, rank in cases:
+    """The findings "one rank": they need the choices of all recordings together. Each case with the name of its launch."""
+    least, most, alone, out = {}, {}, {}, []
+    for (base, line, side, rank), launch in cases:
+        low, high = alone.setdefault((base, line), {}).get(launch, (-math.inf, math.inf))
+        alone[base, line][launch] = (max(rank, low), high) if side == 'least' else (low, min(rank, high))
         if side == 'least': least[base, line] = max(rank, least.get((base, line), rank))
         else: most[base, line] = min(rank, most.get((base, line), rank))
     for base, line in sorted(least.keys() & most.keys()):
         fits = least[base, line] <= most[base, line]
-        out.append(['choice: one rank, %s base' % base, fits, 'from %s to %s' % tuple((x / 4096, y / 4096) for x, y in line)])
+        where = 'from %s to %s' % tuple((x / 4096, y / 4096) for x, y in line)
+        out.append(['choice: one rank, %s base' % base, fits, where])
+        if not fits: out.append(['choice: no one rank, between two launches', all(low <= high for low, high in alone[base, line].values()), where])
     return out
 
 
@@ -523,6 +548,8 @@ def judge(taken, others, sweep, say, idea, base):
                       'own patch lets through': lambda c: (late(c), whole(c) + c.blocked_em, c.scan),
                       'no memory': lambda c: (whole(c) + c.blocked, c.scan),
                       'exact distance': lambda c: (late(c), c.distance + c.blocked),
+                      'distance to the edge': lambda c: (late(c), int(c.to_edge) + c.blocked, c.scan),
+                      'between centres': lambda c: (late(c), int(c.centres) + c.blocked, c.scan),
                       'ties by tag': lambda c: (late(c), whole(c) + c.blocked, c.tag),
                       'ties by unit list, first': lambda c: (late(c), whole(c) + c.blocked, c.listed),
                       'ties by unit list, last': lambda c: (late(c), whole(c) + c.blocked, -c.listed),
@@ -562,13 +589,13 @@ def turns_at_the_nexus(workers, say):
     """After the drop the facing changes by more than a degree on three loops, and on none of the next three."""
     for rs in workers.values():
         for i in range(1, len(rs) - 6):
-            if not rs[i - 1]['carrying'] or rs[i]['carrying']: continue
+            if not rs[i - 1]['carrying'] or rs[i]['carrying'] or rs[i + 5]['gameLoop'] != rs[i - 1]['gameLoop'] + 6: continue   # the sweeps have holes
             turned = [abs(math.remainder(rs[k]['facing'] - rs[k - 1]['facing'], 2 * math.pi)) > math.radians(1) for k in range(i, i + 6)]
             say('a turn at the nexus takes 3 loops', turned == [True] * 3 + [False] * 3, rs[i]['gameLoop'])
 
 
 def trips(workers, patches):
-    """(tiles walked, whether it was sent on) for every trip from the drop at the nexus to the cargo."""
+    """(tiles walked, the patches its order named) for every trip from the drop at the nexus to the cargo."""
     for rs in workers.values():
         walked = None
         for a, b in zip(rs, rs[1:]):
@@ -576,9 +603,35 @@ def trips(workers, patches):
             elif walked is not None:
                 walked += math.dist((a['x'], a['y']), (b['x'], b['y']))
                 if b['carrying']:
-                    yield walked, len(targets) > 1
+                    yield walked, targets
                     walked = None
             if walked is not None and b.get('orderTargetTag') in patches: targets.add(b['orderTargetTag'])
+
+
+def times_sent_on(rs, goal):
+    """For every trip from the nexus to the cargo on which the worker is sent on: how often, and the loop of the first time."""
+    count, first = 0, None
+    for a, b in zip(rs, rs[1:]):
+        if None not in (goal(a), goal(b)) and goal(a) != goal(b): count, first = count + 1, first or b['gameLoop']
+        elif b['carrying'] and count:
+            yield count, first
+            count, first = 0, None
+
+
+def launches_apart(cases):
+    """The mean way in each launch, compared by pairs of launches with equally many workers on one base."""
+    means, ways = collections.defaultdict(list), collections.defaultdict(list)
+    for kind, launch in cases: ways[kind[:2], launch].append(kind[2])
+    for (kind, launch), w in sorted(ways.items()): means[kind].append((sum(w) / len(w), launch))
+    return [['two launches, one base: means apart', round(abs(a[0] - b[0]), 3) == LAUNCHES_APART.get(kind), '%s and %s: %.4f and %.4f, %.4f' % (a[1], b[1], a[0], b[0], abs(a[0] - b[0]))]
+            for kind, m in means.items() for a, b in itertools.combinations(m, 2)]
+
+
+def longest(cases):
+    """The longest trip to each patch without being sent on, for each number of workers."""
+    most = collections.defaultdict(float)
+    for key, way in cases: most[key] = max(most[key], way)
+    return [['longest trip without being sent on', round(way, 4) == LONGEST.get(number, [0] * 8)[patch], '%d workers to P%d: %.4f' % (number, patch, way)] for (number, patch), way in sorted(most.items())]
 
 
 def mean_walks(cases):
@@ -625,12 +678,15 @@ def read(path):
              for t, rs in workers.items()}
     harvests(workers, goal, say)
     if name.startswith('production-ramp'): new_workers(workers, min(loops), d['thPosition'], bottom, say)
-    if name.startswith('one-worker'): turns_at_the_nexus(workers, say)
+    if 'facing' in rows[0]: turns_at_the_nexus(workers, say)
     alone = re.match(r'(?:gate1|gather)-(8w-p0-long|12w-p0|16w-p0-long|24w-p0-long|36w-p0-long)-(?:top|bot)-', name)
     if alone:
-        for way, sent in trips(workers, patches):
+        number = {t: BY_TAG[bottom][i] for i, t in enumerate(sorted(patches))}
+        for way, targets in trips(workers, patches):
+            sent = len(targets) > 1
             say('%d workers: sent on during a trip' % len(workers), sent)
-            out.append(['WALK', (len(workers), bottom, way), name])
+            if len(targets) == 1: out.append(['LONGEST', ((len(workers), number[min(targets)]), way), name])
+            out += [['WALK', (len(workers), bottom, way), name], ['WAY', (len(workers), bottom, way), name]]
     judge_turns(lambda first: at_their_turn(loops, order, workers, patches, goal, docked, cargo, first), say)
     turns = None if name.startswith('sweep') else at_their_turn(loops, order, workers, patches, goal, docked, cargo)
     for l, taken, others, forced_from in choices(d, loops, workers, patches, goal, docked, turns):
@@ -649,6 +705,9 @@ def read(path):
     for tag, rs in workers.items():
         mined, late = None, None
         sent_on_again(rs, goal, say)
+        if not name.startswith('reroute-'):   # there the recorder sends all workers to one patch
+            for times, l in times_sent_on(rs, goal):
+                if times >= 12: say('sent on 12 times in one trip', times == 12, l)
         for i in range(1, len(rs) - 1):
             before, now, after = rs[i - 1:i + 2]
             l = now['gameLoop']
@@ -681,7 +740,7 @@ def read(path):
 def main():
     with open(HELD) as f: files = [l.strip() for l in f if l.strip() and not l.startswith('#')]
     with mp.Pool(min(8, os.cpu_count() or 1)) as pool: cases = [c for found in pool.map(read, files, chunksize=6) for c in found]
-    cases += mean_walks([c[1] for c in cases if c[0] == 'WALK']) + one_rank([c[1] for c in cases if c[0] == 'BOUND']) +launches_alike([c[1] for c in cases if c[0] == 'TOGETHER'])
+    cases += mean_walks([c[1] for c in cases if c[0] == 'WALK']) + longest([c[1] for c in cases if c[0] == 'LONGEST']) + one_rank([c[1:] for c in cases if c[0] == 'BOUND']) + launches_apart([c[1:] for c in cases if c[0] == 'WAY']) + launches_alike([c[1] for c in cases if c[0] == 'TOGETHER'])
     wrong = ['a live enemy in ' + c[2] for c in cases if c[0] == 'LIVE ENEMY']
     for finding, (proves, held, against) in {**FACTS, **{'idea: ' + i: v for i, v in IDEAS.items()}}.items():
         mine = [c for c in cases if c[0] == finding]

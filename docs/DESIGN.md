@@ -56,9 +56,9 @@ Plain Java records in `domain/` — no framework dependencies, always native-com
 | `Point2d` | Map coordinate |
 | `Race` | Enum: PROTOSS, ZERG, TERRAN — used by `EnemyStrategy` and `TechTree` |
 | `EnemyObservation` | Snapshot from the enemy's perspective: playerUnits, enemyBuildings, minerals, gameFrame |
-| `EnemyStrategy` | Interface — see §Mock Infrastructure |
+| `EnemyStrategy` | Interface — see `docs/guides/contributor-guide.md`, "Engine Architecture" |
 | `EnemyAttackConfig` | Record: armyThreshold, attackIntervalFrames, retreatHealthPercent, retreatArmyPercent |
-| `TechTree` | Prerequisite graph — see §Mock Infrastructure |
+| `TechTree` | Prerequisite graph — see `docs/guides/contributor-guide.md`, "Engine Architecture" |
 
 `SC2Data` in `domain/` provides shared constants for both `SimulatedGame` and `EmulatedGame`: damage per attack, attack range, supply cost, shield values, building health, mineral costs, and SC2 timing constants (`LOOPS_PER_TICK=22`, `GAME_LOOPS_PER_SECOND=22.4`). `trainTimeInLoops(UnitType)` returns empirically calibrated integer game-loop train durations (e.g. Probe=272 — SC2 stores these as integers, not as `seconds × 22.4`; values from recorded games via `SC2TrainTimeCalibrationTest`); `trainTimeInTicks` derives from it. `buildTimeInLoops(BuildingType)` returns empirically calibrated integer game-loop construction durations (e.g. Nexus=1600, Pylon=400 — previously stored as ticks, which was wrong by up to 32 ticks for Nexus; values from recorded games via `SC2BuildTimeCalibrationTest` using UnitInit→UnitDone tracker event diffs); `buildTimeInTicks` derives from it. There is no income rate: minerals arrive when a simulated worker delivers a trip (5 minerals for Probe, SCV and Drone), see `WorkerSimulation`. Centralised here to eliminate drift between engines. Also adds: `trainCount(UnitType)` (2 for ZERGLING, 1 for others), `MULE_LIFETIME_LOOPS`, `CASTER_ENERGY_REGEN_PER_LOOP`.
 
@@ -134,20 +134,7 @@ Each plugin seam (`StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask`
 | `SimulatedGame` | Hand-crafted stateful SC2 simulation; CDI bean in `%mock` profile |
 | `ReplaySimulatedGame` | Replay-driven variant; plain Java, driven from real `.SC2Replay` tracker events (PlayerStats, UnitBorn, UnitDied, UnitInit, UnitDone). Captures neutral units (`ctrlId==0`) as mineral patches and geysers; enemy buildings tracked via UnitBorn/UnitInit/UnitDone/UnitDied. |
 | `ReplayEngine` | `SC2Engine` for `%replay` profile — observe-only, records agent intents |
-| `EmulatedGame` | Physics referee: holds `PlayerState friendly` + `PlayerState enemy`; both players share the same `applyIntent(Intent, PlayerState)` and `IntentQueue` drain path. Race-specific mechanics (initial state, larva regen, MULE calldown, Queen energy+inject, Overlord supply) are fully delegated to a `RaceModel` plugin — default is `ProtossRaceModel`; set via `setPlayerRaceModel(RaceModel)` before `reset()`. `applyIntent(TimedIntent)` preserves the absolute game loop for sub-tick completion precision; `startTraining` and `handleBuild` both keep the absolute game loop of completion (`completesAtLoop`). `handleTrain()` uses a two-phase production check: `canProduce(PlayerStateView)` (structurally read-only, returns `ProductionDecision`, before resource deduction) then `onProductionCommitted()` (after deduction) — eliminates the ordering hazard where larva was consumed before the resource check. `handleMuleCalldown()` handles `MuleCalldownIntent` — validates OC present+complete, delegates to `playerRaceModel.onCalldown()`. `tick()` runs `WorkerSimulation` for 22 game loops, where income comes from worker deliveries, then calls `playerRaceModel.tickPassive()` for race-specific passive mechanics. Harness injection paths: `injectReplayBuilding`, `injectReplayBuildingWithCost`, `markReplayBuildingComplete`, `setSupplyCapForHarness`, `setVespeneForHarness`. `drainBuildingQueues` propagates the previous unit's absolute completion loop to the next queued unit via `buildingCompletionAtLoop`, preserving sub-tick precision across queued training. |
-| `RaceModel` | Plugin seam for race-specific `EmulatedGame` behaviour. Methods: `seedInitialState`, `tickPassive`, `canProduce` (takes `PlayerStateView`, returns `ProductionDecision`: PROCEED/BLOCKED — structurally read-only, #165), `onProductionCommitted`, `onUnitSpawned`, `onCalldown` (default no-op; handles direct ability-use spawns e.g. MULE; receives full `PlayerState`), `trainCount` (default 1; `ZergRaceModel` returns 2 for ZERGLING). Forward-compatible with #74 (pluggable races). |
-| `ProtossRaceModel` | `RaceModel` for Protoss: seeds 12 Probes + NEXUS; all production methods no-op. |
-| `TerranRaceModel` | `RaceModel` for Terran: seeds 12 SCVs + CC; `canProduce` always returns PROCEED (no larva gate); MULE calldown via `MuleCalldownIntent` → `handleMuleCalldown` → `onCalldown` (spawns MULE at OC position, registers expiry); the MULE mines as a worker and expires in `tickPassive`. |
-| `ZergRaceModel` | `RaceModel` for Zerg: seeds 12 Drones + HATCHERY + OVERLORD (supply=14); larva counter per hatchery with 245-loop regen; EGG unit spawned on morph commit (FIFO queue per hatchery); Queen energy regen + auto-inject in `tickPassive`; Overlord supply via `onUnitSpawned`. |
-| `PlayerState` | Per-player state: units, buildings, completed upgrades, minerals, vespene, supply. Production queues, pending completions and movement and combat maps are in `PhysicsState`. The staging area is in `EnemyBehavior`. |
-| `PlayerBehavior` | Interface: `tick(GameState, IntentQueue)` — drives decisions for one player per tick |
-| `EnemyBehavior` | `implements PlayerBehavior`; owns production loop, tech-tree gating, attack launch, retreat, strategy switching |
-| `EnemyStrategy` | Interface: `name()`, `race()`, `mineralsPerTick()`, `attackConfig()`, `nextUnit(obs)`, `shouldSwitch(obs)` |
-| `FixedBuildOrderStrategy` | `EnemyStrategy` implementation: loops a fixed `List<UnitType>`, never switches |
-| `ReactiveStrategy` | `EnemyStrategy` implementation: re-evaluates every N frames, counter-picks based on dominant friendly unit type |
-| `EnemyStrategyLibrary` | Static registry of 9 named strategies (3 Protoss, 3 Zerg, 3 Terran) + `REACTIVE`; `forName(String)` and `randomForRace(Race)` return fresh instances |
-| `TechTree` | Domain class: static prerequisite graph for all three races; `canTrain(unit, builtSet)` and `nextRequired(unit, builtSet)` |
-| `EmulatedEngine` | `SC2Engine` wrapping `EmulatedGame`; active on `@IfBuildProfile("emulated")`; wires `EnemyBehavior` at `joinGame()` using race + strategy from `EmulatedConfig` |
+| `EmulatedGame`, `EmulatedEngine` | The physics referee and its `SC2Engine`. Their parts (`RaceModel`, `PlayerState`, `EnemyBehavior`, `EnemyStrategy`, `TechTree`, ...): `docs/guides/contributor-guide.md`, "Engine Architecture" |
 | `ScenarioLibrary` | Named test scenarios (set-resources, spawn-enemy-attack, etc.) |
 | `SC2Data` | Shared constants — see §Domain Model |
 
@@ -170,14 +157,7 @@ Each plugin seam (`StrategyTask`, `EconomicsTask`, `TacticsTask`, `ScoutingTask`
 
 ### Emulation Engine Progress
 
-| Stage | What | Status |
-|---|---|---|
-| E1 | Unit movement, probe mineral harvesting, build times, `EmulatedGame`/`EmulatedEngine` infrastructure | ✅ Complete |
-| E2 | Vector-based movement, scripted enemy wave at frame 200, full intent handling, cost deduction, `EmulatedConfig` live config panel | ✅ Complete |
-| E3 | Shields/maxShields on `Unit`, two-pass simultaneous combat resolution, `SC2Data.damagePerTick`/`attackRange`/`maxShields`, unit death | ✅ Complete |
-| E4 | Enemy active AI — `PlayerState`×2 symmetric architecture, `EnemyBehavior`, `EnemyStrategyLibrary` (9 strategies + REACTIVE), `TechTree`, `ReactiveStrategy` | ✅ Complete |
-| E5 | Pathfinding + terrain — A* on tile map, terrain-aware edge costs (RAMP=1.5×), sub-tile LOS path smoothing, SC2BotAgent CDI bean with `TerrainProvider` injection. Superseded by NavMesh paths (#805) | ✅ Complete |
-| E6 | Building collision — `enforceWall()` extended with circular building footprints; `SC2Data.buildingRadius(BuildingType)`; entry-only semantics; always active (independent of terrain grid). Superseded by rectangular footprints, `SC2Data.buildingFootprint()` (#733) | ✅ Complete |
+E1 to E6 are complete. What each brought and what has replaced it since: `docs/roadmap-sc2-engine.md`, Phase 5.
 
 ### Combat Model (E3 + auto-engage)
 
@@ -307,7 +287,7 @@ E1–E6 complete; calibration of the worker economy against real SC2 is in progr
 
 ## Next Steps
 
-- **Calibration queue** — the worker ladder, now at #916; order and reasons in `docs/sc2-worker-ladder.md`
+- **Calibration queue** — the worker ladder; what is next, order and reasons in `docs/sc2-worker-ladder.md`
 - **LangChain4j experimental StrategyTask** — LLM-guided strategy as a fifth R&D integration (Phase 4+, Ollama local model); deferred until core emulation is stable
 - **Intent dispatch quality** — no guard against dead unit tags or incomplete buildings; bot commands whatever tag the plugin supplies
 

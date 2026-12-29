@@ -56,7 +56,10 @@ quarkmind-sc2/src/main/java/io/quarkmind/
                        EnemyStrategyLibrary, PlayerState, PlayerBehavior, VisibilityGrid,
                        DamageCalculator, PhysicsState, PathfindingMovement,
                        ClearancePathfindingMovement; worker economy: WorkerSimulation,
-                       SimulatedWorker, MineralPatch, GasSlot, EconomyConfig;
+                       MineralPatch, GasSlot, EconomyConfig; how a worker walks:
+                       SimulatedWorker, VelocityBlend, ClearancePush, PathFinder with
+                       BaseLayout and GroundTriangles; which patch it is sent on to:
+                       WorkerSimulation, LineToPatch;
                        PhysicsEngine, PhysicsBody, PhysicsConfig, PhysicsConfigLoader
   sc2/emulated/server/ EmulatedSC2Server, GameStateToProtobuf, ProtobufToIntent
   sc2/mock/            SimulatedGame, MockEngine, ReplaySimulatedGame, IEM10CommandExtractor,
@@ -242,20 +245,21 @@ Pre-positioned for `casehub-agency` migration.
 | Component | Role |
 |-----------|------|
 | `EmulatedGame` | Central physics simulation; `tick()` runs 22 game loops: worker simulation (income comes from worker deliveries), movement, combat, production |
-| `EmulatedEngine` | `SC2Engine` CDI bean for `%emulated` profile |
+| `EmulatedEngine` | `SC2Engine` wrapping `EmulatedGame`; active on `@IfBuildProfile("emulated")`; wires `EnemyBehavior` at `joinGame()` using race + strategy from `EmulatedConfig` |
 | `WorkerSimulation` | Mining and gas for one player: patch choice, waiting, harvest, deposit. The rules SC2 follows and where this differs are in `docs/sc2-physics-constants.md` §0 |
 | `PhysicsEngine` | Continuous-space movement with collision for army units; switched on by `EmulatedEngine` and `EmulatedSC2Server`. Workers are not part of it: they walk by `SimulatedWorker.moveOneLoop` and mine the same with the engine on or off (#897) |
 | `PlayerState` | Per-player state: units, buildings, completed upgrades, minerals, vespene, supply. Production queues, pending completions and movement and combat maps are in `PhysicsState`. The staging area is in `EnemyBehavior`. |
 | `PlayerBehavior` | Interface: `tick(GameState, IntentQueue)` -- drives decisions for one player per tick |
 | `EnemyBehavior` | `implements PlayerBehavior`; owns production loop, tech-tree gating, attack launch, retreat, strategy switching |
-| `RaceModel` | Plugin seam: `seedInitialState`, `tickPassive`, `canProduce` (returns `ProductionDecision`: PROCEED/BLOCKED), `onProductionCommitted`, `onUnitSpawned`, `onCalldown`, `trainCount` |
-| `ProtossRaceModel` | Seeds 12 Probes + NEXUS; all production methods no-op |
-| `TerranRaceModel` | Seeds 12 SCVs + CC; MULE calldown via `MuleCalldownIntent` and expiry; the MULE mines as a worker, 25 minerals per trip |
-| `ZergRaceModel` | Seeds 12 Drones + HATCHERY + OVERLORD; larva regen (245-loop), EGG morphing, Queen energy + auto-inject |
-| `EnemyStrategyLibrary` | Static registry of 9 named strategies (3 per race) + `REACTIVE`; `forName(String)` returns fresh instance |
+| `RaceModel` | Plugin seam for race-specific `EmulatedGame` behaviour. Methods: `seedInitialState`, `tickPassive`, `canProduce` (takes `PlayerStateView`, returns `ProductionDecision`: PROCEED/BLOCKED — structurally read-only, #165), `onProductionCommitted`, `onUnitSpawned`, `onCalldown` (default no-op; handles direct ability-use spawns e.g. MULE; receives full `PlayerState`), `trainCount` (default 1; `ZergRaceModel` returns 2 for ZERGLING). Forward-compatible with #74 (pluggable races). |
+| `ProtossRaceModel` | `RaceModel` for Protoss: seeds 12 Probes + NEXUS; all production methods no-op. |
+| `TerranRaceModel` | `RaceModel` for Terran: seeds 12 SCVs + CC; `canProduce` always returns PROCEED (no larva gate); MULE calldown via `MuleCalldownIntent` → `handleMuleCalldown` → `onCalldown` (spawns MULE at OC position, registers expiry); the MULE mines as a worker and expires in `tickPassive`. |
+| `ZergRaceModel` | `RaceModel` for Zerg: seeds 12 Drones + HATCHERY + OVERLORD (supply=14); larva counter per hatchery with 245-loop regen; EGG unit spawned on morph commit (FIFO queue per hatchery); Queen energy regen + auto-inject in `tickPassive`; Overlord supply via `onUnitSpawned`. |
+| `EnemyStrategyLibrary` | Static registry of 9 named strategies (3 Protoss, 3 Zerg, 3 Terran) + `REACTIVE`; `forName(String)` and `randomForRace(Race)` return fresh instances |
+| `EnemyStrategy` | Interface: `name()`, `race()`, `mineralsPerTick()`, `attackConfig()`, `nextUnit(obs)`, `shouldSwitch(obs)` |
 | `FixedBuildOrderStrategy` | Loops a fixed `List<UnitType>`, never switches |
-| `ReactiveStrategy` | Re-evaluates every N frames, counter-picks based on dominant friendly unit type |
-| `TechTree` | Prerequisite graph for all 3 races; `canTrain(unit, builtSet)` and `nextRequired(unit, builtSet)` |
+| `ReactiveStrategy` | `EnemyStrategy` implementation: re-evaluates every N frames, counter-picks based on dominant friendly unit type |
+| `TechTree` | Domain class: static prerequisite graph for all three races; `canTrain(unit, builtSet)` and `nextRequired(unit, builtSet)` |
 | `DamageCalculator` | Combat damage computation with armour and Hardened Shield |
 | `VisibilityGrid` | Per-tile visibility tracking (`TileVisibility`); fog of war |
 | `PhysicsState` | Physics simulation state container |
@@ -268,14 +272,7 @@ Two-pass simultaneous combat resolution prevents order-dependency:
 
 ### Emulation Stages (E1-E6 Complete)
 
-| Stage | What | Status |
-|---|---|---|
-| E1 | Unit movement, probe mining, build times, infrastructure | Complete |
-| E2 | Vector-based movement, scripted enemy wave, cost deduction, live config panel | Complete |
-| E3 | Shields, two-pass simultaneous combat, damage tables, unit death | Complete |
-| E4 | Enemy active AI -- symmetric `PlayerState` x 2, `EnemyBehavior`, 9 strategies + REACTIVE, `TechTree` | Complete |
-| E5 | Pathfinding + terrain -- A* on tile map, terrain-aware edge costs (RAMP=1.5x), sub-tile LOS path smoothing. Since replaced by NavMesh paths | Complete |
-| E6 | Building collision -- originally circular; rectangular footprints since #733 (`SC2Data.buildingFootprint()`) | Complete |
+What each stage brought and what has replaced it since: `docs/roadmap-sc2-engine.md`, Phase 5.
 
 ### EmulatedSC2Server
 
@@ -357,7 +354,7 @@ None -- QuarkMind is a leaf application. No other CaseHub module depends on it.
 
 ## Testing
 
-Which tests exist, what each measures and how to run the SC2 recorders: `docs/guides/test-catalog.md`. Some tests are red on purpose while the worker calibration goes on, see #914 in `docs/sc2-worker-ladder.md`.
+Which tests exist, what each measures and how to run the SC2 recorders: `docs/guides/test-catalog.md`. Three old tests check a walk that is gone and are red (#914).
 
 - **Unit tests** (plain JUnit, no CDI): domain records, `SimulatedGame`, `EmulatedGame` (all race models), `IntentQueue`, `MockPipelineTest`, `ScenarioLibrary`, `GameStateTranslator`, `TerrainGrid`, `AStarPathfinder`, `PathfindingMovement`, `AbilityMapping`, `ReplayCommandExtractor`, `IEM10CommandExtractor`, `SC2TrainTimeCalibrationTest`, `SC2BuildTimeCalibrationTest`, coaching position verification, commentary accumulation, pattern classification, dominance weight calculation
 - **Integration tests** (`@QuarkusTest`; the `*IT` classes are skipped unless you pass `-DskipITs=false`): `QaEndpointsTest`, `FullMockPipelineIT`, `AdaptivePluginSelectionIT`, `TrustWeightedStrategyIT`, `StrategyOutcomeRecordIT`, `LedgerAuditIT`, `FlowEconomicsTaskIT`, `DroolsScoutingTaskIT`, `DroolsTacticsTaskIT`, `AdvisoryIntegrationIT`, `CommentaryIntegrationIT`, `CoachingIntegrationIT`, `SummarisationPipelineIT`, `MomentBrokerIT`
@@ -411,9 +408,13 @@ Which tests exist, what each measures and how to run the SC2 recorders: `docs/gu
 - **`docs/DESIGN.md`** -- comprehensive design document
 - **`docs/plugin-guide.md`** -- plugin developer guide
 - **`docs/running.md`** -- all run modes, REST API reference, scenarios
+- **`docs/sc2-worker-ladder.md`** -- what is worked on in the emulator, in which order, and how far it is
 - **`docs/sc2-physics-constants.md`** -- how SC2 workers, movement and mining behave, the rules for changing the emulator, current accuracy
+- **`docs/sc2-path-finder.md`** -- how SC2 finds a worker's way round corners
+- **`docs/sc2-dead-ends.md`** -- every idea that failed; look here before trying one
+- **`docs/sc2-recordings-index.md`** -- which SC2 recordings exist and what each holds
 - **`docs/calibration-catalogue.md`** -- what is calibrated, against which data, with which numbers
-- **`docs/guides/emulator-calibration-process.md`** -- how to calibrate one more thing
+- **`docs/guides/emulator-calibration-process.md`** -- how unit production is calibrated against replays
 - **`docs/guides/test-catalog.md`** -- every test group and recorder
 - **`MODULES.md`**, **`NATIVE.md`** (project root) -- modules; native-image status of each dependency
 - **`docs/specs/`** -- design specs for individual features

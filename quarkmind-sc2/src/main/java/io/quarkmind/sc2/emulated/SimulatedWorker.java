@@ -280,7 +280,7 @@ class SimulatedWorker {
     /**
      * Whether SC2 brakes on this loop (#895, rung 1i): when position + velocity * n / 2 lies inside the target's outline.
      * n is the number of loops needed to stop; a worker that is already braking counts one more. The direction to the target
-     * or to a corner point plays no part. Equal to SC2 on all 120538 different recorded decisions towards a target.
+     * or to a corner point plays no part. Equal to SC2 on every recorded decision towards a target (BrakeDecisionTest).
      */
     boolean brakes() {
         long loops = VelocityBlend.lengthRounded(velXFp, velYFp) / VelocityBlend.ACCEL + (braking ? 1 : 0);

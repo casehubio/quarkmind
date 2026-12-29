@@ -247,7 +247,7 @@ def write(rs, parts):
            'asking for a new recording. Per-tick economy recordings are in `calibration-catalogue.md`.', '',
            '## Which one do I need', '', '| Question | Recordings | Lookup |', '|---|---|---|']
     out += ['| %s | %s | %s |' % u for u in USE]
-    out += ['', 'Which workers to send in a new recording, and when: `sc2-physics-constants.md` §0.', '',
+    out += ['', 'Which workers to send in a new recording, and when: `sc2-worker-ladder.md`, "How to work".', '',
             '`index-recordings.py --walks` lists single walks with file, worker tag, loops, start and end, ready to compare with the '
             'emulator. Filters: `--alone`, `--max-workers N`, `--to P4` or `--to home`, `--from x,y`, `--base top`, `--file TEXT`.', '',
             '## Complete walks on record', '',

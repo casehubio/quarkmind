@@ -591,7 +591,7 @@ All steering code has been removed from production (#826):
 | Component | Disposition |
 |-----------|-------------|
 | `applyApproachSteering()` | **Removed** — 209 lines of steering + collision code |
-| `empiricalShape(w/p)`, `returnShape(w/p)` | **Removed** — data preserved in `steering/ApproachSteeringReference.java` |
+| `empiricalShape(w/p)`, `returnShape(w/p)` | **Removed** — data was kept in `steering/ApproachSteeringReference.java`, deleted in #928 (last in commit `b3aaeb99`): counted with a live enemy, read by nothing |
 | K_base, K_return, R, COLLISION_SPEED_FACTOR | **Removed** from SimulatedWorker and PhysicsConfig |
 | `cumulativeDeflection` field | **Removed** |
 | Worker-worker collision resolution | **Removed from `WorkerSimulation` only.** With the physics engine on (`EmulatedEngine`, `EmulatedSC2Server`) workers are still collision bodies and move with `PhysicsEngine` code, without the #827 and #831 fixes (#859) |

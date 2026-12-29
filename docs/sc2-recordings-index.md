@@ -19,7 +19,7 @@ The numbers are counted from the rows; only the text under each heading is writt
 | Which patch it goes to next | pick, sweep |  |
 | Whether the finished emulator is right | The real game start, then full mineral lines |  |
 
-Which workers to send in a new recording, and when: `sc2-physics-constants.md` §0.
+Which workers to send in a new recording, and when: `sc2-worker-ladder.md`, "How to work".
 
 `index-recordings.py --walks` lists single walks with file, worker tag, loops, start and end, ready to compare with the emulator. Filters: `--alone`, `--max-workers N`, `--to P4` or `--to home`, `--from x,y`, `--base top`, `--file TEXT`.
 

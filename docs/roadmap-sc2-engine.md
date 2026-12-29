@@ -1,7 +1,6 @@
 # SC2 Engine Architecture — Roadmap
 
 **Created:** 2026-04-06  
-**Updated:** 2026-12-13  
 **Status:** Living document — update as phases complete. Calibration status and numbers: `docs/sc2-physics-constants.md`
 
 ---
@@ -70,12 +69,12 @@ WebSocket.
 
 | Stage | What | Status |
 |---|---|---|
-| E1 | Unit movement, mineral harvest, build times, core infrastructure | ✅ |
-| E2 | Vector movement, scripted enemy wave, full intent handling, `EmulatedConfig` | ✅ |
-| E3 | Shields, two-pass simultaneous combat, unit death | ✅ |
-| E4 | Symmetric `PlayerState`×2, `EnemyBehavior`, 9 strategies + `ReactiveStrategy`, `TechTree` | ✅ |
-| E5 | A* pathfinding, terrain-aware edge costs, sub-tile LOS path smoothing | ✅ |
-| E6 | Building collision — circular footprint radii, entry-only semantics | ✅ |
+| E1 | Unit movement, probe mineral harvesting, build times, `EmulatedGame`/`EmulatedEngine` infrastructure | ✅ |
+| E2 | Vector-based movement, scripted enemy wave at frame 200, full intent handling, cost deduction, `EmulatedConfig` live config panel | ✅ |
+| E3 | Shields/maxShields on `Unit`, two-pass simultaneous combat resolution, `SC2Data.damagePerTick`/`attackRange`/`maxShields`, unit death | ✅ |
+| E4 | Enemy active AI — `PlayerState`×2 symmetric architecture, `EnemyBehavior`, `EnemyStrategyLibrary` (9 strategies + REACTIVE), `TechTree`, `ReactiveStrategy` | ✅ |
+| E5 | Pathfinding + terrain — A* on tile map, terrain-aware edge costs (RAMP=1.5×), sub-tile LOS path smoothing, SC2BotAgent CDI bean with `TerrainProvider` injection. Superseded by NavMesh paths (#805) | ✅ |
+| E6 | Building collision — `enforceWall()` extended with circular building footprints; `SC2Data.buildingRadius(BuildingType)`; entry-only semantics; always active (independent of terrain grid). Superseded by rectangular footprints, `SC2Data.buildingFootprint()` (#733) | ✅ |
 
 **Since then:** minerals and gas come from simulated worker trips (`WorkerSimulation`),
 movement uses a NavMesh (#805), footprints are rectangular (#733), and
@@ -91,8 +90,8 @@ Workers mine with the physics engine on too, which is how the `%emulated` and
 ## Phase 6 — Replay-Accurate Forward Simulation (in progress)
 
 **Goal:** feed real player commands from a replay into `EmulatedGame`, compare
-resulting state to `ReplaySimulatedGame` (the ground truth), and assert within
-defined tolerances. This validates the engine incrementally and enables
+resulting state to `ReplaySimulatedGame` (the ground truth), and assert that
+they are equal. This validates the engine incrementally and enables
 replay-driven plugin evaluation.
 
 **Design decision:** Approach 1 — incremental, economic first:
@@ -100,8 +99,8 @@ replay-driven plugin evaluation.
 | Layer | Validation | Tolerance |
 |---|---|---|
 | Economic (build, train, resources) | Deterministic — exact match | Exact |
-| Movement | Near-deterministic | Within 0.5 tiles per unit |
-| Combat | Approximately deterministic (control RNG) | Within 10% HP |
+| Movement | Deterministic: the same start gives the same walk | Exact, in whole 1/4096 tiles. Reached for one worker that mines; army units are not compared this way yet (#913) |
+| Combat | Approximately deterministic (control RNG) | Open |
 
 **What already exists:**
 - `ReplaySimulatedGame` — ground truth, plays back real state tick-by-tick
@@ -117,7 +116,7 @@ replay-driven plugin evaluation.
 
 **What's missing:**
 - Matching SC2 worker behaviour, the main source of economy error (#896, `docs/sc2-worker-ladder.md`)
-- Replays the baseline cannot run: 37 of 236 player runs, the NavMesh triangulation throws
+- Replays the baseline cannot run, because the NavMesh triangulation throws (#917; how many: `docs/guides/emulator-calibration-process.md`)
 - Plugin evaluation layer (B): compare agent intents against human player decisions
 
 ---
@@ -141,5 +140,5 @@ replay-driven plugin evaluation.
   connected? Scheduler-driven vs engine-driven. Open since Phase 0.
 - `HttpSC2Engine` protocol: REST vs gRPC? Streaming game state suggests gRPC,
   but REST is sufficient at 500ms tick rates. Deferred.
-- Phase 6 tolerance thresholds — what's "close enough" for movement and combat?
-  Depends on the use case (plugin evaluation vs physics correctness).
+- Phase 6 — what's "close enough" for combat? Depends on the use case (plugin
+  evaluation vs physics correctness). For movement it is decided: exact.

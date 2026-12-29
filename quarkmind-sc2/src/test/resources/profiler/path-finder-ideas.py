@@ -2,7 +2,7 @@
 """
 The failed ideas for path-finder.py, as code (#916): nobody has to try one again by hand, and one that becomes right shows itself. Six did.
 
-An idea is a change of the script's own text. compare-walks.py --ideas (about a minute) runs each on all clean walks from patch to patch
+An idea is a change of the script's own text. compare-walks.py --ideas (about three minutes) runs each on all clean walks from patch to patch
 and on every eighth of the others, and writes path-finder-ideas.txt: exact walks won, lost, wrong loops. Run it after every change of
 path-finder.py; compare-walks.py --check fails while the file belongs to another state of the script.
 
@@ -88,6 +88,26 @@ OTHER = '''def other(a, b, ends, reach):
 
 
 '''
+AT_EDGE = '''def at_edge(a, t):
+    """Where the line from a to a patch's centre t meets the patch."""
+    dx, dy = abs(a[0] - t[0]), abs(a[1] - t[1])
+    if dx <= 4096 and dy <= 2048: return a
+    num, den = (4096, dx) if 4096 * dy < 2048 * dx else (2048, dy)
+    return t[0] + (a[0] - t[0]) * num // den, t[1] + (a[1] - t[1]) * num // den
+
+
+'''
+GATES = '''    def through(self, a, b):
+        """Whether the line from a to b crosses every shortened edge where it crosses the whole one."""
+        for i in list(self.next):
+            for k, left, right in self.next[i]:
+                p, q = [c for c in self.cells[i] if c in self.cells[k]]
+                if cross(a, b, p, q) and not cross(a, b, left, right): return False
+        return True
+
+'''
+AGAIN = "and not n.same_way(pos, way):"
+PUSH = "    if p[0] >= x0: p = pushed(p, (x0, x1, y0, y0))\n    for side in ((x1, x1, y0, y1), (x0, x1, y1, y1), (x0, x0, y0, y1)): p = pushed(p, side)\n"
 UNORDERED = ("((1 << late[p]) if PARTS['order'] else tilt * p[0] * p[1])", "tilt * p[0] * p[1]")
 TILT = "-1 if bottom else 1\n    n = 1 <<"
 
@@ -152,20 +172,46 @@ IDEAS = [
       ("            if i in self.goals:\n                found = funnel(", "            if i in own:\n                found = funnel("),
       ("            for k, left, right in self.next[i]:\n                if k in done", "            for k, left, right in back[i]:\n                if k in done"),
       (REST + " next(count), k, gates + ((left, right),), to, far))", "heapq.heappush(heap, (-1 if k in own else far + far_off(to, pos), next(count), k, ((left, right),) + gates, to, far))")]),
-    (55, "a point is reached when its distance in whole fp is less than the last step's", [("last_step = square(pos, at[i - 1])", "last_step = length(pos[0] - at[i - 1][0], pos[1] - at[i - 1][1])"), ("square(pos, way[0]) < last_step", "length(pos[0] - way[0][0], pos[1] - way[0][1]) < last_step")])]
+    (55, "a point is reached when its distance in whole fp is less than the last step's", [("last_step = square(pos, at[i - 1])", "last_step = length(pos[0] - at[i - 1][0], pos[1] - at[i - 1][1])"), ("square(pos, way[0]) < last_step", "length(pos[0] - way[0][0], pos[1] - way[0][1]) < last_step")]),
+    (4, 'going into the target by a side that stands against another footprint costs 1000 fp more',
+     [("            right, left = self.end(a, b, False), self.end(b, a, True)\n",
+       "            right, left = self.end(a, b, False), self.end(b, a, True)\n"
+       "            if any(on(c, d, a) and on(c, d, b) for c, d in ring(self.goal)) and any(on(c, d, p) for k in self.closed for c, d in ring(SHAPES[k]) for p in (a, b)): self.dear.add((i, left, right))\n"),
+      ("        self.known = {}\n\n", "        self.known = {}\n\n    dear = set()\n\n"), (FAR, "                far = gone + far_off(at, to) + 1000 * ((i, left, right) in self.dear)\n")]),
+    (19, 'a new path is taken only when it puts another point before the old one', [(AGAIN, "and not n.same_way(pos, way) and n.aim(way) in n.route(pos, n.aim(way))[0][1:]:")]),
+    (19, 'a new path is taken only when its first point is in sight', [(AGAIN, "and not n.same_way(pos, way) and n.clear(pos, n.aim(n.route(pos, n.aim(way))[0])):")]),
+    (24, 'a line is clear only if it crosses every shortened edge on its way',
+     [("    def clear(self, a, b):\n", GATES + "    def clear(self, a, b):\n        if not self.through(a, b): return False\n")]),
+    (26, 'a footprint the worker stands close to, up to 1100 fp, does not block a line',
+     [("blocks(a, b, w) for w in self.walls)", "blocks(a, b, w) for w in self.walls if min(math.dist(a, nearest(a, p, q)) for p, q in ring(w)) > 1100)")]),
+    (56, 'the ends of the edges are shortened along the edge only, never pushed off the footprint', [(OFF, "    return p, p\n")]),
+    (58, "a line counts only up to the target's edge, not to its centre",
+     [("    def clear(self, a, b):\n", "    def clear(self, a, b):\n        if b == self.target and not self.home: b = at_edge(a, b)\n"), (NET, AT_EDGE + NET)]),
+    (59, 'a point is let go of at a fixed 395 fp', [("square(pos, way[0]) < last_step", "square(pos, way[0]) < 395 * 395")]),
+    (60, 'corners of the target on the side of any patch are left out, not only of an earlier one',
+     [("    earlier = MADE[bottom][:MADE[bottom].index('P%d' % patch)]\n", "    earlier = ['P%d' % k for k in range(8) if k != patch]\n")]),
+    (61, "the ground's edge comes into the mesh before the footprints", [("enumerate(corners + line)", "enumerate(line + corners)")]),
+    (61, "the ground's edge runs anticlockwise", [("[::1 if bottom else -1]", "[::-1 if bottom else 1]")]),
+    (62, "the search ends in the left one of two triangles that hold the target's centre", [("max(self.goals, key=lambda i: sum(", "min(self.goals, key=lambda i: sum(")]),
+    (65, 'the push goes right, top, left, bottom, each side with both its corners', [(PUSH, "    for side in ((x1, x1, y0, y1), (x0, x1, y1, y1), (x0, x0, y0, y1), (x0, x1, y0, y0)): p = pushed(p, side)\n")]),
+    (65, 'the push goes top, left, bottom, right, the corner between right and top left to the right side',
+     [(PUSH, "    if p[0] <= x1: p = pushed(p, (x0, x1, y1, y1))\n    for side in ((x0, x0, y0, y1), (x0, x1, y0, y0), (x1, x1, y0, y1)): p = pushed(p, side)\n")])]
 
 # rows without code, and why
-NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 4: 'needs a number for each start; none fits', 9: 'a second search; measured by hand, 2026-12-27',
-           10: 'seven shapes of the outer frame, no walk changed', 13: 'right since chunk I, with geysers and corners; the part "order" of compare-walks.py --parts',
-           14: 'one cut turned by hand; the cuts are held in path-finder-facts.py', 15: '673 cuts turned one by one; the cuts are held in path-finder-facts.py',
-           16: 'a way of working, not a rule', 19: 'two forms, 84 and 85 lost, measured by hand', 21: 'in the script it changes no walk (tried 2026-12-28): the path is still bent on the loops of the let go', 24: '923 lost, measured by hand',
-           26: 'read off from loops on which SC2 keeps its point, not a change of the script', 27: 'read off from the loops of the let go, not a change of the script',
-           32: 'three ways of working back from a step, 3 of 57 right', 33: '56 measures, none without an exception', 34: 'the same value, so nothing to run',
+NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 9: 'a second search; measured by hand, 2026-12-27',
+           10: 'counted with a live enemy only; the frame drawn by hand is gone, the edge of the ground comes from the pathing grid', 13: 'right since chunk I, with geysers and corners; the part "order" of compare-walks.py --parts',
+           14: 'one cut turned by hand; the cuts are held in path-finder-facts.py', 15: '673 cuts turned one by one, counted with a live enemy only; the cuts SC2 has are held in path-finder-facts.py',
+           16: 'a way of working, not a rule', 21: 'in the script it changes no walk (tried 2026-12-28): the path is still bent on the loops of the let go',
+           27: 'read off from loops of the let go, counted with a live enemy only; "let go" in path-finder-facts.py has the clean ones',
+           32: 'counted with a live enemy only; "too long" in path-finder-facts.py: the middle between start and pushed end gives every halved step to the fp',
+           33: '56 measures, counted with a live enemy only; the clean one, by the distance of the start from the corner, is "too long" in path-finder-facts.py', 34: 'the same value, so nothing to run',
            35: 'read off from four tipping points; TURNS in path-finder-facts.py holds them', 36: '44 points of the footprint for each of four targets',
            50: '31 ways of rounding a mean, in all orders of the corners; none parts x = 125 and 126 (open) from 130 (shut)',
            52: 'a screen of 105 measures on whole lengths, screen.py in the work notes; none explains the choices',
            53: 'a search for two mesh points on the line, gates.py in the work notes; there are none',
-           54: 'a screen of lengths and clearances to shared mesh points, shared.py in the work notes; no natural one fits'}
+           54: 'a screen of lengths and clearances to shared mesh points, shared.py in the work notes; no natural one fits',
+           57: 'gives (1276, -106) at P0, where only (1280, 0) fits', 63: 'changes no walk, whichever triangle it is (tried 2026-12-29)',
+           64: 'a special case for one patch, as row 2 (tried 2026-12-29)', 66: 'changes no walk (tried 2026-12-29): no worker in them is pushed from deep enough; ClearancePushTest holds the search'}
 
 
 def changed(source, path, edits, name):

@@ -1,0 +1,23 @@
+# Every rule of path-finder.py 7a756705e45bc4de switched off or changed, 15163 walks, 1952 wrong loops with all of them: part | exact walks won | lost | wrong loops. Written by compare-walks.py --parts.
+smooth=none     | won 1 | lost 4034 | wrong loops +35603
+smooth=back     | won 0 | lost 74 | wrong loops +2176
+research=0      | won 0 | lost 107 | wrong loops +1982
+arrive=0        | won 0 | lost 2022 | wrong loops +28743
+near=1000       | won 0 | lost 92 | wrong loops +182
+near=1060       | won 0 | lost 129 | wrong loops +163
+keep=0          | won 0 | lost 10 | wrong loops +12
+chain=0         | won 0 | lost 341 | wrong loops +2615
+entry=0         | won 2 | lost 848 | wrong loops +4335
+late=0          | won 7 | lost 354 | wrong loops +2447
+own=0           | won 0 | lost 2 | wrong loops -27
+sides=0         | won 0 | lost 49 | wrong loops +60
+stay=0          | won 0 | lost 83 | wrong loops +431
+half=0          | won 2 | lost 55 | wrong loops +105
+cut=0           | won 0 | lost 60 | wrong loops +168
+cap=0           | won 0 | lost 0 | wrong loops +34
+slant=0         | won 1 | lost 15 | wrong loops +797
+made=0          | won 66 | lost 206 | wrong loops +2389
+middle=0        | won 43 | lost 185 | wrong loops +2444
+order=0         | won 28 | lost 153 | wrong loops +1479
+one=0           | won 2 | lost 38 | wrong loops +540
+rounding=away   | won 0 | lost 322 | wrong loops +490

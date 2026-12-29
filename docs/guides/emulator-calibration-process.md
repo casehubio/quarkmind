@@ -50,39 +50,17 @@ Rejection reasons: `building_not_found`, `wrong_building_type`, `production_bloc
 6. **Run TrackerDrivenAccuracyBaselineTest** to verify improvement
 7. **Run DualRunCalibrationTest and SC2PlaybookCalibrationTest** for regression checks
 
-## Known Patterns
+## What is settled
 
-### wrong_building_type — RESOLVED (#485)
+- **Production the tracker proves skips the economy gates.** A `TrainIntent` or `ResearchIntent` made from tracker events carries `trackerDriven`: SC2 did build the unit, so the emulator does not check whether it could be paid (#485, #490).
+- **The tracker's completion loop is used, not one derived from the queue.** `TrainIntent` carries `completionLoop` (#492). When the replay says when something happened, use that; an own model, such as the order of the queue, only fills the gaps. Taking the queue order for a limit of the method was wrong once.
+- **A unit that dies in the replay is removed** (`UnitDiedIntent`, #493). Too many units therefore mean a missed death event or a production fault. The accuracy `min(em, gt)` is capped at the replay's number.
+- **An intent for a building of another type waits, it is not dropped** (#485).
+- **Train times:** 21 come from 118 oracle replays (v4.9.3) and 4 from morphs in replays; 30 units still have the placeholder 672 (#918). A value from replays is not proven: Marine (554) and Marauder (781) contradict SC2's own data (400 and 480), because the test looks only near the time it expects (physics doc §9).
 
-TrackerIntentExtractor's `lookupBuildingTag()` used to resolve intents to the wrong building type. Fixed in #485 via type-aware lookup (filters selection tags by building type map from tracker events) and `trackerDriven` flag on TrainIntent (skips economy gates for tracker-proven production). Wrong_building_type rejections now defer instead of dropping.
+## Where it stands
 
-### insufficient_resources on tracker-driven intents — RESOLVED (#485)
-
-Tracker-driven intents that correctly matched a building via `lookupBuildingTag()` were not marked as tracker-driven, causing them to hit economy gates. Fixed by adding `trackerDriven` field to `TrainIntent` record — set by TrackerIntentExtractor, read by EmulatedGame to skip economy checks.
-
-### Overproduction from combat deaths — RESOLVED (#493)
-
-Tracker UnitDied events are extracted as `UnitDiedIntent` and remove the unit. Overproduction now points to a missed death event or a production bug. The `min(em, gt)` accuracy metric caps at GT.
-
-### insufficient_resources on tracker-driven research — RESOLVED (#490)
-
-Same pattern as #485 but for `ResearchIntent`. Tracker-derived upgrades hit economy gates in `handleResearch()`. Fixed by adding `trackerDriven` field to `ResearchIntent` — skips resource checks for tracker-proven research. Upgrade accuracy improved from 75% to 100% at 3min.
-
-### Uncalibrated train times — 22 RESOLVED (#487), about 20 units still placeholders (#918)
-
-22 formula-derived train times (N×22.4) replaced with empirical values from 118 oracle replays (v4.9.3). Oracle calibration uses abilLink-based modal approach across all races. AI Arena calibration test remains as cross-source comparison but no longer asserts SC2Data values — oracle is authoritative. Marauder accuracy improved to 100% at 5min (+1 unit).
-
-## The false floor lesson
-
-**Current state: not 100%, and the test is red.** Measured 2026-12-25: 97.8% (4934 of 5045 units at 5 min; the test asks for more than 99%) on 199 of 236 player runs. The other 37 runs stop because the NavMesh triangulation throws ("Unable to find a convex corner", #917); the test counts them and fails on them. Of the 111 missing units 96 are SCVs and 14 Probes. The 88 Zerg runs that were skipped until 2026-12-13 count again (#860). The text below describes 2026-11-04, when all 236 runs passed.
-
-Tracker-driven unit accuracy reached 100% (6807/6807 at 5min) in #492. The path there included a wrong turn worth documenting.
-
-At 99.9%, a tick quantization diagnostic (#489) showed zero recovery at +2 ticks. The root cause appeared to be building queue ordering — the emulator's `shortestQueue` assignment put 4 units on different buildings than the real player used, causing them to complete late. This was documented as a "structural floor."
-
-The conclusion was wrong. The emulator was re-deriving completion times from queue position when the tracker event already contained the exact completion loop. The fix: pass the original `completionLoop` through `TrainIntent` and pin the completion tick to the tracker value instead of computing it from queue position. Fourteen lines of change, 4 units recovered.
-
-**The lesson:** when you have ground truth (tracker events), use it. Let approximations (queue ordering) fill gaps where ground truth doesn't exist. Don't let them overwrite ground truth where it does. A thorough diagnostic that reasons about the approximation layer can produce a confident, well-evidenced, wrong answer.
+Not at 100%, and `TrackerDrivenAccuracyBaselineTest` is red. Measured 2026-12-25: 97.8% (4934 of 5045 units at 5 min; the test asks for more than 99%) on 199 of 236 player runs. The other 37 runs stop because the NavMesh triangulation throws ("Unable to find a convex corner", #917); the test counts them and fails on them. Of the 111 missing units 96 are SCVs and 14 Probes. Not measured again since SC2's path finder came into the game code (#916).
 
 ## Protocol
 

@@ -177,7 +177,10 @@ class VelocityBlendTest {
         assertEquals("-40,0 -40,0", v[0] + "," + v[1] + " " + mirrored[0] + "," + mirrored[1]);
     }
 
-    /** Every component whose rounding SC2's steps decide: 2822 blends and 1715 aims. A wrong row is named. */
+    /**
+     * Components whose rounding a step of a recording without an enemy decides: 1392 blends and 1020 aims (derived-files.py --check says
+     * that each one is decided). A wrong row is named.
+     */
     @Test
     void normalise_everyDecidedCase() throws Exception {
         List<String> wrong = new ArrayList<>();
@@ -188,10 +191,13 @@ class VelocityBlendTest {
             if (VelocityBlend.normalise(Integer.parseInt(f[1]), Integer.parseInt(f[2]))[0] != Integer.parseInt(f[3])) {wrong.add(row);}
         }
         assertEquals(List.of(), wrong);
-        assertEquals(2822 + 1715, rows);
+        assertEquals(1392 + 1020, rows);
     }
 
-    /** Every different recorded step that steers straight for its target: velocity, offset, speeding up or braking, SC2's step. */
+    /**
+     * 80633 different steps that steer straight for their target: velocity, offset, speeding up or braking, SC2's step. Each is seen in a
+     * recording without an enemy (derived-files.py --check). Every recorded loop, round corners too: {@code compare-walks.py --check}.
+     */
     @Test
     void step_everyRecordedStraightStep() throws Exception {
         List<String> wrong = new ArrayList<>();
@@ -203,7 +209,7 @@ class VelocityBlendTest {
             if (v[0] != f[5] || v[1] != f[6]) {wrong.add(row);}
         }
         assertEquals(List.of(), wrong);
-        assertEquals(132476, rows);
+        assertEquals(80633, rows);
     }
 
     /** The rows of a csv in the profiler directory, without its header. */

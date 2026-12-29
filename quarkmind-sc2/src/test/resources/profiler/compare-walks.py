@@ -19,10 +19,12 @@ Run it after every change, before the commit. A change that loses an exact walk 
                                           asks the game code for the same
 
   python3 compare-walks.py --parts        every rule of the script switched off or changed, one at a time (about 2 minutes): walks lost and
-                                          won. Exit code 1 when one can go without a loss: then it is no rule, or no walk holds it
+                                          won, written to path-finder-parts.txt. Exit code 1 when one can go without a lost walk or a wrong
+                                          loop more: then it is no rule, or no walk holds it
 
-  python3 compare-walks.py --ideas        the failed ideas of path-finder-ideas.py on the script of today (about a minute), written to
-                                          path-finder-ideas.txt. After every change of path-finder.py: the gate fails until it is run.
+  python3 compare-walks.py --ideas        the failed ideas of path-finder-ideas.py on the script of today (about 3 minutes), written to
+                                          path-finder-ideas.txt. It reads the walks between patches and every
+                                          eighth of the others. After every change of path-finder.py: the gate fails until it is run.
                                           Exit code 1 when an idea wins walks and loses none: it may have become right
 
   python3 compare-walks.py                the working copy against HEAD
@@ -36,8 +38,8 @@ The walks are those of path-finder.py (one order throughout) and of sent-on-walk
 are put in on every loop, so one wrong loop does not spoil the next. A walk is wrong when one loop differs by 1 fp or more.
 Only recordings without an opponent are read: a live one changes our workers' ways, so such a walk is no evidence.
 Of noenemy/ those held in path-finder-recordings.txt. A few walks are counted twice: read both as one order and as sent on.
-First step of a worker sent on: from rest at the dock it was sent to first; with the speed it had when we sent it on, or when SC2
-did so before it reached that dock.
+First step of a worker sent on: from rest at the dock it was sent to first; with the speed it had when we sent it on in mid-walk
+(p2p-sent-*, reroute-*, and the worker of aband-chain-* that the recorder sends to P6 one step after its deposit).
 """
 import collections, glob, importlib.util, multiprocessing as mp, os, re, subprocess, sys, types
 
@@ -56,7 +58,7 @@ def _load(name):
 
 
 facts, ideas = _load('facts'), _load('ideas')
-KINDS = {'one': 'one order', 'rest': 'p2p-rest', 'ours': 'p2p-sent', 'sc2': 'sent on by SC2'}
+KINDS = {'one': 'one order', 'rest': 'p2p-rest', 'ours': 'sent on by us', 'sc2': 'sent on by SC2'}
 Case = collections.namedtuple('Case', 'walk kind source velocity')
 CASES, FINDERS, SENT_ON = [], {'now': now}, []
 
@@ -73,9 +75,10 @@ def older(ref):
     return m
 
 
-def ours(w):
-    """Sent on by the recorder, not by SC2: p2p-sent-*, and reroute-*, which sends all workers to one patch on loop 50."""
-    return 'p2p-sent' in w.file or w.file.startswith('reroute-') and w.loop == 50
+def ours(w, source):
+    """Sent on by the recorder, not by SC2: p2p-sent-*; reroute-*, which sends all workers to one patch on loop 50; and whoever has not
+    reached its dock yet (the worker "abandonTag" of aband-chain-*), since SC2 sends a worker on at a taken dock only."""
+    return 'p2p-sent' in w.file or w.file.startswith('reroute-') and w.loop == 50 or not docked(now, w, source)
 
 
 def cases(pool):
@@ -85,7 +88,7 @@ def cases(pool):
     SENT_ON.extend(s for ss in pool.map(sent_on.read, files, chunksize=2) for s in ss)
     for s in sorted(SENT_ON, key=lambda s: (s.walk.workers, s.walk.file, s.walk.tag, s.walk.loop)):
         different.setdefault((s.walk.bottom, s.source, s.walk.patch, s.velocity, s.walk.at), s)
-    return out + [Case(s.walk, 'ours' if ours(s.walk) else 'sc2', s.source, s.velocity) for s in different.values()]
+    return out + [Case(s.walk, 'ours' if ours(s.walk, s.source) else 'sc2', s.source, s.velocity) for s in different.values()]
 
 
 def committed():
@@ -111,7 +114,7 @@ def walked(job):
     for k, (x, y) in enumerate(pf.follow(w)):
         p, q, aim = w.at[k], w.at[k + 1], (x, pf.MIRROR - y if w.bottom else y)
         to = aim[0] - p[0], aim[1] - p[1]
-        kept = k == 0 and (kind == 'ours' or kind == 'sc2' and not docked(pf, w, source))   # keeps its speed and turns at once
+        kept = k == 0 and kind == 'ours'   # keeps its speed and turns at once
         if kept:
             u, speed = pf.normalise(*to), max(40, min(720, pf.length(*velocity) + 40))
             e = p[0] + pf.cut(u[0] * speed, 4096), p[1] + pf.cut(u[1] * speed, 4096)
@@ -245,7 +248,7 @@ def progress(found):
     game = won + len(bad)
     state = lambda n: '**reached**' if n == 0 else '%d to go' % n
     level = [('1', 'Nexus to patch and home', '%d of %d walks' % count(['one']), state(count(['one'])[0])),
-             ('2', 'One worker alone, patch to patch', '%d of %d' % count(['rest', 'ours']), state(count(['rest', 'ours'])[0])),
+             ('2', 'Sent from patch to patch by the recorder', '%d of %d' % count(['rest', 'ours']), state(count(['rest', 'ours'])[0])),
              ('3', 'Sent on by SC2, up to 38 workers', '%d of %d' % count(['sc2']), state(count(['sc2'])[0])),
              ('4', 'The same rules in the game code, small rules gone', '%d walks right in one and wrong in the other' % game, state(game))]
     out = ['| Level | Reached when no walk is wrong any more | Wrong now | State |', '|---|---|---|---|'] + ['| %s | %s | %s | %s |' % l for l in level]
@@ -286,7 +289,7 @@ def check(found, write):
     for k in worse: print('   %s %s: %s, %d loops wrong, %d in the list' % ('WORSE' if k in before else 'LOST', k, *is_now[k], before.get(k, ('', 0))[1]))
     for k in better + other: print('   changed %s: %s now, %s in the list' % (k, is_now.get(k, 'exact'), before[k]))
     broken = []
-    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.side_doors(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), ideas.check(FILE, DOC, IDEAS)):
+    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.side_doors(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), facts.too_long(now, CASES), ideas.check(FILE, DOC, IDEAS)):
         print('   %s %s' % ('BROKEN' if wrong else 'holds ', title))
         for b in wrong[:8]: print('      FINDING BROKEN', b)
         broken += wrong
@@ -300,6 +303,8 @@ def check(found, write):
         ladder(progress(found))
         print('written: %d walks, %d loops%s' % (len(is_now), sum(map(len, found)), '; %d are new or worse, name them in the commit message' % len(worse) if worse else ''))
         return
+    if not os.path.exists(PARTS) or ideas.state(FILE) not in open(PARTS).readline():
+        sys.exit('FAILED: path-finder-parts.txt was counted with another state of the script or of the recordings: run --parts and commit')
     stale = ladder() != progress(found)
     if stale: print('   the progress table in the ladder is not the one of today')
     if broken or worse or better or other or stale: sys.exit('FAILED' if broken or worse else 'FAILED, only because something is better or the table is old: run --pin and commit')
@@ -318,7 +323,7 @@ BASE = dict(now.PARTS)
 
 
 def parts_table():
-    """Is every rule needed? The numbers of the table "Part switched off or changed" in the physics doc."""
+    """Is every rule needed? Writes path-finder-parts.txt; docs/sc2-path-finder.md says what each part is."""
     groups = collections.defaultdict(list)
     for i, c in enumerate(CASES): groups[c.walk.bottom, c.walk.home, c.walk.patch].append(i)   # one mesh each
     changes = [{}] + now.ABLATE
@@ -326,11 +331,16 @@ def parts_table():
     wrong = [{} for _ in changes]
     with mp.get_context('fork').Pool(max(2, mp.cpu_count() - 2)) as pool:
         for (n, _, _), r in zip(jobs, pool.map(part_job, [j[1:] for j in jobs], chunksize=1)): wrong[n].update(r)
-    base, idle = wrong[0], []
+    base, idle, lines = wrong[0], [], []
     for c, w in zip(changes[1:], wrong[1:]):
         lost, more = sum(bool(w[i]) and not base[i] for i in base), sum(w.values()) - sum(base.values())
-        print('%-18s lost %5d, won %3d, wrong loops %+d' % (' '.join('%s=%s' % x for x in c.items()), lost, sum(bool(base[i]) and not w[i] for i in base), more))
+        lines.append('%-15s | won %d | lost %d | wrong loops %+d' % (' '.join('%s=%s' % x for x in c.items()), sum(bool(base[i]) and not w[i] for i in base), lost, more))
+        print(lines[-1])
         if not lost and more <= 0: idle.append(c)
+    with open(PARTS, 'w') as f:
+        f.write('# Every rule of path-finder.py %s switched off or changed, %d walks, %d wrong loops with all of them: part | exact walks won | lost | wrong loops. Written by compare-walks.py --parts.\n' % (
+            ideas.state(FILE), len(base), sum(base.values())))
+        f.writelines(l + '\n' for l in lines)
     if idle: sys.exit('FAILED: no walk needs %s' % idle)
 
 
@@ -339,7 +349,7 @@ def idea_job(a):
     return name, [(i, len(judge((name, i)))) for i in idx]
 
 
-IDEAS = os.path.join(HERE, 'path-finder-ideas.txt')
+IDEAS, PARTS = os.path.join(HERE, 'path-finder-ideas.txt'), os.path.join(HERE, 'path-finder-parts.txt')
 DOC = os.path.join(os.path.dirname(LADDER), 'sc2-dead-ends.md')
 
 

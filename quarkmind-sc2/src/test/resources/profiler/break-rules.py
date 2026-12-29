@@ -8,7 +8,7 @@ The tests read recordings without an enemy only, so "held" means: held by eviden
   python3 break-rules.py braking     only the rules with this word in their name
   python3 break-rules.py --cmd "..." another command to run the tests, after compiling; it must exit with 0 only when they pass
   python3 break-rules.py --check     only looks whether every rule in the list is still found in the code
-  python3 break-rules.py --part 0 4  every fourth rule: four clones of the repo side by side need 10 minutes for 60 rules
+  python3 break-rules.py --part 0 4  every fourth rule: four clones of the repo side by side need about 15 minutes for all
 
 Run it after adding, changing or removing a rule, and change the list here too. Commit or stash first: it refuses to touch
 files with open changes.

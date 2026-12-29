@@ -8,8 +8,9 @@ path-finder.py nor RecordedWalkReplayTest reads these walks; both want one order
 
 The path is searched from the last position under the old order. The first step is judged on its own, three ways: from rest, with
 the old speed and direction, with the old speed but turned at once. The loops after it are judged as in path-finder.py.
-  SC2's own: another worker is at the dock, SC2 sends this one on. It starts again from rest. (Three were sent on before they
-             reached a dock; they keep their speed. compare-walks.py knows that.)
+  SC2's own: another worker is at the dock, SC2 sends this one on. It starts again from rest. (Six are
+             under this title but were sent on by the recorder before they reached a dock, the worker "abandonTag" of
+             aband-chain-*; they keep their speed. compare-walks.py counts them as ours.)
   ours:      p2p-sent-*, one worker alone, ordered on by us on the loop it arrives. It keeps its speed and turns at once.
 """
 import collections, glob, importlib.util, itertools, json, multiprocessing as mp, os, sys

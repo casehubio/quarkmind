@@ -216,21 +216,21 @@ class ArmyPositionDualRunTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("SC2 baseline recorded Larva/Overlord instead of Zerglings — re-record needed")
+    @org.junit.jupiter.api.Disabled("The recording is good now; the test has to start from the first snapshot with the Zerglings, not from the first one (#913)")
     void zerglingNavMeshTorchesAIE() throws IOException {
         runNavMeshComparison("calibration/cal-army-navmesh-zergling.json",
             Race.PROTOSS, UnitType.ZERGLING, NAVMESH_TARGET);
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("SC2 baseline recorded Larva/Overlord instead of Roaches — re-record needed")
+    @org.junit.jupiter.api.Disabled("The recording is good now; the test has to start from the first snapshot with the Roaches, not from the first one (#913)")
     void roachNavMeshTorchesAIE() throws IOException {
         runNavMeshComparison("calibration/cal-army-navmesh-roach.json",
             Race.PROTOSS, UnitType.ROACH, NAVMESH_TARGET);
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("SC2 baseline recorded Larva/Overlord instead of Ultralisks — re-record needed")
+    @org.junit.jupiter.api.Disabled("The recording is good now; the test has to start from the first snapshot with the Ultralisks, not from the first one (#913)")
     void ultraliskNavMeshTorchesAIE() throws IOException {
         runNavMeshComparison("calibration/cal-army-navmesh-ultralisk.json",
             Race.PROTOSS, UnitType.ULTRALISK, NAVMESH_TARGET);

@@ -4,7 +4,7 @@
 
 # How the path finder was repaired: the log, chunk by chunk
 
-What each chunk found. Its failed ideas are in the table above, by number. The counts are those of their day; for today's run `profiler/compare-walks.py --ways`. The order of what is still open is in `docs/sc2-worker-ladder.md`, rung 1o.
+What each chunk found. Its failed ideas are in `docs/sc2-dead-ends.md`, by number. The counts are those of their day; for today's run `profiler/compare-walks.py --ways`. The order of what is still open is in `docs/sc2-worker-ladder.md`, rung 1p.
 
 | Chunk | Found | Walks won / lost |
 |---|---|---|
@@ -20,7 +20,7 @@ What each chunk found. Its failed ideas are in the table above, by number. The c
 | G2b | SC2 pushes off one side of a footprint after the other ("Nobody comes nearer", below) | 19 / 0 |
 | D3 | A point that is not the last is let go of on arrival only | 13 / 0 |
 | G2a | Half a step when the push makes it longer than 720 fp | 15 / 0 |
-| G3 | Our reading: three workers were sent on while they moved | 3 / 0 |
+| G3 | Our reading: three workers were sent on while they moved [by our recorder, not by SC2: note at chunk G3] | 3 / 0 |
 | L, M | A step longer than 720 fp by rounding alone is cut back to 720 | 29 / 0 |
 | N | On arrival the next point comes first, then the look whether the way is clear | 3 / 0 |
 | O, J1, J2 | Points nearer than 1024 fp to the one before are left out; one meaning of "the last point" | 81 / 0 |
@@ -46,7 +46,7 @@ What each chunk found. Its failed ideas are in the table above, by number. The c
 
 - The last row was on record all along. Neither `path-finder.py` nor `RecordedWalkReplayTest` reads such walks, because their order changes on the way. `profiler/sent-on-walks.py` does. Without a live opponent the share is no better: 454 of 1323.
 - So "4 of 4744 open" is true only of walks under one order: from the nexus to a patch, and home.
-- A worker SC2 sends on at a dock starts again from rest. (Three were sent on in mid-walk and kept their speed: chunk G3 below.) One that we order on in mid-walk keeps its speed and turns at once. In 352 of the 3558 no way of starting gives the first step, so its aim is wrong there too.
+- A worker SC2 sends on at a dock starts again from rest. (Three were sent on in mid-walk and kept their speed: chunk G3 below.) [Wrong, found 2026-12-29: that was the recorder's order, not SC2's.] One that we order on in mid-walk keeps its speed and turns at once. In 352 of the 3558 no way of starting gives the first step, so its aim is wrong there too.
 - *Seen, not explained.* From P0 to P5 SC2 walks up to the point below P0's lower right corner and takes the next point on arrival; the script lets go of it as soon as the target is in sight. From P7 to P6 SC2 steers for a point below P7's lower left corner that is not on the script's way. From P0 and P3 to P7 no mesh point of the script fits on many loops. 207 of the 840 are off by 1 fp only, mostly at points never needed before, so the rounding of points is wrong there.
 
 ## When SC2 lets go of the last point (measured before the repair)
@@ -276,7 +276,7 @@ With the choice read off the recording 10 walks would come right now: P5 to P6 f
 
 ## Chunk G3: three wrong first steps were our reading
 
-*Chunk G3 (2026-12-27): three wrong first steps were our reading.* In `aband-chain-q12` 162, `aband-chain-q20` 162 and `aband-chain-q20b` 158 a worker leaves the nexus towards one patch, takes one step of 40 fp, and is then sent to P6 by SC2 while it moves. The check let it start from rest, so 39 fp were missing. With the speed it had, all three first steps are exact. Of the 3558 walks SC2 sent on these are the only ones that begin with a step of 79 fp. So SC2 itself can send a worker on in mid-walk; it keeps its speed then, as after our own order.
+*Chunk G3 (2026-12-27): three wrong first steps were our reading.* In `aband-chain-q12` 162, `aband-chain-q20` 162 and `aband-chain-q20b` 158 a worker leaves the nexus towards one patch, takes one step of 40 fp, and is then sent to P6 by SC2 while it moves. The check let it start from rest, so 39 fp were missing. With the speed it had, all three first steps are exact. Of the 3558 walks SC2 sent on these are the only ones that begin with a step of 79 fp. So SC2 itself can send a worker on in mid-walk; it keeps its speed then, as after our own order. [Wrong, found 2026-12-29: the recorder sent these workers to P6. The six files without an enemy say so, `abandonTag` and `abandonTo`. SC2 is not known to send a worker on in mid-walk.]
 
 ## Chunk L, with M: a step longer than 720 fp by rounding alone is cut back
 

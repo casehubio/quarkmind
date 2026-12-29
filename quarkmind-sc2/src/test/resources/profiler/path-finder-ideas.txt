@@ -35,3 +35,17 @@
 49 | corners on the side of a patch of the other kind are left out of the small patches, whatever the order | won 49 | lost 31 | wrong loops -486
 51 | the search runs from the target back and ends as soon as it touches the worker's triangle | won 31 | lost 87 | wrong loops +301
 55 | a point is reached when its distance in whole fp is less than the last step's | won 0 | lost 2 | wrong loops +2
+4 | going into the target by a side that stands against another footprint costs 1000 fp more | won 6 | lost 41 | wrong loops +852
+19 | a new path is taken only when it puts another point before the old one | won 0 | lost 60 | wrong loops +1770
+19 | a new path is taken only when its first point is in sight | won 0 | lost 57 | wrong loops -44
+24 | a line is clear only if it crosses every shortened edge on its way | won 1 | lost 1723 | wrong loops +35787
+26 | a footprint the worker stands close to, up to 1100 fp, does not block a line | won 0 | lost 539 | wrong loops +726
+56 | the ends of the edges are shortened along the edge only, never pushed off the footprint | won 0 | lost 1122 | wrong loops +6400
+58 | a line counts only up to the target's edge, not to its centre | won 0 | lost 32 | wrong loops +871
+59 | a point is let go of at a fixed 395 fp | won 0 | lost 353 | wrong loops +567
+60 | corners of the target on the side of any patch are left out, not only of an earlier one | won 32 | lost 241 | wrong loops +1675
+61 | the ground's edge comes into the mesh before the footprints | won 0 | lost 9 | wrong loops +27
+61 | the ground's edge runs anticlockwise | won 0 | lost 18 | wrong loops +54
+62 | the search ends in the left one of two triangles that hold the target's centre | won 3 | lost 49 | wrong loops +765
+65 | the push goes right, top, left, bottom, each side with both its corners | won 0 | lost 15 | wrong loops +19
+65 | the push goes top, left, bottom, right, the corner between right and top left to the right side | won 0 | lost 11 | wrong loops +14
