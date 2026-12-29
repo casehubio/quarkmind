@@ -2510,7 +2510,7 @@ Perfect correlation: 3 of 3 north-face docks follow a two-hop bounce through (13
 ### Pickup positions and patch facing (#832, #833)
 
 **SC2 pickup positions (#832 investigation, confirmed stationary):** The walk ends on the first loop inside the outline, while the worker is still moving (§0, rung 1a). From then on it does not move until the harvest is done (carrying shows 46 loops after the arrival loop) and for the 8-loop pause after it. Per-loop data:
-- Narrow-side approach: stops at 0.856u from patch center (Minkowski predicts 0.875u, Δ=2.2%)
+- Narrow-side approach: stops at 0.856u from patch center (the outline lies at 0.875u; the walk ends on the first loop INSIDE it, up to one step further in, §0 rung 1a. No gap in the model)
 - Wide-side approach: stops at 1.452u from patch center (Minkowski predicts 1.375u, Δ=5.6%)
 
 **Patch facing (#833 investigation):** Player-side TorchesAIE patches face 0° (146/154), opponent's 8 face 270° (y-mirror). The fixed half sizes 1.0 along x and 0.5 along y are right for 0° facing. Recording tests for AcropolisLE and TritonLE exist and need SC2.

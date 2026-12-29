@@ -66,7 +66,7 @@
 - **Game code:** one worker is exact on all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). Of 9804 walks under one order, recorded without an enemy, 9736 are exact; the other 68 are listed in `walk-differences-noenemy.txt`: 62 from the right of P3 (`p3-right-*`), 3 from patch to patch, `corner-s1` on both bases and one walk of `mineral-16w-bot-a`.
 - **No rule for a single walk.** The path finder is one rule for all walks. A walk that is still wrong waits for the reason; it gets no rule of its own.
 - **Order (decided 2026-12-24):** all walking exact first, then patch choice and economy. A pinned difference is an open gap, never an accepted result. Rung 2a (#924, workers that left one loop late) was put before #918 on 2026-12-28 and is done. Then, also decided on 2026-12-28, the choice of patch before #918: rung 3 (#903) first, because it has a fresh lead and holds most of what still differs at the game start, then rung 2 (#902), then #918 (train times, saving for a Hatchery: its effect is easier to measure once the workers go where SC2's go), then the rest of the ladder.
-- **Working branches:** `issue-916-one-rule-round-corners`, cut from `main` on 2026-12-26, and `issue-924-leave-on-sc2s-loop` on top of it. Everything before them is on `main`.
+- **Working branch:** `issue-925-choice-of-patch-3-and-more`, cut from `main` on 2026-12-29. Everything before it (#916, #924, #903) is on `main`.
 
 Update this section at the end of every session: score before and after, next step. Replace, do not add: what was found goes to the physics doc, what is left goes under its rung.
 
