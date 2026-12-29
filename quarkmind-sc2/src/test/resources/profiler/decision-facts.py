@@ -58,13 +58,24 @@ FACTS = {
     'choice: clear before blocked': ('At the same whole number the one with the clear line. A line is blocked when it goes through another '
                                      "footprint, that of the worker's own patch too, and comes out on open ground before it is there.", 315, 0),
     'choice: blocked counts one more': ('A patch with a blocked line that is taken before a clear one would also win at one whole number more. '
-                                        'So one more is the least it counts. How much it does count has no rule.', 2048, 0),
+                                        'So one more is the least it counts. How much it does count is not known.', 2048, 0),
+    'choice: one rank, bottom base': ('One blocked patch seen from one exact position, over all sweeps: every choice says how high or how low its rank '
+                                      'can be. Counted are those bounded on both sides; for means that one fixed rank fits.', 46, 0),
+    'choice: one rank, top base': ('The same on the top base, where SC2 changes the rank during a game: no rule by position can hold there.', 47, 24),
     'choice: scan of the map': ('Still the same, both lines clear: rows two tiles high by y, then by x, the lowest first.', 358, 0),
 }
 # The choice of patch by the findings above and by ideas that failed, on the 2920 choices of the sweeps: (what it is, picks right, wrong).
 # Look here before trying one. None of them is a rule of SC2, and fewer wrong picks do not make a fitted number one.
 IDEAS = {
     'rules': ('The rules as they stand, a blocked line counting one more. A blocked line has a part in all 266 wrong picks.', 2654, 266),
+    'rules, bottom base': ('The same, the bottom base alone.', 1398, 62),
+    'rules, top base': ('The same, the top base alone.', 1256, 204),
+    'memory of 80 loops': ('A patch counts as just mined for 80 loops, not 170.', 2562, 358),
+    'memory of 94 loops': ('For 94 loops. No more wrong than 170, so the sweeps do not say which it is.', 2654, 266),
+    'memory of 189 loops': ('For 189 loops. The same.', 2654, 266),
+    'memory of 200 loops': ('For 200 loops.', 2642, 278),
+    'touching footprints leave ground': ('A line that goes from one footprint straight into the next counts as coming out onto open ground.', 2477, 443),
+    'edges are open': ('A line that only touches a corner of a footprint or runs along its edge does not meet it.', 2652, 268),
     'own patch lets through': ("The footprint of the worker's own patch never blocks, and any other blocks even when the line leaves it straight "
                                'into the target. The emulator did this until 2026-12-29.', 2460, 460),
     'no memory': ('What was mined before does not matter.', 1744, 1176),
@@ -153,7 +164,17 @@ def is_blocked(a, to, patches, own=None):
                for t, (_, end) in inside.items())
 
 
-Choice = collections.namedtuple('Choice', 'tag empty ago blocked blocked_em distance scan listed')
+def is_blocked_if(a, to, patches, touching=False, edges=False):
+    """Two failed readings of the rule above: ground between touching footprints, or edges that do not belong to the footprint."""
+    along = lambda c: any(a[i] == patches[to][i] and abs(a[i] - c[i]) == half for i, half in ((0, 4096), (1, 2048)))
+    inside = {t: x for t, c in patches.items() if (x := crossing(a, patches[to], c)) and not (edges and t != to and (x[0] == x[1] or along(c)))}
+    if touching: return any(t != to and end <= inside[to][0] and not any(t2 != t and x[0] < end < x[1] for t2, x in inside.items())
+                            for t, (_, end) in inside.items())
+    return any(t != to and end < inside[to][0] and not any(t2 != t and x[0] <= end < x[1] for t2, x in inside.items())
+               for t, (_, end) in inside.items())
+
+
+Choice = collections.namedtuple('Choice', 'tag empty ago blocked blocked_em distance scan listed line touching edges')
 
 
 def choices(d, loops, workers, patches, goal, docked):
@@ -189,11 +210,33 @@ def choices(d, loops, workers, patches, goal, docked):
             if p == own or len(there) > 1 or there and left > 24: continue
             if any(goal(q) == p and not docked(q) and (t, l) in sent_on for t, q in others): continue
             found.append(Choice(p, not there, l - max((c for m, c in mined if m == p and c <= l), default=-9999), is_blocked(at, p, fp),
-                                is_blocked(at, p, fp, own), math.dist(at, fp[p]) / 4096, scan[p], listed.get(l, {}).get(p, 0)))
+                                is_blocked(at, p, fp, own), math.dist(at, fp[p]) / 4096, scan[p], listed.get(l, {}).get(p, 0), (at, fp[p]),
+                                is_blocked_if(at, p, fp, touching=True), is_blocked_if(at, p, fp, edges=True)))
         if new in [c.tag for c in found]: yield l, next(c for c in found if c.tag == new), [c for c in found if c.tag != new]
 
 
-def judge(taken, others, sweep, say, idea):
+def bounds(taken, others):
+    """What one choice says about the rank of a blocked patch, in whole tiles: (position and patch, 'most' or 'least', rank)."""
+    late, whole = lambda c: c.ago <= 170, lambda c: int(c.distance)
+    for o in others:
+        if late(o) != late(taken) or o.blocked == taken.blocked: continue
+        if taken.blocked: yield taken.line, 'most', whole(o) - (taken.scan > o.scan)
+        else: yield o.line, 'least', whole(taken) + (o.scan < taken.scan)
+
+
+def one_rank(cases):
+    """The findings "one rank": they need the choices of all recordings together."""
+    least, most, out = {}, {}, []
+    for base, line, side, rank in cases:
+        if side == 'least': least[base, line] = max(rank, least.get((base, line), rank))
+        else: most[base, line] = min(rank, most.get((base, line), rank))
+    for base, line in sorted(least.keys() & most.keys()):
+        fits = least[base, line] <= most[base, line]
+        out.append(['choice: one rank, %s base' % base, fits, 'from %s to %s' % tuple((x / 4096, y / 4096) for x, y in line)])
+    return out
+
+
+def judge(taken, others, sweep, say, idea, base):
     """One choice against every finding about the choice of patch."""
     if not all(taken.empty == o.empty for o in others): say('choice: empty dock first', taken.empty)
     fresh, just = lambda c: c.ago >= 190, lambda c: c.ago <= 150
@@ -212,6 +255,13 @@ def judge(taken, others, sweep, say, idea):
         if taken.blocked and not o.blocked: say('choice: blocked counts one more', (whole(taken) + 1, taken.scan) < (whole(o), o.scan))
     late = lambda c: c.ago <= 170   # how long it remembers is not measured exactly; the emulator takes 170
     for name, key in {'rules': lambda c: (late(c), whole(c) + c.blocked, c.scan),
+                      'rules, %s base' % base: lambda c: (late(c), whole(c) + c.blocked, c.scan),
+                      'memory of 80 loops': lambda c: (c.ago <= 80, whole(c) + c.blocked, c.scan),
+                      'memory of 94 loops': lambda c: (c.ago <= 94, whole(c) + c.blocked, c.scan),
+                      'memory of 189 loops': lambda c: (c.ago <= 189, whole(c) + c.blocked, c.scan),
+                      'memory of 200 loops': lambda c: (c.ago <= 200, whole(c) + c.blocked, c.scan),
+                      'touching footprints leave ground': lambda c: (late(c), whole(c) + c.touching, c.scan),
+                      'edges are open': lambda c: (late(c), whole(c) + c.edges, c.scan),
                       'own patch lets through': lambda c: (late(c), whole(c) + c.blocked_em, c.scan),
                       'no memory': lambda c: (whole(c) + c.blocked, c.scan),
                       'exact distance': lambda c: (late(c), c.distance + c.blocked),
@@ -253,7 +303,9 @@ def read(path):
              for t, rs in workers.items()}
     harvests(workers, goal, say)
     for l, taken, others in choices(d, loops, workers, patches, goal, docked):
-        judge(taken, others, name.startswith('sweep'), lambda finding, holds: say(finding, holds, l), lambda i, right: say('idea: ' + i, right, l))
+        judge(taken, others, name.startswith('sweep'), lambda finding, holds: say(finding, holds, l), lambda i, right: say('idea: ' + i, right, l),
+              'bottom' if bottom else 'top')
+        if name.startswith('sweep'): out += [['BOUND', ('bottom' if bottom else 'top', *b), name] for b in bounds(taken, others)]
     for tag, rs in workers.items():
         mined, late = None, None
         sent_on_again(rs, goal, say)
@@ -289,6 +341,7 @@ def read(path):
 def main():
     with open(HELD) as f: files = [l.strip() for l in f if l.strip() and not l.startswith('#')]
     with mp.Pool(min(8, os.cpu_count() or 1)) as pool: cases = [c for found in pool.map(read, files, chunksize=6) for c in found]
+    cases += one_rank([c[1] for c in cases if c[0] == 'BOUND'])
     wrong = ['a live enemy in ' + c[2] for c in cases if c[0] == 'LIVE ENEMY']
     for finding, (proves, held, against) in {**FACTS, **{'idea: ' + i: v for i, v in IDEAS.items()}}.items():
         mine = [c for c in cases if c[0] == finding]
