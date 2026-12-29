@@ -22,7 +22,7 @@ FINDER, TRIANGLES, PUSH = MAIN + 'PathFinder.java', MAIN + 'GroundTriangles.java
 LINE = MAIN + 'LineToPatch.java'
 CONFIG = 'quarkmind-sc2/src/main/resources/application.properties'
 # The slow tests run only when the quick ones stay green: one red test is enough for "held", and "not held" needs them all.
-QUICK = 'RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest'
+QUICK = 'RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest,TwoSentOnInOneLoopTest'
 SLOW = 'ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy,PathFinderTest'   # the last one alone reads walks sent on to another patch
 RUN = "mvn -q -o surefire:test@default-test -pl quarkmind-sc2 -Dtest='%s' -Dquarkus.http.test-port=0"
 CMD = RUN % QUICK + ' && ' + RUN % SLOW
@@ -90,6 +90,7 @@ RULES = [
     ('handover: who landed last mines first', SIM, '.min(Comparator.comparingDouble(w -> w.landedLoop))', '.max(Comparator.comparingDouble(w -> w.landedLoop))'),
     ('sent on: stands for a loop first', SIM, 'loopConsumed = isInsidePatchOutline(w.position, target.position);', 'loopConsumed = true;'),
     ('sent on: at the next patch already, there at once', SIM, 'loopConsumed = isInsidePatchOutline(w.position, target.position);', ''),
+    ('patch choice: a patch another worker was just sent to is free', SIM, 'if (claimed) {return false;}', ''),
     ('patch choice ignores whether the dock is empty', SIM, '                .thenComparing(Candidate::emptyDock, Comparator.reverseOrder())\n', ''),
     ('patch choice ignores the distance', SIM, '                .thenComparingInt(Candidate::wholeDistance)\n', ''),
     ('patch choice: a blocked line counts nothing', SIM, 'wholeDistance += 1;', 'wholeDistance += 0;'),
