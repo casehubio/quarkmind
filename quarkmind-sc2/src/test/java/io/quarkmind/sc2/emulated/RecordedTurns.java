@@ -211,9 +211,13 @@ final class RecordedTurns {
         }
     }
 
-    /** Whether the worker is at its patch from this row on. One that was sent on to a patch where it stood already is there one loop after its order. */
+    /**
+     * Whether the worker is at its patch from this row on. One that was sent on to a patch where it stood already is there one loop after its order.
+     * Who stands there on the first row landed at some time before, and what it decided then is not in the recording.
+     */
     boolean landsOn(final int row, final long worker) {
-        ArrivalDecisionTest.WS is = rows.get(row).get(worker), was = row == 0 ? null : rows.get(row - 1).get(worker);
+        if (row == 0) {return false;}
+        ArrivalDecisionTest.WS is = rows.get(row).get(worker), was = rows.get(row - 1).get(worker);
         if (!is.atDock() || justSentWhereItStands(worker, row)) {return false;}
         return was == null || !was.atDock() || !Objects.equals(was.target(), is.target()) || justSentWhereItStands(worker, row - 1);
     }

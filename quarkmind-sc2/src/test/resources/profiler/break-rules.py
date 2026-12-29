@@ -90,6 +90,7 @@ RULES = [
     ('handover: who landed last mines first', SIM, '.min(Comparator.comparingDouble(w -> w.landedLoop))', '.max(Comparator.comparingDouble(w -> w.landedLoop))'),
     ('sent on: stands for a loop first', SIM, 'if (isInsidePatchOutline(w.position, target.position)) {w.walkStartLoop', 'if (true) {w.walkStartLoop'),
     ('sent on: at the next patch already, there at once', SIM, '{w.walkStartLoop = currentLoop + 2;}', '{}'),
+    ('sent on: a worker taken off still counts as sent on when it goes to a patch again', SIM, '        w.rerouted         = false;\n        if (w.baseIndex < 0', '        if (w.baseIndex < 0'),
     ('own turn: every other worker is seen as it stands now', SIM, '(miner.handledLoop == currentLoop ? currentLoop : currentLoop - 1)', 'currentLoop'),
     ('own turn: every other worker is seen as on the loop before', SIM, '(miner.handledLoop == currentLoop ? currentLoop : currentLoop - 1)', '(currentLoop - 1)'),
     ('own turn: a miner that has finished is still there', SIM, 'finished = left <= 1;', 'finished = false;'),

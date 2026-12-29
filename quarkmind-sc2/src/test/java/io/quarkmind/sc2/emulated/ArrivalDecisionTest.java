@@ -54,11 +54,11 @@ class ArrivalDecisionTest {
         Files.readAllLines(PROFILER_DIR.resolve("path-finder-recordings.txt")).stream().filter(l -> !l.isBlank() && !l.startsWith("#"))
              .map(l -> PROFILER_DIR.resolve(l.strip())).filter(ArrivalDecisionTest::hasArrivals).sorted().forEach(files::add);
         compare(files, """
-                arrivals at a taken dock 12631
-                one worker there, 24 loops or fewer left: same 2835, differs 21, not known 0
-                one worker there, 25 left: same 149, differs 0, not known 5
-                one worker there, 26 or more left: same 5550, differs 0, not known 50
-                two or more there: same 4001, differs 1, not known 19
+                arrivals at a taken dock 12548
+                one worker there, 24 loops or fewer left: same 2816, differs 21, not known 0
+                one worker there, 25 left: same 147, differs 0, not known 5
+                one worker there, 26 or more left: same 5517, differs 0, not known 48
+                two or more there: same 3974, differs 1, not known 19
                 no acceptable patch left: 1316""", """
                 02 workers on map: same 168, differs 0, not known 0
                 03-05: same 305, differs 18, not known 39

@@ -965,25 +965,23 @@ class WorkerSimulation {
      */
     private void landed(SimulatedWorker w, double currentLoop) {
         w.landedLoop = currentLoop;
-        if (!w.assignedPatch.miners.isEmpty()) {
-            List<MineralPatch> patches    = bases.get(w.baseIndex).patches();
-            int                currentIdx = patches.indexOf(w.assignedPatch);
-            PatchInfo[]        pInfos     = buildPatchInfos(patches, w, currentLoop);
-            ArrivalDecision    decision   = evaluateArrival(w.position, currentIdx, pInfos);
-            if (decision.leave()) {
-                if (rerouteCallback != null) {
-                    PatchInfo self = pInfos[currentIdx];
-                    rerouteCallback.onReroute(w.tag, currentLoop, currentIdx, decision.targetPatchIndex(), self.harvesterLr(), self.workersAtDock(), self.totalWorkers() + 1);
-                }
-                MineralPatch target = patches.get(decision.targetPatchIndex());
-                w.assignedPatch = target;
-                w.rerouted      = true;
-                setTargetWithPathFp(w, miningTargetFp(target, w));
-                rerouteCount++;
-                // A walk that leads nowhere takes a loop too: one that stands at the next patch already is there two loops from now, 12 of 12.
-                if (isInsidePatchOutline(w.position, target.position)) {w.walkStartLoop = currentLoop + 2;}
-                return;
+        List<MineralPatch> patches    = bases.get(w.baseIndex).patches();
+        int                currentIdx = patches.indexOf(w.assignedPatch);
+        PatchInfo[]        pInfos     = buildPatchInfos(patches, w, currentLoop);
+        ArrivalDecision    decision   = evaluateArrival(w.position, currentIdx, pInfos);
+        if (decision.leave()) {
+            if (rerouteCallback != null) {
+                PatchInfo self = pInfos[currentIdx];
+                rerouteCallback.onReroute(w.tag, currentLoop, currentIdx, decision.targetPatchIndex(), self.harvesterLr(), self.workersAtDock(), self.totalWorkers() + 1);
             }
+            MineralPatch target = patches.get(decision.targetPatchIndex());
+            w.assignedPatch = target;
+            w.rerouted      = true;
+            setTargetWithPathFp(w, miningTargetFp(target, w));
+            rerouteCount++;
+            // A walk that leads nowhere takes a loop too: one that stands at the next patch already is there two loops from now ("sent on again", 10 of 10).
+            if (isInsidePatchOutline(w.position, target.position)) {w.walkStartLoop = currentLoop + 2;}
+            return;
         }
         tryStartMining(w, currentLoop);
         if (w.assignedPatch.miners.contains(w)) {return;}
@@ -1146,6 +1144,7 @@ class WorkerSimulation {
     private void assignToNearestPatch(SimulatedWorker w, double currentLoop) {
         w.waitingSinceLoop = 0;   // nothing of the trip before is left
         w.walkStartLoop    = 0;
+        w.rerouted         = false;
         if (w.baseIndex < 0 || w.baseIndex >= bases.size()) {
             w.task = WorkerTask.IDLE;
             return;

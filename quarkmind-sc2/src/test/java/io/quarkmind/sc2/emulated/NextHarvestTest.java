@@ -131,11 +131,14 @@ class NextHarvestTest {
         assertNotEquals(0, cases);
     }
 
-    /** Nothing of the old trip is left on a worker that was taken off and is sent to a patch again: it does not wait there yet, and it does not stand still first. */
+    /**
+     * Nothing of the old trip is left on a worker that was taken off and is sent to a patch again: it does not wait there yet, it does not stand
+     * still first, and it does not count there as one that was sent on from another patch.
+     */
     @org.junit.jupiter.api.Test
     void aWorkerTakenOffAndSentAgainStartsAfresh() {
         List<String> wrong   = new ArrayList<>();
-        int          waited  = 0, stood = 0;
+        int          waited  = 0, stood = 0, sentOn = 0;
         for (int stop = 5; stop < 60; stop++) {
             WorkerSimulation sim = started(24, true);
             for (int t = 0; t < stop; t++) {sim.tick(t * (double) SimulatedWorker.LOOPS_PER_TICK);}
@@ -143,16 +146,20 @@ class NextHarvestTest {
             for (SimulatedWorker w : sim.allWorkers()) {
                 if (w.waitingSinceLoop > 0) {waited++;}
                 if (w.walkStartLoop > now) {stood++;}
+                if (w.rerouted) {sentOn++;}
             }
             sim.pauseAllWorkers();
             sim.syncMineralWorkersFromGt(new int[]{24});
             for (SimulatedWorker w : sim.allWorkers()) {
-                if (w.waitingSinceLoop > 0 || w.walkStartLoop > now) {wrong.add("tick " + stop + ": " + w.tag + " waits since " + w.waitingSinceLoop + ", walks from " + w.walkStartLoop);}
+                if (w.waitingSinceLoop > 0 || w.walkStartLoop > now || w.rerouted) {
+                    wrong.add("tick " + stop + ": " + w.tag + " waits since " + w.waitingSinceLoop + ", walks from " + w.walkStartLoop + ", was sent on " + w.rerouted);
+                }
             }
         }
         assertEquals(List.of(), wrong);
         assertNotEquals(0, waited);
         assertNotEquals(0, stood);
+        assertNotEquals(0, sentOn);
     }
 
     private static WorkerSimulation started(int workers, boolean bottom) {

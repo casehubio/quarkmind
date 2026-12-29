@@ -267,7 +267,6 @@ patch group-8w-p0-top-b-run1.json L85 from P7 SC2=P3 EM=P1 or P3
 patch mineral-16w-bot-a-run1.json L3517 from P1 SC2=P3 EM=P6
 patch mineral-16w-top-a-run1.json L3630 from P7 SC2=P4 EM=P5
 patch mineral-16w-top-a-run1.json L4208 from P1 SC2=P2 EM=P4
-hi mineral-24w-bot-a-run1.json L4401 lr=38 SC2=stay EM=not known
 hi mineral-24w-bot-a-run1.json L4403 lr=45 SC2=stay EM=not known
 2+ mineral-24w-bot-a-run1.json L4409 SC2=leave EM=not known
 patch mineral-24w-bot-a-run1.json L4409 from P2 SC2=P0 EM=P0 or P6
@@ -324,7 +323,6 @@ patch production-ramp-36w-top-a-run1.json L4867 from P6 SC2=P1 EM=P5
 patch production-ramp-36w-top-a-run1.json L6298 from P6 SC2=P0 EM=P5
 patch production-ramp-36w-top-a-run1.json L6347 from P6 SC2=P0 EM=P5
 late production-ramp-36w-top-a-run1.json L6598 SC2=leaves after 2 loops EM=at once
-hi rebalance-kill1of4-bot-a-run1.json L70 lr=Infinity SC2=stay EM=not known
 lo rebalance-kill1of4-top-a-run1.json L311 lr=9 SC2=leave EM=stay
 patch reroute-4w1p-bot-a-run1.json L79 from P2 SC2=P4 EM=P0 or P4
 patch reroute-4w1p-top-a-run1.json L79 from P7 SC2=P6 EM=P0 or P6
