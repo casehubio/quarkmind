@@ -71,7 +71,7 @@ WebSocket.
 |---|---|---|
 | E1 | Unit movement, probe mineral harvesting, build times, `EmulatedGame`/`EmulatedEngine` infrastructure | ✅ |
 | E2 | Vector-based movement, scripted enemy wave at frame 200, full intent handling, cost deduction, `EmulatedConfig` live config panel | ✅ |
-| E3 | Shields/maxShields on `Unit`, two-pass simultaneous combat resolution, `SC2Data.damagePerTick`/`attackRange`/`maxShields`, unit death | ✅ |
+| E3 | Shields/maxShields on `Unit`, two-pass simultaneous combat resolution, `SC2Data.damagePerTick` (today `damagePerAttack`)/`attackRange`/`maxShields`, unit death | ✅ |
 | E4 | Enemy active AI — `PlayerState`×2 symmetric architecture, `EnemyBehavior`, `EnemyStrategyLibrary` (9 strategies + REACTIVE), `TechTree`, `ReactiveStrategy` | ✅ |
 | E5 | Pathfinding + terrain — A* on tile map, terrain-aware edge costs (RAMP=1.5×), sub-tile LOS path smoothing, SC2BotAgent CDI bean with `TerrainProvider` injection. Superseded by NavMesh paths (#805) | ✅ |
 | E6 | Building collision — `enforceWall()` extended with circular building footprints; `SC2Data.buildingRadius(BuildingType)`; entry-only semantics; always active (independent of terrain grid). Superseded by rectangular footprints, `SC2Data.buildingFootprint()` (#733) | ✅ |
@@ -136,8 +136,8 @@ replay-driven plugin evaluation.
 
 ## Open Questions
 
-- `SC2Engine.tick()` ownership — who owns the tick loop when real SC2 is
-  connected? Scheduler-driven vs engine-driven. Open since Phase 0.
+- `SC2Engine.tick()` ownership — decided: with real SC2 the transport owns the
+  clock, and `tick()` and `dispatch()` do nothing there (Javadoc of `SC2Engine`).
 - `HttpSC2Engine` protocol: REST vs gRPC? Streaming game state suggests gRPC,
   but REST is sufficient at 500ms tick rates. Deferred.
 - Phase 6 — what's "close enough" for combat? Depends on the use case (plugin

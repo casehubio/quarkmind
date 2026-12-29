@@ -3,7 +3,7 @@
 ## Active Sources (data acquired)
 
 ### SC2EGSet (71 tournaments)
-- **Location:** `data/sc2egset/` (75 tournament dirs after Spawning Tool additions)
+- **Location:** `data/sc2egset/` (71 ZIPs; 75 tournament dirs after Spawning Tool additions, which hold no NPZ today; the 26 `blizzard_ladder_*` dirs beside them do)
 - **Format:** Pre-processed JSON inside nested ZIPs
 - **Pipeline:** `prepare_real_data.py`
 - **Size:** ~17,930 replays
@@ -11,7 +11,7 @@
 
 ### Spawning Tool Packs (6 of 6 tournaments)
 - **Location:** `data/replay_packs/` (one folder per tournament, most also as ZIP)
-- **Downloaded:** 2025_DreamHack_Dallas (64), 2025_Esports_World_Cup (113), 2025_FEL_Cracow (77), 2025_HomeStory_Cup_XXVII (61), 2026_HomeStory_Cup_XXVIII, 2026_HomeStory_Cup_XXIX. Also in this folder: 2018_IEM_PyeongChang, 2020_ASUS_ROG_Online
+- **Downloaded:** 2025_DreamHack_Dallas (64), 2025_Esports_World_Cup (113), 2025_FEL_Cracow (77), 2025_HomeStory_Cup_XXVII (61), 2026_HomeStory_Cup_XXVIII (88), 2026_HomeStory_Cup_XXIX (54 of about 160). Also in this folder, from SC2ReSet: 2018_IEM_PyeongChang (62), 2020_ASUS_ROG_Online (107)
 - **Format:** Raw .SC2Replay files in ZIPs or folders
 - **Pipeline:** `prepare_replay_pack.py`
 - **Acquired:** 2026-09-25 (issue #312)
@@ -22,15 +22,15 @@
 - **Used by:** Java calibration tests only (not in Python training pipeline)
 
 ### Blizzard Ladder Packs
-- **Location:** `data/replay_packs/blizzard_ladder/`, versions 4.9.1, 4.9.2, 4.9.3 and 4.10.1. Reconstituted: 4.9.3 and 4.10.1
-- **What:** Hundreds of thousands of anonymous 1v1 ladder replays per game version
+- **Location:** `data/replay_packs/blizzard_ladder/`, versions 4.9.1, 4.9.2, 4.9.3 and 4.10.1. Reconstituted JSON is kept for 4.9.3 and 4.10.1; 4.9.1 and 4.9.2 were processed in chunks, whose JSON is deleted after each chunk
+- **What:** Anonymous 1v1 ladder replays: 641,922 (4.9.1), 928,214 (4.9.2), 148,640 (4.9.3), 2,837 (4.10.1)
 - **API:** `download_replays.py` from [s2client-proto](https://github.com/Blizzard/s2client-proto/tree/master/samples/replay-api)
 - **Auth:** Blizzard Developer Portal account — register at [dev.battle.net](https://dev.battle.net)
 - **Credentials:** Client key + secret from "My Account" page
 - **Command:** `python download_replays.py --key=<key> --secret=<secret> --version=<version> --replays_dir=<dir> --extract`
 - **EULA:** Files password-protected with `iagreetotheeula`
 - **Version list:** `s2client-proto/buildinfo/versions.json`
-- **Pipeline:** `prepare_replay_pack.py` (same as Spawning Tool — raw .SC2Replay)
+- **Pipeline:** `batch_reconstitute.py`: the Java test `ReconstitutionExportTest` writes JSON, `prepare_replay_pack.py --format json` makes NPZ of it
 - **Why:** Ladder games have far more cheese/rush/all-in strategies than tournament data
 
 ## Pending Sources (APIs documented, not yet accessed)

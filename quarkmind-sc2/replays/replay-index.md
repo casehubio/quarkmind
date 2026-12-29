@@ -3,13 +3,13 @@
 Living index of replay datasets available for feeding into `ReplaySimulatedGame`.
 Update this file when new replays or datasets are downloaded.
 
-**Format:** Pre-processed JSON from SC2EGSet — no need to run `RepParserEngine`, the JSON already contains all tracker events, player data, and game metadata.
+**Format:** Datasets 1 and 8 are pre-processed JSON from SC2EGSet — no need to run `RepParserEngine`, the JSON already contains all tracker events, player data, and game metadata. All others are raw `.SC2Replay` files.
 
 ---
 
 ## How to Use
 
-The JSON files in each dataset contain the full event stream. Key fields:
+The JSON files in datasets 1 and 8 contain the full event stream. Key fields:
 - `ToonPlayerDescMap` — player names, races, results, SQ, APM
 - `trackerEvents` — `UnitBornEvent`, `PlayerStatsEvent`, `UpgradeEvent` etc. (frame-by-frame)
 - `header.elapsedGameLoops` — total game length (divide by 22.4 for seconds)
@@ -26,7 +26,7 @@ The JSON files in each dataset contain the full event stream. Key fields:
 **Format:** Nested ZIP → `*_data.zip` → `<hash>.SC2Replay.json`  
 **Game version:** 3.1.1.39948 (Legacy of the Void, January 2016)  
 **Total replays:** 30 | **Protoss games:** 21  
-**Matchups:** 8×PvP, 5×PvT/TvP, 4×PvZ/ZvP, 9×TvZ/ZvT  
+**Matchups:** 8×PvP, 9×PvT/TvP, 4×PvZ/ZvP, 9×TvZ/ZvT  
 **Maps:** Central Protocol, Dusk Towers, Lerilak Crest, Orbital Shipyard, Prion Terraces, Ruins of Seras, Ulrena  
 
 ### Players
@@ -47,25 +47,25 @@ The JSON files in each dataset contain the full event stream. Key fields:
 |---|---|---|---|---|---|---|---|---|
 | 1 | `095724b...` | TvP | Lerilak Crest | 6m22s | QF | ByuN vs Lilbow | ByuN | `early-game` `terran-aggression` `short` |
 | 2 | `b09eebe...` | TvP | Dusk Towers | 5m42s | QF | ByuN vs Lilbow | ByuN | `early-game` `terran-aggression` `short` |
-| 3 | `0e0b1a5...` | TvP | Orbital Shipyard | 10m51s | QF | ByuN vs Lilbow | ByuN | `mid-game` `pvt` |
-| 4 | `15ad08e...` | PvP | Dusk Towers | 5m38s | QF | MinChul vs sOs | sOs | `early-game` `pvp` `short` |
-| 5 | `1e8c6...` | PvP | Ruins of Seras | 12m06s | QF | sOs vs MinChul | sOs | `mid-game` `pvp` |
-| 6 | `...` | PvP | Orbital Shipyard | 7m55s | QF | sOs vs MinChul | sOs | `early-game` `pvp` |
-| 7 | `...` | ZvP | Dusk Towers | 10m28s | QF | Snute vs herO | herO | `mid-game` `pvz` |
-| 8 | `...` | ZvP | Lerilak Crest | 14m30s | QF | Snute vs herO | herO | `mid-game` `pvz` `protoss-wins` |
-| 9 | `...` | PvZ | Ruins of Seras | 4m14s | QF | herO vs Snute | Snute | `very-short` `pvz` `zerg-wins` |
-| 10 | `...` | PvZ | Central Protocol | 13m05s | QF | herO vs Snute | herO | `mid-game` `pvz` `protoss-wins` |
-| 11 | `...` | PvP | Orbital Shipyard | 5m34s | SF | herO vs sOs | herO | `early-game` `pvp` `short` |
-| 12 | `...` | PvP | Prion Terraces | 16m30s | SF | herO vs sOs | sOs | `late-game` `pvp` `long` |
-| 13 | `...` | PvP | Dusk Towers | 7m59s | SF | sOs vs herO | herO | `early-game` `pvp` |
-| 14 | `...` | PvP | Ruins of Seras | 5m43s | SF | sOs vs herO | sOs | `early-game` `pvp` `short` |
-| 15 | `...` | PvP | Lerilak Crest | 22m13s | SF | sOs vs herO | sOs | `late-game` `pvp` `very-long` |
-| 16 | `...` | PvT | Ruins of Seras | 21m13s | Final | sOs vs ByuN | sOs | `late-game` `pvt` `protoss-wins` `very-long` |
-| 17 | `...` | PvT | Dusk Towers | 9m31s | Final | sOs vs ByuN | ByuN | `mid-game` `pvt` `terran-wins` |
-| 18 | `...` | TvP | Prion Terraces | 9m38s | Final | ByuN vs sOs | sOs | `mid-game` `pvt` `protoss-wins` |
-| 19 | `...` | PvT | Orbital Shipyard | 6m53s | Final | sOs vs ByuN | sOs | `early-game` `pvt` `protoss-wins` |
-| 20 | `...` | TvP | Lerilak Crest | 5m36s | Final | ByuN vs sOs | ByuN | `early-game` `pvt` `terran-wins` `short` |
-| 21 | `...` | TvP | Central Protocol | 5m35s | Final | ByuN vs sOs | sOs | `early-game` `pvt` `protoss-wins` `short` |
+| 3 | `45add59...` | TvP | Orbital Shipyard | 10m51s | QF | ByuN vs Lilbow | ByuN | `mid-game` `pvt` |
+| 4 | `278b7a0...` | PvP | Dusk Towers | 5m38s | QF | MinChul vs sOs | sOs | `early-game` `pvp` `short` |
+| 5 | `fd62e9c...` | PvP | Ruins of Seras | 12m06s | QF | sOs vs MinChul | sOs | `mid-game` `pvp` |
+| 6 | `f0c7ed2...` | PvP | Orbital Shipyard | 7m55s | QF | sOs vs MinChul | sOs | `early-game` `pvp` |
+| 7 | `8a1f5c8...` | ZvP | Dusk Towers | 10m28s | QF | Snute vs herO | herO | `mid-game` `pvz` |
+| 8 | `407c8d1...` | ZvP | Lerilak Crest | 14m30s | QF | Snute vs herO | herO | `mid-game` `pvz` `protoss-wins` |
+| 9 | `a09e8be...` | PvZ | Ruins of Seras | 4m14s | QF | herO vs Snute | Snute | `very-short` `pvz` `zerg-wins` |
+| 10 | `b9411b1...` | PvZ | Central Protocol | 13m05s | QF | herO vs Snute | herO | `mid-game` `pvz` `protoss-wins` |
+| 11 | `421a88c...` | PvP | Orbital Shipyard | 5m34s | SF | herO vs sOs | herO | `early-game` `pvp` `short` |
+| 12 | `1a9aeda...` | PvP | Prion Terraces | 16m30s | SF | herO vs sOs | sOs | `late-game` `pvp` `long` |
+| 13 | `a1f0f8d...` | PvP | Dusk Towers | 7m59s | SF | sOs vs herO | herO | `early-game` `pvp` |
+| 14 | `74a6039...` | PvP | Ruins of Seras | 5m43s | SF | sOs vs herO | sOs | `early-game` `pvp` `short` |
+| 15 | `6f6b057...` | PvP | Lerilak Crest | 22m13s | SF | sOs vs herO | sOs | `late-game` `pvp` `very-long` |
+| 16 | `a0f9b25...` | PvT | Ruins of Seras | 21m13s | Final | sOs vs ByuN | sOs | `late-game` `pvt` `protoss-wins` `very-long` |
+| 17 | `f07816f...` | PvT | Dusk Towers | 9m31s | Final | sOs vs ByuN | ByuN | `mid-game` `pvt` `terran-wins` |
+| 18 | `15ad08e...` | TvP | Prion Terraces | 9m38s | Final | ByuN vs sOs | sOs | `mid-game` `pvt` `protoss-wins` |
+| 19 | `a1404d2...` | PvT | Orbital Shipyard | 6m53s | Final | sOs vs ByuN | sOs | `early-game` `pvt` `protoss-wins` |
+| 20 | `e8eea04...` | TvP | Lerilak Crest | 5m36s | Final | ByuN vs sOs | ByuN | `early-game` `pvt` `terran-wins` `short` |
+| 21 | `0e0b1a5...` | TvP | Central Protocol | 5m35s | Final | ByuN vs sOs | sOs | `early-game` `pvt` `protoss-wins` `short` |
 
 ### Good Games for Specific Scenarios
 
@@ -75,7 +75,7 @@ The JSON files in each dataset contain the full event stream. Key fields:
 | **Early aggression / short game** | QF ByuN vs Lilbow G1 (5m42s) | Fast bio pressure, good for testing crisis response |
 | **Long macro game** | SF sOs vs herO G5 (22m13s) | Full tech tree, late-game army compositions |
 | **PvP mirror** | SF sOs vs herO series | Pure Protoss vs Protoss, easier to map to our domain model |
-| **Timing attack** | QF herO vs Snute G1 (4m14s) | Very short — zerg all-in, good for spawn-enemy-attack scenario |
+| **Timing attack** | QF herO vs Snute G3 (4m14s) | Very short — zerg all-in, good for spawn-enemy-attack scenario |
 
 ---
 
@@ -148,7 +148,7 @@ The JSON files in each dataset contain the full event stream. Key fields:
 **Total tournaments:** 71 (2016 IEM 10 Taipei through 2024 StaraZagora BellumGens Elite)
 **Total replays:** ~17,930
 **Total size:** 18 GB (ZIPs + extracted directories)
-**Processed:** 234 NPZ training files via `sc2egset_extractor.py`
+**Processed:** nothing on disk (2026-12-29): the tournament folders are there but hold no NPZ. The 234 NPZ files under this path (26 folders `blizzard_ladder_*`, 9 files each) come from the Blizzard ladder replays. To process the ZIPs again: `prepare_real_data.py --force`
 **Coverage:** 9 years × 71 tournaments × all matchups — the most comprehensive SC2 tournament dataset available
 
 ### Year breakdown
@@ -182,7 +182,8 @@ XXIX comes from https://drive.google.com/drive/folders/1AV7QLHuVAK5TIueWD_wPnf-L
 
 ## Notes
 
-- All SC2EGSet files are **pre-processed JSON** — no need to use `RepParserEngine` or `scelight-s2protocol`. The JSON already has all tracker events extracted.
+- All SC2EGSet files are **pre-processed JSON** — no need to use `RepParserEngine`. The JSON already has all tracker events extracted.
+- Also on disk, not in git and not listed above: `replays/sc2egset/` (three ZIPs of dataset 8: 2016 IEM 10 Taipei, 2022 DH Masters Atlanta and Valencia) and `replays/own/` (one own game, build 96883)
 - Game loops ÷ 22.4 = game time in seconds (Faster speed is 22.4 game loops/second)
 - `SQ` (Spending Quotient) measures economic efficiency — higher = fewer wasted resources
 - Labels: `early-game` (<8 min), `mid-game` (8-15 min), `late-game` (>15 min), `very-long` (>20 min), `short` (<6 min)
@@ -196,7 +197,7 @@ XXIX comes from https://drive.google.com/drive/folders/1AV7QLHuVAK5TIueWD_wPnf-L
 **Local path:** `replays/aiarena_protoss/` (29 `.SC2Replay` files)  
 **Format:** Raw `.SC2Replay` — use `RepParserEngine.parseReplay(path)` to parse  
 **Game version:** Build 75689 (AI Arena's fixed SC2 LotV version)  
-**Parseable:** 22/29 (7 appear to be a newer build not yet in s2protocol .dat files)  
+**Parseable:** tracker events 29/29, game events (commands) 19/29. All 29 have the same build. See the last note of this dataset  
 **Maps:** Magannatha AIE, Torches AIE, Persephone AIE, Ley Lines AIE, Pylon AIE, Ultralove AIE, Incorporeal AIE  
 
 ### Bots
@@ -210,7 +211,7 @@ XXIX comes from https://drive.google.com/drive/folders/1AV7QLHuVAK5TIueWD_wPnf-L
 | **Tyckles** (ID=112) | Protoss | Long games — macro player, goes 44min |
 | **Zozo** (ID=496) | Protoss | Mix of results |
 
-### Parsed Replays (22 usable)
+### Parsed Replays (the 19 that parse completely)
 
 | File | Map | Duration | Matchup | Result | Labels |
 |---|---|---|---|---|---|
@@ -249,5 +250,5 @@ XXIX comes from https://drive.google.com/drive/folders/1AV7QLHuVAK5TIueWD_wPnf-L
 - **Nothing bot** has the most consistent build order — 4 games on similar maps, all ~8min wins. Load these as the "standard Protoss opening" baseline.
 - All maps are AI Arena season maps ("AIE" suffix) — different from ladder maps. Shouldn't matter for testing.
 - Build 75689 is within Scelight's supported range (max: 81009). ✅
-- 7 unparseable replays (ArgoBot_4721222, ArgoBot_4721231, puck_4720479, puck_4721234, Starlight_4721162, Tyckles_4721037, Zozo_4720215/17/32/36) — likely newer SC2 build. Add new .dat files to scelight-s2protocol when available.
+- 10 replays parse only without their game events (ArgoBot_4721222, ArgoBot_4721231, puck_4720479, puck_4721234, Starlight_4721162, Tyckles_4721037, Zozo_4720215, Zozo_4720217, Zozo_4721232, Zozo_4721236). It is not the build: they are 75689 like the others. `Protocol.decodeEventStream` meets an event type it does not know, and `RepParserEngine.parseReplay(path)` returns null. With `EnumSet.of(RepContent.TRACKER_EVENTS)`, as `ReplaySimulatedGame` does it, they parse. Checked 2026-12-29; why the event type is unknown is not found out.
 

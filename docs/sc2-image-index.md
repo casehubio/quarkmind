@@ -22,6 +22,11 @@ Use this before searching the web. Update it when new images are found or downlo
 | `sc2-nexus.jpg` | Liquipedia | 900×700 in-game render. Nexus — Protoss main base, glowing blue crystal core. Used in mdp04 blog entry. Maps to `BuildingType.NEXUS`. |
 | `visualizer-e2-zealots.png` | Screenshot | 800×680 canvas capture. Four Zealots advancing from spawn toward the nexus at frame 22. |
 | `visualizer-e3-combat.png` | Screenshot | 800×680 canvas capture. Zealot at the base engaging probes at frame 48, supply dropped 15→13. |
+| `e8-high-ground.png` | Screenshot | 800×680. Used in the blog entry on high ground (2026-04-16). |
+| `e9-fog-of-war.png` | Screenshot | 1300×700. Used in the blog entry on fog of war (2026-04-16). |
+| `e14-3d-visualizer-iso.png`, `e14-3d-visualizer-low.png` | Screenshot | 1200×800 each. The 3D visualizer from two camera angles (2026-04-21). |
+| `e15-showcase-sprites.png` | Screenshot | 1280×720. Terran sprites (2026-04-22). |
+| `replay-terrain-units.png` | Screenshot | 1600×900. A replay in the visualizer, terrain and units (2026-04-26). |
 | `sc2-marine.jpg` | Liquipedia | 900×700 in-game render. Marine — armoured Terran infantry, C-14 Gauss Rifle. Used in mdp05. Maps to `UnitType.MARINE`. |
 | `sc2-command-center.jpg` | Liquipedia | 900×700 in-game render. Command Center — Terran main base structure. Used in mdp05. Maps to `BuildingType.COMMAND_CENTER`. |
 
@@ -34,14 +39,14 @@ All images are in-game renders on neutral dark backgrounds, consistent style acr
 ### Workers & Scouting
 | Unit | Full-res URL | Notes |
 |---|---|---|
-| **Probe** | `https://liquipedia.net/commons/images/4/4f/SC2Probe.jpg` | 600px thumb available. Worker unit — relevant to `BasicEconomicsTask`, mining logic, supply. Our SimulatedGame starts with 12 of these. |
+| **Probe** | `https://liquipedia.net/commons/images/4/4f/SC2Probe.jpg` ✅ downloaded | 600px thumb available. Worker unit — relevant to `BasicEconomicsTask`, mining logic, supply. Our SimulatedGame starts with 12 of these. |
 | **Observer** | `https://liquipedia.net/commons/images/9/91/SC2Observer.jpg` | Scouting unit — maps to `ScoutingTask`, fog-of-war, terrain analysis phase. |
 
 ### Ground Combat
 | Unit | Full-res URL | Notes |
 |---|---|---|
-| **Zealot** | `https://liquipedia.net/commons/images/5/5c/SC2Zealot.jpg` ✅ downloaded | Melee, psi-blades, +8 supply. Our primary scenario target (`spawn-enemy-attack` spawns 2 zealots). Already in blog. |
-| **Stalker** | `https://liquipedia.net/commons/images/6/63/SC2Stalker.jpg` | Ranged blink unit. Spawned in `SpawnEnemyAttackScenario` alongside zealots. Dark teal energy coils — visually distinct from zealot. |
+| **Zealot** | `https://liquipedia.net/commons/images/5/5c/SC2Zealot.jpg` ✅ downloaded | Melee, psi-blades, costs 2 supply. Our primary scenario target (`spawn-enemy-attack` spawns 2 zealots and a stalker). Already in blog. |
+| **Stalker** | `https://liquipedia.net/commons/images/6/63/SC2Stalker.jpg` ✅ downloaded | Ranged blink unit. Spawned in `SpawnEnemyAttackScenario` alongside zealots. Dark teal energy coils — visually distinct from zealot. |
 | **Immortal** | `https://liquipedia.net/commons/images/e/ee/SC2Immortal.jpg` | Heavy assault mech. Hardened shields make it punishing to fight attrition-style — relevant for future combat simulation (`sc2-libvoxelbot`). Distinctive silhouette. |
 | **Colossus** | `https://liquipedia.net/commons/images/6/6c/SC2Colossus.jpg` | Massive walker — tall, spindly legs. The unit most visually unlike everything else. Good for "look what this thing can be" posts. In our `UnitType` enum as `COLOSSUS`. |
 
@@ -66,7 +71,7 @@ Consistent style: isometric renders, gold/blue Protoss aesthetic, dark floor.
 
 | Building | Full-res URL | Notes |
 |---|---|---|
-| **Nexus** | `https://liquipedia.net/commons/images/f/f8/SC2Nexus.jpg` | Main base structure. Our SimulatedGame starts with one. Relevant to any economic discussion (minerals, workers, recall ability). |
+| **Nexus** | `https://liquipedia.net/commons/images/f/f8/SC2Nexus.jpg` ✅ downloaded | Main base structure. Our SimulatedGame starts with one. Relevant to any economic discussion (minerals, workers, recall ability). |
 | **Pylon** | `https://liquipedia.net/commons/images/4/48/SC2Pylon.jpg` | Supply building, powers the Psionic Matrix. `BuildingType.PYLON`. Good for posts about supply management, `BasicEconomicsTask`. |
 | **Gateway** | `https://liquipedia.net/commons/images/9/99/SC2Gateway.jpg` | Primary unit production. `BuildingType.GATEWAY`. Relevant when we implement actual build order logic. |
 | **Cybernetics Core** | Look up: `https://liquipedia.net/starcraft2/Cybernetics_Core` | Enables Stalkers, Warp Gate. `BuildingType.CYBERNETICS_CORE`. Tech progression. |
@@ -85,7 +90,7 @@ Consistent style: isometric renders, gold/blue Protoss aesthetic, dark floor.
 | **Marine** | `https://liquipedia.net/commons/images/d/d8/SC2Marine.jpg` | ✅ downloaded. 900×700 in-game render. |
 | **Command Center** | `https://liquipedia.net/commons/images/b/b6/SC2CommandCenter.jpg` | ✅ downloaded. |
 | **Barracks** | `https://liquipedia.net/commons/images/0/04/SC2Barracks.jpg` | Not yet downloaded. Terran infantry production building. |
-| **Zerg Icon** | `https://liquipedia.net/commons/images/5/5e/ZergIcon.png` | Same. |
+| **Zerg Icon** | `https://liquipedia.net/commons/images/5/5e/ZergIcon.png` | Not downloaded, URL not checked. For comparison posts, multi-race context. |
 | **SC2 Logo** | Look up on Liquipedia | Full SC2 Wings of Liberty / LotV logo variants. |
 
 ---
@@ -156,4 +161,4 @@ Relevant when we implement map analysis (SC2MapAnalysis Python sidecar, influenc
 ### Terran and Zerg Icons (opportunistic)
 Useful if we write a post explaining why we chose Protoss, or covering the broader SC2 ecosystem.
 - **Trigger:** any post contrasting the three races
-- **Likely URLs:** `https://liquipedia.net/commons/images/3/33/TerranIcon.png` and `https://liquipedia.net/commons/images/5/5e/ZergIcon.png` (unverified — check before using)
+- **Likely URL:** `https://liquipedia.net/commons/images/5/5e/ZergIcon.png` (unverified — check before using). `https://liquipedia.net/commons/images/3/33/TerranIcon.png` returned 404

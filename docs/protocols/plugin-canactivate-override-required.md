@@ -14,7 +14,7 @@ created: 2026-06-03
 updated: 2026-06-14
 ---
 
-## Phase 1 pattern (current — casehub-core + QuarkMind TaskDefinition)
+## Phase 1 pattern (current — casehub-engine + QuarkMind TaskDefinition)
 
 `io.quarkmind.agency.task.TaskDefinition` splits plugin activation into two orthogonal contracts:
 
@@ -53,6 +53,8 @@ public Predicate<CaseContext> activateIf() {
     return ctx -> ctx.contains(QuarkMindCaseFile.READY);  // WRONG: already in requires()
 }
 ```
+
+**The code does not follow this yet:** `DroolsScoutingTask.activateIf()` checks READY, which its `requires()` already has.
 
 ## Historical context
 

@@ -7,15 +7,15 @@ applies_to: "DroolsStrategyTask, StarCraftStrategy.drl — any future StrategyTa
 severity: important
 refs:
   - docs/specs/2026-06-03-strategy-c2-scouting-intel-design.md
-violation_hint: "StrategyTask attacks while enemy units are currently visible but their scouting events have evicted from the 3-minute window, causing a real strategic mismatch"
+violation_hint: "ENEMY_POSTURE goes back to UNKNOWN after a posture was decided in this game, so StrategyTask attacks while enemy units are visible"
 created: 2026-06-04
 ---
 
 The strategy ATTACK rule fires when posture is neither `"ALL_IN"` nor under an active timing attack — including when posture is `"UNKNOWN"`. This is a deliberate design choice, not an oversight.
 
-## Why UNKNOWN can mean two different things
+## What UNKNOWN means
 
-`ENEMY_POSTURE = "UNKNOWN"` arises from:
+`ENEMY_POSTURE = "UNKNOWN"` had two sources; only the first is left:
 
 1. **Pre-contact** — no enemy units have been scouted yet (`unitBuffer` in `ScoutingSessionManager` is empty because nothing has been seen)
 2. ~~**Post-eviction** — units were scouted but `evict()` removed events older than `UNIT_WINDOW_MS` (3 minutes).~~ **Resolved by #300:** `DroolsScoutingTask` now caches the last DRL classification. Post-eviction UNKNOWN no longer occurs — the conclusion persists after evidence expires. `seenUnitTags` stickiness remains for build-order classification but no longer affects posture.

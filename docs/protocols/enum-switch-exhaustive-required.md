@@ -33,6 +33,6 @@ return switch (type) {
 
 This was discovered in #260 when `STRATEGY_TRANSITION` was added to `GameMomentType`. Both `CoachingTriggerBuilder.mapMomentToTier()` and `AdvisoryTriggerBuilder.mapMomentTypeToTrigger()` used `default -> null`, and the new value was silently dropped with no compiler warning. The fix converted both switches to exhaustive form.
 
-Not yet converted (2026-12-28): `SC2Data.morphSourceType`, `SC2Data.unitSupplyProvided`, `SC2Data.canTrainFrom`, `EconomyTracker.isEconomyBuilding`.
+Not yet converted (2026-12-29): `SC2Data.morphSourceType`, `SC2Data.unitSupplyProvided`, `SC2Data.canTrainFrom`, `SC2Data.trainedBy`, `EconomyTracker.isEconomyBuilding`, `ReactiveStrategy.counterFor`, `ReplayValidationHarness.raceFromWorkerType`, `CascadingPatternClassifier.unknownForRace`, `Sc2ReplayShared.defaultUnitHealth` and `defaultBuildingHealth`, `ActionTranslator.mapBuildAbility` and `mapTrainAbility`, `PlaybookSC2Adapter.mapUnitToSC2TypeId`, `isZergLarvaUnit`, `findProducerType` and `mapToSC2UnitTypeId`.
 
 The rule applies to switch expressions only (which require exhaustiveness). Switch statements do not — but switch statements returning values via assignment should be converted to switch expressions where possible to gain compiler enforcement.

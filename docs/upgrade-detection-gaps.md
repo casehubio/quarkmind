@@ -106,16 +106,16 @@ same base dispatch table (with 4.9.3 constants) handle any patch version.
 
 ### Remaining gaps (unmapped upgrades)
 
-These upgrades are not in the base dispatch table and require new abilLink discovery:
+These upgrades were missed on HSC XXVII. The last four are not in the dispatch table of `AbilityMapping` and require new abilLink discovery. The first four are in it (checked 2026-12-29); why they were missed there is not found out:
 
 | Upgrade | Oracle count | Building | Notes |
 |---|---|---|---|
 | PersonalCloaking | 3 | GhostAcademy | Uses ABIL_PROBE_BUILD path in 4.9.3 — offset breaks the collision |
-| LiberatorAGRangeUpgrade | 3 | StarportTechLab | Not mapped in 4.9.3 |
+| LiberatorAGRangeUpgrade | 3 | StarportTechLab | Mapped for 4.9.3 (idx 15) |
+| BansheeSpeed | 1 | StarportTechLab | Mapped for 4.9.3 (idx 9) |
+| HighCapacityBarrels | 1 | FactoryTechLab | Mapped for 4.9.3 (idx 1) |
 | Frenzy | 1 | UltraliskCavern | Not mapped in 4.9.3 (idx unknown) |
 | MedivacCaduceusReactor | 1 | StarportTechLab | Not mapped in 4.9.3 |
-| BansheeSpeed | 1 | StarportTechLab | Not mapped in 4.9.3 |
-| HighCapacityBarrels | 1 | FactoryTechLab | Not mapped in 4.9.3 |
 | LurkerRange | 1 | LurkerDen | Not mapped in 4.9.3 |
 | InterferenceMatrix | 3 | — | Raven ability usage, not building research |
 

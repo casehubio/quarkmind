@@ -1,6 +1,6 @@
 # Library & Ecosystem Research
 
-*Record of April 2026. Much of it has been decided since. What is used today: Key Dependencies in `docs/DESIGN.md`, `NATIVE.md` and the poms.*
+*Record of April 2026. Much of it has been decided since. What is used today: Key Dependencies in `docs/DESIGN.md`, `NATIVE.md` and the poms. From ocraft only `ocraft-s2client-protocol` is left; the connection to SC2 is our own `QuarkusSC2Transport` (#185).*
 
 **Date:** 2026-04-06  
 **Purpose:** Comprehensive survey of existing libraries, frameworks, and tools relevant to the StarCraft II Quarkus agent. To be referenced at each phase as we decide what to build vs. reuse.
@@ -33,7 +33,7 @@
 | **Last release** | December 2024 |
 | **Stars** | ~57 |
 | **License** | MIT |
-| **Maintainer** | Single developer (Piotr Picheta) |
+| **Maintainer** | Single developer |
 
 This is **the only JVM-native SC2 API client**. The SC2AI wiki and AI Arena both list it as the sole Java option. There are no Kotlin or Scala SC2 bot libraries — they could use ocraft via JVM interop.
 
@@ -198,7 +198,7 @@ try (KieSession ks = kieContainer.newKieSession()) {
 **Status: CHOSEN — Phase 3 implementation complete.**
 Implemented as `DroolsTacticsTask`: Drools fires once per tick to classify unit groups
 and emit an action library; Java A* (`GoapPlanner`) finds the cheapest action sequence
-per group. See `docs/superpowers/specs/2026-04-08-drools-goap-tactics-design.md`.
+per group. See `docs/specs/2026-04-08-drools-goap-tactics-design.md`.
 
 gdx-ai (§2.2) deferred — JVM-only dependency, no GraalVM reachability metadata.
 Revisit for Phase 4 pathfinding (`GameMap` / `PathingGrid`).

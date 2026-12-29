@@ -3,7 +3,7 @@ id: PP-20260528-612dee
 title: "Command extraction logic lives in dedicated extractor classes, not SimulatedGame subclasses"
 type: principle
 scope: repo
-applies_to: "Classes in io.quarkmind.sc2.mock"
+applies_to: "Classes in io.quarkmind.sc2.mock and io.quarkmind.sc2.replay"
 severity: guidance
 refs:
   - quarkmind-sc2/src/main/java/io/quarkmind/sc2/mock/IEM10CommandExtractor.java
