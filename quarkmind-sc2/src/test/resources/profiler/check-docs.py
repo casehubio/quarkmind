@@ -1,0 +1,113 @@
+"""Do the documents about SC2's physics still point at things that exist? (#928)
+  python3 check-docs.py          every reference that leads nowhere, exit code 1 when there is one
+It knows nothing about whether a sentence is true: that a rule holds is the matter of the tests a document names. It holds: tests and their methods, classes and their
+members, files, settings, commits, sections, passages named as §N "Title", and that every failed idea of decision-facts.py is named in a table row of these documents
+(the failed ideas of path-finder-ideas.py are held by compare-walks.py --check). Something that is not ours, or is named because it is gone, stands in OUTSIDE."""
+import importlib.util, os, re, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '../../../../..'))
+PHYSICS = 'docs/sc2-physics-constants.md'
+DOCS = [PHYSICS, 'docs/sc2-worker-ladder.md', 'docs/calibration-catalogue.md', 'docs/guides/emulator-calibration-process.md', 'docs/guides/test-catalog.md',
+        'docs/sc2-mesh-question.md', 'CLAUDE.md']
+OUTSIDE = {'sc2_pathing/sim/navmesh.py', 'docs/protocol.md', 'DetourPathCorridor.cpp', 'TorchesAIE_v4.SC2Map', 'ExecuteInfo.txt',
+           '../parent/docs/INDEX.md', '../parent/docs/brief/PLATFORM-BRIEF.md'}
+JDK = ('IdentityHashMap.', 'System.', 'TreeMap.', 'HashMap.', 'Math.', 'StrictMath.')
+BASELINES = {'rules', 'rules, bottom base', 'rules, top base', 'nothing acceptable: rules', 'its turn: rules', 'its turn: the same without that'}  # what the ideas are compared with
+
+
+def text_of(path): return open(os.path.join(ROOT, path), encoding='utf-8').read()
+
+
+def git(*words, given=None): return subprocess.run(["git", "-C", ROOT, *words], input=given, capture_output=True, text=True, check=True).stdout
+
+
+def tree():
+    """{file name: [paths]} of the repo, new files too."""
+    names = {}
+    for p in git("ls-files", "-co", "--exclude-standard").split("\n"):
+        if p and os.path.exists(os.path.join(ROOT, p)): names.setdefault(os.path.basename(p), []).append(p)
+    return names
+
+
+def java(names):
+    """{class: text of its file}, nested classes too."""
+    classes = {}
+    for f, paths in names.items():
+        if not f.endswith('.java'): continue
+        text = '\n'.join(text_of(p) for p in paths)
+        classes[f[:-5]] = text
+        for inner in re.findall(r'\b(?:class|record|interface|enum)\s+([A-Z]\w+)', text): classes.setdefault(inner, text)
+    return classes
+
+
+def plain(title): return re.sub(r'[`*]', '', title).strip(' .:').lower()
+
+
+def passages(text):
+    """Titles somebody can be sent to: headings, and what a paragraph, list entry or table row begins with in bold or italics."""
+    titles = [m.group(1) for m in re.finditer(r'^#{2,6} (.*)$', text, re.M)]
+    return [plain(t) for t in titles + [m.group(2) for m in re.finditer(r'^(?:[-|] |\d+\. )?(\*{1,2})(.+?)\1', text, re.M)]]
+
+
+def missing_commits(shas):
+    """Those git does not know. A clone without its history knows nothing, so it is not asked."""
+    if not shas or git("rev-parse", "--is-shallow-repository").strip() != "false": return set()
+    answers = git("cat-file", "--batch-check", given="".join(s + "^{commit}\n" for s in shas)).split("\n")
+    return {s for s, a in zip(shas, answers) if a.endswith(("missing", "ambiguous"))}
+
+
+def failed_ideas():
+    spec = importlib.util.spec_from_file_location('decision_facts', os.path.join(HERE, 'decision-facts.py'))
+    facts = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(facts)
+    return [idea for idea in facts.IDEAS if idea not in BASELINES]
+
+
+def leads_nowhere(q, names, classes, settings):
+    """What is wrong with one word in backticks, or None."""
+    if q in OUTSIDE or q.startswith(JDK): return None
+    a_file = re.fullmatch(r'[\w./-]+\.(java|py|md|json|txt|tsv|gz|properties|drl|xml|yaml|yml|csv|onnx)', q)
+    if a_file:
+        base = q.split('/')[-1]
+        if a_file.group(1) in ('xml', 'yaml', 'yml', 'csv', 'onnx'): return None
+        return None if base in names and ('/' not in q or any(p.endswith(q.lstrip('./')) for p in names[base])) else 'no file'
+    m = re.fullmatch(r'([A-Z]\w*(?:Test|IT))(?:[#.](\w+))?(?:\(\))?', q) or re.fullmatch(r'([A-Z]\w*[a-z]\w*)[#.](\w+)(?:\(\))?', q)
+    if m:
+        if m.group(1) not in classes: return 'no class'
+        return 'no member' if m.group(2) and not re.search(r'\b%s\b' % m.group(2), classes[m.group(1)]) else None
+    if re.fullmatch(r'(starcraft|quarkmind)(\.[a-z0-9-]+){2,}', q): return None if q in settings or q.split('.')[-1] in settings else 'no setting'
+    return None
+
+
+def main():
+    names, wrong = tree(), []
+    classes = java(names)
+    settings = ''.join(text_of(p) for f in ('application.properties', 'PhysicsConfig.java') for p in names.get(f, []))
+    physics = text_of(PHYSICS)
+    sections = {m.group(1) for m in re.finditer(r'^#{2,5} (\d+[a-z]?)\. ', physics, re.M)}
+    titles = passages(physics)
+    rows, commits = [], {}
+    for doc in DOCS:
+        fence = False
+        for n, line in enumerate(text_of(doc).split('\n'), 1):
+            if line.startswith('```'): fence = not fence
+            if fence: continue
+            if line.startswith('|'): rows.append(line)
+            for q in re.findall(r'`([^`\s]+)`', line):
+                what = leads_nowhere(q, names, classes, settings)
+                if what: wrong.append('%s:%d %s %s' % (doc, n, what, q))
+                if re.fullmatch(r"[0-9a-f]{8,12}", q) and re.search("[a-f]", q): commits.setdefault(q, []).append("%s:%d" % (doc, n))
+            for s in re.findall(r'§(\d+[a-z]?)', line):
+                if s not in sections: wrong.append('%s:%d no section §%s' % (doc, n, s))
+            for s, title in re.findall(r'§(\d+[a-z]?) "([^"]+)"', line):
+                if not any(plain(title) in t for t in titles): wrong.append('%s:%d no passage §%s "%s"' % (doc, n, s, title))
+    for sha in sorted(missing_commits(sorted(commits))): wrong.append("%s no commit %s" % (commits[sha][0], sha))
+    for idea in failed_ideas():
+        if not any('`%s`' % idea in r for r in rows): wrong.append('decision-facts.py: no table row names the failed idea "%s"' % idea)
+    for w in wrong: print(w)
+    print('%d references lead nowhere' % len(wrong))
+    return bool(wrong)
+
+
+if __name__ == '__main__': sys.exit(main())
