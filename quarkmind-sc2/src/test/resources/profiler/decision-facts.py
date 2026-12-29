@@ -53,6 +53,13 @@ FACTS = {
                                    'same patches.', 85, 4),
     'together: the same worker to the same patch': ('The same situations: each worker gets the same patch again. In 43 it does not, so who comes '
                                                     'first does not follow from the places, and no rule by place or distance can hold.', 46, 43),
+    'nothing acceptable: fewest workers': ('Two or more at the dock and no patch acceptable: a worker sent on alone goes to one with the fewest workers, '
+                                           'those at the dock and those sent there counted alike. Counted where the numbers differ. In 21 of the 30 '
+                                           'against it some patch has a miner with exactly 1 loop left.', 1106, 30),
+    'nothing acceptable: the nearest of them': ('Of those with equally many, both lines clear: the lowest whole number of tiles, then the scan of the map. '
+                                                'By pairs.', 1019, 42),
+    'nothing acceptable, one at the dock': ('The same with one worker at the dock it leaves. There the rule does not hold, and that it leaves at all goes '
+                                            'against "only when a patch is acceptable". Open (rung 2, #902).', 20, 40),
     'choice: empty dock first': ('Which patch a worker is sent on to, all recordings: one with nobody at its dock before one whose worker has '
                                  '24 loops or fewer left. All 13 against it have 10 or more workers; why is open.', 296, 13),
     'choice: not mined just before': ('The sweeps, one worker mines and one arrives, from here on: a patch not mined in the last 190 loops '
@@ -96,6 +103,13 @@ IDEAS = {
                              'Too short on 63 places of the bottom base, too long on none.', 2608, 312),
     'memory before empty dock': ('A patch not mined just before comes first, even with a worker at its dock. All recordings, pairs in which an '
                                  'empty patch was just mined and one with a worker was not.', 1, 68),
+    'nothing acceptable: rules': ('From here on all recordings, a worker sent on alone from a dock with two or more while no patch is acceptable. The rule '
+                                  'as it stands: fewest workers at the dock and sent there, then the nearest, a blocked line counting one more.', 1094, 86),
+    'nothing acceptable: a patch just mined comes last': ('Among those with equally many, as among acceptable patches.', 1092, 88),
+    'nothing acceptable: all that belong to a patch count': ('Also those on their usual way there or at the nexus, then empty dock first. The emulator did '
+                                                             'this until 2026-12-29.', 1017, 163),
+    'nothing acceptable: nobody sent there comes first': ('A patch nobody was sent to before any other, then the fewest at the dock.', 983, 197),
+    'nothing acceptable: one loop left is gone': ('A miner with 1 loop left does not count. SC2 does it both ways.', 1090, 90),
 }
 PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
 BY_TAG = {True: [3, 1, 0, 4, 5, 2, 6, 7], False: [3, 2, 4, 1, 6, 7, 5, 0]}   # bottom base or not
@@ -234,24 +248,28 @@ def way_lengths(at, patch):
     raise ValueError('no way to the patch')
 
 
-Choice = collections.namedtuple('Choice', 'tag empty ago blocked blocked_em distance scan listed line touching edges')
+Choice = collections.namedtuple('Choice', 'tag empty ago blocked blocked_em distance scan listed line touching edges docked sent left tied')
 
 
 def choices(d, loops, workers, patches, goal, docked):
-    """(loop, patch taken, those passed over) for every worker sent on that could choose. A patch can be chosen when no worker that was sent on
-    is on its way to it, and its dock is empty or its one worker has 24 loops or fewer left."""
+    """(loop, patch taken, those passed over, 0) for every worker sent on that had an acceptable patch: no worker that was sent on is on its way to
+    it, and its dock is empty or its one worker has 24 loops or fewer left. Only those are given. When there was none, all patches are given, and
+    the number of workers at the dock it leaves in place of 0; only when it is sent on alone in its loop, as with several each sees those before it."""
     fp = {t: (round(c[0] * 4096), round(c[1] * 4096)) for t, c in patches.items()}
     scan = {t: i for i, t in enumerate(sorted(patches, key=lambda t: (patches[t][1] // 2, patches[t][0])))}
     listed = {o['gameLoop']: {t: i for i, t in enumerate(o['rawOrder'])} for o in d.get('patchObservations') or [] if 'rawOrder' in o}
     mined = [(h['patchTag'], h['arriveLoop'] + 46) for t in d.get('trials') or [] for h in t.get('holders') or [] if h.get('arriveLoop', -1) >= 0]
-    sent_on, cargo, leaves = set(), collections.defaultdict(list), []
+    sent_on, cargo, leaves, home = set(), collections.defaultdict(list), [], {}
     for tag, rs in workers.items():
         landed, on_the_way = None, False
+        last = min(patches, key=lambda p: math.dist((rs[0]['x'], rs[0]['y']), patches[p])) if rs[0]['carrying'] else None
         for i, r in enumerate(rs):
             before = rs[i - 1] if i else None
             if before and r['carrying'] and not before['carrying'] and goal(before):
                 gap = r['gameLoop'] > before['gameLoop'] + 1   # the rows of a sweep have gaps: the harvest ended in one
                 mined.append((goal(before), landed + 46 if gap and landed is not None else r['gameLoop']))
+                last = goal(before)
+            if r['carrying']: home[tag, r['gameLoop']] = last   # the patch it comes back to
             if r['carrying'] and not (before and before['carrying']): cargo[tag].append(r['gameLoop'])
             if before: on_the_way = not before['carrying'] and (on_the_way or before.get('orderTargetTag') != r.get('orderTargetTag'))
             if on_the_way: sent_on.add((tag, r['gameLoop']))
@@ -260,19 +278,46 @@ def choices(d, loops, workers, patches, goal, docked):
             elif arrives: landed = r['gameLoop']
             new = next((goal(q) for q in rs[i + 1:i + 4] if q['gameLoop'] <= r['gameLoop'] + 3 and goal(q) not in (None, goal(r))), None)
             if arrives and new: leaves.append((r, new))
+    taken_dock = lambda r: any(t != r['tag'] and goal(q) == goal(r) and docked(q) for t, q in loops[r['gameLoop']].items())
+    leaves = [(r, new) for r, new in leaves if taken_dock(r)]
+    in_loop = collections.Counter(r['gameLoop'] for r, _ in leaves)
     for r, new in leaves:
         l, own, at, found = r['gameLoop'], goal(r), (round(r['x'] * 4096), round(r['y'] * 4096)), []
         others = [(t, q) for t, q in loops[l].items() if t != r['tag'] and goal(q)]
-        if not any(goal(q) == own and docked(q) for _, q in others): continue
         for p in patches:
+            if p == own: continue
             there = [t for t, q in others if goal(q) == p and docked(q)]
             left = min((c - l for t in there for c in cargo[t] if l < c <= l + 100), default=99)
-            if p == own or len(there) > 1 or there and left > 24: continue
-            if any(goal(q) == p and not docked(q) and (t, l) in sent_on for t, q in others): continue
+            sent = sum(goal(q) == p and not docked(q) and (t, l) in sent_on for t, q in others)
+            tied = sum(goal(q) == p for _, q in others) + sum(home.get((t, l)) == p for t in loops[l] if t != r['tag'])
             found.append(Choice(p, not there, l - max((c for m, c in mined if m == p and c <= l), default=-9999), is_blocked(at, p, fp),
                                 is_blocked(at, p, fp, own), math.dist(at, fp[p]) / 4096, scan[p], listed.get(l, {}).get(p, 0), (at, fp[p]),
-                                is_blocked_if(at, p, fp, touching=True), is_blocked_if(at, p, fp, edges=True)))
-        if new in [c.tag for c in found]: yield l, next(c for c in found if c.tag == new), [c for c in found if c.tag != new]
+                                is_blocked_if(at, p, fp, touching=True), is_blocked_if(at, p, fp, edges=True), len(there), sent, left, tied))
+        fine = [c for c in found if not c.sent and (c.empty or c.docked == 1 and c.left <= 24)]
+        if not fine and in_loop[l] > 1: continue
+        among = fine or found
+        left_behind = sum(goal(q) == own and docked(q) for _, q in others)
+        if new in [c.tag for c in among]: yield l, next(c for c in among if c.tag == new), [c for c in among if c.tag != new], 0 if fine else left_behind
+
+
+def judge_forced(taken, others, left_behind, say, idea):
+    """One choice of a worker that is sent on although no patch is acceptable, from a dock with that many others."""
+    number, far = lambda c: c.docked + c.sent, lambda c: (int(c.distance) + c.blocked, c.scan)
+    least = min(number(c) for c in others + [taken])
+    if left_behind == 1:
+        say('nothing acceptable, one at the dock', min([taken] + others, key=lambda c: (number(c), *far(c))) is taken)
+        return
+    if any(number(o) != number(taken) for o in others): say('nothing acceptable: fewest workers', number(taken) == least)
+    for o in others:
+        if number(o) == number(taken) and not o.blocked and not taken.blocked:
+            say('nothing acceptable: the nearest of them', (int(taken.distance), taken.scan) < (int(o.distance), o.scan))
+    late = lambda c: c.ago <= 170
+    for name, key in {'rules': lambda c: (number(c), *far(c)),
+                      'a patch just mined comes last': lambda c: (number(c), late(c), *far(c)),
+                      'all that belong to a patch count': lambda c: (c.docked >= left_behind, c.tied, not c.empty, late(c), *far(c)),
+                      'nobody sent there comes first': lambda c: (c.sent > 0, c.docked, *far(c)),
+                      'one loop left is gone': lambda c: (number(c) - (c.left == 1), *far(c))}.items():
+        idea('nothing acceptable: ' + name, min([taken] + others, key=key) is taken)
 
 
 def bounds(taken, others):
@@ -364,7 +409,10 @@ def read(path):
     cargo = {t: [b['gameLoop'] for a, b in zip(rs, rs[1:]) if b['gameLoop'] == a['gameLoop'] + 1 and b['carrying'] and not a['carrying']]
              for t, rs in workers.items()}
     harvests(workers, goal, say)
-    for l, taken, others in choices(d, loops, workers, patches, goal, docked):
+    for l, taken, others, forced_from in choices(d, loops, workers, patches, goal, docked):
+        if forced_from:
+            judge_forced(taken, others, forced_from, lambda finding, holds: say(finding, holds, l), lambda i, right: say('idea: ' + i, right, l))
+            continue
         judge(taken, others, name.startswith('sweep'), lambda finding, holds: say(finding, holds, l), lambda i, right: say('idea: ' + i, right, l),
               'bottom' if bottom else 'top')
         if name.startswith('sweep'): out += [['BOUND', ('bottom' if bottom else 'top', *b), name] for b in bounds(taken, others)]

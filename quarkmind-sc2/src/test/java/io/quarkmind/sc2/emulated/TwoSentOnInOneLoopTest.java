@@ -114,7 +114,7 @@ class TwoSentOnInOneLoopTest {
             Point2d centre = patches.get(i).position();
             int     there  = i == 3 ? 1 : 0;
             infos[i] = new WorkerSimulation.PatchInfo(SC2Fixed.fromFloat(centre.x()), SC2Fixed.fromFloat(centre.y()), false, there,
-                                                      there == 1 ? 40 : Double.NaN, i == claimed, i == claimed ? 1 : there, false);
+                                                      there == 1 ? 40 : Double.NaN, i == claimed ? 1 : 0, i == claimed ? 1 : there, false);
         }
         return infos;
     }

@@ -1198,12 +1198,12 @@ class WorkerSimulation {
             boolean depleted,
             int workersAtDock,
             double harvesterLr,
-            boolean claimed,
+            int sentThere,   // workers sent on to this patch from another one that are still on their way
             int totalWorkers,
             boolean recentlyMined
     ) {
         boolean isAcceptable() {
-            if (claimed) {return false;}
+            if (sentThere > 0) {return false;}
             if (depleted) {return false;}
             return workersAtDock == 0
                    || (workersAtDock == 1 && !Double.isNaN(harvesterLr) && harvesterLr <= 24);
@@ -1227,7 +1227,7 @@ class WorkerSimulation {
             }
             int atDock       = 0;
             int totalWorkers = 0;
-            boolean claimed  = false;
+            int sentThere    = 0;
             for (SimulatedWorker other : workers.values()) {
                 if (other == arrival) {continue;}
                 if (other.assignedPatch == p) {
@@ -1235,13 +1235,13 @@ class WorkerSimulation {
                     if (p.miners.contains(other) || other.waitingSinceLoop > 0) {
                         atDock++;
                     } else if (other.rerouted) {
-                        claimed = true;
+                        sentThere++;
                     }
                 }
             }
             boolean recentlyMined = (currentLoop - p.lastMinedLoop) <= RECENTLY_MINED_WINDOW;
             infos[i] = new PatchInfo(p.posXFp, p.posYFp, p.isDepleted(), atDock, harvesterLr,
-                                     claimed, totalWorkers, recentlyMined);
+                                     sentThere, totalWorkers, recentlyMined);
         }
         return infos;
     }
@@ -1285,11 +1285,10 @@ class WorkerSimulation {
             if (!patches[i].depleted) {centres[i] = new int[]{patches[i].centreFpX, patches[i].centreFpY};}
         }
 
-        // With two or more at the dock the arrival always leaves, but it only goes to a patch that is claimed or busy
-        // when no acceptable one exists (physics doc: 18 of 18 such leaves had no acceptable patch). Among those it takes
-        // one with the fewest workers (15 of 15 in the recordings, 8 of them with unequal counts).
-        record Candidate(int index, boolean acceptable, int unacceptableWorkers, boolean emptyDock, boolean notRecentlyMined,
-                          int wholeDistance, int mapScanOrder) {}
+        // Acceptable patches first, then the fewest workers, at the dock and sent there counted alike, then the nearest. An acceptable
+        // patch has nobody on the way, so there the number says "empty dock first". That a patch was mined just now counts among
+        // acceptable ones only (physics doc §0, NothingAcceptableLeftTest).
+        record Candidate(int index, boolean acceptable, int workersThereOrSent, boolean minedJustNow, int wholeDistance, int mapScanOrder) {}
 
         int[] mapScan = computeMapScanOrder(patches);
 
@@ -1299,30 +1298,24 @@ class WorkerSimulation {
         for (int i = 0; i < patches.length; i++) {
             if (i == currentPatch || patches[i].depleted) continue;
 
-            if (twoPlus) {
-                if (patches[i].workersAtDock >= occupants) continue;
-            } else {
-                if (!patches[i].isAcceptable() || patches[i].totalWorkers > selfTotal) continue;
-            }
+            if (!twoPlus && (!patches[i].isAcceptable() || patches[i].totalWorkers > selfTotal)) continue;
 
             int dFp = distanceFp(arrXFp, arrYFp, patches[i].centreFpX, patches[i].centreFpY);
             int wholeDistance = dFp >> 12;
             if (LineToPatch.isBlocked(arrXFp, arrYFp, centres, i)) {
                 wholeDistance += 1;   // the least it counts in SC2; how much it does count is not known (physics doc §15b)
             }
-            boolean empty = patches[i].workersAtDock == 0;
-            candidates.add(new Candidate(i, patches[i].isAcceptable(),
-                    patches[i].isAcceptable() ? 0 : patches[i].totalWorkers, empty, !patches[i].recentlyMined,
-                    wholeDistance, mapScan[i]));
+            boolean acceptable = patches[i].isAcceptable();
+            candidates.add(new Candidate(i, acceptable, patches[i].workersAtDock + patches[i].sentThere,
+                    acceptable && patches[i].recentlyMined, wholeDistance, mapScan[i]));
         }
 
         if (candidates.isEmpty()) return ArrivalDecision.STAY;
 
         candidates.sort(Comparator
                 .comparing(Candidate::acceptable, Comparator.reverseOrder())
-                .thenComparingInt(Candidate::unacceptableWorkers)
-                .thenComparing(Candidate::emptyDock, Comparator.reverseOrder())
-                .thenComparing(Candidate::notRecentlyMined, Comparator.reverseOrder())
+                .thenComparingInt(Candidate::workersThereOrSent)
+                .thenComparing(Candidate::minedJustNow)
                 .thenComparingInt(Candidate::wholeDistance)
                 .thenComparingInt(Candidate::mapScanOrder));
 

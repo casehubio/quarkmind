@@ -45,13 +45,9 @@ lo aband-chain-q20-top-a-run1.json L312 lr=20 SC2=L EM=S
 patch aband-chain-q20-top-b-run1.json L212 from P4 SC2=P7 EM=P5
 lo aband-chain-q20-top-b-run1.json L324 lr=20 SC2=L EM=S
 25 cal-p3-a-bot-a-run1.json L107 SC2=S EM=L
-together cal-p3-a-bot-a-run1.json L117 from P0+P0 SC2=P2+P4 EM=P3+P4
-together cal-p3-a-bot-b-run1.json L116 from P0+P0 SC2=P2+P4 EM=P3+P4
 patch cal-p3-a-top-a-run1.json L111 from P0 SC2=P3 EM=P5
-together cal-p3-a-top-a-run1.json L121 from P0+P0 SC2=P6+P7 EM=P2+P6
 patch cal-p3-a-top-b-run1.json L114 from P0 SC2=P3 EM=P5
 2+ cal-p3-a-top-b-run1.json L119 SC2=stay EM=leave
-patch cal-p3-a-top-b-run1.json L119 from P0 SC2=P7 EM=P6
 hi clean-24w-bot-a-run1.json L2200 lr=56 SC2=stay EM=leave
 patch clean-24w-bot-a-run1.json L2288 from P6 SC2=P7 EM=P0
 2+ clean-24w-bot-a-run1.json L2316 SC2=stay EM=leave
@@ -69,6 +65,7 @@ patch clean-24w-bot-a-run1.json L3014 from P4 SC2=P1 EM=P6
 patch clean-24w-bot-a-run1.json L3086 from P6 SC2=P5 EM=P3
 patch clean-24w-bot-a-run1.json L3243 from P7 SC2=P6 EM=P5
 patch clean-24w-bot-a-run1.json L3282 from P3 SC2=P7 EM=P1
+patch clean-24w-bot-a-run1.json L3296 from P7 SC2=P5 EM=P3
 hi clean-24w-top-a-run1.json L2200 lr=47 SC2=stay EM=leave
 hi clean-24w-top-a-run1.json L2200 lr=55 SC2=stay EM=leave
 patch clean-24w-top-a-run1.json L2228 from P6 SC2=P5 EM=P7
@@ -82,6 +79,7 @@ hi clean-24w-top-a-run1.json L2512 lr=39 SC2=leave EM=stay
 patch clean-24w-top-a-run1.json L2579 from P1 SC2=P6 EM=P3
 patch clean-24w-top-a-run1.json L2606 from P6 SC2=P3 EM=P1
 2+ clean-24w-top-a-run1.json L2644 SC2=stay EM=leave
+patch clean-24w-top-a-run1.json L2680 from P2 SC2=P7 EM=P5
 patch clean-24w-top-a-run1.json L2697 from P4 SC2=P3 EM=P1
 patch clean-24w-top-a-run1.json L2782 from P7 SC2=P1 EM=P3
 hi clean-24w-top-a-run1.json L2806 lr=45 SC2=stay EM=leave
@@ -90,12 +88,11 @@ patch clean-24w-top-a-run1.json L2828 from P2 SC2=P1 EM=P3
 25 clean-24w-top-a-run1.json L2895 SC2=S EM=L
 patch clean-24w-top-a-run1.json L2932 from P4 SC2=P3 EM=P0
 hi clean-24w-top-a-run1.json L2967 lr=46 SC2=stay EM=leave
-patch clean-24w-top-a-run1.json L3077 from P0 SC2=P6 EM=P3
 2+ clean-24w-top-a-run1.json L3188 SC2=stay EM=leave
 patch clean-24w-top-a-run1.json L3188 from P2 SC2=P5 EM=P3
 patch clean-24w-top-a-run1.json L3202 from P5 SC2=P2 EM=P4
 hi clean-24w-top-a-run1.json L3221 lr=46 SC2=stay EM=leave
-patch clean-24w-top-a-run1.json L3253 from P4 SC2=P1 EM=P7
+patch clean-24w-top-a-run1.json L3253 from P4 SC2=P1 EM=P2
 hi clean-24w-top-a-run1.json L3269 lr=30 SC2=leave EM=stay
 hi clean-24w-top-a-run1.json L3287 lr=45 SC2=stay EM=leave
 lo clean-chain-q10-bot-a-run1.json L172 lr=10 SC2=L EM=S
@@ -117,19 +114,15 @@ hi corner-s1-bot-b-run1.json L102 lr=45 SC2=leave EM=stay
 patch corner-s1-top-a-run1.json L98 from P0 SC2=P2 EM=P7
 2+ corner-s1-top-a-run1.json L107 SC2=stay EM=leave
 2+ corner-s1-top-a-run1.json L107 SC2=stay EM=leave
-patch corner-s1-top-b-run1.json L98 from P0 SC2=P2 EM=P1
+patch corner-s1-top-b-run1.json L98 from P0 SC2=P2 EM=P7
 2+ corner-s1-top-b-run1.json L107 SC2=stay EM=leave
 2+ corner-s1-top-b-run1.json L107 SC2=stay EM=leave
 together corner-s2-bot-a-run1.json L81 from P3+P3 SC2=P2+P5 EM=P5+P6
 patch corner-s2-bot-a-run1.json L82 from P3 SC2=P0 EM=P6
-together corner-s2-bot-a-run1.json L93 from P3+P3 SC2=P4+P7 EM=P4+P5
 together corner-s2-bot-b-run1.json L81 from P3+P3 SC2=P2+P5 EM=P5+P6
 patch corner-s2-bot-b-run1.json L82 from P3 SC2=P0 EM=P6
-together corner-s2-bot-b-run1.json L93 from P3+P3 SC2=P4+P7 EM=P4+P5
 together corner-s2-top-a-run1.json L81 from P2+P2 SC2=P1+P7 EM=P1+P4
-together corner-s2-top-a-run1.json L93 from P2+P2 SC2=P5+P6 EM=P1+P6
 together corner-s2-top-b-run1.json L81 from P2+P2 SC2=P1+P7 EM=P1+P4
-together corner-s2-top-b-run1.json L93 from P2+P2 SC2=P5+P6 EM=P1+P6
 hi corner-s3-bot-a-run1.json L94 lr=45 SC2=stay EM=leave
 hi corner-s3-bot-b-run1.json L94 lr=45 SC2=stay EM=leave
 patch corner-s3-top-a-run1.json L90 from P2 SC2=P3 EM=P4
@@ -144,11 +137,7 @@ order debug-create-36w-bot-a-run1.json L75 from P2+P2+P2 SC2=P5+P6+P7 EM=P1+P5+P
 2+ debug-create-36w-bot-a-run1.json L78 SC2=stay EM=leave
 together debug-create-36w-bot-a-run1.json L81 from P2+P2 SC2=P3+P5 EM=P3+P7
 2+ debug-create-36w-bot-a-run1.json L86 SC2=stay EM=leave
-patch debug-create-36w-bot-a-run1.json L87 from P2 SC2=P0 EM=P4
-together debug-create-36w-bot-a-run1.json L90 from P2+P2 SC2=P3+P4 EM=P3+P7
 2+ debug-create-36w-bot-a-run1.json L97 SC2=stay EM=leave
-together debug-create-36w-bot-a-run1.json L97 from P2+P2 SC2=P0+P4 EM=P5+P7
-patch debug-create-36w-bot-a-run1.json L98 from P2 SC2=P3 EM=P7
 2+ debug-create-36w-bot-a-run1.json L100 SC2=stay EM=leave
 2+ debug-create-36w-bot-a-run1.json L105 SC2=stay EM=leave
 2+ debug-create-36w-bot-a-run1.json L106 SC2=stay EM=leave
@@ -182,9 +171,7 @@ order debug-create-36w-top-a-run1.json L65 from P7+P7+P7 SC2=P1+P2+P6 EM=P1+P2+P
 2+ debug-create-36w-top-a-run1.json L72 SC2=stay EM=leave
 2+ debug-create-36w-top-a-run1.json L78 SC2=stay EM=leave
 2+ debug-create-36w-top-a-run1.json L86 SC2=stay EM=leave
-patch debug-create-36w-top-a-run1.json L89 from P7 SC2=P0 EM=P6
 2+ debug-create-36w-top-a-run1.json L97 SC2=stay EM=leave
-together debug-create-36w-top-a-run1.json L97 from P7+P7 SC2=P0+P6 EM=P2+P5
 2+ debug-create-36w-top-a-run1.json L101 SC2=stay EM=leave
 2+ debug-create-36w-top-a-run1.json L105 SC2=stay EM=leave
 2+ debug-create-36w-top-a-run1.json L106 SC2=stay EM=leave
@@ -200,7 +187,6 @@ together debug-create-36w-top-a-run1.json L97 from P7+P7 SC2=P0+P6 EM=P2+P5
 2+ debug-create-36w-top-a-run1.json L202 lr=17 SC2=leave EM=stay
 patch debug-create-36w-top-a-run1.json L260 from P7 SC2=P3 EM=P5
 patch debug-create-36w-top-a-run1.json L282 from P5 SC2=P2 EM=P6
-patch debug-create-36w-top-a-run1.json L328 from P5 SC2=P2 EM=P6
 patch debug-create-36w-top-a-run1.json L538 from P6 SC2=P4 EM=P5
 patch debug-create-36w-top-a-run1.json L626 from P6 SC2=P4 EM=P5
 patch debug-create-36w-top-a-run1.json L721 from P6 SC2=P4 EM=P5
@@ -334,7 +320,6 @@ patch gather-24w-p0-long-bot-b-run1.json L595 from P5 SC2=P3 EM=P7
 late gather-24w-p0-long-bot-b-run1.json L668 SC2=leaves after 2 loops EM=at once
 patch gather-24w-p0-long-bot-b-run1.json L779 from P2 SC2=P0 EM=P7
 patch gather-24w-p0-long-bot-b-run1.json L802 from P3 SC2=P2 EM=P6
-patch gather-24w-p0-long-bot-b-run1.json L879 from P5 SC2=P6 EM=P1
 2+ gather-24w-p0-long-bot-b-run1.json L910 SC2=stay EM=leave
 2+ gather-24w-p0-long-bot-b-run1.json L910 SC2=stay EM=leave
 hi gather-24w-p0-long-bot-b-run1.json L1112 lr=45 SC2=leave EM=stay
@@ -351,7 +336,6 @@ patch gather-24w-p0-long-top-a-run1.json L226 from P1 SC2=P2 EM=P5
 patch gather-24w-p0-long-top-a-run1.json L308 from P7 SC2=P6 EM=P3
 together gather-24w-p0-long-top-a-run1.json L367 from P1+P7 SC2=P3+P6 EM=P3+P5
 2+ gather-24w-p0-long-top-a-run1.json L400 SC2=stay EM=leave
-patch gather-24w-p0-long-top-a-run1.json L489 from P6 SC2=P2 EM=P3
 patch gather-24w-p0-long-top-a-run1.json L506 from P2 SC2=P6 EM=P3
 25 gather-24w-p0-long-top-a-run1.json L527 SC2=S EM=L
 patch gather-24w-p0-long-top-a-run1.json L669 from P5 SC2=P6 EM=P3
@@ -371,30 +355,22 @@ hi gather-24w-p0-long-top-a-run1.json L1131 lr=45 SC2=leave EM=stay
 hi gather-24w-p0-long-top-b-run1.json L218 lr=31 SC2=leave EM=stay
 hi gather-24w-p0-long-top-b-run1.json L308 lr=46 SC2=stay EM=leave
 patch gather-24w-p0-long-top-b-run1.json L367 from P7 SC2=P6 EM=P5
-patch gather-24w-p0-long-top-b-run1.json L401 from P6 SC2=P2 EM=P3
 patch gather-24w-p0-long-top-b-run1.json L427 from P5 SC2=P2 EM=P1
-patch gather-24w-p0-long-top-b-run1.json L459 from P7 SC2=P0 EM=P3
 hi gather-24w-p0-long-top-b-run1.json L582 lr=32 SC2=stay EM=leave
 patch gather-24w-p0-long-top-b-run1.json L595 from P1 SC2=P2 EM=P5
 hi gather-24w-p0-long-top-b-run1.json L724 lr=45 SC2=stay EM=leave
 patch gather-24w-p0-long-top-b-run1.json L724 from P7 SC2=P2 EM=P3
-patch gather-24w-p0-long-top-b-run1.json L765 from P6 SC2=P2 EM=P3
 hi gather-24w-p0-long-top-b-run1.json L933 lr=46 SC2=stay EM=leave
 patch gather-24w-p0-long-top-b-run1.json L1034 from P1 SC2=P4 EM=P3
 hi gather-24w-p0-long-top-b-run1.json L1058 lr=46 SC2=stay EM=leave
-patch gather-24w-p0-long-top-b-run1.json L1091 from P6 SC2=P7 EM=P1
+patch gather-24w-p0-long-top-b-run1.json L1091 from P6 SC2=P7 EM=P2
 hi gather-36w-p0-long-bot-a-run1.json L60 lr=62 SC2=stay EM=leave
 2+ gather-36w-p0-long-bot-a-run1.json L72 SC2=stay EM=leave
 order gather-36w-p0-long-bot-a-run1.json L75 from P2+P2+P2 SC2=P1+P5+P7 EM=P1+P5+P7 or P5+P6+P7
 2+ gather-36w-p0-long-bot-a-run1.json L78 SC2=stay EM=leave
-patch gather-36w-p0-long-bot-a-run1.json L78 from P2 SC2=P0 EM=P4
 2+ gather-36w-p0-long-bot-a-run1.json L86 SC2=stay EM=leave
-patch gather-36w-p0-long-bot-a-run1.json L87 from P2 SC2=P0 EM=P4
-together gather-36w-p0-long-bot-a-run1.json L90 from P2+P2 SC2=P3+P4 EM=P3+P7
 2+ gather-36w-p0-long-bot-a-run1.json L97 SC2=stay EM=leave
-together gather-36w-p0-long-bot-a-run1.json L97 from P2+P2 SC2=P0+P4 EM=P5+P7
 2+ gather-36w-p0-long-bot-a-run1.json L98 SC2=stay EM=leave
-patch gather-36w-p0-long-bot-a-run1.json L98 from P2 SC2=P3 EM=P7
 2+ gather-36w-p0-long-bot-a-run1.json L105 SC2=stay EM=leave
 2+ gather-36w-p0-long-bot-a-run1.json L106 SC2=stay EM=leave
 2+ gather-36w-p0-long-bot-a-run1.json L111 SC2=stay EM=leave
@@ -411,7 +387,6 @@ patch gather-36w-p0-long-bot-a-run1.json L269 from P3 SC2=P0 EM=P6
 patch gather-36w-p0-long-bot-a-run1.json L314 from P2 SC2=P5 EM=P7
 2+ gather-36w-p0-long-bot-a-run1.json L335 SC2=stay EM=leave
 2+ gather-36w-p0-long-bot-a-run1.json L359 SC2=stay EM=leave
-patch gather-36w-p0-long-bot-a-run1.json L381 from P0 SC2=P2 EM=P4
 together gather-36w-p0-long-bot-a-run1.json L460 from P3+P5+P7 SC2=P1+P3+P4 EM=P1+P4+P6
 2+ gather-36w-p0-long-bot-a-run1.json L474 SC2=stay EM=leave
 patch gather-36w-p0-long-bot-a-run1.json L522 from P5 SC2=P7 EM=P6
@@ -419,9 +394,8 @@ patch gather-36w-p0-long-bot-a-run1.json L539 from P4 SC2=P1 EM=P6
 2+ gather-36w-p0-long-bot-a-run1.json L676 SC2=stay EM=leave
 patch gather-36w-p0-long-bot-a-run1.json L770 from P3 SC2=P0 EM=P7
 patch gather-36w-p0-long-bot-a-run1.json L857 from P4 SC2=P5 EM=P7
-order gather-36w-p0-long-bot-a-run1.json L887 from P0+P5 SC2=P2+P4 EM=P3+P4 or P4+P4
+order gather-36w-p0-long-bot-a-run1.json L887 from P0+P5 SC2=P2+P4 EM=P2+P4 or P4+P7
 patch gather-36w-p0-long-bot-a-run1.json L966 from P7 SC2=P3 EM=P6
-patch gather-36w-p0-long-bot-a-run1.json L979 from P0 SC2=P2 EM=P3
 patch gather-36w-p0-long-bot-a-run1.json L994 from P4 SC2=P5 EM=P7
 2+ gather-36w-p0-long-bot-a-run1.json L1024 SC2=stay EM=leave
 patch gather-36w-p0-long-bot-a-run1.json L1085 from P4 SC2=P5 EM=P7
@@ -430,13 +404,8 @@ hi gather-36w-p0-long-bot-b-run1.json L60 lr=62 SC2=stay EM=leave
 2+ gather-36w-p0-long-bot-b-run1.json L72 SC2=stay EM=leave
 order gather-36w-p0-long-bot-b-run1.json L75 from P2+P2+P2 SC2=P5+P6+P7 EM=P1+P5+P7 or P5+P6+P7
 2+ gather-36w-p0-long-bot-b-run1.json L78 SC2=stay EM=leave
-patch gather-36w-p0-long-bot-b-run1.json L78 from P2 SC2=P0 EM=P4
 2+ gather-36w-p0-long-bot-b-run1.json L86 SC2=stay EM=leave
-patch gather-36w-p0-long-bot-b-run1.json L87 from P2 SC2=P0 EM=P4
-together gather-36w-p0-long-bot-b-run1.json L90 from P2+P2 SC2=P3+P4 EM=P3+P7
 2+ gather-36w-p0-long-bot-b-run1.json L97 SC2=stay EM=leave
-together gather-36w-p0-long-bot-b-run1.json L97 from P2+P2 SC2=P0+P4 EM=P5+P7
-patch gather-36w-p0-long-bot-b-run1.json L98 from P2 SC2=P3 EM=P7
 2+ gather-36w-p0-long-bot-b-run1.json L100 SC2=stay EM=leave
 2+ gather-36w-p0-long-bot-b-run1.json L105 SC2=stay EM=leave
 2+ gather-36w-p0-long-bot-b-run1.json L106 SC2=stay EM=leave
@@ -458,7 +427,7 @@ patch gather-36w-p0-long-bot-b-run1.json L98 from P2 SC2=P3 EM=P7
 2+ gather-36w-p0-long-bot-b-run1.json L841 SC2=stay EM=leave
 patch gather-36w-p0-long-bot-b-run1.json L857 from P4 SC2=P5 EM=P7
 2+ gather-36w-p0-long-bot-b-run1.json L887 SC2=stay EM=leave
-patch gather-36w-p0-long-bot-b-run1.json L887 from P5 SC2=P2 EM=P3
+patch gather-36w-p0-long-bot-b-run1.json L887 from P5 SC2=P2 EM=P7
 2+ gather-36w-p0-long-bot-b-run1.json L977 SC2=stay EM=leave
 2+ gather-36w-p0-long-bot-b-run1.json L1022 SC2=stay EM=leave
 2+ gather-36w-p0-long-bot-b-run1.json L1114 SC2=stay EM=leave
@@ -468,10 +437,7 @@ order gather-36w-p0-long-top-a-run1.json L65 from P7+P7+P7 SC2=P2+P5+P6 EM=P1+P2
 2+ gather-36w-p0-long-top-a-run1.json L72 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-a-run1.json L78 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-a-run1.json L86 SC2=stay EM=leave
-patch gather-36w-p0-long-top-a-run1.json L89 from P7 SC2=P0 EM=P6
 2+ gather-36w-p0-long-top-a-run1.json L97 SC2=stay EM=leave
-together gather-36w-p0-long-top-a-run1.json L97 from P7+P7 SC2=P0+P6 EM=P1+P5
-patch gather-36w-p0-long-top-a-run1.json L98 from P7 SC2=P2 EM=P5
 2+ gather-36w-p0-long-top-a-run1.json L101 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-a-run1.json L105 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-a-run1.json L106 SC2=stay EM=leave
@@ -499,12 +465,8 @@ hi gather-36w-p0-long-top-b-run1.json L60 lr=62 SC2=stay EM=leave
 order gather-36w-p0-long-top-b-run1.json L65 from P7+P7+P7 SC2=P1+P2+P6 EM=P1+P2+P6 or P2+P5+P6
 2+ gather-36w-p0-long-top-b-run1.json L72 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-b-run1.json L78 SC2=stay EM=leave
-patch gather-36w-p0-long-top-b-run1.json L79 from P7 SC2=P0 EM=P6
 2+ gather-36w-p0-long-top-b-run1.json L86 SC2=stay EM=leave
-patch gather-36w-p0-long-top-b-run1.json L89 from P7 SC2=P0 EM=P6
 2+ gather-36w-p0-long-top-b-run1.json L97 SC2=stay EM=leave
-together gather-36w-p0-long-top-b-run1.json L97 from P7+P7 SC2=P0+P6 EM=P1+P5
-patch gather-36w-p0-long-top-b-run1.json L98 from P7 SC2=P2 EM=P5
 2+ gather-36w-p0-long-top-b-run1.json L101 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-b-run1.json L105 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-b-run1.json L106 SC2=stay EM=leave
@@ -520,7 +482,6 @@ patch gather-36w-p0-long-top-b-run1.json L98 from P7 SC2=P2 EM=P5
 2+ gather-36w-p0-long-top-b-run1.json L132 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-b-run1.json L290 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-b-run1.json L369 SC2=stay EM=leave
-patch gather-36w-p0-long-top-b-run1.json L473 from P0 SC2=P7 EM=P6
 2+ gather-36w-p0-long-top-b-run1.json L585 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-b-run1.json L613 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-b-run1.json L657 SC2=stay EM=leave
@@ -529,11 +490,9 @@ patch gather-36w-p0-long-top-b-run1.json L473 from P0 SC2=P7 EM=P6
 2+ gather-36w-p0-long-top-b-run1.json L749 SC2=stay EM=leave
 patch gather-36w-p0-long-top-b-run1.json L749 from P0 SC2=P7 EM=P6
 2+ gather-36w-p0-long-top-b-run1.json L829 SC2=stay EM=leave
-patch gather-36w-p0-long-top-b-run1.json L841 from P0 SC2=P7 EM=P6
 2+ gather-36w-p0-long-top-b-run1.json L933 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-b-run1.json L933 SC2=stay EM=leave
 2+ gather-36w-p0-long-top-b-run1.json L969 SC2=stay EM=leave
-patch gather-36w-p0-long-top-b-run1.json L979 from P0 SC2=P7 EM=P6
 2+ gather-36w-p0-long-top-b-run1.json L1071 SC2=stay EM=leave
 patch gather-36w-p0-long-top-b-run1.json L1117 from P0 SC2=P7 EM=P6
 2+ gather-36w-p0-long-top-b-run1.json L1120 SC2=stay EM=leave
@@ -566,14 +525,13 @@ hi mineral-16w-top-a-run1.json L3571 lr=42 SC2=leave EM=stay
 patch mineral-16w-top-a-run1.json L3630 from P7 SC2=P4 EM=P5
 hi mineral-16w-top-a-run1.json L3682 lr=27 SC2=leave EM=stay
 2+ mineral-16w-top-a-run1.json L3777 SC2=stay EM=leave
-patch mineral-16w-top-a-run1.json L3782 from P0 SC2=P6 EM=P1
 hi mineral-16w-top-a-run1.json L3834 lr=43 SC2=leave EM=stay
 patch mineral-16w-top-a-run1.json L3891 from P7 SC2=P0 EM=P6
 patch mineral-16w-top-a-run1.json L4208 from P1 SC2=P2 EM=P4
 patch mineral-16w-top-a-run1.json L4365 from P7 SC2=P2 EM=P5
 hi mineral-16w-top-a-run1.json L4393 lr=45 SC2=stay EM=leave
 hi mineral-16w-top-a-run1.json L4394 lr=45 SC2=stay EM=leave
-patch mineral-16w-top-a-run1.json L4397 from P2 SC2=P4 EM=P7
+patch mineral-16w-top-a-run1.json L4397 from P2 SC2=P4 EM=P5
 hi mineral-24w-bot-a-run1.json L4401 lr=84 SC2=stay EM=leave
 hi mineral-24w-bot-a-run1.json L4401 lr=38 SC2=stay EM=leave
 hi mineral-24w-bot-a-run1.json L4401 lr=51 SC2=stay EM=leave
@@ -582,18 +540,14 @@ hi mineral-24w-bot-a-run1.json L4401 lr=71 SC2=stay EM=leave
 hi mineral-24w-bot-a-run1.json L4401 lr=47 SC2=stay EM=leave
 25 mineral-24w-bot-a-run1.json L4401 SC2=S EM=L
 hi mineral-24w-bot-a-run1.json L4403 lr=45 SC2=stay EM=leave
-patch mineral-24w-bot-a-run1.json L4408 from P7 SC2=P3 EM=P0
+patch mineral-24w-bot-a-run1.json L4408 from P7 SC2=P3 EM=P6
 patch mineral-24w-bot-a-run1.json L4453 from P7 SC2=P0 EM=P4
 2+ mineral-24w-bot-a-run1.json L4485 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L4486 SC2=stay EM=leave
 patch mineral-24w-bot-a-run1.json L4506 from P5 SC2=P2 EM=P6
-order mineral-24w-bot-a-run1.json L4520 from P0+P2 SC2=P6+P7 EM=P2+P6 or stay+P6
-patch mineral-24w-bot-a-run1.json L4527 from P4 SC2=P1 EM=P2
+order mineral-24w-bot-a-run1.json L4520 from P0+P2 SC2=P6+P7 EM=P6+P7 or stay+P6
 2+ mineral-24w-bot-a-run1.json L4530 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L4587 SC2=stay EM=leave
-patch mineral-24w-bot-a-run1.json L4601 from P5 SC2=P6 EM=P2
-patch mineral-24w-bot-a-run1.json L4612 from P0 SC2=P3 EM=P2
-patch mineral-24w-bot-a-run1.json L4619 from P4 SC2=P1 EM=P2
 2+ mineral-24w-bot-a-run1.json L4620 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L4664 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L4666 SC2=stay EM=leave
@@ -601,7 +555,7 @@ patch mineral-24w-bot-a-run1.json L4619 from P4 SC2=P1 EM=P2
 late mineral-24w-bot-a-run1.json L4687 SC2=leaves after 2 loops EM=at once
 2+ mineral-24w-bot-a-run1.json L4692 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L4715 SC2=stay EM=leave
-patch mineral-24w-bot-a-run1.json L4719 from P1 SC2=P0 EM=P7
+patch mineral-24w-bot-a-run1.json L4719 from P1 SC2=P0 EM=P5
 2+ mineral-24w-bot-a-run1.json L4742 SC2=stay EM=leave
 patch mineral-24w-bot-a-run1.json L4760 from P6 SC2=P5 EM=P1
 patch mineral-24w-bot-a-run1.json L4773 from P7 SC2=P6 EM=P4
@@ -620,7 +574,7 @@ hi mineral-24w-bot-a-run1.json L4973 lr=46 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L4988 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L4993 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L5003 SC2=stay EM=leave
-patch mineral-24w-bot-a-run1.json L5036 from P6 SC2=P5 EM=P7
+patch mineral-24w-bot-a-run1.json L5036 from P6 SC2=P5 EM=P1
 2+ mineral-24w-bot-a-run1.json L5037 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L5038 SC2=stay EM=leave
 2+ mineral-24w-bot-a-run1.json L5040 SC2=stay EM=leave
@@ -628,9 +582,7 @@ patch mineral-24w-bot-a-run1.json L5036 from P6 SC2=P5 EM=P7
 late mineral-24w-bot-a-run1.json L5056 SC2=leaves after 2 loops EM=at once
 25 mineral-24w-top-a-run1.json L4402 SC2=S EM=L
 patch mineral-24w-top-a-run1.json L4405 from P3 SC2=P6 EM=P5
-patch mineral-24w-top-a-run1.json L4413 from P5 SC2=P2 EM=P4
 hi mineral-24w-top-a-run1.json L4418 lr=37 SC2=leave EM=stay
-patch mineral-24w-top-a-run1.json L4426 from P1 SC2=P5 EM=P4
 2+ mineral-24w-top-a-run1.json L4470 SC2=stay EM=leave
 2+ mineral-24w-top-a-run1.json L4486 SC2=stay EM=leave
 2+ mineral-24w-top-a-run1.json L4562 SC2=stay EM=leave
@@ -645,7 +597,7 @@ hi mineral-24w-top-a-run1.json L4632 lr=41 SC2=leave EM=stay
 2+ mineral-24w-top-a-run1.json L4700 SC2=stay EM=leave
 2+ mineral-24w-top-a-run1.json L4721 SC2=stay EM=leave
 2+ mineral-24w-top-a-run1.json L4730 SC2=stay EM=leave
-patch mineral-24w-top-a-run1.json L4730 from P5 SC2=P0 EM=P6
+patch mineral-24w-top-a-run1.json L4730 from P5 SC2=P0 EM=P2
 2+ mineral-24w-top-a-run1.json L4745 SC2=stay EM=leave
 2+ mineral-24w-top-a-run1.json L4766 SC2=stay EM=leave
 2+ mineral-24w-top-a-run1.json L4782 SC2=stay EM=leave
@@ -668,12 +620,10 @@ hi mineral-24w-top-a-run1.json L4932 lr=29 SC2=leave EM=stay
 2+ mineral-24w-top-a-run1.json L5012 SC2=stay EM=leave
 2+ mineral-24w-top-a-run1.json L5038 SC2=stay EM=leave
 2+ mineral-24w-top-a-run1.json L5039 SC2=stay EM=leave
-patch mineral-36w-bot-a-run1.json L6508 from P3 SC2=P4 EM=P0
 2+ mineral-36w-bot-a-run1.json L6521 SC2=stay EM=leave
-patch mineral-36w-bot-a-run1.json L6521 from P7 SC2=P5 EM=P0
-patch mineral-36w-bot-a-run1.json L6542 from P5 SC2=P4 EM=P7
+patch mineral-36w-bot-a-run1.json L6542 from P5 SC2=P4 EM=P1
 2+ mineral-36w-bot-a-run1.json L6649 SC2=stay EM=leave
-patch mineral-36w-bot-a-run1.json L6693 from P1 SC2=P6 EM=P7
+patch mineral-36w-bot-a-run1.json L6693 from P1 SC2=P6 EM=P5
 2+ mineral-36w-top-a-run1.json L6511 SC2=stay EM=leave
 2+ mineral-36w-top-a-run1.json L6513 SC2=stay EM=leave
 2+ mineral-36w-top-a-run1.json L6540 SC2=stay EM=leave
@@ -709,9 +659,6 @@ hi pick-p4-s2-bot-b-run1.json L72 lr=58 SC2=stay EM=leave
 hi pick-p6-s2-top-a-run1.json L84 lr=48 SC2=stay EM=leave
 hi pick-p6-s2-top-b-run1.json L84 lr=48 SC2=stay EM=leave
 2+ production-ramp-36w-bot-a-run1.json L46 SC2=stay EM=leave
-patch production-ramp-36w-bot-a-run1.json L50 from P3 SC2=P4 EM=P0
-patch production-ramp-36w-bot-a-run1.json L54 from P3 SC2=P7 EM=P5
-patch production-ramp-36w-bot-a-run1.json L57 from P3 SC2=P5 EM=P2
 25 production-ramp-36w-bot-a-run1.json L1528 SC2=S EM=L
 patch production-ramp-36w-bot-a-run1.json L1554 from P0 SC2=P5 EM=P6
 hi production-ramp-36w-bot-a-run1.json L1773 lr=98 SC2=stay EM=leave
@@ -731,7 +678,6 @@ together production-ramp-36w-bot-a-run1.json L3079 from P1+P3 SC2=P2+P7 EM=P0+P7
 together production-ramp-36w-bot-a-run1.json L3115 from P2+P7 SC2=P1+P2 EM=P1+P4
 patch production-ramp-36w-bot-a-run1.json L3199 from P2 SC2=P5 EM=P1
 hi production-ramp-36w-bot-a-run1.json L3301 lr=37 SC2=leave EM=stay
-patch production-ramp-36w-bot-a-run1.json L3352 from P4 SC2=P3 EM=P5
 2+ production-ramp-36w-bot-a-run1.json L3424 SC2=stay EM=leave
 patch production-ramp-36w-bot-a-run1.json L3440 from P1 SC2=P5 EM=P4
 25 production-ramp-36w-bot-a-run1.json L3538 SC2=S EM=L
@@ -739,10 +685,10 @@ hi production-ramp-36w-bot-a-run1.json L3562 lr=37 SC2=leave EM=stay
 hi production-ramp-36w-bot-a-run1.json L3644 lr=46 SC2=leave EM=stay
 patch production-ramp-36w-bot-a-run1.json L3690 from P4 SC2=P1 EM=P6
 25 production-ramp-36w-bot-a-run1.json L3758 SC2=S EM=L
-order production-ramp-36w-bot-a-run1.json L3766 from P2+P4 SC2=P3+P7 EM=P2+P7 or stay+P7
+order production-ramp-36w-bot-a-run1.json L3766 from P2+P4 SC2=P3+P7 EM=P3+P7 or stay+P7
 patch production-ramp-36w-bot-a-run1.json L3814 from P2 SC2=P0 EM=P7
 hi production-ramp-36w-bot-a-run1.json L3830 lr=27 SC2=stay EM=leave
-patch production-ramp-36w-bot-a-run1.json L3836 from P0 SC2=P7 EM=P5
+patch production-ramp-36w-bot-a-run1.json L3836 from P0 SC2=P7 EM=P4
 hi production-ramp-36w-bot-a-run1.json L3844 lr=30 SC2=stay EM=leave
 patch production-ramp-36w-bot-a-run1.json L3874 from P7 SC2=P4 EM=P3
 hi production-ramp-36w-bot-a-run1.json L3880 lr=32 SC2=stay EM=leave
@@ -750,21 +696,14 @@ hi production-ramp-36w-bot-a-run1.json L3893 lr=27 SC2=leave EM=stay
 hi production-ramp-36w-bot-a-run1.json L3924 lr=26 SC2=leave EM=stay
 patch production-ramp-36w-bot-a-run1.json L3928 from P5 SC2=P7 EM=P2
 hi production-ramp-36w-bot-a-run1.json L3933 lr=33 SC2=leave EM=stay
-order production-ramp-36w-bot-a-run1.json L3978 from P3+P5 SC2=P2+P4 EM=P2+P5 or stay+P2
+order production-ramp-36w-bot-a-run1.json L3978 from P3+P5 SC2=P2+P4 EM=P2+P4 or stay+P2
 hi production-ramp-36w-bot-a-run1.json L3995 lr=28 SC2=leave EM=stay
 2+ production-ramp-36w-bot-a-run1.json L3996 SC2=stay EM=leave
-patch production-ramp-36w-bot-a-run1.json L4075 from P3 SC2=P4 EM=P2
 hi production-ramp-36w-bot-a-run1.json L4090 lr=29 SC2=leave EM=stay
 hi production-ramp-36w-bot-a-run1.json L4148 lr=31 SC2=leave EM=stay
 order production-ramp-36w-bot-a-run1.json L4170 from P5+P7 SC2=P1+P2 EM=P2+P7 or stay+P2
-patch production-ramp-36w-bot-a-run1.json L4201 from P6 SC2=P5 EM=P2
-patch production-ramp-36w-bot-a-run1.json L4209 from P3 SC2=P4 EM=P2
 hi production-ramp-36w-bot-a-run1.json L4216 lr=43 SC2=leave EM=stay
-patch production-ramp-36w-bot-a-run1.json L4226 from P4 SC2=P3 EM=P2
-patch production-ramp-36w-bot-a-run1.json L4233 from P7 SC2=P6 EM=P2
-patch production-ramp-36w-bot-a-run1.json L4279 from P1 SC2=P3 EM=P2
 patch production-ramp-36w-bot-a-run1.json L4316 from P3 SC2=P2 EM=P6
-patch production-ramp-36w-bot-a-run1.json L4326 from P7 SC2=P3 EM=P1
 hi production-ramp-36w-bot-a-run1.json L4353 lr=26 SC2=leave EM=stay
 2+ production-ramp-36w-bot-a-run1.json L4377 SC2=stay EM=leave
 2+ production-ramp-36w-bot-a-run1.json L4397 SC2=stay EM=leave
@@ -775,7 +714,6 @@ hi production-ramp-36w-bot-a-run1.json L4459 lr=42 SC2=leave EM=stay
 patch production-ramp-36w-bot-a-run1.json L4501 from P1 SC2=P3 EM=P5
 together production-ramp-36w-bot-a-run1.json L4506 from P2+P5 SC2=P0+P1 EM=stay+P0
 2+ production-ramp-36w-bot-a-run1.json L4524 SC2=stay EM=leave
-patch production-ramp-36w-bot-a-run1.json L4604 from P0 SC2=P1 EM=P2
 2+ production-ramp-36w-bot-a-run1.json L4654 SC2=stay EM=leave
 2+ production-ramp-36w-bot-a-run1.json L4694 SC2=stay EM=leave
 2+ production-ramp-36w-bot-a-run1.json L4696 SC2=stay EM=leave
@@ -846,12 +784,8 @@ patch production-ramp-36w-bot-a-run1.json L6394 from P7 SC2=P0 EM=P1
 late production-ramp-36w-bot-a-run1.json L6410 SC2=leaves after 2 loops EM=at once
 2+ production-ramp-36w-bot-a-run1.json L6410 SC2=stay EM=leave
 patch production-ramp-36w-bot-a-run1.json L6486 from P7 SC2=P0 EM=P1
-patch production-ramp-36w-bot-a-run1.json L6506 from P3 SC2=P7 EM=P4
 2+ production-ramp-36w-bot-a-run1.json L6594 SC2=stay EM=leave
 2+ production-ramp-36w-top-a-run1.json L46 SC2=stay EM=leave
-patch production-ramp-36w-top-a-run1.json L50 from P2 SC2=P6 EM=P1
-patch production-ramp-36w-top-a-run1.json L54 from P2 SC2=P5 EM=P1
-patch production-ramp-36w-top-a-run1.json L57 from P2 SC2=P1 EM=P4
 25 production-ramp-36w-top-a-run1.json L1120 SC2=S EM=L
 patch production-ramp-36w-top-a-run1.json L1161 from P0 SC2=P4 EM=P5
 patch production-ramp-36w-top-a-run1.json L1247 from P5 SC2=P3 EM=P0
@@ -872,41 +806,25 @@ patch production-ramp-36w-top-a-run1.json L3411 from P3 SC2=P6 EM=P7
 2+ production-ramp-36w-top-a-run1.json L3478 SC2=stay EM=leave
 hi production-ramp-36w-top-a-run1.json L3498 lr=33 SC2=stay EM=leave
 patch production-ramp-36w-top-a-run1.json L3559 from P3 SC2=P2 EM=P5
-patch production-ramp-36w-top-a-run1.json L3567 from P2 SC2=P6 EM=P3
+patch production-ramp-36w-top-a-run1.json L3588 from P6 SC2=P7 EM=P5
 together production-ramp-36w-top-a-run1.json L3655 from P3+P4 SC2=P2+P5 EM=P0+P2
 patch production-ramp-36w-top-a-run1.json L3688 from P1 SC2=P6 EM=P7
-patch production-ramp-36w-top-a-run1.json L3722 from P6 SC2=P2 EM=P7
 hi production-ramp-36w-top-a-run1.json L3733 lr=28 SC2=leave EM=stay
-patch production-ramp-36w-top-a-run1.json L3767 from P6 SC2=P0 EM=P3
-patch production-ramp-36w-top-a-run1.json L3768 from P7 SC2=P2 EM=P3
+patch production-ramp-36w-top-a-run1.json L3767 from P6 SC2=P0 EM=P2
 hi production-ramp-36w-top-a-run1.json L3780 lr=44 SC2=leave EM=stay
-patch production-ramp-36w-top-a-run1.json L3823 from P6 SC2=P4 EM=P3
-patch production-ramp-36w-top-a-run1.json L3845 from P2 SC2=P6 EM=P3
-patch production-ramp-36w-top-a-run1.json L3868 from P4 SC2=P1 EM=P7
-patch production-ramp-36w-top-a-run1.json L3889 from P1 SC2=P4 EM=P3
+patch production-ramp-36w-top-a-run1.json L3823 from P6 SC2=P4 EM=P2
 together production-ramp-36w-top-a-run1.json L3978 from P1+P3 SC2=P0+P7 EM=stay+P0
 hi production-ramp-36w-top-a-run1.json L3986 lr=39 SC2=stay EM=leave
 hi production-ramp-36w-top-a-run1.json L4043 lr=34 SC2=leave EM=stay
 hi production-ramp-36w-top-a-run1.json L4075 lr=28 SC2=leave EM=stay
-patch production-ramp-36w-top-a-run1.json L4092 from P4 SC2=P5 EM=P7
-patch production-ramp-36w-top-a-run1.json L4120 from P2 SC2=P6 EM=P3
-patch production-ramp-36w-top-a-run1.json L4121 from P5 SC2=P4 EM=P3
-patch production-ramp-36w-top-a-run1.json L4131 from P0 SC2=P1 EM=P7
 patch production-ramp-36w-top-a-run1.json L4162 from P3 SC2=P5 EM=P0
-patch production-ramp-36w-top-a-run1.json L4179 from P4 SC2=P1 EM=P3
-patch production-ramp-36w-top-a-run1.json L4194 from P1 SC2=P6 EM=P3
+patch production-ramp-36w-top-a-run1.json L4194 from P1 SC2=P6 EM=P4
 hi production-ramp-36w-top-a-run1.json L4245 lr=28 SC2=leave EM=stay
 hi production-ramp-36w-top-a-run1.json L4285 lr=29 SC2=leave EM=stay
-patch production-ramp-36w-top-a-run1.json L4287 from P1 SC2=P4 EM=P7
-patch production-ramp-36w-top-a-run1.json L4313 from P0 SC2=P3 EM=P7
 patch production-ramp-36w-top-a-run1.json L4315 from P6 SC2=P1 EM=P7
 hi production-ramp-36w-top-a-run1.json L4331 lr=42 SC2=leave EM=stay
 25 production-ramp-36w-top-a-run1.json L4353 SC2=S EM=L
-patch production-ramp-36w-top-a-run1.json L4372 from P2 SC2=P0 EM=P7
-patch production-ramp-36w-top-a-run1.json L4406 from P5 SC2=P1 EM=P3
 hi production-ramp-36w-top-a-run1.json L4432 lr=33 SC2=leave EM=stay
-patch production-ramp-36w-top-a-run1.json L4439 from P5 SC2=P6 EM=P7
-patch production-ramp-36w-top-a-run1.json L4455 from P0 SC2=P1 EM=P7
 patch production-ramp-36w-top-a-run1.json L4513 from P6 SC2=P1 EM=P5
 2+ production-ramp-36w-top-a-run1.json L4534 SC2=stay EM=leave
 2+ production-ramp-36w-top-a-run1.json L4579 SC2=stay EM=leave
@@ -927,7 +845,7 @@ hi production-ramp-36w-top-a-run1.json L4792 lr=29 SC2=leave EM=stay
 2+ production-ramp-36w-top-a-run1.json L4813 SC2=stay EM=leave
 2+ production-ramp-36w-top-a-run1.json L4836 SC2=stay EM=leave
 2+ production-ramp-36w-top-a-run1.json L4852 SC2=stay EM=leave
-patch production-ramp-36w-top-a-run1.json L4852 from P1 SC2=P7 EM=P4
+patch production-ramp-36w-top-a-run1.json L4852 from P1 SC2=P7 EM=P3
 2+ production-ramp-36w-top-a-run1.json L4854 SC2=stay EM=leave
 2+ production-ramp-36w-top-a-run1.json L4905 SC2=stay EM=leave
 2+ production-ramp-36w-top-a-run1.json L4911 SC2=stay EM=leave
@@ -1073,21 +991,9 @@ patch side-8w-p7-bot-b-run1.json L79 from P7 SC2=P0 EM=P1
 order side-8w-p7-top-a-run1.json L76 from P5+P5 SC2=P2+P4 EM=P2+P4 or P2+P6
 order side-8w-p7-top-b-run1.json L76 from P5+P5 SC2=P2+P6 EM=P2+P4 or P2+P6
 2+ start-12w-bot-a-run1.json L46 SC2=stay EM=leave
-patch start-12w-bot-a-run1.json L50 from P3 SC2=P4 EM=P0
-patch start-12w-bot-a-run1.json L54 from P3 SC2=P7 EM=P5
-patch start-12w-bot-a-run1.json L57 from P3 SC2=P5 EM=P2
 2+ start-12w-bot-b-run1.json L46 SC2=stay EM=leave
-patch start-12w-bot-b-run1.json L50 from P3 SC2=P4 EM=P0
-patch start-12w-bot-b-run1.json L54 from P3 SC2=P7 EM=P5
-patch start-12w-bot-b-run1.json L57 from P3 SC2=P5 EM=P2
 2+ start-12w-top-a-run1.json L46 SC2=stay EM=leave
-patch start-12w-top-a-run1.json L50 from P2 SC2=P6 EM=P1
-patch start-12w-top-a-run1.json L54 from P2 SC2=P5 EM=P1
-patch start-12w-top-a-run1.json L57 from P2 SC2=P1 EM=P4
 2+ start-12w-top-b-run1.json L46 SC2=stay EM=leave
-patch start-12w-top-b-run1.json L50 from P2 SC2=P6 EM=P1
-patch start-12w-top-b-run1.json L54 from P2 SC2=P5 EM=P1
-patch start-12w-top-b-run1.json L57 from P2 SC2=P1 EM=P4
 patch sweep-c2-top-a-run1.json L1048 from P6 SC2=P7 EM=P5
 patch sweep-map-p3-p4-top-a-run1.json L1907 from P0 SC2=P1 EM=P2
 patch sweep-map-p3-p4-top-a-run1.json L7009 from P0 SC2=P1 EM=P2

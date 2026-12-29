@@ -22,7 +22,7 @@ FINDER, TRIANGLES, PUSH = MAIN + 'PathFinder.java', MAIN + 'GroundTriangles.java
 LINE = MAIN + 'LineToPatch.java'
 CONFIG = 'quarkmind-sc2/src/main/resources/application.properties'
 # The slow tests run only when the quick ones stay green: one red test is enough for "held", and "not held" needs them all.
-QUICK = 'RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest,TwoSentOnInOneLoopTest'
+QUICK = 'RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy,LiveWorkerCycleTest,GameStartTest,NextHarvestTest,LoneWalkTest,BrakeDecisionTest,TwoSentOnInOneLoopTest,NothingAcceptableLeftTest'
 SLOW = 'ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy,PathFinderTest'   # the last one alone reads walks sent on to another patch
 RUN = "mvn -q -o surefire:test@default-test -pl quarkmind-sc2 -Dtest='%s' -Dquarkus.http.test-port=0"
 CMD = RUN % QUICK + ' && ' + RUN % SLOW
@@ -90,8 +90,10 @@ RULES = [
     ('handover: who landed last mines first', SIM, '.min(Comparator.comparingDouble(w -> w.landedLoop))', '.max(Comparator.comparingDouble(w -> w.landedLoop))'),
     ('sent on: stands for a loop first', SIM, 'loopConsumed = isInsidePatchOutline(w.position, target.position);', 'loopConsumed = true;'),
     ('sent on: at the next patch already, there at once', SIM, 'loopConsumed = isInsidePatchOutline(w.position, target.position);', ''),
-    ('patch choice: a patch another worker was just sent to is free', SIM, 'if (claimed) {return false;}', ''),
-    ('patch choice ignores whether the dock is empty', SIM, '                .thenComparing(Candidate::emptyDock, Comparator.reverseOrder())\n', ''),
+    ('patch choice: a patch another worker was just sent to is free', SIM, 'if (sentThere > 0) {return false;}', ''),
+    ('patch choice ignores the number of workers', SIM, '                .thenComparingInt(Candidate::workersThereOrSent)\n', ''),
+    ('patch choice: who was sent there does not count', SIM, 'patches[i].workersAtDock + patches[i].sentThere,', 'patches[i].workersAtDock,'),
+    ('patch choice: just mined counts also when nothing is acceptable', SIM, 'acceptable && patches[i].recentlyMined', 'patches[i].recentlyMined'),
     ('patch choice ignores the distance', SIM, '                .thenComparingInt(Candidate::wholeDistance)\n', ''),
     ('patch choice: a blocked line counts nothing', SIM, 'wholeDistance += 1;', 'wholeDistance += 0;'),
     ('patch choice: the own patch does not block the line', SIM, 'if (!patches[i].depleted) {centres[i]', 'if (!patches[i].depleted && i != currentPatch) {centres[i]'),

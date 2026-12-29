@@ -66,13 +66,13 @@ class GameStartTest {
     /**
      * Open, pinned exactly: what goes wrong after the first walk. Per starting slot "exact" when the worker stands where SC2's does on all
      * 500 loops, else the first loop on which it does not, with "late" when the emulator does the same as SC2 one loop later for the next ten
-     * loops and "other" when it does something else. Nobody is late since #924. The three that come last go to another patch than in
-     * SC2 (rungs 2 and 3); on the top base (-1,3) goes to the right one another way round, and (3,2) finds one of the three at its patch. The number is the loops on which a worker stands where SC2's does, of 6000.
+     * loops and "other" when it does something else. Nobody is late since #924, and since #925 all go to SC2's patches: the
+     * bottom base is exact, and on the top base only (-1,3) is not, which goes to the right patch another way round (rung 1p). The number is the loops on which a worker stands where SC2's does, of 6000.
      */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
-            top-a | 4016 | '(-2,3) 51 other, (-1,3) 47 other, (0,3) exact, (1,3) exact, (2,3) exact, (3,-3) 58 other, (3,-2) 55 other, (3,-1) exact, (3,0) exact, (3,1) exact, (3,2) 212 other, (3,3) exact'
-            bot-a | 4664 | '(-2,3) 51 other, (-1,3) exact, (0,3) exact, (1,3) exact, (2,3) exact, (3,3) exact, (3,2) exact, (3,1) exact, (3,0) exact, (3,-1) exact, (3,-2) 55 other, (3,-3) 58 other'
+            top-a | 5547 | '(-2,3) exact, (-1,3) 47 other, (0,3) exact, (1,3) exact, (2,3) exact, (3,-3) exact, (3,-2) exact, (3,-1) exact, (3,0) exact, (3,1) exact, (3,2) exact, (3,3) exact'
+            bot-a | 6000 | '(-2,3) exact, (-1,3) exact, (0,3) exact, (1,3) exact, (2,3) exact, (3,3) exact, (3,2) exact, (3,1) exact, (3,0) exact, (3,-1) exact, (3,-2) exact, (3,-3) exact'
             """)
     void afterTheFirstWalkMostWorkersAreExactAndTheOthersGoElsewhere(String recording, int equal, String expected) throws Exception {
         Start               start  = start(recording);
@@ -95,8 +95,8 @@ class GameStartTest {
      */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
-            top-a | 3563, 4016
-            bot-a | 3758, 4664
+            top-a | 5094, 5547
+            bot-a | 5094, 6000
             """)
     void whoOfTwoThatLandTogetherIsSentOnHangsOnTheSeed(String recording, String expected) throws Exception {
         java.util.TreeSet<Integer> scores = new java.util.TreeSet<>();

@@ -47,8 +47,8 @@ class ArrivalDecisionTest {
                 02 workers on map: same patch 168, other patch 0, order not known 0
                 03-05: same patch 281, other patch 14, order not known 2
                 06-08: same patch 363, other patch 43, order not known 10
-                09-12: same patch 578, other patch 60, order not known 0
-                13 or more: same patch 2080, other patch 260, order not known 15
+                09-12: same patch 604, other patch 34, order not known 0
+                13 or more: same patch 2148, other patch 192, order not known 15
                 sweep: same patch 2654, other patch 266, order not known 0""");
     }
 
@@ -178,6 +178,7 @@ class ArrivalDecisionTest {
 
                 Moment       moment = new Moment(gl, li, curr, pTags, cen, byLoop, loops, lastMinedPatch, lastHarv, harvests);
                 List<SentOn> sentOn = new ArrayList<>();
+                List<String> notFewest = new ArrayList<>();
                 for (long[] ar : arrivals) {
                     long wt = ar[0];
                     long pt = ar[1];
@@ -239,10 +240,10 @@ class ArrivalDecisionTest {
                                 forcedLeaves++;
                                 int fewest = Integer.MAX_VALUE;
                                 for (int j = 0; j < pc; j++) {
-                                    if (j != pi) {fewest = Math.min(fewest, pis[j].totalWorkers());}
+                                    if (j != pi) {fewest = Math.min(fewest, thereOrSent(pis[j]));}
                                 }
-                                if (pis[em].totalWorkers() != fewest || pis[t2i.get(newTgt)].totalWorkers() != fewest) {
-                                    forcedNotFewest.add(String.format("%s L%d", name, gl));
+                                if (thereOrSent(pis[em]) != fewest || thereOrSent(pis[t2i.get(newTgt)]) != fewest) {
+                                    notFewest.add(String.format("%s L%d", name, gl));
                                 }
                             }
                         }
@@ -263,6 +264,7 @@ class ArrivalDecisionTest {
                         else { oneStayHiDisagree++; exc.add(String.format("hi %s L%d lr=%.0f SC2=stay EM=leave", name, gl, mlr)); }
                     }
                 }
+                if (sentOn.size() == 1) {forcedNotFewest.addAll(notFewest);}   // with several, each sees where those before it were sent
                 whichPatches(picks, exc, name, curr.size(), gl, sentOn);
                 prev = curr;
             }
@@ -321,6 +323,8 @@ class ArrivalDecisionTest {
                                                          differs + unknown == 0 ? "**reached**" : differs + " to go" + notKnown);
     }
 
+    private static int thereOrSent(WorkerSimulation.PatchInfo patch) {return patch.workersAtDock() + patch.sentThere();}
+
     private static String onMap(int workers) {
         return workers <= 2 ? "02 workers on map" : workers <= 5 ? "03-05" : workers <= 8 ? "06-08" : workers <= 12 ? "09-12" : "13 or more";
     }
@@ -358,9 +362,8 @@ class ArrivalDecisionTest {
             WorkerSimulation.PatchInfo[] infos = new WorkerSimulation.PatchInfo[patches.size()];
             for (int j = 0; j < infos.length; j++) {
                 long    patch    = patches.get(j);
-                int     atDock   = 0, total = 0;
+                int     atDock   = 0, sentThere = 0, total = 0;
                 double  left     = Double.NaN;
-                boolean claimed  = false;
                 for (var e : workers.entrySet()) {
                     if (e.getKey() == worker) {continue;}
                     WS      other = e.getValue();
@@ -368,7 +371,7 @@ class ArrivalDecisionTest {
                     if (to != null) {
                         if (to == j) {
                             total++;
-                            claimed = true;
+                            sentThere++;
                         }
                     } else if (Objects.equals(other.target, patch)) {
                         total++;
@@ -377,13 +380,13 @@ class ArrivalDecisionTest {
                             atDock++;
                             double lr = findCarryLoop(e.getKey(), byLoop, loops, index, loop);
                             if (!Double.isNaN(lr) && (Double.isNaN(left) || lr < left)) {left = lr;}
-                        } else if (other.retargeted) {claimed = true;}
+                        } else if (other.retargeted) {sentThere++;}
                     } else if (other.carrying && Objects.equals(lastMinedPatch.get(e.getKey()), patch)) {total++;}
                 }
                 OptionalInt byAHolder = harvests.lastByAHolder(patch, loop);
                 boolean recentlyMined = !Double.isNaN(lastHarvest[j]) && loop - lastHarvest[j] <= RECENTLY_MINED_THRESHOLD
                                         || byAHolder.isPresent() && loop - byAHolder.getAsInt() <= RECENTLY_MINED_THRESHOLD;
-                infos[j] = new WorkerSimulation.PatchInfo(SC2Fixed.fromFloat(centres[j].x()), SC2Fixed.fromFloat(centres[j].y()), false, atDock, left, claimed, total, recentlyMined);
+                infos[j] = new WorkerSimulation.PatchInfo(SC2Fixed.fromFloat(centres[j].x()), SC2Fixed.fromFloat(centres[j].y()), false, atDock, left, sentThere, total, recentlyMined);
             }
             return infos;
         }
