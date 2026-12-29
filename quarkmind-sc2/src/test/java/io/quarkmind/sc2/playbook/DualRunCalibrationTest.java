@@ -580,7 +580,9 @@ class DualRunCalibrationTest {
     /**
      * Pins the table "fixed number of workers" of the physics doc, Current Accuracy: minerals after 304 ticks, SC2 and the emulator, with
      * the physics engine off and on. A row that differs is an open gap of rungs 2 to 4 and 11, not an accepted result; it is never tuned.
-     * What it does not prove: that the workers do the same. Equal totals can hide errors that cancel.
+     * What it does not prove: that the workers do the same. Equal totals can hide errors that cancel. And it is one seed of the emulator's
+     * shuffle: over eight seeds the rows from 16 workers on, and the one with the MULE, spread by up to 45 minerals (2026-12-29). A step
+     * smaller than that says nothing.
      */
     @Test
     void mineralsAtTheLastTick() {
@@ -618,11 +620,11 @@ class DualRunCalibrationTest {
                 cal-mineral-baseline-12w: SC2 3415, emulator 3395 3395
                 cal-mineral-baseline-terran: SC2 3415, emulator 3395 3395
                 cal-mineral-baseline-zerg: SC2 3460, emulator 3440 3440
-                cal-mineral-saturated-16w: SC2 4345, emulator 4610 4610
-                cal-mineral-saturated-24w: SC2 4065, emulator 4250 4250
+                cal-mineral-saturated-16w: SC2 4345, emulator 4635 4635
+                cal-mineral-saturated-24w: SC2 4065, emulator 4240 4240
                 cal-mineral-saturated-32w: SC2 3725, emulator 3785 3785
                 cal-mineral-saturated-40w: SC2 3705, emulator 3280 3280
-                cal-mule-isolation: SC2 3555, emulator 3560 3560
+                cal-mule-isolation: SC2 3555, emulator 3550 3550
                 """, rows.toString());
     }
 

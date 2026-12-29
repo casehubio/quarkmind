@@ -282,7 +282,7 @@ Counted on recordings without an enemy by `profiler/decision-facts.py`, in the b
 - *The emulator repeats itself* (#843): two fresh games in one JVM are the same on every loop, and a mesh built twice has its triangles in the same order. `TwoFreshGamesTest`; with the old fault put back it turns red.
 - *A recorder writes no file when an enemy lives on:* a unit seen on a third loop (the kill takes two), a second town hall, or nothing seen at all. `EnemyWatchTest`.
 
-**Shown by breaking them.** `profiler/break-rules.py` changes each of 60 rules in the game code by the smallest amount and runs only tests that read recordings without an enemy (2026-12-28, with #924): 59 turn a test red. The last one is an *assumption*, not a rule: whether a line that *ends* exactly 1024 fp from a footprint is walked. No recorded line does. (A line that *passes* a corner at the limit is another thing, and held.)
+**Shown by breaking them.** `profiler/break-rules.py` changes each of 64 rules in the game code by the smallest amount and runs only tests that read recordings without an enemy: 63 turn a test red (60 rules run on 2026-12-28 with #924; the four of the line to a patch, and the two older ones of the choice again, on 2026-12-29 with #903). The last one is an *assumption*, not a rule: whether a line that *ends* exactly 1024 fp from a footprint is walked. No recorded line does. (A line that *passes* a corner at the limit is another thing, and held.)
 
 **A live opponent changes our recordings (settled, 2026-12-23).** Every game is played against SC2's computer player. The recorders meant to kill it, but SC2 only gives us the units in sight, so its base lived on. Six games of 12 workers on the top base, with the opponent alive and hidden: from loop 898 or 899 on, four of them show other first three steps home from P6 (towards a point near (517100, 658535) instead of P1's corner point). One of the four changed back by loop 1023. Three games of 3300 loops with the opponent killed, one against each race: none.
 
@@ -1362,11 +1362,13 @@ python3 -m venv /tmp/mpsc2-env
 | 12w Protoss | 12 | 3415 | 3395 | −0.6% | 3370 |
 | 12w Terran | 12 | 3415 | 3395 | −0.6% | 3370 |
 | 12w Zerg | 12 | 3460 | 3440 | −0.6% | 3410 |
-| 16w | 23 | 4345 | 4610 | +6.1% | 3945 |
-| 24w | 31 | 4065 | 4250 | +4.6% | 3525 |
+| 16w | 23 | 4345 | 4635 | +6.7% | 3945 |
+| 24w | 31 | 4065 | 4240 | +4.3% | 3525 |
 | 32w | 36 | 3725 | 3785 | +1.6% | 3060 |
 | 40w | 36 | 3705 | 3280 | −11.5% | 2565 |
-| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3555 | 3560 | +0.1% | 2885 |
+| MULE alone (`cal-mule-isolation`) | 36 and a MULE | 3555 | 3550 | −0.1% | 2885 |
+
+These totals are one seed of the emulator's shuffle (42). Over eight seeds, before and after the line rule of #903 (2026-12-29): 16w 4610 to 4650 (mean 4627) and 4610 to 4655 (4634); 24w 4235 to 4260 (4251) and 4240 to 4260 (4253); MULE 3540 to 3580 (3558) and 3540 to 3560 (3547); up to 12 workers at most 10 apart. So the rule changed no total by more than the shuffle does, and a step smaller than that says nothing.
 
 Until this day the race models of Terran and Zerg put the town hall at (8, 8) whatever place they were given. Their runs, and the MULE's, stood on made-up patches off the map, so no older number of theirs says anything about SC2's base (`GameStartTest#everyRaceStartsWhereItIsTold`).
 

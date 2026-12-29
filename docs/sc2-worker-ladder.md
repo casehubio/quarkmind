@@ -297,7 +297,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 - [ ] One Drone on all 8 patches
 - [ ] Outline of Command Center and Hatchery
 - [ ] Drone speed: our table says 2.95, the other workers have 3.94
-- [ ] A MULE loop by loop: its cargo and standing time were fitted to one total. That total is 3560 against 3555 now, which proves nothing about the MULE
+- [ ] A MULE loop by loop: its cargo and standing time were fitted to one total. That total is 3550 against 3555 now (3540 to 3560 over eight seeds), which proves nothing about the MULE
 - [ ] New workers of each race: where they appear
 
 **11 — #911: Economies match SC2 without tuning**
