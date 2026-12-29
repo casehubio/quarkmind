@@ -24,7 +24,7 @@ The path (Net.route), one way for every search, on the way out and on the way ho
   4. From the worker on, a point goes when its neighbours see each other: the line passes every footprint at 1024 fp,
      and the target's corners too, except for the place of entry, which lies at such a corner.
 Walking (follow), on each loop:
-  - the point steered for is nearer than the last step was long: the worker is there, take the next one
+  - the point steered for is not farther than the last step was long: the worker is there, take the next one
   - if not, it is the last point of the path (before step 4), and the line to the target is clear: go there
   - the line to what it steers for now is blocked: search again, unless that gives the same way, only without this point
   - it is the last point, not just taken, and nearer than 1024 fp: search again
@@ -547,7 +547,7 @@ def follow(w):
         last_step = square(pos, at[i - 1]) if i else 0
         if way is None: way, last = n.route(pos)
         else:
-            there = PARTS['arrive'] and n.aim(way) != n.target and square(pos, way[0]) < last_step
+            there = PARTS['arrive'] and n.aim(way) != n.target and square(pos, way[0]) <= last_step
             if there: way = way[1:]   # the next point first, also when the target is in sight already
             elif way and way[0] == last and n.clear(pos, n.target): way = []
             if PARTS['research'] and not n.clear(pos, n.aim(way)) and not n.same_way(pos, way): way, last = n.route(pos, n.aim(way))

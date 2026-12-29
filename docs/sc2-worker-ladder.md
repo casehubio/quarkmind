@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Order of work,** before the ladder from the top: **#931** (rung 1k: done but for one decision of the user, the box "exactly as far away"), then what rungs 2 and 3 wait for: **#857** (the order in which SC2 handles its units, and the seed; no rung of its own: what is known stands in physics doc §1b), **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
+- **Order of work,** before the ladder from the top: **#931** (rung 1k: done, waits for landing), then what rungs 2 and 3 wait for: **#857** (the order in which SC2 handles its units, and the seed; no rung of its own: what is known stands in physics doc §1b), **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
 - **Walking.** The game walks by SC2's path finder. One worker alone is exact to and from all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). The walks still wrong each have a named fault (tables below, rung 1p). All but P6 point, P7 top, P0 gap and nexus side are set aside until there is new evidence.
 - **The game start with 12 workers.** Given the order SC2 handled its workers in, which the recordings have, all 12 (bottom base) and 11 of 12 (top base) stand where SC2's do for 500 loops. The one left takes another way round, fault G1. With the emulator's own shuffle this hangs on its seed, because two workers land at P4 on one loop: over the seeds 42 to 51 the top base has 5094 or 5547 of 6000 loops right, the bottom base 5094 or 6000 (`GameStartTest`). That is why #857 comes before rungs 2 and 3.
 - **8, 16, 24 and 36 workers** are recorded, not compared loop by loop yet (boxes under rungs 3 and 4).
@@ -18,7 +18,7 @@
 <!-- progress: written by compare-walks.py --pin -->
 | Level | Reached when no walk is wrong any more | Wrong now | State |
 |---|---|---|---|
-| 1 | Nexus to patch and home | 88 of 13607 walks | 88 to go |
+| 1 | Nexus to patch and home | 87 of 13607 walks | 87 to go |
 | 2 | Sent from patch to patch by the recorder | 8 of 230 | 8 to go |
 | 3 | Sent on by SC2, up to 38 workers | 195 of 5237 | 195 to go |
 | 4 | The same rules in the game code, small rules gone | 0 walks right in one and wrong in the other | **reached** |
@@ -26,10 +26,10 @@
 | Fault | What is wrong | Walks | Loops | State |
 |---|---|---|---|---|
 | G2c | a step that is too long: cut back to 720 or halved | 48 | 48 | set aside |
-| G1 | which way round a patch | 90 | 1080 | set aside |
+| G1 | which way round a patch | 90 | 1079 | set aside |
 | P | P4's corner point is let go of before the worker is there | 45 | 100 | set aside |
 | S | out of P3: down round P0 or over P3, as G1 | 3 | 9 | set aside |
-| 1 fp | P2's corner point on the bottom base lies 906 fp along, not 905; home from P6 SC2 so lets go of it a loop earlier (at `production-ramp-36w-bot-a` 4774 only if a point exactly as far away as the last step counts as reached) | 12 | 12 | set aside |
+| 1 fp | P2's corner point on the bottom base lies 906 fp along, not 905; home from P6 SC2 so lets go of it a loop earlier | 11 | 11 | set aside |
 | K | P3 to P4 from the right side of P3: which way round P5, as G1 | 36 | 231 | set aside |
 | P0 side | P3 to P0: goes in by P0's right side, which the rule shuts; the same rule is right at P5 and P7 | 47 | 619 | set aside |
 | P2 point | P2 to P1 and P6: P2's upper left corner point is let go of early, as P's, from 670 fp on | 5 | 5 | set aside |
@@ -37,7 +37,7 @@
 | P7 top | home from P4: just inside P7's upper right corner SC2 pushes the worker straight up, the script off the right side first; ten loops later G2c | 1 | 2 | open |
 | P0 gap | to P5 on the bottom base: halfway along the straight way SC2 turns for P0's lower corner, two walks at one place; on the top base the same starts go straight | 2 | 28 | open |
 | nexus side | to P0 from a start close to the nexus: SC2 steers for the nexus's corner point (1280, -210), which the script's path leaves out | 1 | 17 | open |
-| **All** | 18783 of 19074 recorded walks are exact | **291** | **2153** | |
+| **All** | 18784 of 19074 recorded walks are exact | **290** | **2151** | |
 <!-- end of progress -->
 
 **Decisions, rungs 2 to 4.** The levels above are about walking. These are about staying, leaving and the choice of patch, smallest scenario first. `ArrivalDecisionTest` holds the table: it fails when a number here is not the one of today. A new kind of recording gets a level of its own.
@@ -134,7 +134,7 @@ Smallest first. Tick a case only when it equals SC2 and a test holds it.
 | [ ] | **P7 top** | Home from P4: `gather-36w-p0-long-top-a` 652 | 44 fp inside P7's upper right corner SC2 pushes the worker straight up; the script pushes it off the right side first, 6 fp to the left. The only recorded step known to speak against the order of the pushes (counted by hand, no test holds that) | Open: one walk only. Failed: row 67 |
 | [ ] | **P0 gap** | To P5 on the bottom base: `corner-s1-bot-a` 46, starts (121.01, 161.96) and (119.26, 161.23) | Halfway along the straight way, at (123.79, 163.19) and (123.83, 163.22), SC2 turns for P0's lower corner point (-210, -1280), though it lies about 2000 fp beside the line. The script goes straight, and so does SC2 from the same two starts on the top base | Open: not looked into |
 | [ ] | **nexus side** | To P0: `debug-create-36w-top-a` 46, start (127.22, 158.37) | The worker sets out beside the nexus, 1066 fp from it. SC2 steers for the nexus's corner point (1280, -210); the script's path begins with other points of that side and leaves it out | Open: one walk only |
-| [ ] | **1 fp**, the last one | Past P2 on the bottom base, for example `like-for-like-24w` 3806; home from P6 | SC2 has P2's corner point 906 fp along, the script 905. Home from P6 SC2 so lets go of it one loop earlier, and the step is up to 86 fp off (#931). At `production-ramp-36w-bot-a` 4774 that is not enough: with 906 the point is exactly as far away as the last step was long, so it also takes the open box "exactly as far away" of rung 1k. All corner points were moved by 1 fp each way (`path-finder-facts.py`, "points"): only this one is wrong | Set aside. Failed: rows 41 and 42 |
+| [ ] | **1 fp**, the last one | Past P2 on the bottom base, for example `like-for-like-24w` 3806; home from P6 | SC2 has P2's corner point 906 fp along, the script 905. Home from P6 SC2 so lets go of it one loop earlier, and the step is up to 86 fp off (#931). All corner points were moved by 1 fp each way (`path-finder-facts.py`, "points"): only this one is wrong | Set aside. Failed: rows 41 and 42 |
 
 **The test for a new idea on G1, K and S:** one measure has to change over at 0 on every recorded place where SC2 chooses a way round: P4, P5 and P7 to P6, P1 to P6, P0 to P3, and P3 to P4 from the right of P3. The two numbers of each place are in `path-finder-facts.py` ("sides", "over P5", "last leg").
 
@@ -146,7 +146,7 @@ What each earlier chunk found: `docs/benchmarks/sc2-path-finder-log.md`.
 - [ ] From each patch to every other one: level 2 at 0
 - [x] #931: the walks home after a trip on which SC2 sent the worker on are compared (`path-finder.py`, `read()` and `mined()`; `RecordedWalks#read`). 7 of them are wrong, each with a named fault, and the script says how many walks it leaves out and why
 - [x] #931: the way out to the first patch when SC2 then sends the worker on, and walks cut off by the end of a recording, are compared. 17 of them are wrong: 12 show known faults, 2 are G1 at a new place, 3 are the new faults "P0 gap" and "nexus side"
-- [ ] #931: a point exactly as far away as the last step was long counts as reached for SC2, 2 of 2 (`path-finder-facts.py`, "equal"); script and game ask for nearer. Changes a settled rule, so the user decides
+- [x] #931: a point exactly as far away as the last step was long counts as reached, 2 of 2 in SC2 (`path-finder-facts.py`, "equal"); script and game asked for nearer until 2026-12-29. One walk more is exact, none is lost
 - [x] #931: on the loop of a new order nothing brakes for the old patch. SC2 starts from rest, 4749 of 4749 (`path-finder-facts.py`, "from rest"), and so does the emulator (`NextHarvestTest`). The six cases that looked like braking are slow arrivals, where both give 40 fp
 - [x] #931: why the longest walk to P4 and P6 is longer with 36 workers than with 8. All 9 long trips follow one on which the worker was sent on: it came from outside, mined on the far side of the patch (P4 right, P6 top), walked home to another place at the nexus and set off from there (`decision-facts.py`, "the longest trips start where a worker comes home from the far side")
 - [ ] Home from every side of a patch a worker can stand on
@@ -260,7 +260,7 @@ The rules of the choice: physics doc §0, "Which patch it goes to"; the checks: 
 
 - [ ] 4 to 40 workers, all three races, minerals and gas. The figures of today: physics doc, "Current Accuracy"; held by `DualRunCalibrationTest#mineralsAtTheLastTick`
 - [ ] The first 40 ticks with 12 workers: all 40 have SC2's minerals, but only with 2 of the emulator's seeds 42 to 49; with the other 6 one tick differs, until SC2's order is known (#857) (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`)
-- [ ] With 23 and 31 workers the emulator earns 6.2% and 4.6% too much. Not to be tuned: who is sent on, and where to, rungs 2 to 4
+- [ ] With 23 and 31 workers the emulator earns 6.2% and 4.4% too much. Not to be tuned: who is sent on, and where to, rungs 2 to 4
 - [ ] On made-up bases, and in tests with their own patches, the four small patches hold 750 minerals and the others 1500; in SC2 900 and 1800 (`decision-facts.py`, "minerals")
 - [ ] Own build times, one base (`cal-single-base-probes`): SC2 3695. The emulator's total is only printed; pin it
 - [ ] Two bases, all three races. The second town hall of today's recordings does not stand at a mineral line: record them again at the real natural base

@@ -66,6 +66,7 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 29 | On arrival go for the target at once when it is in sight | 4 lost, P7 to P0. Without an opponent 0 / 2, P7 to P0, `sustained-order-16w` 4262 and `like-for-like-24w` 4553; 12 wrong loops fewer, all in fault P | **Twice**: N, 2026-12-28 |
 | 58 | A line counts only up to the target's edge, not to its centre | 8 of 556 recorded starts wrong. Without an opponent 0 / 62; `LoneWalkTest` holds it too | rung 1i, 2026-12-29 |
 | 59 | A point is let go of at a fixed 395 fp | It was the speed of most workers coming home round P0. 0 / 372; `break-rules.py` breaks the rule this way too | before A, 2026-12-29 |
+| 68 | A point is let go of only when it is nearer than the last step was long | It was the rule until 2026-12-29. Two recorded steps end exactly as far from the point as they were long, and SC2 lets go both times; 0 / 1 | #931, 2026-12-29 |
 
 *Where a corner point lies, and where a worker is pushed* (more: rows 34, 41 and 42)
 

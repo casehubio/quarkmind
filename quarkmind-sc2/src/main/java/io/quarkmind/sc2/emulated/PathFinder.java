@@ -393,7 +393,7 @@ final class PathFinder {
                 take(route(pos, null));
                 return aim();
             }
-            boolean toPoint = !Arrays.equals(aim(), target), there = toPoint && square(pos, way.getFirst()) < lastStepSq;
+            boolean toPoint = !Arrays.equals(aim(), target), there = toPoint && square(pos, way.getFirst()) <= lastStepSq;
             if (there) {
                 way.removeFirst();   // the next point first, also when the target is in sight already
             } else if (atLast() && clear(pos, target)) {

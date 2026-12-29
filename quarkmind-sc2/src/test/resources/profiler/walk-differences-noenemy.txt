@@ -97,4 +97,3 @@
 36 on map, debug-create-36w-top-a worker 4363386881 loop 46 to P0: 2:-10,4 3:-31,9 4:-8,1 7:-1,0 8:-1,0 9:-1,0 10:-1,0 11:-1,0 12:-2,0 13:-2,0 14:-2,0 15:-2,0 16:-2,0 17:-3,0 18:-4,0 19:-5,0 20:-13,1
 36 on map, gather-36w-p0-long-top-a worker 4360765441 loop 652 home from P4: 12:-6,0 22:98,344
 36 on map, mineral-36w-bot-a worker 4358144003 loop 6593 home from P5: 23:358,-58
-39 on map, like-for-like-36w worker 4363124737 loop 7273 home from P6: 9:86,-11

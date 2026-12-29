@@ -30,7 +30,7 @@ What is known to differ from SC2 is named where it belongs and listed in "Not se
 
 *Walking*, on each loop, in this order:
 
-1. The point is nearer than the last step was long: the worker is there. Take the next point, also when the target is in sight already. (*Open, #931:* exactly as far counts for SC2 too, 2 of 2, once on each base; the script and the game still ask for nearer. `path-finder-facts.py`, "equal".)
+1. The point is not farther away than the last step was long: the worker is there. Take the next point, also when the target is in sight already.
 2. If not, it is on its way to the last point of the path as it was before smoothing, and the target is in sight: go there.
 3. The line to what it steers for now is blocked: search again. If the new path only leaves this point out, stay on the old one.
 4. The last point, not just taken, is nearer than 1024 fp: search again.
@@ -83,7 +83,7 @@ So only the *last* point is let go of early; every other one is kept until the w
 
 **A clear line.** A straight line is walkable when it passes every footprint at more than 0.25 tiles (1024 fp), measured square to the line, up to the target's *centre*, also inside the target's footprint. The exact limit: SC2 takes the direction as a unit vector in 1/4096, multiplies it by 1024 rounding down, shifts the line sideways by that and asks on which side the corner is. That gives a limit between about 1023.8 and 1024.5 fp, depending on the direction. `LineClearanceTest` (the closest recorded places), `LoneWalkTest` (the centre), `break-rules.py` (1 fp more or less). *Not on record:* a line that *ends* exactly 1024 fp from a footprint.
 
-**A point is reached when it is nearer than the worker's last step was long.** Exact lengths, no whole fp: the closest calls are kept at 0.036 fp more than the step and dropped at 0.29 fp less (`LoneWalkTest#letsGoOfACornerPointNearerThanItsLastStep`).
+**A point is reached when it is not farther away than the worker's last step was long.** Exact lengths, no whole fp: the closest calls are kept at 0.036 fp more than the step and dropped at 0.29 fp less, and dropped at exactly as far, 2 of 2 (`path-finder-facts.py`, "equal"; until 2026-12-29 the rule said "nearer") (`LoneWalkTest#letsGoOfACornerPointNotFartherThanItsLastStep`).
 
 ## What holds the path finder
 

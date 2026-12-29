@@ -441,9 +441,9 @@ EQUAL = 2   # different steps on which the point is exactly as far away as the l
 
 
 def equal(pf, cases):
-    """The script takes the next point when this one is NEARER than the last step was long. Twice on record it is exactly as far, once on each
-    base and at two points, and both times SC2 goes on to the next one: so for SC2 "not farther" is there. Known since the walks home after
-    being sent on are read (#931). One of the two is P2's point on the bottom base, at its place in SC2 (906, ALONG above)."""
+    """The worker takes the next point when this one is NOT FARTHER away than its last step was long. Twice on record it is exactly as far, once on
+    each base and at two points, and both times SC2 goes on to the next one. Until 2026-12-29 the script asked for "nearer" (#931, row 68 of
+    "What does not work"). One of the two is P2's point on the bottom base, at its place in SC2 (906, ALONG above)."""
     kept, let_go = set(), set()
     for c in cases:
         w, aims = c.walk, path(pf, c.walk)
@@ -521,7 +521,7 @@ FAULTS = [
      or way == 'to P3' and at.startswith(('P7SW(', 'P7SE('))),
     ('P', "P4's corner point is let go of before the worker is there", 'set aside', lambda way, at, wrong, cut, bottom: at.startswith(('P4SW(', 'P4NE('))),
     ('S', 'out of P3: down round P0 or over P3, as G1', 'set aside', lambda way, at, wrong, cut, bottom: way in ('P3 to P7', 'P3 to P6')),
-    ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905; home from P6 SC2 so lets go of it a loop earlier (at `production-ramp-36w-bot-a` 4774 only if a point exactly as far away as the last step counts as reached)", 'set aside',
+    ('1 fp', "P2's corner point on the bottom base lies 906 fp along, not 905; home from P6 SC2 so lets go of it a loop earlier", 'set aside',
      lambda way, at, wrong, cut, bottom: len(wrong) == 1 and (small(wrong) or bottom and way == 'home from P6' and at == 'P2NE(1280,-905)')),
     ('K', "P3 to P4 from the right side of P3: which way round P5, as G1", 'set aside', lambda way, at, wrong, cut, bottom: way == 'P3 to P4'),
     ('P0 side', "P3 to P0: goes in by P0's right side, which the rule shuts; the same rule is right at P5 and P7", 'set aside', lambda way, at, wrong, cut, bottom: way == 'P3 to P0'),

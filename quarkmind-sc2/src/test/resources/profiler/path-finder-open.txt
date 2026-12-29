@@ -212,7 +212,7 @@ P5 to P6 | bottom | side-7w-p5-bot-a | loop 85 | tag 4356571138 | sent on by SC2
 P5 to P6 | top | debug-create-36w-top-a | loop 217 | tag 4359454722 | sent on by SC2 | G1 | 23
 P5 to P6 | top | debug-create-36w-top-a | loop 354 | tag 4355260418 | sent on by SC2 | G1 | 23
 P5 to P6 | top | debug-create-36w-top-a | loop 538 | tag 4354736130 | sent on by SC2 | G1 | 23
-P5 to P6 | top | debug-create-36w-top-a | loop 626 | tag 4354211842 | sent on by SC2 | G1 | 24
+P5 to P6 | top | debug-create-36w-top-a | loop 626 | tag 4354211842 | sent on by SC2 | G1 | 23
 P5 to P6 | top | debug-create-36w-top-a | loop 721 | tag 4356046850 | sent on by SC2 | G1 | 23
 P5 to P6 | top | debug-create-36w-top-a | loop 814 | tag 4358668290 | sent on by SC2 | G1 | 23
 P5 to P6 | top | gather-36w-p0-long-top-a | loop 312 | tag 4356308994 | sent on by SC2 | G1 | 23
@@ -291,7 +291,6 @@ home from P5 | bottom | mineral-36w-bot-a | loop 6593 | tag 4358144003 | one ord
 home from P5 | top | like-for-like-24w-run2 | loop 4105 | tag 4358668291 | one order | G2c | 1
 home from P5 | top | like-for-like-24w-run2 | loop 4657 | tag 4359454723 | one order | G2c | 1
 home from P6 | bottom | like-for-like-24w | loop 4535 | tag 4358668291 | one order | 1 fp | 1
-home from P6 | bottom | like-for-like-36w | loop 7273 | tag 4363124737 | one order | 1 fp | 1
 home from P6 | bottom | production-ramp-36w-bot-a | loop 4774 | tag 4359454722 | one order | 1 fp | 1
 to P0 | top | debug-create-36w-top-a | loop 46 | tag 4363386881 | one order | nexus side | 17
 to P3 | bottom | corner-s1-bot-a | loop 46 | tag 4357619714 | one order | P | 2

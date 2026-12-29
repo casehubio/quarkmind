@@ -59,13 +59,16 @@ class LoneWalkTest {
 
 
     /**
-     * A worker lets go of a corner point when the point is nearer than its last step was long (rung 1i). The two closest calls of 56950
-     * loops recorded without an enemy: home from P3 on the bottom base, last step 396.045 fp, SC2 still steers for a corner point 396.081
-     * fp away; to P3 on the top base, last step 316.471 fp, it has let go of one 316.183 fp away and steers for the next.
+     * A worker lets go of a corner point when the point is not farther away than its last step was long (rung 1i). The closest calls recorded
+     * without an enemy: home from P3 on the bottom base, last step 396.045 fp, SC2 still steers for a corner point 396.081 fp away; to P3 on
+     * the top base, last step 316.471 fp, it has let go of one 316.183 fp away. And one exactly as far away as the last step, (711, -110):
+     * to P6 on the top base, {@code debug-create-36w-top-a} loop 660, SC2 has let go and steers for the next (#931).
      */
     @Test
-    void letsGoOfACornerPointNearerThanItsLastStep() {
-        PathFinder.Walk home = TorchesAIE.home(true).walk(), toP3 = TorchesAIE.toPatch(false, 3).walk();
+    void letsGoOfACornerPointNotFartherThanItsLastStep() {
+        PathFinder.Walk home = TorchesAIE.home(true).walk(), toP3 = TorchesAIE.toPatch(false, 3).walk(), toP6 = TorchesAIE.toPatch(false, 6).walk();
+        assertEquals("540672,664832", aim(toP6, 539250, 665052, 0, 0));
+        assertEquals("541952,662647", aim(toP6, 539961, 664942, 711, -110));
         assertEquals("517376,176128", aim(home, 517412, 173542, 0, 0));   // where the walk begins
         assertEquals("517376,176128", aim(home, 517384, 175732, -6, 396));
         assertEquals("517376,675840", aim(toP3, 516424, 674387, 0, 0));

@@ -141,7 +141,7 @@ IDEAS = [
     (38, "P6's corners in the gap between P1 and P2 stay in the mesh", [("if PARTS['made'] and not home else ()", "if PARTS['made'] and not home and patch != 6 else ()")]),
     (39, 'smoothing takes out only points the worker itself sees past', [("            elif not gone: i += 1\n", "            elif not gone: break\n")]),
     (40, 'let go within 1226 fp of a footprint when the line ahead passes it by 795 fp',
-     [("def follow(w):\n", NEAR_WALL + "def follow(w):\n"), (" and square(pos, way[0]) < last_step\n", " and (square(pos, way[0]) < last_step or near_wall(n, pos, way))\n")]),
+     [("def follow(w):\n", NEAR_WALL + "def follow(w):\n"), (" and square(pos, way[0]) <= last_step\n", " and (square(pos, way[0]) <= last_step or near_wall(n, pos, way))\n")]),
     (41, "a corner point is pushed off the whole patch, one side after the other, as a worker is", [(NET, SIDES + NET), (OFF, WHOLE % 'brtl' + OFF)]),
     (42, 'the same, starting with the left side', [(NET, SIDES + NET), (OFF, WHOLE % 'lbrt' + OFF)]),
     (43, 'the way is measured over edges shortened by 1536 fp, the points stay at 1280',
@@ -172,7 +172,7 @@ IDEAS = [
       ("            if i in self.goals:\n                found = funnel(", "            if i in own:\n                found = funnel("),
       ("            for k, left, right in self.next[i]:\n                if k in done", "            for k, left, right in back[i]:\n                if k in done"),
       (REST + " next(count), k, gates + ((left, right),), to, far))", "heapq.heappush(heap, (-1 if k in own else far + far_off(to, pos), next(count), k, ((left, right),) + gates, to, far))")]),
-    (55, "a point is reached when its distance in whole fp is less than the last step's", [("last_step = square(pos, at[i - 1])", "last_step = length(pos[0] - at[i - 1][0], pos[1] - at[i - 1][1])"), ("square(pos, way[0]) < last_step", "length(pos[0] - way[0][0], pos[1] - way[0][1]) < last_step")]),
+    (55, "a point is reached when its distance in whole fp is less than the last step's", [("last_step = square(pos, at[i - 1])", "last_step = length(pos[0] - at[i - 1][0], pos[1] - at[i - 1][1])"), ("square(pos, way[0]) <= last_step", "length(pos[0] - way[0][0], pos[1] - way[0][1]) < last_step")]),
     (4, 'going into the target by a side that stands against another footprint costs 1000 fp more',
      [("            right, left = self.end(a, b, False), self.end(b, a, True)\n",
        "            right, left = self.end(a, b, False), self.end(b, a, True)\n"
@@ -187,7 +187,7 @@ IDEAS = [
     (56, 'the ends of the edges are shortened along the edge only, never pushed off the footprint', [(OFF, "    return p, p\n")]),
     (58, "a line counts only up to the target's edge, not to its centre",
      [("    def clear(self, a, b):\n", "    def clear(self, a, b):\n        if b == self.target and not self.home: b = at_edge(a, b)\n"), (NET, AT_EDGE + NET)]),
-    (59, 'a point is let go of at a fixed 395 fp', [("square(pos, way[0]) < last_step", "square(pos, way[0]) < 395 * 395")]),
+    (59, 'a point is let go of at a fixed 395 fp', [("square(pos, way[0]) <= last_step", "square(pos, way[0]) < 395 * 395")]),
     (60, 'corners of the target on the side of any patch are left out, not only of an earlier one',
      [("    earlier = MADE[bottom][:MADE[bottom].index('P%d' % patch)]\n", "    earlier = ['P%d' % k for k in range(8) if k != patch]\n")]),
     (61, "the ground's edge comes into the mesh before the footprints", [("enumerate(corners + line)", "enumerate(line + corners)")]),
@@ -198,7 +198,8 @@ IDEAS = [
      [(PUSH, "    if p[0] <= x1: p = pushed(p, (x0, x1, y1, y1))\n    for side in ((x0, x0, y0, y1), (x0, x1, y0, y0), (x1, x1, y0, y1)): p = pushed(p, side)\n")]),
     (67, 'a worker that stands before a side is pushed straight off it, only beside a corner one side after the other',
      [("x0 < p[0] < x1 and y0 < p[1] < y1: return pushed(p, box)", "x0 <= p[0] <= x1 or y0 <= p[1] <= y1: return pushed(p, box)")]),
-    (67, 'the same before the lower and the upper side only', [("x0 < p[0] < x1 and y0 < p[1] < y1: return pushed(p, box)", "x0 <= p[0] <= x1: return pushed(p, box)")])]
+    (67, 'the same before the lower and the upper side only', [("x0 < p[0] < x1 and y0 < p[1] < y1: return pushed(p, box)", "x0 <= p[0] <= x1: return pushed(p, box)")]),
+    (68, 'a point is let go of only when it is nearer than the last step was long', [("square(pos, way[0]) <= last_step", "square(pos, way[0]) < last_step")])]
 
 # rows without code, and why
 NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 9: 'a second search; measured by hand, 2026-12-27',

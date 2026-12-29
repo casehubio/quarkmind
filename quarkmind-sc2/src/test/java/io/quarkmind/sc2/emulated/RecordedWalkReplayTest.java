@@ -50,7 +50,7 @@ class RecordedWalkReplayTest {
                 2: 519 walks, 14721 loops, exact 14096, off by 1 fp 2, direction 571, braking 52, stop 0
                 3-5: 1412 walks, 45585 loops, exact 45508, off by 1 fp 0, direction 73, braking 4, stop 0
                 6-12: 2787 walks, 86764 loops, exact 86764, off by 1 fp 0, direction 0, braking 0, stop 0
-                13+: 7956 walks, 250481 loops, exact 250385, off by 1 fp 6, direction 86, braking 4, stop 0""");
+                13+: 7956 walks, 250481 loops, exact 250386, off by 1 fp 6, direction 85, braking 4, stop 0""");
     }
 
     private void compare(List<RecordedWalks.Walk> recorded, String list, String expected) throws Exception {

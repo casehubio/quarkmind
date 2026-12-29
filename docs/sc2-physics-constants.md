@@ -106,7 +106,7 @@ The rules in one place. All in whole fp, one loop at a time (`SimulatedWorker.mo
 | Target | The *centre* of the patch, or of the nexus on the way home | 1i |
 | Aim | The target. When the straight line there comes within 1024 fp of another footprint: the next point of SC2's path (`PathFinder`) | 1e, 1h, 1o |
 | On the way | The worker looks along its line on every loop. Comes the line within 1024 fp of a footprint now, it searches a new path; it stays on the old one when the new path only leaves out the point it is going to | 1j, 1o |
-| Letting go of a point | When it is nearer than the last step was long. Only the last point of the path also when the line to the target's centre is clear, or within 1024 fp; then the worker searches again | 1e, 1o |
+| Letting go of a point | When it is not farther away than the last step was long. Only the last point of the path also when the line to the target's centre is clear, or within 1024 fp; then the worker searches again | 1e, 1o |
 | Speed | 40 fp per loop faster or slower each loop, at least 40, at most 720. A step that comes out longer than 720, if only by rounding, as (5, 720), is cut back: unit vector times 720, rounded down on the map's axes | 1d, 1o |
 | Direction | 16 parts new direction, 15 parts old one, made to length 1 by SC2's own rounding ("How SC2 takes one step") | 1d |
 | Push | Off every patch in its way to 1024 fp, one side after the other. Longer than 720 by that push: half the step, pushed again. (Sometimes SC2 cuts it back to 720 instead; when is open) | 1o |
@@ -286,7 +286,7 @@ Nothing counts as settled without a row here. `SettledRulesTest` fails the build
 | 1e | A line nearer than 0.25 to a neighbour patch is not walked. SC2 shifts the line sideways by 0.25, in whole fp rounded down, and asks on which side the corner is | Held: 0.07 fp is noticed | `LineClearanceTest#tooCloseExactlyWhereSc2KeepsTheCornerPoint`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1j | While walking, the worker looks along its line again. If it now comes within 1024 fp of a footprint, it chooses its route anew | Held | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1j | Patches and the own nexus are gone round by the points on the mesh edges that leave their corners, rounded down on the map's axes | Held; of the nexus only the upper right corner is on record | `PathFinderTest#steersAndStepsAsTheScriptOnEveryRecordedLoop`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
-| 1e | A moving worker drops the point when it is nearer than its last step was long | Held | `LoneWalkTest#letsGoOfACornerPointNearerThanItsLastStep`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
+| 1e | A moving worker drops the point when it is not farther away than its last step was long | Held | `LoneWalkTest#letsGoOfACornerPointNotFartherThanItsLastStep`, `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | every walk recorded without an enemy |
 | 1e, 1o | Only the last point of a path is let go of early: once the line to the target's centre is clear, or within 1024 fp with a new search | Held | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy`, `LoneWalkTest#aPointBesideACornerIsLetGoWhenTheLineToTheCentreIsClear` | every walk recorded without an enemy |
 | 1f | The 12 start positions | Held | `GameStartTest#workersStandWhereSC2PutsThem` | `noenemy/start-12w-*` |
 | 1f | All 12 are sent to P4 on loop 0 and leave on loop 1 | Held | `GameStartTest#allAreSentToP4AndLeaveOnLoop1` | `noenemy/start-12w-*` |
@@ -435,7 +435,7 @@ What is measured, by which test, and what the test pins. Nothing here is tuned. 
 
 | What | Test | Pinned today |
 |---|---|---|
-| Walks under one order | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | 13647 of 13741 exact on every loop; the other 94 stand in `walk-differences-noenemy.txt` |
+| Walks under one order | `RecordedWalkReplayTest#everyLoopOfEveryWalkRecordedWithoutAnEnemy` | 13648 of 13741 exact on every loop; the other 93 stand in `walk-differences-noenemy.txt` |
 | One worker alone, whole cycles | `LiveWorkerCycleTest` | exact on all 8 patches of both bases |
 | Stay or leave at a taken dock | `ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy` | 22 of 12548 differ, 72 more are not known; listed in `arrival-differences-noenemy.txt` |
 | Which patch a worker is sent on to | the same | 159 of 4358 differ, 242 more are not known |
@@ -456,7 +456,7 @@ What is measured, by which test, and what the test pins. Nothing here is tuned. 
 | 12w Terran | 12 | 3415 | 3425 | +0.3% |
 | 12w Zerg | 12 | 3460 | 3415 | −1.3% |
 | 16w | 23 | 4345 | 4615 | +6.2% |
-| 24w | 31 | 4065 | 4250 | +4.6% |
+| 24w | 31 | 4065 | 4245 | +4.4% |
 | 32w | 36 | 3725 | 3790 | +1.7% |
 | 40w | 36 | 3705 | 3285 | −11.3% |
 | MULE (`cal-mule-isolation`) | 36 and a MULE | 3555 | 3560 | +0.1% |
