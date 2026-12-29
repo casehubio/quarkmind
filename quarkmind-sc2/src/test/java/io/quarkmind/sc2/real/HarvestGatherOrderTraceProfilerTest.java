@@ -82,6 +82,7 @@ class HarvestGatherOrderTraceProfilerTest {
         boolean[]                 setupDone      = {false};
         long[]                    targetTag      = {-1};
         EnemyWatch                enemy          = new EnemyWatch();
+        ListOrder                 listOrder      = new ListOrder(transport);
 
         transport.runGameLoop(new SC2FrameCallback() {
             @Override
@@ -107,6 +108,9 @@ class HarvestGatherOrderTraceProfilerTest {
                 if (loop >= 22) {
                     enemy.look(loop, allUnits);
                 }
+                listOrder.look(loop, patchPositions.entrySet().stream()
+                                                   .filter(p -> thPos[0] != null && Math.hypot(p.getValue()[0] - thPos[0][0], p.getValue()[1] - thPos[0][1]) < 15)
+                                                   .map(Map.Entry::getKey).toList());
 
                 // Kill starting probes and all enemies — isolate the experiment.
                 if (!setupDone[0] && loop >= 22) {
@@ -280,7 +284,7 @@ class HarvestGatherOrderTraceProfilerTest {
         out.put("totalObservations", obsList.size());
         out.put("observations", obsList);
 
-        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], out, enemy);
+        var outPath = ProfilerRecordingWriter.write(transport.removeOpponent, name, thPos[0], listOrder.addTo(out), enemy);
         System.out.printf("[OrderTrace-%s] Wrote %d observations to %s%n", name, obsList.size(), outPath);
     }
 
