@@ -1,5 +1,6 @@
 package io.quarkmind.sc2.emulated;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -57,13 +58,26 @@ public class JassGenerator {
         return lo + (int) ((Integer.toUnsignedLong(s) * Integer.toUnsignedLong(range)) >>> 32);
     }
 
+
     /**
-     * Shuffle a list using SC2's unit-list toss mechanism (#857 §1b).
-     *
-     * <p>Each round: for N units, draw one RandomInt(0, N-1) per unit to determine
-     * ordering. The exact algorithm is a single-pass Fisher-Yates-like shuffle
-     * where each position i (from N-1 down to 1) swaps with a random position
-     * in [0, i].
+     * SC2's unit-list toss (§1b): each unit draws one number; bit 0 = 1 goes to front
+     * (reversed), bit 0 = 0 stays. The front units end up in reverse draw order.
+     */
+    public <T> void toss(List<T> list) {
+        List<T> front = new ArrayList<>();
+        List<T> rest  = new ArrayList<>();
+        for (T item : list) {
+            if ((step() & 1) != 0) {front.add(item);} else {rest.add(item);}
+        }
+        Collections.reverse(front);
+        list.clear();
+        list.addAll(front);
+        list.addAll(rest);
+    }
+
+    /**
+     * Fisher-Yates shuffle using this generator's RandomInt.
+     * Used by WorkerSimulation for worker processing order (#857).
      */
     public <T> void shuffle(List<T> list) {
         for (int i = list.size() - 1; i >= 1; i--) {
