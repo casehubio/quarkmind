@@ -86,8 +86,7 @@ class UnitListTossTest {
             for (int t = 0; t < tosses; t++) gen.toss(allUnits);
         }
 
-        assertTrue(lastCorrect >= 168,
-                "expected at least loops 0-168 correct, got 0-" + lastCorrect);
+        assertEquals(168, lastCorrect, "the recording must reach loop 168");
     }
 
     private List<LoopEntry> loadRecording() throws Exception {
