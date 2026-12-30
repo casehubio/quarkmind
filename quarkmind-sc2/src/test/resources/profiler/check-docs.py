@@ -12,7 +12,8 @@ DOCS = [PHYSICS, 'docs/sc2-path-finder.md', 'docs/sc2-dead-ends.md', 'docs/sc2-w
         'docs/sc2-mesh-question.md', 'CLAUDE.md']
 OUTSIDE = {'sc2_pathing/sim/navmesh.py', 'docs/protocol.md', 'DetourPathCorridor.cpp', 'TorchesAIE_v4.SC2Map', 'ExecuteInfo.txt',
            '../parent/docs/INDEX.md', '../parent/docs/brief/PLATFORM-BRIEF.md'}
-OUTSIDE |= {'FootprintData.xml', 'UnitData.xml', 'void.xml', 'liberty.xml', 'LateralAcceleration', 'TurningRate', 'InnerRadius', 'SeparationRadius', 'ChronoBoostEnergyCost', 'SquareRoot'}   # SC2's data, and OpenBW's
+OUTSIDE |= {'FootprintData.xml', 'UnitData.xml', 'void.xml', 'liberty.xml', 'LateralAcceleration', 'TurningRate', 'InnerRadius', 'SeparationRadius', 'ChronoBoostEnergyCost', 'SquareRoot',
+            'RandomInt', 'GameSetSeed'}   # SC2's data and script functions, and OpenBW's
 OUTSIDE |= {a + b for a in ('', 'Hash', 'LinkedHash', 'Tree', 'Enum', 'IdentityHash', 'Array') for b in ('Map', 'Set', 'List')}
 JDK = ('IdentityHashMap.', 'System.', 'TreeMap.', 'HashMap.', 'Math.', 'StrictMath.')
 BASELINES = {'rules', 'rules, bottom base', 'rules, top base', 'nothing acceptable: rules', 'its turn: rules', 'its turn: the same without that',

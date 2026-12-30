@@ -86,11 +86,11 @@ Work from the top, after what "Order of work" above puts first. One rung at a ti
 | 1o | Find SC2's one rule for walking round corners, to replace our ten small ones | **Closed.** | — | `RecordedWalkReplayTest`, `PathFinderTest`, `PathFinderScriptTest` |
 | 1j | Make the last 22 differing mineral walks exact | **Waits for fault P of 1p.** Of those 22 walks only `corner-s1` is left, 2 loops on each base | #898 | `RecordedWalkReplayTest` |
 | 1p | Find what the path finder of 1o does not explain yet | **Set aside** until there is new evidence. How many walks, and which faults: "Where we are" | #923 | `RecordedWalkReplayTest`, `PathFinderScriptTest` |
-| 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | **Next, with #931.** All recorded. Not compared: the way from the spawn place | #900 | `RecordedWalkReplayTest` |
+| 1k | Prove every mineral path: from every patch to every other, home from every side, from the spawn place | **Next.** All recorded. Not compared: the way from the spawn place | #900 | `RecordedWalkReplayTest` |
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
 | 2 | Decide stay or leave exactly as SC2 for two workers on one patch | **Open, after 3.** Levels S1 to S4 | #902 | `ArrivalDecisionTest` |
 | 2a | Let a worker leave a patch on the same loop as SC2 | **Closed.** | — | `NextHarvestTest`, `GameStartTest` |
-| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **After #931 and #857**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. Levels C0 and C2 to C5 | #927 | `ArrivalDecisionTest` |
+| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **After #857**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. Levels C0 and C2 to C5 | #927 | `ArrivalDecisionTest` |
 | 4 | Match SC2 at 24 and 36 workers, where being sent on cascades | Waits for 3 | #904 | `ArrivalDecisionTest` |
 | 5 | Several workers on gas: who goes in, who waits, where | Waits for 1l and 2 | #905 | to be written |
 | 6 | Workers taken off or added: rebalancing as SC2 does it | Waits for 3 to 5 | #906 | to be written |

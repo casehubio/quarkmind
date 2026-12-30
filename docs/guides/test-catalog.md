@@ -121,6 +121,7 @@ Not in the default suite: `sc2`: `StartupMiningProfilerTest` (records the 12-wor
 - `PathingDistanceProfilerTest` — SC2's own path distance (RequestQueryPathing) from given points to every patch (#840). Requires `-Dpath.file=<lines of "x y">`; option `-Dpath.name=pathdist`
 - `WorkerPhysicsProfilerTest` — per-loop positions and cargo for 4–36 workers, debug-created workers, contention, obstacles and patch geometry (#763). Mostly no order targets: do not infer a worker's patch from it
 - `GasCycleProfilerTest` — gas worker cycle and phase breakdown; prints to stdout, writes no file (#665)
+- `ScriptedMapRecorderTest` — plays a map with a script of our own and writes minerals and gas on every loop, by which the script shows its numbers (#857). Options: `-Dtrace.map=<map in ~/.quarkmind/maps>`, `-Dtrace.loops=300`; for the unit list `-Dstarcraft.sc2.list-order=true -Dstarcraft.sc2.list-all-until=300`. Always with `-Dstarcraft.sc2.recordings-dir`: such a game is no evidence on workers. The maps are not in the repo
 - `MorphInvestigationTest` — result of the Command Center to Orbital morph when idle, busy or after a cancel
 - `MiningAnimationMeasurementTest` — mining animation duration and volume-based transfer (#583). Both methods are tagged `sc2`
 - Run with: `mvn test -q -o -Psc2 -pl quarkmind-sc2 -Dtest=<class>#<method> -Dstarcraft.sc2.random-seed=1 -Dstarcraft.sc2.executable-path=$HOME/.quarkmind/sc2-96883/Versions/Base96883/SC2.app/Contents/MacOS/SC2`

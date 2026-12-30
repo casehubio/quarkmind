@@ -198,5 +198,9 @@ A name in backticks that is no test and no file is an entry of `IDEAS` in `profi
 | Economy | An exponential mean for the rates; the report cadence as the cause of their error; 34 or 54 gas per worker and minute | Worse at 1 minute; not the main cause; a floor of 25% | §14 | none |
 | Going round | Mineral patches as holes in the NavMesh for mining workers (#846) | Made the totals worse. Mining does not use the NavMesh any more | §2b | none |
 | Army | Growing the holes of the NavMesh by 0.55 | Set back to 0; a walkability check does it | "Resolved Issues", §2b | none |
+| Unit list | The coin comes from a linear generator (LCG, LFSR) or from Mersenne Twister (32 or 64 bit), or repeats after a short time (#857) | No sign of any on the tosses of seeds 1 to 4; the same tests found each such generator that was put in as a control. It is Warcraft III's | §1b | none; a script in the local notes of #857 ("families") |
+| Unit list | The n-th unit SC2 lists gets the n-th number (#857) | Fits on stretches only: 30 units that SC2 never lists draw as well | §1b | none; the same ("slips") |
+| Unit list | The list's generator starts from the game's seed itself (#857) | Not for seeds 1 and 2: their start numbers are 0x50bbab98 and 0x2765ab1d. Nor are these among the first 2000000 numbers of a generator started from the seed | §1b | none |
+| Unit list | `RandomInt` in a map script takes its numbers from the list's generator (#857) | 1 or 7 numbers more change no list on 246 loops | §1b | none; the same ("read-runs") |
 | Method | Blaming the JIT for runs that differ | The same with `-Xint` | §23 Rule 5 | none |
 | Method | Fitting a constant to a loop count; comparing walk distances; formulas for the stopping distance | Hide the step on which the walk goes wrong | §20 "Diagnosing a walk that differs" | none |
