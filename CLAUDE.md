@@ -97,6 +97,7 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | Which SC2 per-loop recordings exist, what each holds, how to look up single walks — read before recording more | `docs/sc2-recordings-index.md` | whole document |
 | Which tests exist, what they measure, how to run the SC2 recorders | `docs/guides/test-catalog.md` | whole document |
 | SC2 fixed-point arithmetic, proven constants, sin/cos LUT | `docs/sc2-physics-constants.md` | §20 Fixed-Point Arithmetic (20.12) |
+| SC2's random generator: how it works, where the method comes from, how our table was worked out of our own games | `docs/sc2-random-generator.md` | whole document |
 
 ---
 

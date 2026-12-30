@@ -91,6 +91,9 @@ documentation_index:
 - topic: SC2 fixed-point arithmetic, proven constants, sin/cos LUT
   document: docs/sc2-physics-constants.md
   section: §20 Fixed-Point Arithmetic (20.12)
+- topic: 'SC2''s random generator: how it works, where the method comes from, how our table was worked out of our own games'
+  document: docs/sc2-random-generator.md
+  section: whole document
 build:
   commands:
   - 'mvn install -DskipTests -q              # install all modules'
