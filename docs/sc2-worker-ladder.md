@@ -36,8 +36,8 @@
 | P6 point | P1 to P2: the script lets go of P6's upper right corner point one loop before SC2 does; the only walk that shows it | 1 | 2 | open |
 | P7 top | home from P4: just inside P7's upper right corner SC2 pushes the worker straight up, the script off the right side first; ten loops later G2c | 1 | 2 | open |
 | P0 gap | to P5 on the bottom base: halfway along the straight way SC2 turns for P0's lower corner, two walks at one place; on the top base the same starts go straight | 2 | 28 | open |
-| nexus side | to P0 from a start close to the nexus: SC2 steers for the nexus's corner point (1280, -210), which the script's path leaves out | 1 | 17 | open |
-| **All** | 18784 of 19074 recorded walks are exact | **290** | **2151** | |
+| nexus side | to P0 from a start close to the nexus: SC2 steers for the nexus's corner point (1280, -210), which the script's path leaves out | 1 | 14 | open |
+| **All** | 18784 of 19074 recorded walks are exact | **290** | **2148** | |
 <!-- end of progress -->
 
 **Decisions, rungs 2 to 4.** The levels above are about walking. These are about staying, leaving and the choice of patch, smallest scenario first. `ArrivalDecisionTest` holds the table: it fails when a number here is not the one of today. A new kind of recording gets a level of its own.

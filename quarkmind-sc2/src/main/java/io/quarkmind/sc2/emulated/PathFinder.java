@@ -64,7 +64,11 @@ final class PathFinder {
         target  = new int[]{to.x(), to.y()};
         own     = to.ring();
         closed  = layout.footprints().stream().filter(f -> f != to).toList();
-        patches = closed.stream().filter(f -> f.kind() == Kind.PATCH).map(Footprint::box).toArray(int[][]::new);
+        List<int[]> boxes = new ArrayList<>(closed.stream().filter(f -> f.kind() == Kind.PATCH).map(Footprint::box).toList());
+        if (to.kind() != Kind.TOWN_HALL) {   // on its way to a patch the nexus pushes too, off its flat sides (#935)
+            closed.stream().filter(f -> f.kind() == Kind.TOWN_HALL).forEach(f -> boxes.addAll(flatSides(f.ring())));
+        }
+        patches = boxes.toArray(int[][]::new);
         for (int i = 0; i < own.length; i++) {
             int[] a = own[i], b = own[(i + 1) % own.length];
             for (boolean left : new boolean[]{true, false}) {
@@ -84,6 +88,18 @@ final class PathFinder {
     }
 
     int[][] patches() {return patches;}
+
+    /** The sides of a ring that lie along an axis, each as a box of no width or height, marked by a fifth number (ClearancePush). */
+    private static List<int[]> flatSides(int[][] ring) {
+        List<int[]> out = new ArrayList<>();
+        for (int i = 0; i < ring.length; i++) {
+            int[] a = ring[i], b = ring[(i + 1) % ring.length];
+            if (a[0] == b[0] || a[1] == b[1]) {
+                out.add(new int[]{(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(a[0] - b[0]) / 2, Math.abs(a[1] - b[1]) / 2, 1});
+            }
+        }
+        return out;
+    }
 
     // ---- the mesh ----
 

@@ -56,16 +56,15 @@ def read(path):
 
 def judge(s):
     """Which ways of starting give SC2's first step, and the loops after it that differ."""
-    w, aims, boxes = s.walk, pf.follow(s.walk), []
-    for i, (x, y) in enumerate(pf.PATCHES):
-        y = 208 - y if w.bottom else y
-        if i != w.patch: boxes.append((pf.fp(x - 1), pf.fp(x + 1), pf.fp(y - .5), pf.fp(y + .5)))
+    w, aims = s.walk, pf.follow(s.walk)
+    assert not w.home, 'a walk sent on goes to a patch'
+    boxes = pf.pushing(w)
 
     def off(i, take):
         p, q, (x, y) = w.at[i], w.at[i + 1], aims[i]
         dx, dy = take((x - p[0], (pf.MIRROR - y if w.bottom else y) - p[1]))
         e = p[0] + dx, p[1] + dy
-        for b in boxes: e = pf.kept_off(e, b)
+        e = pf.kept_off_all(e, boxes)
         return e[0] - q[0], e[1] - q[1]
 
     def turned(to):

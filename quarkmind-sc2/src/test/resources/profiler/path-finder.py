@@ -37,9 +37,9 @@ import collections, glob, heapq, itertools, json, math, multiprocessing as mp, o
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RADIUS, CLEAR, MIRROR = 1280, 1024, 208 * 4096
-PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, cap=1, slant=1, made=1, middle=1, order=1, one=1, rounding='map')
+PARTS = dict(near=1024, keep=1, chain=1, smooth='forward', research=1, arrive=1, entry=1, late=1, own=1, sides=1, stay=1, half=1, cut=1, cap=1, slant=1, made=1, middle=1, order=1, one=1, nexus=1, rounding='map')
 ABLATE = [dict(smooth='none'), dict(smooth='back'), dict(research=0), dict(arrive=0), dict(near=1000), dict(near=1060), dict(keep=0), dict(chain=0),
-          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(cap=0), dict(slant=0), dict(made=0), dict(middle=0), dict(order=0), dict(one=0), dict(rounding='away')]
+          dict(entry=0), dict(late=0), dict(own=0), dict(sides=0), dict(stay=0), dict(half=0), dict(cut=0), dict(cap=0), dict(slant=0), dict(made=0), dict(middle=0), dict(order=0), dict(one=0), dict(nexus=0), dict(rounding='away')]
 
 fp = lambda v: round(v * 4096)
 PATCHES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]
@@ -576,12 +576,12 @@ def next_place(p, v, to, q, boxes):
     for op in (1, -1):
         s = step(v, to, op)
         e = own = p[0] + s[0], p[1] + s[1]
-        for b in boxes: e = kept_off(e, b)
+        e = kept_off_all(e, boxes)
         x, y = e[0] - p[0], e[1] - p[1]
         if e != own and PARTS['half'] and rounded_length((x, y)) > 720:   # the push made it longer than the top step: half of it
             x, y = (x // 2, y // 2) if PARTS['half'] == 1 else cut_back(x, y)   # SC2 does the one or the other (chunk G2c); half=2 cuts always
             e = p[0] + x, p[1] + y
-            for b in boxes: e = kept_off(e, b)
+            e = kept_off_all(e, boxes)
         elif PARTS['cut']:   # too long by less than 1 fp, pushed or not
             x, y = cut_back(x, y)
             e = p[0] + x, p[1] + y
@@ -589,11 +589,27 @@ def next_place(p, v, to, q, boxes):
     return min(ends, key=lambda e: abs(rounded_length((e[0] - p[0], e[1] - p[1])) - now))
 
 
-def differences(w):
+def pushing(w):
+    """The footprints that push a worker on walk w off 1024 fp: every patch but its target, and on its way to a patch the nexus too,
+    off its four flat sides and round their ends (#935). A nexus side is a box of no width, so it pushes as one side of a patch does."""
     boxes = []
     for i, (x, y) in enumerate(PATCHES):
         y = 208 - y if w.bottom else y
         if w.home or i != w.patch: boxes.append((fp(x - 1), fp(x + 1), fp(y - .5), fp(y + .5)))
+    if PARTS['nexus'] and not w.home:
+        x, y = NEXUS[0], 208 - NEXUS[1] if w.bottom else NEXUS[1]
+        boxes += [(fp(x + a), fp(x + b), fp(y + c), fp(y + d), 'N') for a, b, c, d in ((-1, 1, -2.5, -2.5), (2.5, 2.5, -1, 1), (-1, 1, 2.5, 2.5), (-2.5, -2.5, -1, 1))]
+    return boxes
+
+
+def kept_off_all(e, boxes):
+    """A patch pushes off one side after the other (kept_off); a nexus side alone."""
+    for b in boxes: e = kept_off(e, b) if len(b) == 4 else pushed(e, b[:4])
+    return e
+
+
+def differences(w):
+    boxes = pushing(w)
     out, v = [], (0, 0)
     for i, (x, y) in enumerate(follow(w)):
         p, q = w.at[i], w.at[i + 1]

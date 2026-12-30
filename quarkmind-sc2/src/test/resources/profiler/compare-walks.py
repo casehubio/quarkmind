@@ -115,10 +115,8 @@ def walked(job):
     """On each loop of a walk: what the finder steers for and where it ends, on the map, and whether that step keeps the speed of an
     earlier order."""
     which, i = job
-    pf, (w, kind, source, velocity), out, boxes = FINDERS[which], CASES[i], [], []
-    for n, (x, y) in enumerate(pf.PATCHES):
-        y = 208 - y if w.bottom else y
-        if w.home or n != w.patch: boxes.append((pf.fp(x - 1), pf.fp(x + 1), pf.fp(y - .5), pf.fp(y + .5)))
+    pf, (w, kind, source, velocity), out = FINDERS[which], CASES[i], []
+    boxes = pf.pushing(w)
     for k, (x, y) in enumerate(pf.follow(w)):
         p, q, aim = w.at[k], w.at[k + 1], (x, pf.MIRROR - y if w.bottom else y)
         to = aim[0] - p[0], aim[1] - p[1]
@@ -126,7 +124,7 @@ def walked(job):
         if kept:
             u, speed = pf.normalise(*to), max(40, min(720, pf.length(*velocity) + 40))
             e = p[0] + pf.cut(u[0] * speed, 4096), p[1] + pf.cut(u[1] * speed, 4096)
-            for b in boxes: e = pf.kept_off(e, b)
+            e = pf.kept_off_all(e, boxes)
         else:
             e = pf.next_place(p, (p[0] - w.at[k - 1][0], p[1] - w.at[k - 1][1]) if k else (0, 0), to, q, boxes)
         out.append((aim, e, kept))
@@ -309,7 +307,7 @@ def check(found, write):
     broken = []
     with mp.get_context('fork').Pool(max(2, mp.cpu_count() - 2)) as pool: paths = pool.map(path, range(len(CASES)), chunksize=40)
     facts.PATHS.update((id(c.walk), p) for c, p in zip(CASES, paths))
-    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.side_doors(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), facts.from_rest(CASES), facts.equal(now, CASES), facts.too_long(now, CASES), ideas.check(FILE, DOC, IDEAS)):
+    for wrong, title in (facts.order(now, now.recordings()), facts.mesh(now), facts.same_way(SENT_ON), facts.sides(now, CASES), facts.over_p5(now, CASES), facts.side_doors(now, CASES), facts.out_of_p3(now, CASES), facts.last_leg(now, CASES), facts.let_go(now, CASES), facts.p2_point(now, CASES), facts.points(now, CASES), facts.from_rest(CASES), facts.equal(now, CASES), facts.too_long(now, CASES), facts.nexus(now, CASES), ideas.check(FILE, DOC, IDEAS)):
         print('   %s %s' % ('BROKEN' if wrong else 'holds ', title))
         for b in wrong[:8]: print('      FINDING BROKEN', b)
         broken += wrong

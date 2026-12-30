@@ -461,6 +461,47 @@ def equal(pf, cases):
     return wrong, 'equal: exactly as far as the last step was long, SC2 lets go, %d of %d' % (len(let_go), len(let_go) + len(kept))
 
 
+# ---- nexus ----
+
+NEXUS_PUSHED = 3   # steps under one order that only the push off the nexus makes exact
+
+
+def nearer_than(p, ring, limit):
+    """Whether p lies nearer than limit to the closed ring, counted exactly: squared distances to each side as fractions, no tolerance."""
+    from fractions import Fraction
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        ex, ey, px, py = bx - ax, by - ay, p[0] - ax, p[1] - ay
+        t = min(Fraction(1), max(Fraction(0), Fraction(px * ex + py * ey, ex * ex + ey * ey)))
+        if (px - t * ex) ** 2 + (py - t * ey) ** 2 < limit * limit: return True
+    return False
+
+
+def nexus(pf, cases):
+    """On its way to a patch a worker is kept 1024 fp off the nexus as off a patch, off its four flat sides and round their ends (#935). No
+    recorded worker on its way to a patch comes nearer than that, and the steps that only this push makes exact are counted. Its slanted
+    sides push off nothing: no worker is on record that near one."""
+    near, decided = [], set()
+    for c in cases:
+        w = c.walk
+        if w.home: continue
+        ring = [(pf.fp(x), pf.fp(208 - y if w.bottom else y)) for x, y in pf.SHAPES['N']]
+        cx, cy = pf.fp(pf.NEXUS[0]), pf.fp(208 - pf.NEXUS[1] if w.bottom else pf.NEXUS[1])
+        close = lambda p: max(abs(p[0] - cx), abs(p[1] - cy)) < 10240 + 1100 and abs(p[0] - cx) + abs(p[1] - cy) < 14336 + 1600
+        near += ['nexus: %s loop %d worker %d at %s' % (w.file, w.loop, w.tag, p) for p in w.at if close(p) and nearer_than(p, ring, pf.CLEAR)]
+        if c.kind not in ('one', 'rest'): continue
+        boxes = pf.pushing(w)
+        without = [b for b in boxes if len(b) == 4]
+        v = (0, 0)
+        for k, (x, y) in enumerate(path(pf, w)):
+            p, q = w.at[k], w.at[k + 1]
+            if close(p):
+                to = (x - p[0], (pf.MIRROR - y if w.bottom else y) - p[1])
+                if pf.next_place(p, v, to, q, boxes) == q != pf.next_place(p, v, to, q, without): decided.add((p, v, q))
+            v = q[0] - p[0], q[1] - p[1]
+    wrong = near[:5] + (['nexus: %d steps only the push off the nexus makes exact, %d before' % (len(decided), NEXUS_PUSHED)] if len(decided) != NEXUS_PUSHED else [])
+    return wrong, 'nexus: nobody on the way to a patch comes nearer than 1024 fp to it; its push makes %d steps exact' % len(decided)
+
+
 # ---- too long ----
 
 # A push made the step longer than 720 fp. By base, in fp from the corner, rounded to a tenth: a start up to the first distance is halved,

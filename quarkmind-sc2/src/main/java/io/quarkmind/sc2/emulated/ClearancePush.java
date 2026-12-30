@@ -16,10 +16,14 @@ final class ClearancePush {
      * Where a worker at (x, y) ends up beside the box {centre x, y, half width, half height}. SC2 pushes it off one side after the
      * other, once round the box: bottom, right, top, left. The lower left corner, where the round begins and ends, belongs to the
      * left side: the bottom one does not push there (#916, chunk G2b). Inside the box it stays: not recorded.
+     *
+     * <p>A box with a fifth number is one flat side of the nexus, a box of no width or no height: it pushes alone, off its length
+     * and round its ends (#935). The nexus's slanted sides push off nothing: no worker is recorded that near one.
      */
     static int[] outOf(int x, int y, int[] box) {
         int   left = box[0] - box[2], right = box[0] + box[2], low = box[1] - box[3], high = box[1] + box[3];
         int[] p    = {x, y};
+        if (box.length == 5) {return off(p, left, right, low, high, CLEARANCE_FP);}
         if (left < x && x < right && low < y && y < high) {return p;}
         if (x >= left) {p = off(p, left, right, low, low, CLEARANCE_FP);}
         p = off(p, right, right, low, high, CLEARANCE_FP);
