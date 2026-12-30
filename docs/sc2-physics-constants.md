@@ -346,7 +346,7 @@ Called measured somewhere in this document, but nothing turns red when they are 
 | Corner points on the slanted sides of the nexus | `docs/sc2-path-finder.md` | Only the two walks round the nexus to open ground touch them, and no script replays those: walks D and E of `docs/sc2-mesh-question.md`, `noenemy/nexus-obstacle-routing-bot-a` | Rung 8, no new recording |
 | For a push only the end of the step counts; a probe created too near is put at the same place; other probes change nothing | `docs/sc2-path-finder.md` | Read off once; `corner-pushes.txt` holds the ends, not where they came from | A check on the `push-*` recordings |
 | What SC2 does with a step that ends inside a footprint, with a push off a slanted side of the nexus or off a geyser, and off two footprints at once. The push off the nexus's flat sides is on record (#935) | `docs/sc2-path-finder.md` | Not on record | A recording, rung 8 |
-| Whether a line that ends exactly 1024 fp from a footprint is free, and whether the last point is let go of below or at 1024 fp | `docs/sc2-path-finder.md` | No recorded loop falls on the limit | A recording that hits it |
+| Whether a line that ends exactly 1024 fp from a footprint is free, and whether the last point is let go of below or at 1024 fp | `docs/sc2-path-finder.md` | No held loop falls on the limit. In `clean-24w-early-seed1-top-a`, not held, SC2 lets go of a point 1024.18 fp away right after a push; letting go at a rounded 1024 loses 3 held walks (dead ends, rows 69 and 70, #935) | A recording that hits it |
 | The totals of gas | §4, `docs/calibration-catalogue.md` | Printed, not asserted | Rungs 1l and 11 |
 
 #### What holds our own tools

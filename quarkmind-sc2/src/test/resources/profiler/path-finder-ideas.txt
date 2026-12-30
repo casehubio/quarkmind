@@ -52,3 +52,8 @@
 67 | a worker that stands before a side is pushed straight off it, only beside a corner one side after the other | won 0 | lost 55 | wrong loops +67
 67 | the same before the lower and the upper side only | won 0 | lost 1 | wrong loops +1
 68 | a point is let go of only when it is nearer than the last step was long | won 0 | lost 1 | wrong loops +2
+69 | the last point is let go of at 1024 fp too | won 0 | lost 0 | wrong loops +0
+70 | the distance to the last point is judged from where the step ended before the push | won 0 | lost 0 | wrong loops +0
+72 | nearer than 1024 fp as SC2 squares in 20.12: (dx*dx >> 12) + (dy*dy >> 12) < 256, for the last point only | won 0 | lost 0 | wrong loops +0
+72 | the same, also for the points left out when a path is built | won 0 | lost 6 | wrong loops +13
+71 | the same, and the test comes before the search again | won 0 | lost 0 | wrong loops +0

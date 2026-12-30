@@ -199,7 +199,46 @@ IDEAS = [
     (67, 'a worker that stands before a side is pushed straight off it, only beside a corner one side after the other',
      [("x0 < p[0] < x1 and y0 < p[1] < y1: return pushed(p, box)", "x0 <= p[0] <= x1 or y0 <= p[1] <= y1: return pushed(p, box)")]),
     (67, 'the same before the lower and the upper side only', [("x0 < p[0] < x1 and y0 < p[1] < y1: return pushed(p, box)", "x0 <= p[0] <= x1: return pushed(p, box)")]),
-    (68, 'a point is let go of only when it is nearer than the last step was long', [("square(pos, way[0]) <= last_step", "square(pos, way[0]) < last_step")])]
+    (68, 'a point is let go of only when it is nearer than the last step was long', [("square(pos, way[0]) <= last_step", "square(pos, way[0]) < last_step")]),
+    (69, 'the last point is let go of at 1024 fp too', [("way[0][1] - pos[1]) < PARTS['near']:", "way[0][1] - pos[1]) <= PARTS['near']:")]),
+    (70, 'the distance to the last point is judged from where the step ended before the push', [
+        ("length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']:",
+         "length(*(lambda s: (way[0][0] - s[0], way[0][1] - s[1]))(before_the_push(w, i, aims) if i else pos)) < PARTS['near']:"),
+        ("\n\ndef rounded_length(v):",
+         "\n\ndef before_the_push(w, i, aims):\n"
+         "    p, q = w.at[i - 1], w.at[i]\n"
+         "    v = (p[0] - w.at[i - 2][0], p[1] - w.at[i - 2][1]) if i > 1 else (0, 0)\n"
+         "    x, y = aims[i - 1]\n"
+         "    to = x - p[0], (MIRROR - y if w.bottom else y) - p[1]\n"
+         "    for op in (1, -1):\n"
+         "        s = step(v, to, op)\n"
+         "        own = p[0] + s[0], p[1] + s[1]\n"
+         "        if own != q and kept_off_all(own, pushing(w)) == q: return (own[0], MIRROR - own[1]) if w.bottom else own\n"
+         "    return (q[0], MIRROR - q[1]) if w.bottom else q\n"
+         "\n\ndef rounded_length(v):")]),
+    (72, 'nearer than 1024 fp as SC2 squares in 20.12: (dx*dx >> 12) + (dy*dy >> 12) < 256, for the last point only',
+     [("and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']:", "and ((way[0][0] - pos[0]) ** 2 >> 12) + ((way[0][1] - pos[1]) ** 2 >> 12) < 256:")]),
+    (72, 'the same, also for the points left out when a path is built',
+     [("and length(way[0][0] - pos[0], way[0][1] - pos[1]) < PARTS['near']:", "and ((way[0][0] - pos[0]) ** 2 >> 12) + ((way[0][1] - pos[1]) ** 2 >> 12) < 256:"),
+      ("near = lambda p, q: length(p[0] - q[0], p[1] - q[1]) < PARTS['near']", "near = lambda p, q: ((p[0] - q[0]) ** 2 >> 12) + ((p[1] - q[1]) ** 2 >> 12) < 256")]),
+    (71, 'the same, and the test comes before the search again', [
+        ("            if PARTS['research'] and not n.clear(pos, n.aim(way)) and not n.same_way(pos, way): way, last = n.route(pos, n.aim(way))\n",
+         "            seen = before_the_push(w, i, aims)\n"
+         "            if not there and way and way[0] == last and n.aim(way) != n.target and length(way[0][0] - seen[0], way[0][1] - seen[1]) < PARTS['near']:\n"
+         "                way, last = n.route(pos)\n"
+         "            elif PARTS['research'] and not n.clear(pos, n.aim(way)) and not n.same_way(pos, way): way, last = n.route(pos, n.aim(way))\n"),
+        ("\n\ndef rounded_length(v):",
+         "\n\ndef before_the_push(w, i, aims):\n"
+         "    p, q = w.at[i - 1], w.at[i]\n"
+         "    v = (p[0] - w.at[i - 2][0], p[1] - w.at[i - 2][1]) if i > 1 else (0, 0)\n"
+         "    x, y = aims[i - 1]\n"
+         "    to = x - p[0], (MIRROR - y if w.bottom else y) - p[1]\n"
+         "    for op in (1, -1):\n"
+         "        s = step(v, to, op)\n"
+         "        own = p[0] + s[0], p[1] + s[1]\n"
+         "        if own != q and kept_off_all(own, pushing(w)) == q: return (own[0], MIRROR - own[1]) if w.bottom else own\n"
+         "    return (q[0], MIRROR - q[1]) if w.bottom else q\n"
+         "\n\ndef rounded_length(v):")])]
 
 # rows without code, and why
 NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 9: 'a second search; measured by hand, 2026-12-27',
