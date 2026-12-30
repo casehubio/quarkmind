@@ -719,7 +719,7 @@ class WorkerPhysicsProfilerTest {
                 }
 
                 // Measurement window: start after 100 ticks of stabilisation
-                if (gathering[0] && measureStart[0] < 0 && loop >= 2200) {
+                if (gathering[0] && measureStart[0] < 0 && loop >= Integer.getInteger("trace.measure-start", 2200)) {
                     measureStart[0] = loop;
                     System.out.printf("[Clean] Measurement starts at loop %d%n", loop);
                 }
@@ -1501,7 +1501,7 @@ class WorkerPhysicsProfilerTest {
                 }
 
                 // Measurement after 100 ticks of stabilization
-                if (gathering[0] && measureStart[0] < 0 && loop >= 2200) {
+                if (gathering[0] && measureStart[0] < 0 && loop >= Integer.getInteger("trace.measure-start", 2200)) {
                     measureStart[0] = loop;
                     System.out.printf("[CONTENTION-%dw] Measurement starts at loop %d%n", workerCount, loop);
                 }
