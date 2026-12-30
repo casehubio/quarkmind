@@ -24,13 +24,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * per loop. Sets up WorkerSimulation with 24 workers at the rally position, all dispatched
  * to the nearest patch. Uses SC2's recorded worker order per loop. Reports position divergence.
  *
- * <p>The recording lies in .notes (not in the repo). Run with {@code -Pdiagnostic}.
+ * <p>The recording is {@code profiler/noenemy/clean-24w-early-seed1-top-a-run1.json}. Run with {@code -Pdiagnostic}.
  */
 @Tag("diagnostic")
 class EarlyMiningComparisonTest {
 
     private static final String RECORDING_PATH =
-            "../.notes/plans/2026-12-30-857-list-generator/sc2-recordings/clean-24w-top-a-run1.json";
+            "src/test/resources/profiler/noenemy/clean-24w-early-seed1-top-a-run1.json";
 
     @Test
     void compareWorkerPositionsForFirst100Loops() throws Exception {
