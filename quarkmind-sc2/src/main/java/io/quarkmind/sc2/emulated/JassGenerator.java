@@ -75,14 +75,4 @@ public class JassGenerator {
         list.addAll(rest);
     }
 
-    /**
-     * Fisher-Yates shuffle using this generator's RandomInt.
-     * Used by WorkerSimulation for worker processing order (#857).
-     */
-    public <T> void shuffle(List<T> list) {
-        for (int i = list.size() - 1; i >= 1; i--) {
-            int j = randomInt(0, i);
-            Collections.swap(list, i, j);
-        }
-    }
 }

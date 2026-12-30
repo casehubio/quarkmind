@@ -319,8 +319,7 @@ class WorkerSimulation {
     private final Map<String, SimulatedWorker> mules   = new LinkedHashMap<>();
 
     private double currentTickStartLoop;
-    private Random rng = new Random(42);
-    private JassGenerator jassRng;
+    private final Random rng = new Random(42);
     private final java.util.Map<Integer, Double> gasDepositLockEndLoop = new java.util.HashMap<>();
     static double GAS_DEPOSIT_LOCK_LOOPS = 8.0;
     static double GAS_DEPOSIT_CONGESTION_PER_WORKER = 0.0;
@@ -798,12 +797,6 @@ class WorkerSimulation {
         physGasIncome             = 0;
     }
 
-    /** Use SC2's JASS generator for the unit-list shuffle instead of java.util.Random. */
-    void setJassGenerator(JassGenerator gen) {
-        this.jassRng = gen;
-        this.turnOrder = all -> gen.shuffle(all);
-    }
-
     /** In which order the workers are handled on a loop: a new one each time, as in SC2 (physics doc §1b). A test may give the recorded one. */
     java.util.function.Consumer<List<SimulatedWorker>> turnOrder = all -> Collections.shuffle(all, rng);
 
@@ -819,7 +812,7 @@ class WorkerSimulation {
             physMineralIncome += stepOneMuleLoop(w, currentLoop);
         }
 
-        if (jassRng != null) jassRng.shuffle(physGasWorkers); else Collections.shuffle(physGasWorkers, rng);
+        Collections.shuffle(physGasWorkers, rng);
         for (SimulatedWorker w : physGasWorkers) {
             physGasIncome += stepOneGasLoop(w, currentLoop);
         }
