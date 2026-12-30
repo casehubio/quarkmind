@@ -440,7 +440,7 @@ def net(bottom, home, patch):
 
 # ---- the recordings ----
 
-Walk = collections.namedtuple('Walk', 'file tag loop bottom home patch first workers at')
+Walk = collections.namedtuple('Walk', 'file tag loop bottom home patch first workers at ended', defaults=(True,))   # ended: False when the recording breaks off on the way
 
 
 def moved(r, i): return r[i][1:3] != r[i - 1][1:3]
@@ -498,7 +498,7 @@ def read(path):
             if why: left[('home: ' if carrying else 'out: ') + why] += 1
             else:
                 out.append(Walk(file, tag, r[i][0], bottom, carrying, patch, first, max(on_map[q[0]] for q in r[i:j + 1]),
-                                tuple(q[1:3] for q in r[i:j + 1])))
+                                tuple(q[1:3] for q in r[i:j + 1]), goes_on))
             i = j
     return out, left
 
@@ -533,7 +533,10 @@ def recorded_walks(pool):
     # a walk the end of a recording cut off counts only when no longer one begins the same way: it says nothing that one does not
     same_start = collections.defaultdict(list)
     for w in different.values(): same_start[w.bottom, w.home, w.patch, w.at[:9]].append(w.at)
-    return [w for w in different.values() if not any(len(at) > len(w.at) and at[:len(w.at)] == w.at for at in same_start[w.bottom, w.home, w.patch, w.at[:9]])]
+    kept = [w for w in different.values() if w.ended or not any(len(at) > len(w.at) and at[:len(w.at)] == w.at for at in same_start[w.bottom, w.home, w.patch, w.at[:9]])]
+    LEFT_OUT.update({'one order: recorded before, the same on every loop': len(found) - len(different),
+                     'one order: cut off, and a longer one begins the same way': len(different) - len(kept)})
+    return kept
 
 
 # ---- walking ----

@@ -1,4 +1,4 @@
-# Every rule of path-finder.py 84a0f5aa19c3c5d9 switched off or changed, 19074 walks, 2151 wrong loops with all of them: part | exact walks won | lost | wrong loops. Written by compare-walks.py --parts.
+# Every rule of path-finder.py 9f7b5f1a7dfe0537 switched off or changed, 19074 walks, 2151 wrong loops with all of them: part | exact walks won | lost | wrong loops. Written by compare-walks.py --parts.
 smooth=none     | won 1 | lost 5369 | wrong loops +42025
 smooth=back     | won 0 | lost 141 | wrong loops +2717
 research=0      | won 0 | lost 171 | wrong loops +2263

@@ -4,9 +4,13 @@ walks read | all | 19074
 left out | home: no patch on record | 49
 left out | home: under 8 loops | 521
 left out | home: under way on the first row | 95
+left out | one order: counted as sent on | 26
+left out | one order: cut off, and a longer one begins the same way | 1236
+left out | one order: recorded before, the same on every loop | 26983
 left out | out: no patch on record | 95
 left out | out: under 8 loops | 6303
 left out | out: under way on the first row | 3380
+left out | sent on: recorded before, the same on every loop | 2299
 left out | sent on: under 3 loops | 481
 left out | whole file: no row for each worker and loop | 14
 P0 to P3 | bottom | sweep-c3-bot-a | loop 5358 | tag 4356046895 | sent on by SC2 | G1 | 2

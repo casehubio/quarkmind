@@ -66,7 +66,7 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 29 | On arrival go for the target at once when it is in sight | 4 lost, P7 to P0. Without an opponent 0 / 2, P7 to P0, `sustained-order-16w` 4262 and `like-for-like-24w` 4553; 12 wrong loops fewer, all in fault P | **Twice**: N, 2026-12-28 |
 | 58 | A line counts only up to the target's edge, not to its centre | 8 of 556 recorded starts wrong. Without an opponent 0 / 62; `LoneWalkTest` holds it too | rung 1i, 2026-12-29 |
 | 59 | A point is let go of at a fixed 395 fp | It was the speed of most workers coming home round P0. 0 / 372; `break-rules.py` breaks the rule this way too | before A, 2026-12-29 |
-| 68 | A point is let go of only when it is nearer than the last step was long | It was the rule until 2026-12-29. Two recorded steps end exactly as far from the point as they were long, and SC2 lets go both times; 0 / 1 | #931, 2026-12-29 |
+| 68 | A point is let go of only when it is nearer than the last step was long | It was the rule until 2026-12-29. Two recorded steps end exactly as far from the point as they were long, and SC2 lets go both times (`debug-create-36w-top-a` loop 660, `production-ramp-36w-bot-a` loop 4782). 0 / 1, but the lost walk itself proves nothing: there the script's point is 1 fp off | #931, 2026-12-29 |
 
 *Where a corner point lies, and where a worker is pushed* (more: rows 34, 41 and 42)
 
@@ -107,7 +107,7 @@ Won and lost are exact walks, on the day of the test. "P7's pocket" is the inner
 | 52 | One more cost, with one weight for all ways and both bases: for each triangle, turn, corner point, narrow edge, wall, small triangle, width, first or last leg, distance in x or in y | 105 pairs of a measure and a cost, 161 weights each, on 247 places where SC2 chooses. The best leaves 26 wrong (the last leg counts about half, close to rows 8 and 45), 52 at one cost for each triangle. No cost for a narrow gap or a wall does better than 50 | G1 |
 | 53 | The line at which SC2 lets go of P4's point goes through two gate ends, so the funnel decides by the side the worker is on | No pair among about 330 points (shortened, pushed and raw corners) gives a line near it, to P0 or P1, on either base | P |
 | 54 | SC2 lets go of P4's point by a length, an angle or a clearance to mesh points that the ways to P0 and P1 share | 135 points, all pairs. Three of about 45000 quantities part the 437 loops, all of far points and with limits that mean nothing | P |
-| 55 | A point is reached when its distance, in whole fp to nearest, is less than the last step's | 2 exact walks lost (P6 to P4 `production-ramp-36w-bot-a` 3880, P0 to P3 `debug-create-36w-top-a` 89), none won: SC2 compares the exact lengths (or their squares). The search is not that sharp: lengths in whole fp rounded down and places on an edge to nearest give the same step on every loop as floating point | game code |
+| 55 | A point is reached when its distance, in whole fp to nearest, is less than the last step's | 4 exact walks lost, among them P6 to P4 `production-ramp-36w-bot-a` 3880 and P0 to P3 `debug-create-36w-top-a` 89, none won: SC2 compares the exact lengths (or their squares). The search is not that sharp: lengths in whole fp rounded down and places on an edge to nearest give the same step on every loop as floating point | game code |
 
 *Called a dead end once, right today.* A failure counts for the script of its day. These six failed because something else was still wrong:
 

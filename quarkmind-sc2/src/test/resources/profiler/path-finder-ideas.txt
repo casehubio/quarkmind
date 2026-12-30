@@ -1,4 +1,4 @@
-# Failed ideas on path-finder.py 84a0f5aa19c3c5d9, 7294 walks: row of "What does not work" | idea | exact walks won | lost | wrong loops. Written by compare-walks.py --ideas.
+# Failed ideas on path-finder.py 9f7b5f1a7dfe0537, 7294 walks: row of "What does not work" | idea | exact walks won | lost | wrong loops. Written by compare-walks.py --ideas.
 1 | every side of the target that touches another footprint is shut | won 9 | lost 2252 | wrong loops +37338
 3 | corners on the side of an earlier patch left out of every patch, not only the target | won 0 | lost 958 | wrong loops +12537
 5 | the target patch as one open area | won 2 | lost 108 | wrong loops +1360

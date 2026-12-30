@@ -385,7 +385,7 @@ final class PathFinder {
         /**
          * What the worker steers for from here: the next point, or the target's centre.
          *
-         * @param lastStepSq the square of the length of its last step; exact, in whole fp two exact walks are lost
+         * @param lastStepSq the square of the length of its last step; exact, in whole fp four exact walks are lost
          */
         int[] aim(int x, int y, long lastStepSq) {
             int[] pos = {x, y};

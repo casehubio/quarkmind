@@ -37,8 +37,8 @@ Run it after every change, before the commit. A change that loses an exact walk 
 The walks are those of path-finder.py (up to a new order) and of sent-on-walks.py (from a new order on). SC2's own positions
 are put in on every loop, so one wrong loop does not spoil the next. A walk is wrong when one loop differs by 1 fp or more.
 Only recordings without an opponent are read: a live one changes our workers' ways, so such a walk is no evidence.
-Of noenemy/ those held in path-finder-recordings.txt. A stretch both readers find counts once, as sent on, and the beginning
-of a longer walk does not count at all.
+Of noenemy/ those held in path-finder-recordings.txt. A stretch both readers find counts once, as sent on. A walk under one
+order that the end of a recording cut off does not count when a longer one begins the same way.
 First step of a worker sent on: from rest at the dock it was sent to first; with the speed it had when we sent it on in mid-walk
 (p2p-sent-*, reroute-*, and the worker of aband-chain-* that the recorder sends to P6 one step after its deposit).
 """
@@ -95,6 +95,7 @@ def cases(pool):
     # one that stood before it was sent on is read by both; it counts once, as sent on
     TWICE.extend(c.walk for c in out if c.kind == 'one' and not c.walk.home and (c.walk.bottom, c.walk.patch, c.walk.at) in sent)
     twice = set(map(id, TWICE))
+    now.LEFT_OUT.update({'one order: counted as sent on': len(TWICE), 'sent on: recorded before, the same on every loop': len(SENT_ON) - len(different)})
     return [c for c in out if id(c.walk) not in twice] + [Case(s.walk, 'ours' if ours(s.walk, s.source) else 'sc2', s.source, s.velocity) for s in different.values()]
 
 

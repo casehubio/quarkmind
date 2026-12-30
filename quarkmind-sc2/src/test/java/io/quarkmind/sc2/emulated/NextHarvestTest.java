@@ -112,7 +112,7 @@ class NextHarvestTest {
     /**
      * SC2's own places, loop by loop ({@code p3-right-26-top-a}, only these two workers on the map): one stands at P4 and mines since loop 70, the
      * other lands there on loop 77 with 516 fp per loop and is sent on to P7. Its first step is 39 fp, the next 78, 117: from rest (#931).
-     * From SC2 are the places of both on loop 75 and the speed of the second; all the rest the game does by itself, to its stop at P7 on loop 98.
+     * From SC2 are the places of both on loop 75, the speed of the second and that it brakes; all the rest the game does by itself, to its stop at P7 on loop 98.
      */
     @org.junit.jupiter.api.Test
     void aWorkerSentOnWalksAsInTheRecording() throws java.io.IOException {

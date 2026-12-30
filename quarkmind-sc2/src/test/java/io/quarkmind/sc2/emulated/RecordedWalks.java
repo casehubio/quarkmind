@@ -21,7 +21,7 @@ import java.util.stream.Stream;
  * worker stands still, its cargo changes or its order names another patch (from the second loop on), or where the recording breaks off.
  * The rest of the way after a new order is not here: {@code sent-on-walks.py} and {@link PathFinderTest} hold it. Recordings without orders are used only when they
  * hold one worker, which goes to the patch it was sent to; with several, the destination is not on record.
- * A walk recorded twice loop for loop counts once, with the fewest workers it was seen with; one that is the beginning of a longer one does not count.
+ * A walk recorded twice loop for loop counts once, with the fewest workers it was seen with; one cut off that begins as a longer one does not count.
  * A worker already under way on its first row, or on the first after a gap, is left out: where it set off is not on record.
  */
 final class RecordedWalks {
@@ -96,7 +96,7 @@ final class RecordedWalks {
         // One the end of a recording cut off counts only when no longer one begins the same way: it says nothing that one does not.
         Map<String, List<Walk>> sameStart = new HashMap<>();
         for (Walk w : different.values()) {sameStart.computeIfAbsent(start(w), k -> new ArrayList<>()).add(w);}
-        return different.values().stream().filter(w -> sameStart.get(start(w)).stream().noneMatch(
+        return different.values().stream().filter(w -> w.ended || sameStart.get(start(w)).stream().noneMatch(
                 o -> o.at.length > w.at.length && Arrays.deepEquals(Arrays.copyOf(o.at, w.at.length), w.at))).toList();
     }
 
