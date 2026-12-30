@@ -49,6 +49,31 @@ class ClearancePushTest {
         assertThat(ClearancePush.outOf(left - 850, top + 572, BOX)).containsExactly(left - 850, top + 572);   // 1024.54 fp, a recorded end
     }
 
+    /**
+     * The nexus pushes off its flat sides as a patch does, each side alone (#935). Worker 4355522562 of
+     * {@code noenemy/clean-24w-early-seed1-top-a-run1.json}, sent to P0 from 1024 fp right of the nexus on the top base: where the
+     * emulator's step would end, and SC2's next position, on loops 111 to 113. The third end is pushed round the side's upper end.
+     */
+    @Test
+    void theNexusPushesOffItsFlatSides() {
+        int[] right = {509952 + 10240, 653312, 0, 4096, 1};   // the nexus at (124.5, 159.5), its right side
+        assertThat(ClearancePush.outOf(521200, 657284, right)).containsExactly(521216, 657284);
+        assertThat(ClearancePush.outOf(521185, 657353, right)).containsExactly(521216, 657353);
+        assertThat(ClearancePush.outOf(521193, 657459, right)).containsExactly(521215, 657459);
+    }
+
+    /** On its way to a patch a worker is kept off the nexus's four flat sides; on its way home not. The slanted sides push off nothing. */
+    @Test
+    void theNexusPushesOnTheWayToAPatchOnly() {
+        int x = 56 * 4096, y = 40 * 4096;
+        var patch  = BaseLayout.Footprint.patch(50 * 4096, 50 * 4096);
+        var nexus  = BaseLayout.Footprint.townHall(x, y);
+        var layout = BaseLayout.of(List.of(patch, nexus), null);
+        assertThat(layout.to(patch).patches()).isDeepEqualTo(new int[][]{
+                {x, y - 10240, 4096, 0, 1}, {x + 10240, y, 0, 4096, 1}, {x, y + 10240, 4096, 0, 1}, {x - 10240, y, 0, 4096, 1}});
+        assertThat(layout.to(nexus).patches()).isDeepEqualTo(new int[][]{patch.box()});
+    }
+
     private static List<int[]> recordedPushes() throws IOException {
         try (InputStream in = ClearancePushTest.class.getResourceAsStream("/profiler/corner-pushes.txt")) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().filter(l -> !l.startsWith("#"))
