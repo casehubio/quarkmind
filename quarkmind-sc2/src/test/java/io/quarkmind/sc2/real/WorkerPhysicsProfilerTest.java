@@ -718,8 +718,9 @@ class WorkerPhysicsProfilerTest {
                     System.out.printf("[Clean] loop %d: sent %d probes to gather%n", loop, probeTags.size());
                 }
 
-                // Measurement window: start after 100 ticks of stabilisation
-                if (gathering[0] && measureStart[0] < 0 && loop >= Integer.getInteger("trace.measure-start", 2200)) {
+                // Measurement window: from loop 2200 on, or from -Dtrace.measure-start; once the probes are made, so that how they
+                // push each other apart before they are sent can be seen (#935). Before 2200 nothing changes: by then they are sent.
+                if (probsCreated[0] && measureStart[0] < 0 && loop >= Integer.getInteger("trace.measure-start", 2200)) {
                     measureStart[0] = loop;
                     System.out.printf("[Clean] Measurement starts at loop %d%n", loop);
                 }
