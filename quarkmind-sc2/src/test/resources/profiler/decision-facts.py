@@ -35,17 +35,17 @@ LAUNCHES_APART = {(8, True): 0.0, (8, False): 0.005, (12, True): 0.1, (12, False
 # finding: (what it proves, cases for it, cases against it)
 FACTS = {
     'target': ("A worker's order names another patch only after it arrived at a dock another worker holds. Never on the way, never at an "
-               'empty dock, and never once it has stayed for two loops.', 7178, 0),
+               'empty dock, and never once it has stayed for two loops.', 7275, 0),
     'next loop': ('The new patch shows on the loop after the arrival. Against it: 19 workers whose order changed one loop later, '
-                  '18 of them with 16 or more workers created.', 7159, 19),
+                  '18 of them with 16 or more workers created.', 7256, 19),
     'sent on again': ('A worker that is sent on, stands at that patch already and finds it taken too is sent on again two loops after the '
                       'first order: it needs no step, but one loop to be there.', 10, 0),
     'sent on 12 times in one trip': ('Trips from the nexus to the cargo on which the worker is sent on 12 times; against it those with more. No trip on '
                                      'record has more.', 1, 0),
-    'next trip': ('After the drop at the nexus the worker goes to the patch it mined last. There is no home patch.', 15648, 0),
+    'next trip': ('After the drop at the nexus the worker goes to the patch it mined last. There is no home patch.', 15813, 0),
     '24 or fewer left': ('One worker at the dock with 24 loops or fewer left: the arriving worker stays. In all 21 cases against it some '
                          'patch had no worker at all, and in 18 of them its own had 3, itself counted. That is no rule, see "against a patch '
-                         'without a worker".', 2574, 21),
+                         'without a worker".', 2687, 21),
     'against a patch without a worker: own patch 3': ('25 or fewer left, 3 workers belong to the own patch, itself counted, and to some other patch none, '
                                                       'neither there nor on the way. For means leaves, against means stays: "3 against none" is no '
                                                       'rule, and what decides is not known (#902).', 18, 51),
@@ -73,7 +73,7 @@ FACTS = {
     'a turn at the nexus takes 3 loops': ('From the way in to the way out: the facing changes by more than a degree on the loop of the drop and the next two. '
                                           'Afterwards it is only corrected, by less. Against it: 2 workers of aband-chain-* that our recorder gives another order one step '
                                           'after the drop; they turn on for a fourth loop. Counted where all seven loops are recorded.', 10249, 2),
-    'a larva every 240 loops': ('The enemy hatchery left standing makes a larva 240 loops after the one before, which was killed at once.', 476, 0),
+    'a larva every 240 loops': ('The enemy hatchery left standing makes a larva 240 loops after the one before, which was killed at once.', 480, 0),
     'patches face 270 degrees': ('Every mineral patch of the map, once the map is revealed. The facing says nothing about its footprint.', 308, 0),
     'unit list: the same when asked twice': ("Two requests on one loop give SC2's unit list in the same order.", 5760, 0),
     'a building removed: another patch is taken': ('The sweeps with a pylon: the same worker place twice in a row, the pylon gone the second time. For means '
@@ -85,49 +85,53 @@ FACTS = {
     "bottom base, a building or not: SC2's path length changes": ('The same.', 0, 154),
     '25 left, listed before': ("Exactly 25 left and SC2's unit list names the arriving worker before the one at the dock: it leaves. SC2 "
                                'handles it first, so for it the harvest has 26 left. In the 7 against it no other patch was worth going to.', 66, 7),
-    '25 left, listed after': ("Exactly 25 left and SC2's unit list names it after the one at the dock: it stays.", 74, 0),
+    '25 left, listed after': ("Exactly 25 left and SC2's unit list names it after the one at the dock: it stays.", 76, 0),
     'unit list: to the front or not': ("SC2's unit list from one loop to the next: it goes through the list and puts some units to the front, each before "
                                        'the last, the others keep their order. Counted by loops. Half of all units go to the front (49.99%), like the toss '
-                                       'of a coin for each. A game with the same random seed repeats the list on every loop (#857).', 204426, 0),
+                                       'of a coin for each. A game with the same random seed repeats the list on every loop (#857).', 205745, 0),
     'unit list: turned twice when the enemy goes': ('From loop 1 to 2 of a recording, where the recorder removes the enemy, the list is turned twice. '
-                                                    'The workers make one step there as always.', 43, 0),
+                                                    'The workers make one step there as always.', 44, 0),
     'its turn: nobody there any more': ("The worker sees the others as they stand at its own turn (from here on, where SC2's list order was recorded): those "
                                         'the list names before it as this row has them, with the orders the next one shows, those after it as they were one '
                                         'loop earlier. A miner whose cargo shows one loop later has finished and is not there. When that leaves nobody at '
-                                        'the dock the worker stays.', 40, 0),
+                                        'the dock the worker stays.', 42, 0),
     'its turn: 25 or fewer left': ('One there, seen so, and it has 25 loops or fewer left or has not begun: the worker stays. One limit, no toss. All 20 '
-                                   'against it are among the 21 at "24 or fewer left".', 2457, 20),
+                                   'against it are among the 21 at "24 or fewer left".', 2569, 20),
     'its turn: 26 or more left': ('One there with 26 or more left: it leaves exactly when another patch is worth going to. Nobody was sent there and '
-                                  'nobody is there, or one with 25 or fewer left. How many belong to it does not matter.', 1754, 0),
+                                  'nobody is there, or one with 25 or fewer left. How many belong to it does not matter.', 1833, 0),
     'its turn: two or more there': ('Two or more there: it leaves exactly when another patch has fewer, those there and those sent there counted alike.',
-                                    2924, 1),
+                                    2961, 1),
     'its turn: to an acceptable patch': ('A worker that is sent on while some patch is worth going to is sent to one of those, also from a dock with two or '
-                                         'more.', 1594, 0),
+                                         'more.', 1670, 0),
     'two at the dock, up to 17 workers': ('Two or more at the dock: the arriving worker leaves.', 751, 25),
     'two at the dock, 24 or 36 workers': ('In a crowd SC2 stays about every second time: when no other patch has fewer, see "its turn: two or more there". '
-                                          'For means leaves, against means stays.', 1465, 1738),
+                                          'For means leaves, against means stays.', 1497, 1748),
     'next harvest': ('The cargo comes 46 loops after the worker is there or after the last cargo at that patch, whichever is later. So a '
                      'patch is free on the loop the cargo appears: the miner still stands there for 8 loops, and nothing locks the patch '
-                     'after it. A worker sent on is there one loop after its new order when it need not walk.', 13243, 1),
-    'first come': ('Of two workers that wait at one patch the one that landed first mines first.', 1618, 0),
-    'pause': ('The first step home comes 8 loops after the cargo, also when another worker already mines there.', 16727, 0),
+                     'after it. A worker sent on is there one loop after its new order when it need not walk.', 13407, 1),
+    'first come': ('Of two workers that wait at one patch the one that landed first mines first.', 1628, 0),
+    'pause': ('The first step home comes 8 loops after the cargo, also when another worker already mines there.', 16897, 0),
+    'the cargo goes one loop after the landing': ('The worker lands at the nexus with its cargo and still has it on that loop. On the next one it has none and makes the first '
+                                                  'step out. The emulator takes the cargo and pays on the loop of the landing: one loop early (#944).', 15947, 0),
+    'the minerals grow on the loop the cargo goes': ("The player's minerals, 5 more on the loop after the landing, not on the landing. Only the interrupt-* recordings have them, "
+                                                     'one worker each.', 20, 0),
     'interrupted harvest': ('A harvest that is broken off keeps nothing. Sent back, the worker needs the whole 46 loops from landing to cargo '
                             'again, whether 10, 25 or 40 loops were done; told to return, it has no cargo.', 20, 0),
-    'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 331, 0),
+    'minerals': ('On TorchesAIE P0, P1, P2 and P4 start with 1800 minerals, P3, P5, P6 and P7 with 900.', 332, 0),
     'patch numbers': ('arrival-differences-noenemy.txt numbers the patches by their tags, not as the documents do. Its P0, P1, ... P7 are '
-                      'p3 p1 p0 p4 p5 p2 p6 p7 on the bottom base and p3 p2 p4 p1 p6 p7 p5 p0 on the top base, in every recording.', 850, 0),
-    'together: two patches': ('Of the workers sent on in one loop no two go to one patch, counted by pairs.', 444, 0),
+                      'p3 p1 p0 p4 p5 p2 p6 p7 on the bottom base and p3 p2 p4 p1 p6 p7 p5 p0 on the top base, in every recording.', 851, 0),
+    'together: two patches': ('Of the workers sent on in one loop no two go to one patch, counted by pairs.', 452, 0),
     'together: the same patches': ('Situations recorded more than once, every worker on the map at the same place with the same order: SC2 hands out the '
                                    'same patches.', 85, 4),
     'together: the same worker to the same patch': ('The same situations: each worker gets the same patch again. In 43 it does not, so who comes '
                                                     'first does not follow from the places, and no rule by place or distance can hold.', 46, 43),
     'nothing acceptable: fewest workers': ('Two or more there and no patch acceptable, seen at its own turn: the worker goes to a patch with the fewest '
                                            'workers, those at the dock and those sent there counted alike. Counted where the numbers differ. Seen as on '
-                                           'the row of the arrival 29 went against it.', 1091, 0),
+                                           'the row of the arrival 29 went against it.', 1106, 0),
     'nothing acceptable: the nearest of them': ('Of those with equally many, both lines clear: the lowest whole number of tiles, then the scan of the map. '
-                                                'By pairs. Seen as on the row of the arrival 41 went against it.', 1286, 0),
+                                                'By pairs. Seen as on the row of the arrival 41 went against it.', 1332, 0),
     'choice: empty dock first': ('Which patch a worker is sent on to, seen at its own turn (no sweep has a case): one with nobody at its dock before one whose '
-                                 'worker has 25 loops or fewer left. Seen as on the row of the arrival 12 went against it.', 292, 1),
+                                 'worker has 25 loops or fewer left. Seen as on the row of the arrival 12 went against it.', 295, 1),
     'choice: not mined just before': ('The sweeps, one worker mines and one arrives, from here on: a patch not mined in the last 190 loops '
                                       'before one mined in the last 150, whatever the distance. Shown up to 93 loops only: no choice here has a '
                                       'patch mined 94 to 175 loops before.', 1076, 0),
@@ -174,23 +178,23 @@ IDEAS = {
                                  'empty patch was just mined and one with a worker was not.', 0, 60),
     'nothing acceptable: rules': ('From here on where the list order was recorded, a worker sent on from a dock with two or more while no patch is acceptable. The '
                                   'rule as it stands: fewest workers at the dock and sent there, then the nearest, a blocked line counting one more. A blocked '
-                                  'line has a part in all 31: no pair with clear lines goes against it.', 1104, 31),
-    'nothing acceptable: a patch just mined comes last': ('Among those with equally many, as among acceptable patches. No leave tells the two apart.', 1104, 31),
+                                  'line has a part in all 31: no pair with clear lines goes against it.', 1121, 31),
+    'nothing acceptable: a patch just mined comes last': ('Among those with equally many, as among acceptable patches. No leave tells the two apart.', 1121, 31),
     'nothing acceptable: all that belong to a patch count': ('Also those on their usual way there or at the nexus, then empty dock first. The emulator did '
-                                                             'this until 2026-12-29.', 963, 172),
-    'nothing acceptable: nobody sent there comes first': ('A patch nobody was sent to before any other, then the fewest at the dock.', 906, 229),
-    'its turn: rules': ('Stay or leave where the list order was recorded: right, wrong. By the rules "its turn" above.', 7175, 21),
-    'its turn: all as on this row': ('The same rules, but every other worker is seen as this row has it, whoever comes first.', 7027, 165),
-    'its turn: all as one loop earlier': ('The same, everyone seen as one loop earlier.', 6894, 302),
+                                                             'this until 2026-12-29.', 975, 177),
+    'nothing acceptable: nobody sent there comes first': ('A patch nobody was sent to before any other, then the fewest at the dock.', 911, 241),
+    'its turn: rules': ('Stay or leave where the list order was recorded: right, wrong. By the rules "its turn" above.', 7405, 21),
+    'its turn: all as on this row': ('The same rules, but every other worker is seen as this row has it, whoever comes first.', 7255, 167),
+    'its turn: all as one loop earlier': ('The same, everyone seen as one loop earlier.', 7115, 311),
     'its turn: in the order of the list turned round': ('The same, those after it in the list seen as on this row and those before it one loop earlier.',
-                                                        6762, 430),
+                                                        6981, 441),
     'its turn: only those at the dock count': ('With two or more there the worker leaves when another dock has fewer; who was sent there does not count.',
-                                               6878, 318),
+                                               7102, 324),
     'its turn: not to a patch with more workers': ('A patch to which more workers belong than to its own, itself counted, is not worth going to. The emulator '
-                                                   'did this until 2026-12-29. Counted where it is asked: one there with 26 or more left.', 1752, 2),
-    'its turn: the same without that': ('The same arrivals, however many belong to a patch.', 1754, 0),
+                                                   'did this until 2026-12-29. Counted where it is asked: one there with 26 or more left.', 1831, 2),
+    'its turn: the same without that': ('The same arrivals, however many belong to a patch.', 1833, 0),
     'its turn: leaves when another patch has 3 fewer': ('One there with 25 or fewer left: it leaves when to some other patch at least 3 workers fewer belong than to its own, '
-                                                        'itself counted. That it always stays is wrong on 20 only.', 2290, 187),}
+                                                        'itself counted. That it always stays is wrong on 20 only.', 2402, 187),}
 PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
 BY_TAG = {True: [3, 1, 0, 4, 5, 2, 6, 7], False: [3, 2, 4, 1, 6, 7, 5, 0]}   # bottom base or not
 
@@ -218,6 +222,15 @@ def interrupted(d):
             while (rows[k]['x'], rows[k]['y']) == (rows[k - 1]['x'], rows[k - 1]['y']): k -= 1
             out.append(rows[i]['gameLoop'] - rows[k]['gameLoop'])
     return not out if d['then'] == 'return' else bool(out) and set(out) == {46}
+
+
+def drops(rs, nexus, say):
+    """One worker's rows: it is nearest to the nexus on the loop of its landing, and the cargo and the player's minerals change on the next one."""
+    for came, landed, went in zip(rs, rs[1:], rs[2:]):
+        if not landed['carrying'] or went['carrying'] or not came['gameLoop'] + 2 == landed['gameLoop'] + 1 == went['gameLoop']: continue
+        far = [math.dist((r['x'], r['y']), nexus[:2]) for r in (came, landed, went)]
+        say('the cargo goes one loop after the landing', far[0] > far[1] < far[2], went['gameLoop'])
+        if 'minerals' in went: say('the minerals grow on the loop the cargo goes', went['minerals'] - landed['minerals'] == 5, went['gameLoop'])
 
 
 def harvests(workers, goal, say):
@@ -664,6 +677,7 @@ def read(path):
     say = lambda finding, holds, loop=0: out.append([finding, bool(holds), '%s loop %d' % (name, loop)])
     if 'interruptLoop' in d:
         say('interrupted harvest', interrupted(d))
+        drops(d['observations'], d['thPosition'], say)   # one worker
         return out
     without_rows(d, name, say)
     patches = {int(k): v[:2] for k, v in (d.get('patchPositions') or {}).items()}
@@ -723,6 +737,7 @@ def read(path):
     for tag, rs in workers.items():
         mined, late = None, None
         sent_on_again(rs, goal, say)
+        drops(rs, d['thPosition'], say)
         if not name.startswith('reroute-'):   # there the recorder sends all workers to one patch
             for times, l in times_sent_on(rs, goal):
                 if times >= 12: say('sent on 12 times in one trip', times == 12, l)

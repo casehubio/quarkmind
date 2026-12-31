@@ -201,7 +201,7 @@ def decisions(path):
 
 # ---- counting ----
 
-TOTALS = 80633, 2412, 318534   # steps, roundings, decisions to brake or not
+TOTALS = 80633, 2412, 326922  # steps, roundings, decisions to brake or not
 COUNTS = {   # wrong steps and wrong roundings; wrong decisions
     'step: the rule': (0, 0), 'step: blend 16 to 14': (2040, 0), 'step: halves': (2555, 0), 'step: top speed 719': (2554, 0),
     'step: 41 faster or slower': (74565, 0), 'step: the direction is kept': (25687, 0), 'step: to nearest at the end': (53981, 0),
@@ -210,8 +210,8 @@ COUNTS = {   # wrong steps and wrong roundings; wrong decisions
     'step: two low bits more': (4176, 373), 'step: whole length, cut': (11523, 1070), 'step: whole length, to nearest': (2585, 195),
     'step: length with 8 bits more, to nearest': (1571, 126), 'step: 64-bit square root': (1549, 125),
     'step: fast inverse square root': (56972, 1986), 'step: sine table': (4674, 414),
-    'brakes: the rule': 0, 'brakes: by the way to the centre': 298, 'brakes: the same with the exact speed': 276,
-    'brakes: along the new heading': 179, 'brakes: no loop more when it brakes already': 12712, 'brakes: for the new target at once': 6,
+    'brakes: the rule': 0, 'brakes: by the way to the centre': 303, 'brakes: the same with the exact speed': 279,
+    'brakes: along the new heading': 182, 'brakes: no loop more when it brakes already': 12991, 'brakes: for the new target at once': 6,
 }
 
 

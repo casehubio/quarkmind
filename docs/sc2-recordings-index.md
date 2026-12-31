@@ -29,15 +29,15 @@ Recordings without an enemy only. Every loop recorded, one destination throughou
 
 | To | 1 | 2 | 3 to 5 | 6 to 12 | 13 or more |
 |---|---|---|---|---|---|
-| P0 | 61 (54) | 173 (81) | 422 (77) | 1139 (216) | 818 (475) |
-| P1 | 62 (51) | 14 (14) | 118 (58) | 833 (210) | 720 (438) |
-| P2 | 66 (58) | 33 (32) | 201 (95) | 916 (231) | 708 (461) |
-| P3 | 62 (48) | 65 (47) | 253 (103) | 898 (194) | 874 (341) |
-| P4 | 91 (71) | 63 (61) | 426 (132) | 863 (227) | 797 (278) |
-| P5 | 56 (44) | 10 (10) | 416 (78) | 841 (195) | 783 (380) |
-| P6 | 56 (50) | 28 (23) | 111 (40) | 765 (170) | 804 (323) |
-| P7 | 54 (48) | 23 (20) | 275 (131) | 792 (217) | 795 (408) |
-| home | 456 (373) | 294 (189) | 2164 (726) | 6095 (1615) | 7878 (4279) |
+| P0 | 61 (54) | 173 (81) | 422 (77) | 1139 (216) | 835 (492) |
+| P1 | 62 (51) | 14 (14) | 118 (58) | 833 (210) | 732 (448) |
+| P2 | 66 (58) | 33 (32) | 201 (95) | 916 (231) | 714 (467) |
+| P3 | 62 (48) | 65 (47) | 253 (103) | 898 (194) | 895 (345) |
+| P4 | 91 (71) | 63 (61) | 426 (132) | 863 (227) | 816 (292) |
+| P5 | 56 (44) | 10 (10) | 416 (78) | 841 (195) | 802 (395) |
+| P6 | 56 (50) | 28 (23) | 111 (40) | 765 (170) | 822 (330) |
+| P7 | 54 (48) | 23 (20) | 275 (131) | 792 (217) | 815 (420) |
+| home | 456 (373) | 294 (189) | 2164 (726) | 6095 (1615) | 8043 (4392) |
 
 Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 166.5), P4 (130, 164.5), P5 (129, 165.5), P6 (132, 160.5), P7 (131, 163.5). Nexus (124.5, 159.5). Bottom base: y becomes 208 - y.
 
@@ -45,7 +45,7 @@ Patches, top base: P0 (125, 165.5), P1 (131, 159.5), P2 (131, 161.5), P3 (126, 1
 
 Workers: the most on the map on one loop; in brackets the number of different ones when that is more. Walks: complete ones, by destination. Orders: SC2's own target patch is recorded. "Same positions": another launch in which every worker was at the same place on every loop; its walks are counted once in the table above. Do not count it as more evidence. A name that ends in top or bot stands for all launches of that set-up on that base (`-a-run1.json`, `-b-run1.json` and so on); its loops and walks are those of all of them. "Part at loop N": the first loop on which two of the launches differ, whoever is where. "Equal": they never do.
 
-Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 17710, wrong 0, uncertain 67. Uncertain walks are left out.
+Without orders the patch is worked out from the loop on which the worker stops. Tried on the recordings that do have orders: right 17842, wrong 0, uncertain 67. Uncertain walks are left out.
 
 `worker-legs-p0-p7.txt` holds the lone walks of `one-worker-p0..p7` as steps per loop, for `RecordedLegReplayTest`; `derived-files.py` writes and checks it.
 
@@ -570,6 +570,7 @@ debug-create-Nw: to P0, -mid to P6, -far to P7, -pN to that patch. contention an
 | `clean-8w-bot` | bottom | 1 | 2200-3299 | 8 | yes | P0 x11, P1 x10, P2 x10, P3 x8, P4 x8, P5 x8, P6 x8, P7 x8, home x76 |  |
 | `clean-8w-top` | top | 1 | 2200-3299 | 8 | yes | P0 x11, P1 x10, P2 x10, P3 x8, P4 x8, P5 x9, P6 x8, P7 x9, home x75 |  |
 | `clean-24w-bot` | bottom | 1 | 2200-3299 | 24 | yes | P0 x16, P1 x10, P2 x9, P3 x21, P4 x21, P5 x21, P6 x20, P7 x21, home x178 |  |
+| `clean-24w-early-seed1-top` | top | 1 | 110-1209 | 24 | yes | P0 x17, P1 x12, P2 x6, P3 x21, P4 x19, P5 x19, P6 x18, P7 x20, home x165 |  |
 | `clean-24w-top` | top | 1 | 2200-3299 | 24 | yes | P0 x13, P1 x11, P2 x9, P3 x21, P4 x19, P5 x19, P6 x21, P7 x22, home x176 |  |
 | `contention-2w1p-bot` | bottom | 1 | 2200-4399 | 2 | yes | P0 x21, P3 x17, home x38 |  |
 | `contention-2w1p-top` | top | 1 | 2200-4399 | 2 | yes | P0 x21, P3 x17, home x38 |  |

@@ -1,17 +1,17 @@
 # Walks path-finder.py does not get right yet: way | base | recording | first loop | worker | kind | fault | wrong loops.
 # All others are exact and stay so: compare-walks.py --check. Written by compare-walks.py --pin; a new line is a lost walk or a new recording.
-walks read | all | 19074
+walks read | all | 19416
 left out | home: no patch on record | 49
-left out | home: under 8 loops | 521
+left out | home: under 8 loops | 522
 left out | home: under way on the first row | 95
 left out | one order: counted as sent on | 26
-left out | one order: cut off, and a longer one begins the same way | 1236
-left out | one order: recorded before, the same on every loop | 26983
+left out | one order: cut off, and a longer one begins the same way | 1241
+left out | one order: recorded before, the same on every loop | 27087
 left out | out: no patch on record | 95
-left out | out: under 8 loops | 6303
+left out | out: under 8 loops | 6305
 left out | out: under way on the first row | 3380
 left out | sent on: recorded before, the same on every loop | 2299
-left out | sent on: under 3 loops | 481
+left out | sent on: under 3 loops | 483
 left out | whole file: no row for each worker and loop | 14
 P0 to P3 | bottom | sweep-c3-bot-a | loop 5358 | tag 4356046895 | sent on by SC2 | G1 | 2
 P0 to P3 | bottom | sweep-c3-bot-a | loop 6723 | tag 4356046908 | sent on by SC2 | G1 | 3
@@ -28,9 +28,11 @@ P1 to P6 | bottom | sweep-c2-bot-a | loop 9258 | tag 4354474042 | sent on by SC2
 P1 to P6 | bottom | sweep-c3-bot-a | loop 409 | tag 4356046851 | sent on by SC2 | G1 | 3
 P1 to P6 | top | sweep-c3-top-a | loop 1716 | tag 4355260433 | sent on by SC2 | G1 | 3
 P1 to P6 | top | sweep-c3-top-a | loop 2915 | tag 4357095432 | sent on by SC2 | G1 | 3
+P1 to P7 | top | clean-24w-early-seed1-top-a | loop 1121 | tag 4354211842 | sent on by SC2 | pushed | 1
 P2 to P1 | bottom | clean-24w-bot-a | loop 2659 | tag 4356571138 | sent on by SC2 | P2 point | 1
 P2 to P1 | bottom | mineral-16w-bot-a | loop 4323 | tag 4359979010 | sent on by SC2 | P2 point | 1
 P2 to P1 | bottom | production-ramp-36w-bot-a | loop 2548 | tag 4358668290 | sent on by SC2 | P2 point | 1
+P2 to P1 | top | clean-24w-early-seed1-top-a | loop 434 | tag 4356308994 | sent on by SC2 | P2 point | 1
 P2 to P1 | top | production-ramp-36w-top-a | loop 4174 | tag 4356833281 | sent on by SC2 | P2 point | 1
 P2 to P6 | bottom | debug-create-36w-bot-a | loop 521 | tag 4355260418 | sent on by SC2 | G1 | 21
 P2 to P6 | bottom | gather-24w-p0-long-bot-b | loop 879 | tag 4356571138 | sent on by SC2 | P2 point | 1
@@ -155,6 +157,9 @@ P4 to P0 | bottom | production-ramp-36w-bot-a | loop 4316 | tag 4355522561 | sen
 P4 to P0 | bottom | production-ramp-36w-bot-a | loop 4950 | tag 4356833281 | sent on by SC2 | P | 2
 P4 to P0 | bottom | side-7w-p4-bot-a | loop 79 | tag 4355522562 | sent on by SC2 | P | 3
 P4 to P0 | bottom | side-7w-p4-bot-b | loop 81 | tag 4356046850 | sent on by SC2 | P | 2
+P4 to P0 | top | clean-24w-early-seed1-top-a | loop 594 | tag 4357881858 | sent on by SC2 | P | 2
+P4 to P0 | top | clean-24w-early-seed1-top-a | loop 819 | tag 4357881858 | sent on by SC2 | P | 2
+P4 to P0 | top | clean-24w-early-seed1-top-a | loop 858 | tag 4356833282 | sent on by SC2 | P | 2
 P4 to P0 | top | corner-s2-top-a | loop 81 | tag 4355784706 | sent on by SC2 | P | 2
 P4 to P0 | top | gather-24w-p0-long-top-a | loop 252 | tag 4354998274 | sent on by SC2 | P | 2
 P4 to P0 | top | gather-24w-p0-long-top-a | loop 752 | tag 4358668290 | sent on by SC2 | P | 2
@@ -213,6 +218,7 @@ P5 to P6 | bottom | like-for-like-16w | loop 2433 | tag 4354736129 | sent on by 
 P5 to P6 | bottom | like-for-like-36w | loop 6830 | tag 4358144003 | sent on by SC2 | G2c | 1
 P5 to P6 | bottom | production-ramp-36w-bot-a | loop 3830 | tag 4358144003 | sent on by SC2 | P | 3
 P5 to P6 | bottom | side-7w-p5-bot-a | loop 85 | tag 4356571138 | sent on by SC2 | G2c | 1
+P5 to P6 | top | clean-24w-early-seed1-top-a | loop 482 | tag 4359716866 | sent on by SC2 | G1 | 11
 P5 to P6 | top | debug-create-36w-top-a | loop 217 | tag 4359454722 | sent on by SC2 | G1 | 23
 P5 to P6 | top | debug-create-36w-top-a | loop 354 | tag 4355260418 | sent on by SC2 | G1 | 23
 P5 to P6 | top | debug-create-36w-top-a | loop 538 | tag 4354736130 | sent on by SC2 | G1 | 23
@@ -238,6 +244,7 @@ P5 to P6 | top | sweep-rank-p5-top-a | loop 5092 | tag 4357095447 | sent on by S
 P5 to P6 | top | sweep-rank-p5-top-a | loop 5925 | tag 4356309032 | sent on by SC2 | G1 | 3
 P5 to P6 | top | sweep-rank-p5-top-a | loop 6877 | tag 4354474017 | sent on by SC2 | G1 | 3
 P6 to P1 | bottom | production-ramp-36w-bot-a | loop 3955 | tag 4355522561 | sent on by SC2 | G2c | 1
+P6 to P1 | top | clean-24w-early-seed1-top-a | loop 527 | tag 4359716866 | sent on by SC2 | G2c | 1
 P6 to P1 | top | gather-24w-p0-long-top-a | loop 871 | tag 4356571138 | sent on by SC2 | G2c | 1
 P6 to P1 | top | gather-36w-p0-long-top-a | loop 442 | tag 4360765441 | sent on by SC2 | G2c | 1
 P6 to P1 | top | like-for-like-16w-run2 | loop 1292 | tag 4356308993 | sent on by SC2 | G2c | 1

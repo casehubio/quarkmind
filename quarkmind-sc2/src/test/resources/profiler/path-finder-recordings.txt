@@ -12,6 +12,7 @@ noenemy/cal-p3-a-bot-b-run1.json
 noenemy/cal-p3-a-top-a-run1.json
 noenemy/cal-p3-a-top-b-run1.json
 noenemy/clean-24w-bot-a-run1.json
+noenemy/clean-24w-early-seed1-top-a-run1.json
 noenemy/clean-24w-top-a-run1.json
 noenemy/clean-8w-bot-a-run1.json
 noenemy/clean-8w-top-a-run1.json

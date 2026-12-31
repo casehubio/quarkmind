@@ -463,7 +463,7 @@ def equal(pf, cases):
 
 # ---- nexus ----
 
-NEXUS_PUSHED = 3   # steps under one order that only the push off the nexus makes exact
+NEXUS_PUSHED = 7   # steps under one order that only the push off the nexus makes exact
 
 
 def nearer_than(p, ring, limit):
@@ -506,7 +506,7 @@ def nexus(pf, cases):
 
 # A push made the step longer than 720 fp. By base, in fp from the corner, rounded to a tenth: a start up to the first distance is halved,
 # one from the second on is cut back. Then how many different steps are halved, and how many cut back
-TOO_LONG = {False: (1025.7, 1028.2, 65, 50), True: (1028.4, 1037.3, 42, 23)}
+TOO_LONG = {False: (1025.7, 1028.2, 66, 51), True: (1028.4, 1037.3, 42, 23)}
 CUT_AFTER_PUSHED = 3   # different steps cut back although the one before was pushed
 NEITHER = 8   # different steps that are neither halved nor cut back
 
@@ -574,6 +574,8 @@ FAULTS = [
      lambda way, at, wrong, cut, bottom: bottom and way == 'to P5' and at == 'target'),
     ('nexus side', "to P0 from a start close to the nexus: SC2 steers for the nexus's corner point (1280, -210), which the script's path leaves out", 'open',
      lambda way, at, wrong, cut, bottom: way == 'to P0' and at.startswith('NEn(1263')),
+    ('pushed', "P1 to P7: right after a push off P2 SC2 lets go of its upper left corner point, the last one, 1024.18 fp away; without a push it keeps points as near (#936)", 'set aside',
+     lambda way, at, wrong, cut, bottom: way == 'P1 to P7' and at.startswith('P2NW(') and len(wrong) == 1),
     ('new', 'not looked into yet', 'open', lambda way, at, wrong, cut, bottom: True)]
 
 

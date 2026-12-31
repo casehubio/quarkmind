@@ -69,6 +69,8 @@ patch clean-24w-bot-a-run1.json L2478 from P3 SC2=P2 EM=P0
 patch clean-24w-bot-a-run1.json L2786 from P3 SC2=P2 EM=P6
 patch clean-24w-bot-a-run1.json L2893 from P3 SC2=P2 EM=P0
 patch clean-24w-bot-a-run1.json L3014 from P4 SC2=P1 EM=P6
+patch clean-24w-early-seed1-top-a-run1.json L1087 from P5 SC2=P3 EM=P4
+patch clean-24w-early-seed1-top-a-run1.json L1150 from P5 SC2=P6 EM=P3
 patch clean-24w-top-a-run1.json L2210 from P0 SC2=P6 EM=P1 or P6
 patch clean-24w-top-a-run1.json L2228 from P6 SC2=P5 EM=P1 or P7
 patch clean-24w-top-a-run1.json L2579 from P1 SC2=P6 EM=P3

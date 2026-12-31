@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * Rung 2a (#924): when a worker leaves a patch, and when the next one starts to mine there. The rules are SC2's, counted in
- * {@code profiler/decision-facts.py} on every recording without an enemy: "next harvest" 13243 for and 1 against, "first come" 1618 and 0,
- * "pause" 16727 and 0, "next loop". Here the emulator has to keep them on every loop of a whole game start, with free and with crowded patches.
+ * {@code profiler/decision-facts.py} on every recording without an enemy: "next harvest" 13407 for and 1 against, "first come" 1628 and 0,
+ * "pause" 16897 and 0, "next loop". Here the emulator has to keep them on every loop of a whole game start, with free and with crowded patches.
  */
 class NextHarvestTest {
 
@@ -149,7 +149,7 @@ class NextHarvestTest {
     }
 
     /**
-     * "First come" also when the miner is gone before its cargo. SC2 is counted for the normal handover only (1618 of 1618); for a
+     * "First come" also when the miner is gone before its cargo. SC2 is counted for the normal handover only (1628 of 1628); for a
      * killed miner with two waiting nothing is counted yet (rung 6, #906). Until it is, the one rule holds here too, and not the order of the shuffle.
      */
     @org.junit.jupiter.api.Test
