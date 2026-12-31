@@ -98,9 +98,14 @@ class DispositionAwareRoutingStrategyTest {
         return root;
     }
 
+    /** Only the context of the case; everything optional is left out. */
+    private static AgentRoutingContext routing(ObjectNode caseContext) {
+        return new AgentRoutingContext(CASE_ID, CAPABILITY, caseContext, "default", List.of(), null, null, null, null);
+    }
+
     @Test
     void conservativePreferredWhenEnemyAggressive() {
-        var ctx = new AgentRoutingContext(CASE_ID, CAPABILITY, aggressiveEnemyContext(), "default", List.of(), null, null);
+        var ctx = routing(aggressiveEnemyContext());
         RoutingResult result = strategy.select(ctx, List.of(boldAdvisor(), conservativeAdvisor()));
         var selected = assertInstanceOf(RoutingResult.Selected.class, result);
         assertEquals("conservative-advisor", selected.single().executorId());
@@ -108,7 +113,7 @@ class DispositionAwareRoutingStrategyTest {
 
     @Test
     void boldPreferredWhenEnemyEconomic() {
-        var ctx = new AgentRoutingContext(CASE_ID, CAPABILITY, economicEnemyContext(), "default", List.of(), null, null);
+        var ctx = routing(economicEnemyContext());
         RoutingResult result = strategy.select(ctx, List.of(boldAdvisor(), conservativeAdvisor()));
         var selected = assertInstanceOf(RoutingResult.Selected.class, result);
         assertEquals("bold-advisor", selected.single().executorId());
@@ -116,7 +121,7 @@ class DispositionAwareRoutingStrategyTest {
 
     @Test
     void strictPreferredInEarlyGame() {
-        var ctx = new AgentRoutingContext(CASE_ID, CAPABILITY, earlyGameContext(), "default", List.of(), null, null);
+        var ctx = routing(earlyGameContext());
         RoutingResult result = strategy.select(ctx, List.of(boldAdvisor(), conservativeAdvisor()));
         var selected = assertInstanceOf(RoutingResult.Selected.class, result);
         assertEquals("conservative-advisor", selected.single().executorId());
@@ -124,7 +129,7 @@ class DispositionAwareRoutingStrategyTest {
 
     @Test
     void flexiblePreferredInLateGame() {
-        var ctx = new AgentRoutingContext(CASE_ID, CAPABILITY, lateGameContext(), "default", List.of(), null, null);
+        var ctx = routing(lateGameContext());
         RoutingResult result = strategy.select(ctx, List.of(boldAdvisor(), conservativeAdvisor()));
         var selected = assertInstanceOf(RoutingResult.Selected.class, result);
         assertEquals("bold-advisor", selected.single().executorId());
@@ -138,7 +143,7 @@ class DispositionAwareRoutingStrategyTest {
         scoreSource.setCapabilityScore("conservative-advisor", CAPABILITY, 0.72);
         scoreSource.setDecisionCount("conservative-advisor", CAPABILITY, 20);
         var highTrustStrategy = new DispositionAwareRoutingStrategy(classifier, stubPolicyProvider(), scoreSource);
-        var ctx = new AgentRoutingContext(CASE_ID, CAPABILITY, aggressiveEnemyContext(), "default", List.of(), null, null);
+        var ctx = routing(aggressiveEnemyContext());
         RoutingResult result = highTrustStrategy.select(ctx, List.of(boldAdvisor(), conservativeAdvisor()));
         var selected = assertInstanceOf(RoutingResult.Selected.class, result);
         assertEquals("bold-advisor", selected.single().executorId());
@@ -152,7 +157,7 @@ class DispositionAwareRoutingStrategyTest {
         scoreSource.setCapabilityScore("conservative-advisor", CAPABILITY, 0.85);
         scoreSource.setDecisionCount("conservative-advisor", CAPABILITY, 20);
         var neutralStrategy = new DispositionAwareRoutingStrategy(classifier, stubPolicyProvider(), scoreSource);
-        var ctx = new AgentRoutingContext(CASE_ID, CAPABILITY, MAPPER.createObjectNode(), "default", List.of(), null, null);
+        var ctx = routing(MAPPER.createObjectNode());
         RoutingResult result = neutralStrategy.select(ctx, List.of(boldAdvisor(), conservativeAdvisor()));
         var selected = assertInstanceOf(RoutingResult.Selected.class, result);
         assertEquals("bold-advisor", selected.single().executorId());
@@ -160,7 +165,7 @@ class DispositionAwareRoutingStrategyTest {
 
     @Test
     void emptyCandidateListReturnsUnresolvable() {
-        var ctx = new AgentRoutingContext(CASE_ID, CAPABILITY, aggressiveEnemyContext(), "default", List.of(), null, null);
+        var ctx = routing(aggressiveEnemyContext());
         RoutingResult result = strategy.select(ctx, List.of());
         assertInstanceOf(RoutingResult.Unresolvable.class, result);
     }
@@ -169,7 +174,7 @@ class DispositionAwareRoutingStrategyTest {
     void nullDescriptorTreatedAsBootstrap() {
         var noDescriptor = new AgentCandidate("no-descriptor", Set.of(CAPABILITY), 0, AgentHealth.READY, null, new MatchDegree.None(), null);
         var bootstrapStrategy = new DispositionAwareRoutingStrategy(classifier, stubPolicyProvider(), new StubTrustScoreSource());
-        var ctx = new AgentRoutingContext(CASE_ID, CAPABILITY, aggressiveEnemyContext(), "default", List.of(), null, null);
+        var ctx = routing(aggressiveEnemyContext());
         RoutingResult result = bootstrapStrategy.select(ctx, List.of(noDescriptor));
         var selected = assertInstanceOf(RoutingResult.Selected.class, result);
         assertEquals("no-descriptor", selected.single().executorId());
