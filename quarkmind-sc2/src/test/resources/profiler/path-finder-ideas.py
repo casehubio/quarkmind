@@ -241,7 +241,8 @@ IDEAS = [
          "\n\ndef rounded_length(v):")])]
 
 # rows without code, and why
-NO_CODE = {2: 'a special case for one patch, not allowed whatever its numbers', 9: 'a second search; measured by hand, 2026-12-27',
+NO_CODE = {73: 'built on the walking mesh of 2026-12-23, which the path finder replaced (#916); counted with a live enemy only; the code is ccf8ef87',
+           2: 'a special case for one patch, not allowed whatever its numbers', 9: 'a second search; measured by hand, 2026-12-27',
            10: 'counted with a live enemy only; the frame drawn by hand is gone, the edge of the ground comes from the pathing grid', 13: 'right since chunk I, with geysers and corners; the part "order" of compare-walks.py --parts',
            14: 'one cut turned by hand; the cuts are held in path-finder-facts.py', 15: '673 cuts turned one by one, counted with a live enemy only; the cuts SC2 has are held in path-finder-facts.py',
            16: 'a way of working, not a rule', 21: 'in the script it changes no walk (tried 2026-12-28): the path is still bent on the loops of the let go',

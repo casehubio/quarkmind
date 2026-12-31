@@ -349,6 +349,16 @@ The earlier "two workers on p0 docking 1.33u apart on different faces" observati
 
 **Data files** (in `quarkmind-sc2/src/test/resources/profiler/`; they had a live enemy and are no evidence, except `sustained-order-16w` and `order-trace-16w-dockface`. Most were made again on both bases as `profiler/noenemy/<set-up>-<top or bot>-<letter>-run1.json`; `pathdist-top` was not): `gate1-{2,3,4,5,8,9,12,16}w-p0`, `gate1-8w-p0-long`, `group-{5,8}w-p0`, `side-{3,5,7,8}w-p{0..7}`, `sustained-order-16w`, `repeat-8w-p0-{a..e}` (repeatability), `pick-p{0..7}-s{0,1,2}-{top,bot}{n}` (single retargeting probe), `interrupt-{-1,10,25,40}-regather` and `interrupt-25-return` (interrupted harvest), `sweep-pilot` and `sweep-c{0..4}-{top,bot}` (target pick, dock-position sweeps), `sweep-rank-p{0..7}-{top,bot}`, `sweep-rank-ghost-p3-top`, `sweep-map-p3-p4-top`, `sweep-mix-p3-p4-top`, `sweep-mix2-p3-p4-top`, `sweep-pylon-p3-p4-top`, `sweep-pylon-near-p3-p4-top` (target pick, eleventh pass), `pathdist-top` (SC2's own path distances), `order-trace-16w-dockface` (recorded for the dock-face investigation, #876; its evidence is in `sustained-order-16w`, see there). Recorders: `DockPickSweepProfilerTest`, `PathingDistanceProfilerTest`, `HarvestGatherOrderTraceProfilerTest` (with `-Dtrace.spawnDx/-Dtrace.spawnDy`), `GroupHarvestGatherOrderTraceProfilerTest`, `SustainedMiningOrderTraceProfilerTest`, `HarvestInterruptProfilerTest`. The start base is not fixed between SC2 launches — check `thPosition` (y≈159.5 top, y≈48.5 bottom) before comparing runs. [#928: `pathdist` was made again too: `noenemy/pathdist-top-a-run1.json` and `pathdist-bot-a-run1.json`.]
 
+### The reroute target that was thrown away (#841, 2026-12-14; counted with a live enemy, no evidence)
+
+Branch `issue-841-reroute-timing-calib-mod-sat`, commits c226a56d to b81bc3e7.
+
+- **The fault in the emulator of the time.** `evaluateArrival` worked out a target patch with the sort emptyDock > notRM > wholeDistance > mapScan. The caller threw it away and took the nearest patch by distance. Workers bounced between busy patches: 290 reroutes at 2.0 workers per patch.
+- **`recentlyMined` and `claimed`** were hard-coded false.
+- **The fix.** #875 wired all three (794e3555 on that branch). The emulator does it today in another form: §0 "Auto-mining contention" and `decision-facts.py`.
+- **"829 of 829 arrivals follow the sort"** was counted on sweep recordings with a live enemy, and so was "of 1030 disagreements in ArrivalDecisionTest, 897 come from the test, which cannot see recently mined patches". Neither number is evidence.
+- **The branch's diagnostic code** was written against the emulator of that day and is not on main: `boundPatch` tracking, and a pick-disagreement analysis in `ArrivalDecisionTest`.
+
 ### Dock-face variation from two-hop arrival bounce (VERIFIED, #876, 2026-12-15)
 
 **Dock-face diversity on a 2×1 mineral patch is a side effect of the existing evaluateArrival rules, not a separate dock-face mechanism.** A worker that is redirected away from an occupied patch and then back approaches from a different angle, docking on a different face. No NavMesh, dock-face code, or mid-walk reassignment is involved — both redirects fire at dock arrival on the 0.375u Minkowski boundary.
