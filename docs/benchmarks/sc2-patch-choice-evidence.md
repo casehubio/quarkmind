@@ -357,7 +357,78 @@ Branch `issue-841-reroute-timing-calib-mod-sat`, commits c226a56d to b81bc3e7.
 - **`recentlyMined` and `claimed`** were hard-coded false.
 - **The fix.** #875 wired all three (794e3555 on that branch, on main as 1bb1fab93). The emulator does it today in another form: §0 "Auto-mining contention" and `decision-facts.py`.
 - **"829 of 829 arrivals follow the sort"** was counted on sweep recordings with a live enemy, and so was "of 1030 disagreements in ArrivalDecisionTest, 897 come from the test, which cannot see recently mined patches". Neither number is evidence.
-- **The branch's diagnostic code** was written against the emulator of that day and is not on main: `boundPatch` tracking, and a pick-disagreement analysis in `ArrivalDecisionTest`.
+- **`boundPatch`**, by which a worker on its way home counts at the patch it mined last, came to main two days later in 059128e47 (#879) under another name; today it is `belong` in `ArrivalDecisionTest`.
+
+**The notes of 2026-12-14, word for word** (commits 6b18d50ec, 92d050353, 05569081e and b81bc3e75, on main since 2026-12-31, #942). Every number of SC2 in them was counted with a live enemy and is no evidence; the emulator is that of the day; the phase lengths were settled later (physics document §0).
+
+- **Reroute target selection bug (#841 investigation).** `evaluateArrival` computes a SC2-matching target (`targetPatchIndex`) using the validated sort (emptyDock > notRM > wholeDistance > mapScan), but the calling code (lines 823–832) discards it and picks the nearest patch by raw distance. This creates a "pinball" effect — workers bounce between nearby busy patches, 290 reroutes at 2.0 w/p (36% switch rate) vs SC2's 12%. Using evaluateArrival's target drops reroutes to 6 (<1%) because `buildPatchInfos` hardcodes `recentlyMined = false` and `claimed = false`, so evaluateArrival's sort degenerates to `emptyDock > distance > mapScan` with no spreading force. At 2.0 w/p on TorchesAIE: EM walks 2.98u vs SC2 3.40u (−12.4%), distribution [2,2,3,1,2,2,2,2] with p-2 as a black hole. Fix requires: (1) track recentlyMined (~170 loops, #854) and claimed in buildPatchInfos, (2) wire evaluateArrival's targetPatchIndex into the reroute code, (3) verify switch rate.
+- **ArrivalDecisionTest pick accuracy is 63% (1780/2810) but 897 of 1030 disagreements are test harness artifacts.** Sweep recordings don't capture FINISHING observations, so the test can't see recently-mined state from prior trials. The 133 non-sweep disagreements are the real signal.
+
+#### Root cause (#841 investigation, 2026-12-14)
+
+Three linked bugs drive the −12.4% walk distance gap at 2.0 w/p on TorchesAIE:
+
+1. **Reroute target discarded** (WorkerSimulation lines 823–832): `evaluateArrival()` computes SC2-matching `targetPatchIndex` using the validated sort (emptyDock > notRM > wholeDistance > mapScan), but calling code discards it and picks nearest patch by raw distance. Creates pinball rerouting — 290 reroutes at 2.0 w/p (36% switch rate) vs SC2's 12%.
+
+2. **recentlyMined hardcoded false** (`buildPatchInfos` line 1182): EM never tracks which patches were mined in the last ~170 loops. The spreading force that drives SC2's 12% switch rate never fires.
+
+3. **claimed hardcoded false** (same line): In-flight retargeted workers walking toward a patch are invisible to the acceptable-patch check.
+
+**Sort order is correct.** 829 of 829 controlled sweep arrivals validated `emptyDock > notRM > wholeDistance > mapScan`. The 1030 pick disagreements in ArrivalDecisionTest are 87% test harness artifacts (sweep FINISHING observations not recorded — test can't reconstruct recentlyMined state from prior trials).
+
+#### Current accuracy
+
+| w/p | Workers | EM walk | SC2 baseline | Delta | Notes |
+|-----|---------|---------|-------------|-------|-------|
+| 1.0 | 8 | 2.84u | 2.92u* | -2.5%* | *Baseline inflated by SC2's uneven 6/8 distribution |
+| 2.0 | 16 | 2.98u | 3.40u | -12.4% | Root cause known — #875 |
+| 3.0 | 24 | 3.62u | 3.66u | -1.1% | Same root cause — may resolve with #875 |
+| 4.5 | 36 | 4.01u | 3.43u | +16.8% | p-2 black hole from nearest-distance reroute |
+
+#### Implementation order
+
+```
+#841 (investigation — done on branch)
+  → #875 Wire evaluateArrival target + track recentlyMined/claimed (S/Med)
+    → #876 Analyze 133 non-sweep disagreements + verify switch rate (S/Low)
+      → #844 Re-measure 3.0 w/p — same root cause, may already be fixed (S/Low)
+```
+
+#### Possibly stale issues
+
+- **#874** (evaluateArrival 2+ dock heuristic) — the 897 `twoStayDisagree` from like-for-like recordings may be a PatchInfo reconstruction artifact (same class as the 897 sweep pick disagreements). Re-evaluate after #875.
+- **#844** — numbers in description are pre-#867. TorchesAIE 3.0 w/p is now −1.1%, not −3.8%.
+
+#### #875 results (2026-12-14)
+
+**Committed:** `794e3555` — recentlyMined, claimed, targetPatchIndex wired.
+
+Pinball eliminated (342 → 6-10 reroutes at 2.0 w/p). ArrivalDecisionTest passes. Three walk distance tests fail — reroute trigger rate too low (workers arrive when minerLr < 25).
+
+**Post-fix accuracy (TorchesAIE, stabilized):**
+
+| w/p | Workers | EM walk | SC2 baseline | Delta | Reroutes | Distribution |
+|-----|---------|---------|-------------|-------|----------|-------------|
+| 1.0 | 8 | 2.85u | 2.92u | -2.5% | 0 | [1,1,1,1,1,1,1,1] |
+| 2.0 | 16 | 2.85u | 3.40u | -16.2% | 6 | [2,2,2,2,2,2,2,2] |
+| 3.0 | 24 | 4.68u | 3.66u | +27.6% | 1807 | [4,4,4,1,4,4,2,1] |
+| 4.5 | 36 | 4.24u | 3.43u | +23.7% | 10182 | [6,6,6,4,5,3,3,3] |
+
+**Why only 6 reroutes at 2.0 w/p:** EM's deterministic timing. With approach=20, mining=22, postPickup=7, total at-dock=49 loops. Workers alternate every ~80 loops (half of ~159 round trip). Worker B arrives ~25 loops after A starts mining → minerLr = 42 - 25 = 17 < 25. The 1-at-dock trigger never fires in steady state. SC2's natural timing variance (acceleration, paths) drifts workers into the lr >= 25 window.
+
+#### #876 — first check: harvest duration constant
+
+**CRITICAL LEAD:** The EM uses miningDuration=22 loops + postPickup=7 loops (29 loops of dock time before departure). SC2 recordings show 45-loop harvest + 8-loop pause (53 loops total). If the EM's 22-loop mining duration is Normal-speed (16 loops/s) instead of Faster-speed (22.4 loops/s), the unit conversion error alone explains the trigger rate gap: at 45 loops mining, minerLr on arrival would be ~37 (>= 25), triggering the reroute. Check `miningDurationLoops=22` and `postPickupLoops=7` against measured SC2 Faster-speed harvest data.
+
+*The lead was wrong, as the next note says:*
+
+#### #876 — phase offset investigation
+
+**Constants verified correct.** PhysicsConfigLoaderTest confirms runtime values: approach=23, mining=22, post-pickup=8, total at-dock=53. `@WithDefault` annotations were stale (20/7) but harmless — SmallRye loads application.properties from classpath. Defaults synced to 23.0/8.0 for consistency.
+
+**Why only 6 reroutes at 2.0 w/p:** Not wrong constants. Workers arrive at arbitrary phase offsets relative to the patch's existing miner. After initial spreading reroutes, a worker bouncing from a close patch (~140-loop round trip) to a far patch (~170-loop round trip) arrives at an arbitrary offset — not half the period. Whether it hits the minerLr >= 25 window depends on this offset.
+
+**First check:** Dump the phase offset distribution `(arrivalLoopB - arrivalLoopA) mod roundTrip` at 2.0 w/p in SC2 recordings vs EM. This histogram reveals whether SC2's 12% switch rate comes from initial arrival phase offsets (workers landing within 0-20 loops behind an active miner) or from per-trip duration variance (deceleration/turn loops).
 
 ### Dock-face variation from two-hop arrival bounce (VERIFIED, #876, 2026-12-15)
 
