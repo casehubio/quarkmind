@@ -27,7 +27,7 @@ overwrite per-source NPZ files. This is safe because the raw data is untouched.
 |--------|-------------|--------|-------|
 | SC2EGSet | `sc2egset/*.zip` | **Complete** — 71 tournament ZIPs downloaded | From [Zenodo](https://zenodo.org/records/14963484) |
 | MSC | `msc/parsed_replays/` | **Not on disk** (2026-12-29) | Can be downloaded with `download_msc.py` |
-| Spawning Tool | `replay_packs/` | HomeStory Cup XXIX in part, the others complete | 6 tournament replay packs |
+| Spawning Tool | `replay_packs/` | The three HomeStory Cups (XXVII, XXVIII, XXIX) in part, folder by folder in `quarkmind-sc2/replays/replay-index.md`; the others not counted | 6 tournament replay packs |
 | Blizzard ladder | `replay_packs/blizzard_ladder/` | 4.9.1, 4.9.2, 4.9.3, 4.10.1 | The largest source, see `DATA_SOURCES.md` |
 
 ## Processing Pipeline

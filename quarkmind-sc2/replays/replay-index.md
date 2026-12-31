@@ -172,11 +172,13 @@ The JSON files in datasets 1 and 8 contain the full event stream. Key fields:
 
 | Cup | Local path under `../quarkmind-classifier/data/replay_packs/` | Replays | State |
 |---|---|---|---|
-| XXVII (2025) | `2025_HomeStory_Cup_XXVII/` | 61 | complete |
-| XXVIII (2026) | `2026_HomeStory_Cup_XXVIII/` | 88 | complete |
-| XXIX (2026) | `2026_HomeStory_Cup_XXIX/` | 54 of about 160 | Group A, Quarters and 3 matches; groups B, C, D and the other playoffs are missing |
+| XXVII (2025) | `2025_HomeStory_Cup_XXVII/` | 61 | Gr A 32, Gr B 29. The folders Gr C, Gr D and Playoffs are empty, although the pack was noted as complete when it was downloaded in 2025 |
+| XXVIII (2026) | `2026_HomeStory_Cup_XXVIII/` | 88 | all in `hsc28/`: Gr A 34, Gr B 33, Gr C 21. The folders Gr D, Playoffs and `___B-Stream_day_2` are empty, although the pack was noted as complete, groups A to D and playoffs, when it was downloaded in 2026 |
+| XXIX (2026) | `2026_HomeStory_Cup_XXIX/` | 54 of about 160 | Downloaded in part in 2026: Group A (34, complete), Quarters (12) and 3 single matches in folders of their own (8). The folders of groups B, C, D and Playoffs are empty |
 
 XXIX comes from https://drive.google.com/drive/folders/1AV7QLHuVAK5TIueWD_wPnf-LlzqNNgpm. `gdown --folder` cannot read its nested folders: download each group folder with a browser.
+
+Counted on disk on 2026-12-31. **Still to download, priority high:** the rest of XXIX (groups B, C, D and the playoffs after the quarters), Gr C, Gr D and the playoffs of XXVII, and Gr D, the playoffs and the B stream of XXVIII.
 
 ---
 
