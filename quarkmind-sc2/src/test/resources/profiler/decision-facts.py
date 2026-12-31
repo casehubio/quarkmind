@@ -32,8 +32,14 @@ FAR_SIDE = {4: lambda right, up: right >= 1, 6: lambda right, up: up >= .5}   # 
 LAUNCHES_APART = {(8, True): 0.0, (8, False): 0.005, (12, True): 0.1, (12, False): 0.005, (16, True): 0.117, (16, False): 0.158,
                   (24, True): 0.277, (24, False): 0.044, (36, True): 0.097, (36, False): 0.103}   # tiles
 
+FOLLOWS = "follows from another's fault on this loop"
+
 # finding: (what it proves, cases for it, cases against it)
 FACTS = {
+    'whole games: a blocked line': ('whole-game-faults.txt calls a wrong pick "blocked line": the line to the patch of the emulator or to the one of SC2 is '
+                                    "blocked, seen from the worker's place on that loop.", 81, 0),
+    'whole games: follows from another': ('A wrong decision there follows from that of another worker, as its name says, when that one had its turn earlier on the '
+                                          'same loop and went to the very patch SC2 gives to this one. All others do not.', 104, 0),
     'target': ("A worker's order names another patch only after it arrived at a dock another worker holds. Never on the way, never at an "
                'empty dock, and never once it has stayed for two loops.', 7275, 0),
     'next loop': ('The new patch shows on the loop after the arrival. Against it: 19 workers whose order changed one loop later, '
@@ -110,6 +116,9 @@ FACTS = {
                      'patch is free on the loop the cargo appears: the miner still stands there for 8 loops, and nothing locks the patch '
                      'after it. A worker sent on is there one loop after its new order when it need not walk.', 13407, 1),
     'first come': ('Of two workers that wait at one patch the one that landed first mines first.', 1628, 0),
+    'first come: landed on one loop': ('Of two that landed on one loop the one that had its turn first on that loop mines first. The one against it '
+                                       'is the pair that also stands against "its turn: two or more there", same loop; with the two turns swapped '
+                                       'one of them is still wrong there. Not explained, so no rule yet (#902).', 5, 1),
     'pause': ('The first step home comes 8 loops after the cargo, also when another worker already mines there.', 16897, 0),
     'the cargo goes one loop after the landing': ('The worker lands at the nexus with its cargo and still has it on that loop. On the next one it has none and makes the first '
                                                   'step out. The emulator does the same (LiveWorkerCycleTest#paysOnTheLoopAfterTheLanding).', 15947, 0),
@@ -196,7 +205,9 @@ IDEAS = {
     'its turn: leaves when another patch has 3 fewer': ('One there with 25 or fewer left: it leaves when to some other patch at least 3 workers fewer belong than to its own, '
                                                         'itself counted. That it always stays is wrong on 20 only.', 2402, 187),
     'its turn: the next one begins at the turn of the miner': ('The one that waits begins when the miner that has finished has its turn, not at its own. The emulator did this '
-                                                               'until 2026-12-31 (#944). Counted where the two decide otherwise.', 0, 16),}
+                                                               'until 2026-12-31 (#944). Counted where the two decide otherwise.', 0, 16),
+    'first come: the turn when the patch is free': ('Of two that landed on one loop the one that has its turn first on the loop the patch is free mines first. The '
+                                                    'emulator does this.', 2, 4),}
 PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
 BY_TAG = {True: [3, 1, 0, 4, 5, 2, 6, 7], False: [3, 2, 4, 1, 6, 7, 5, 0]}   # bottom base or not
 
@@ -235,7 +246,7 @@ def drops(rs, nexus, say):
         if 'minerals' in went: say('the minerals grow on the loop the cargo goes', went['minerals'] - landed['minerals'] == 5, went['gameLoop'])
 
 
-def harvests(workers, goal, say):
+def harvests(workers, goal, order, say):
     """When a harvest starts, who starts it, and how long the miner still stands there."""
     place, done = lambda r: (r['x'], r['y']), collections.defaultdict(list)   # patch: (loop of the cargo, loop the worker was there, worker)
     for tag, rs in workers.items():
@@ -253,9 +264,13 @@ def harvests(workers, goal, say):
     for cargo in done.values():
         cargo.sort()
         for (last, _, _), (l, there, _) in zip(cargo, cargo[1:]): say('next harvest', l == max(there, last) + 46, l)
-        for i, (l, there, _) in enumerate(cargo):
-            for _, other, _ in cargo[i + 1:]:
-                if there != other and max(there, other) <= l - 46: say('first come', there < other, l)
+        for i, (l, there, me) in enumerate(cargo):
+            for _, other, it in cargo[i + 1:]:
+                if max(there, other) > l - 46: continue
+                if there != other: say('first come', there < other, l)
+                elif all(t in order.get(q, {}) for t in (me, it) for q in (there, l - 46)):
+                    say('first come: landed on one loop', order[there][me] < order[there][it], l)
+                    say('idea: first come: the turn when the patch is free', order[l - 46][me] < order[l - 46][it], l)
 
 
 def turned_twice(before, after):
@@ -712,7 +727,7 @@ def read(path):
     docked = lambda r: goal(r) is not None and at_dock(r['x'], r['y'], patches[goal(r)])
     cargo = {t: [b['gameLoop'] for a, b in zip(rs, rs[1:]) if b['gameLoop'] == a['gameLoop'] + 1 and b['carrying'] and not a['carrying']]
              for t, rs in workers.items()}
-    harvests(workers, goal, say)
+    harvests(workers, goal, order, say)
     if name.startswith('production-ramp'): new_workers(workers, min(loops), d['thPosition'], bottom, say)
     if 'facing' in rows[0]: turns_at_the_nexus(workers, say)
     alone = re.match(r'(?:gate1|gather)-(8w-p0-long|12w-p0|16w-p0-long|24w-p0-long|36w-p0-long)-(?:top|bot)-', name)
@@ -778,10 +793,35 @@ def read(path):
     return out
 
 
+def whole_games():
+    """The names of the wrong decisions in whole-game-faults.txt against the recordings."""
+    with open(os.path.join(HERE, 'whole-game-faults.txt')) as f: rows = [l.strip().split(' | ') for l in f if l.startswith(('patch |', 'stay or leave |'))]
+    out, games = [], {}
+    for _, rec, _, _, _, _ in rows:
+        if rec in games: continue
+        with open(os.path.join(HERE, 'noenemy', rec + '-run1.json')) as f: d = json.load(f)
+        if d.get('opponentRemoved') is not True: return [('LIVE ENEMY', False, rec)]
+        bottom = d['thPosition'][1] < 104
+        games[rec] = ({(o['gameLoop'], str(o['tag'])): (round(o['x'] * 4096), round(o['y'] * 4096)) for o in d['observations']},
+                      {o['gameLoop']: [str(t) for t in o['rawOrder']] for o in d['patchObservations'] if 'rawOrder' in o},
+                      {p: tuple(round(c * 4096) for c in ((PLACES[p][0], 208 - PLACES[p][1]) if bottom else PLACES[p])) for p in range(8)})
+    patch = lambda what, who: int(m.group(1)) if (m := re.search(who + r' P(\d)', what)) else None
+    for kind, rec, loop, tag, what, name in rows:
+        at, turns, places = games[rec]
+        l, mine = int(loop[5:]), patch(what, 'SC2')
+        if name == 'blocked line, #927':
+            out.append(('whole games: a blocked line', any(is_blocked(at[l, tag], p, places) for p in (mine, patch(what, 'EM'))), '%s %s %s' % (rec, loop, what)))
+        turn = turns[l].index
+        follows = any(o[1:3] == [rec, loop] and o[3] != tag and turn(o[3]) < turn(tag) and patch(o[4], 'EM') == mine for o in rows)
+        out.append(('whole games: follows from another', follows == (name == FOLLOWS), '%s %s %s' % (rec, loop, what)))
+    return out
+
+
 def main():
     with open(HELD) as f: files = [l.strip() for l in f if l.strip() and not l.startswith('#')]
     with mp.Pool(min(8, os.cpu_count() or 1)) as pool: cases = [c for found in pool.map(read, files, chunksize=6) for c in found]
     cases += mean_walks([c[1] for c in cases if c[0] == 'WALK']) + longest([c[1] for c in cases if c[0] == 'LONGEST']) + far_side([c[1] for c in cases if c[0] == 'FAR SIDE']) + one_rank([c[1:] for c in cases if c[0] == 'BOUND']) + launches_apart([c[1:] for c in cases if c[0] == 'WAY']) + launches_alike([c[1] for c in cases if c[0] == 'TOGETHER'])
+    cases += whole_games()
     wrong = ['a live enemy in ' + c[2] for c in cases if c[0] == 'LIVE ENEMY']
     for finding, (proves, held, against) in {**FACTS, **{'idea: ' + i: v for i, v in IDEAS.items()}}.items():
         mine = [c for c in cases if c[0] == finding]

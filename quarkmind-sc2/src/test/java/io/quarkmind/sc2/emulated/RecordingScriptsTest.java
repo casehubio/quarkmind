@@ -32,7 +32,7 @@ class RecordingScriptsTest {
     }
 
     /**
-     * One step of a worker and when it brakes, from recordings without an enemy: the rules make 80633 different steps and decide 318534
+     * One step of a worker and when it brakes, from recordings without an enemy: the rules make 80633 different steps and decide 326922
      * times whether to brake, none wrong, and each idea that failed is as wrong as written (#928). That SC2 makes no other step is
      * held by {@link PathFinderScriptTest}, which compares every loop of the walks.
      */

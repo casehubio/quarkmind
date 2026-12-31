@@ -419,7 +419,7 @@ def points(pf, cases):
 
 # ---- from rest ----
 
-FROM_REST = 4749   # different walks after SC2 sent on a worker that came with more than 80 fp per loop
+FROM_REST = 4833   # different walks after SC2 sent on a worker that came with more than 80 fp per loop
 
 
 def from_rest(cases):

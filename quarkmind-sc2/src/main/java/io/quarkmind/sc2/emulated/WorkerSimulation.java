@@ -973,7 +973,7 @@ class WorkerSimulation {
         setTargetWithPathFp(w, miningTargetFp(w.assignedPatch, w));
     }
 
-    /** Of the workers that stand at the patch the one that landed first: in SC2 it mines next, 1618 of 1618 ({@code decision-facts.py}). */
+    /** Of the workers that stand at the patch the one that landed first: in SC2 it mines next, 1628 of 1628 ({@code decision-facts.py}). */
     private java.util.Optional<SimulatedWorker> firstWaitingAt(MineralPatch patch) {
         return workers.values().stream()
                       .filter(w -> w.assignedPatch == patch && w.task == WorkerTask.MINING_MINERALS && w.isAtFinalTarget() && !patch.miners.contains(w))

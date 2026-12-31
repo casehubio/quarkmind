@@ -1,0 +1,506 @@
+# Every fault of the emulator in the recorded games, played by WholeGameFaultsTest to their last loop: whoever goes wrong is put where SC2 has it, so
+# the next loop is judged with all others as in SC2. Recordings without an enemy only.
+# left out | why a recording is not played | how many
+# game | recording: SC2 alone decides. scene | recording: short, 9 to 11 workers, and the recorder's script sends some of them off later.
+# from outside | recording | loop | worker: an order that is no decision at a dock, so the recorder's script gave it. Such a worker is put right
+# and its walk not judged, so a new line here is a fault of the emulator until the script shows the order.
+# kind | recording | the first loop that is wrong | worker | what | the name of the fault. One line for a walk, however many of its loops are wrong.
+# P0 to P7 are those of the documents. Names of walks: path-finder-open.txt and docs/sc2-path-finder.md. Not judged: the walk a worker is on when the
+# recording begins, the first walk of a new worker (#900, #940), and one on which the script sends it off anew.
+# A change may never add a line, only a new recording may. Mended: delete its lines.
+left out | SC2's order of the workers is not in it | 75
+left out | fewer than 8 workers | 492
+left out | loops are missing | 40
+left out | no rows of places and cargo | 12
+game | clean-24w-bot-a
+game | clean-24w-early-seed1-top-a
+game | clean-24w-top-a
+game | debug-create-36w-bot-a
+game | debug-create-36w-top-a
+game | debug-create-8w-bot-a
+game | debug-create-8w-top-a
+game | gather-16w-p0-long-bot-a
+game | gather-16w-p0-long-bot-b
+game | gather-16w-p0-long-top-a
+game | gather-16w-p0-long-top-b
+game | gather-24w-p0-long-bot-a
+game | gather-24w-p0-long-bot-b
+game | gather-24w-p0-long-top-a
+game | gather-24w-p0-long-top-b
+game | gather-36w-p0-long-bot-a
+game | gather-36w-p0-long-bot-b
+game | gather-36w-p0-long-top-a
+game | gather-36w-p0-long-top-b
+game | mineral-12w-bot-a
+game | mineral-16w-bot-a
+game | mineral-16w-top-a
+game | mineral-24w-bot-a
+game | mineral-24w-top-a
+game | mineral-36w-bot-a
+game | mineral-36w-top-a
+game | production-ramp-36w-bot-a
+game | production-ramp-36w-top-a
+game | start-12w-bot-a
+game | start-12w-bot-b
+game | start-12w-top-a
+game | start-12w-top-b
+scene | aband-chain-q12-bot-a
+scene | aband-chain-q12-bot-b
+scene | aband-chain-q12-top-a
+scene | aband-chain-q12-top-b
+scene | aband-chain-q20-bot-a
+scene | aband-chain-q20-bot-b
+scene | aband-chain-q20-top-a
+scene | aband-chain-q20-top-b
+scene | cal-p3-a-bot-a
+scene | cal-p3-a-bot-b
+scene | cal-p3-a-top-a
+scene | cal-p3-a-top-b
+scene | fill-chain-a-bot-a
+scene | fill-chain-a-bot-b
+scene | fill-chain-a-top-a
+scene | fill-chain-a-top-b
+scene | fill-chain-b-bot-a
+scene | fill-chain-b-bot-b
+scene | fill-chain-b-top-a
+scene | fill-chain-b-top-b
+scene | fill-chain-q23-bot-a
+scene | fill-chain-q23-bot-b
+scene | fill-chain-q23-top-a
+scene | fill-chain-q23-top-b
+scene | fill-chain-q24-bot-a
+scene | fill-chain-q24-bot-b
+scene | fill-chain-q24-top-a
+scene | fill-chain-q24-top-b
+scene | fill-chain-q25-bot-a
+scene | fill-chain-q25-bot-b
+scene | fill-chain-q25-bot-c
+scene | fill-chain-q25-bot-d
+scene | fill-chain-q25-top-a
+scene | fill-chain-q25-top-b
+scene | fill-chain-q25-top-c
+scene | fill-chain-q25-top-d
+scene | fill-chain-q26-bot-a
+scene | fill-chain-q26-bot-b
+scene | fill-chain-q26-top-a
+scene | fill-chain-q26-top-b
+scene | fill-chain-w1-a-bot-a
+scene | fill-chain-w1-a-bot-b
+scene | fill-chain-w1-a-top-a
+scene | fill-chain-w1-a-top-b
+scene | fill-unq-q24-bot-a
+scene | fill-unq-q24-bot-b
+scene | fill-unq-q24-top-a
+scene | fill-unq-q24-top-b
+scene | fill-unq-q25-bot-a
+scene | fill-unq-q25-bot-b
+scene | fill-unq-q25-bot-c
+scene | fill-unq-q25-bot-d
+scene | fill-unq-q25-top-a
+scene | fill-unq-q25-top-b
+scene | fill-unq-q25-top-c
+scene | fill-unq-q25-top-d
+scene | fill-unq-q26-bot-a
+scene | fill-unq-q26-bot-b
+scene | fill-unq-q26-top-a
+scene | fill-unq-q26-top-b
+scene | fill-unq-w1-a-bot-a
+scene | fill-unq-w1-a-bot-b
+scene | fill-unq-w1-a-top-a
+scene | fill-unq-w1-a-top-b
+scene | fill-unq-w1-b-bot-a
+scene | fill-unq-w1-b-bot-b
+scene | fill-unq-w1-b-top-a
+scene | fill-unq-w1-b-top-b
+scene | fill-unq-w1-c-bot-a
+scene | fill-unq-w1-c-bot-b
+scene | fill-unq-w1-c-top-a
+scene | fill-unq-w1-c-top-b
+scene | fill-unq-w1-d-bot-a
+scene | fill-unq-w1-d-bot-b
+scene | fill-unq-w1-d-top-a
+scene | fill-unq-w1-d-top-b
+scene | fill-unq-w1-e-bot-a
+scene | fill-unq-w1-e-bot-b
+scene | fill-unq-w1-e-top-a
+scene | fill-unq-w1-e-top-b
+scene | fill-unq-w2-a-bot-a
+scene | fill-unq-w2-a-bot-b
+scene | fill-unq-w2-a-top-a
+scene | fill-unq-w2-a-top-b
+scene | fill-unq-w2-b-bot-a
+scene | fill-unq-w2-b-bot-b
+scene | fill-unq-w2-b-top-a
+scene | fill-unq-w2-b-top-b
+scene | fill-unq-w2-c-bot-a
+scene | fill-unq-w2-c-bot-b
+scene | fill-unq-w2-c-top-a
+scene | fill-unq-w2-c-top-b
+scene | fill-unq-w2-d-bot-a
+scene | fill-unq-w2-d-bot-b
+scene | fill-unq-w2-d-top-a
+scene | fill-unq-w2-d-top-b
+scene | fill6-chain-q12-bot-a
+scene | fill6-chain-q12-bot-b
+scene | fill6-chain-q12-top-a
+scene | fill6-chain-q12-top-b
+scene | fill6-chain-q20-bot-a
+scene | fill6-chain-q20-bot-b
+scene | fill6-chain-q20-top-a
+scene | fill6-chain-q20-top-b
+scene | fix-p0-q25-bot-a
+scene | fix-p0-q25-bot-b
+scene | fix-p0-q25-bot-c
+scene | fix-p0-q25-bot-d
+scene | fix-p0-q25-top-a
+scene | fix-p0-q25-top-b
+scene | fix-p0-q25-top-c
+scene | fix-p0-q25-top-d
+scene | fix-p3-q24-bot-a
+scene | fix-p3-q24-bot-b
+scene | fix-p3-q24-top-a
+scene | fix-p3-q24-top-b
+scene | fix-p3-q25-bot-a
+scene | fix-p3-q25-bot-b
+scene | fix-p3-q25-bot-c
+scene | fix-p3-q25-bot-d
+scene | fix-p3-q25-top-a
+scene | fix-p3-q25-top-b
+scene | fix-p3-q25-top-c
+scene | fix-p3-q25-top-d
+scene | fix-p3-q26-bot-a
+scene | fix-p3-q26-bot-b
+scene | fix-p3-q26-top-a
+scene | fix-p3-q26-top-b
+scene | fixunq-p3-q25-bot-a
+scene | fixunq-p3-q25-bot-b
+scene | fixunq-p3-q25-bot-c
+scene | fixunq-p3-q25-bot-d
+scene | fixunq-p3-q25-top-a
+scene | fixunq-p3-q25-top-b
+scene | fixunq-p3-q25-top-c
+scene | fixunq-p3-q25-top-d
+scene | four-p3-q20-bot-a
+scene | four-p3-q20-bot-b
+scene | four-p3-q20-top-a
+scene | four-p3-q20-top-b
+scene | four-p3-q21-bot-a
+scene | four-p3-q21-bot-b
+scene | four-p3-q21-top-a
+scene | four-p3-q21-top-b
+scene | four-p3-q22-bot-a
+scene | four-p3-q22-bot-b
+scene | four-p3-q22-top-a
+scene | four-p3-q22-top-b
+scene | p3chain-q25-bot-a
+scene | p3chain-q25-bot-b
+scene | p3chain-q25-bot-c
+scene | p3chain-q25-bot-d
+scene | p3chain-q25-top-a
+scene | p3chain-q25-top-b
+scene | p3chain-q25-top-c
+scene | p3chain-q25-top-d
+scene | p3rot-q25-bot-a
+scene | p3rot-q25-bot-b
+scene | p3rot-q25-bot-c
+scene | p3rot-q25-bot-d
+scene | p3rot-q25-top-a
+scene | p3rot-q25-top-b
+scene | p3rot-q25-top-c
+scene | p3rot-q25-top-d
+scene | rot-p0-q24-bot-a
+scene | rot-p0-q24-bot-b
+scene | rot-p0-q24-top-a
+scene | rot-p0-q24-top-b
+scene | rot-p0-q25-bot-a
+scene | rot-p0-q25-bot-b
+scene | rot-p0-q25-bot-c
+scene | rot-p0-q25-bot-d
+scene | rot-p0-q25-top-a
+scene | rot-p0-q25-top-b
+scene | rot-p0-q25-top-c
+scene | rot-p0-q25-top-d
+scene | rot-p0-q26-bot-a
+scene | rot-p0-q26-bot-b
+scene | rot-p0-q26-top-a
+scene | rot-p0-q26-top-b
+scene | wait-p0-w80-bot-a
+scene | wait-p0-w80-bot-b
+scene | wait-p0-w80-bot-c
+scene | wait-p0-w80-bot-d
+scene | wait-p0-w80-top-a
+scene | wait-p0-w80-top-b
+scene | wait-p0-w80-top-c
+scene | wait-p0-w80-top-d
+scene | wait-p0-w86-bot-a
+scene | wait-p0-w86-bot-b
+scene | wait-p0-w86-bot-c
+scene | wait-p0-w86-bot-d
+scene | wait-p0-w86-top-a
+scene | wait-p0-w86-top-b
+scene | wait-p0-w86-top-c
+scene | wait-p0-w86-top-d
+scene | wait-p0-w88-bot-a
+scene | wait-p0-w88-bot-b
+scene | wait-p0-w88-bot-c
+scene | wait-p0-w88-bot-d
+scene | wait-p0-w88-top-a
+scene | wait-p0-w88-top-b
+scene | wait-p0-w88-top-c
+scene | wait-p0-w88-top-d
+scene | wait-p0-w90-bot-a
+scene | wait-p0-w90-bot-b
+scene | wait-p0-w90-bot-c
+scene | wait-p0-w90-bot-d
+scene | wait-p0-w90-top-a
+scene | wait-p0-w90-top-b
+scene | wait-p0-w90-top-c
+scene | wait-p0-w90-top-d
+scene | x25-bot-a
+scene | x25-bot-b
+scene | x25-bot-c
+scene | x25-bot-d
+scene | x25-top-a
+scene | x25-top-b
+scene | x25-top-c
+scene | x25-top-d
+from outside | aband-chain-q12-bot-a | loop 168 | 4356571138
+from outside | aband-chain-q12-bot-b | loop 168 | 4356571138
+from outside | aband-chain-q12-top-a | loop 170 | 4356833282
+from outside | aband-chain-q12-top-b | loop 159 | 4356571138
+from outside | aband-chain-q20-bot-a | loop 168 | 4356833282
+from outside | aband-chain-q20-bot-b | loop 168 | 4356833282
+from outside | aband-chain-q20-top-a | loop 161 | 4356571138
+from outside | aband-chain-q20-top-b | loop 174 | 4356571138
+patch | clean-24w-bot-a | loop 2478 | 4355260418 | from P4, EM P3, SC2 P0 | blocked line, #927
+walk | clean-24w-bot-a | loop 2490 | 4355260418 | from loop 2478 to P0 | P
+walk | clean-24w-bot-a | loop 2671 | 4356571138 | from loop 2659 to P1 | P2 point
+patch | clean-24w-bot-a | loop 2786 | 4359979010 | from P4, EM P6, SC2 P0 | blocked line, #927
+walk | clean-24w-bot-a | loop 2798 | 4359979010 | from loop 2786 to P0 | P
+patch | clean-24w-bot-a | loop 2893 | 4356571138 | from P4, EM P3, SC2 P0 | blocked line, #927
+walk | clean-24w-bot-a | loop 2905 | 4356571138 | from loop 2893 to P0 | P
+patch | clean-24w-bot-a | loop 3014 | 4358930434 | from P5, EM P6, SC2 P1 | blocked line, #927
+walk | clean-24w-bot-a | loop 3023 | 4358930434 | from loop 3014 to P1 | P
+walk | clean-24w-early-seed1-top-a | loop 446 | 4356308994 | from loop 434 to P1 | P2 point
+walk | clean-24w-early-seed1-top-a | loop 495 | 4359716866 | from loop 482 to P6 | G1
+walk | clean-24w-early-seed1-top-a | loop 549 | 4359716866 | from loop 527 to P1 | G2c
+walk | clean-24w-early-seed1-top-a | loop 606 | 4357881858 | from loop 594 to P0 | P
+walk | clean-24w-early-seed1-top-a | loop 831 | 4357881858 | from loop 819 to P0 | P
+walk | clean-24w-early-seed1-top-a | loop 870 | 4356833282 | from loop 858 to P0 | P
+patch | clean-24w-early-seed1-top-a | loop 1087 | 4354211842 | from P7, EM P6, SC2 P1 | blocked line, #927
+walk | clean-24w-early-seed1-top-a | loop 1142 | 4354211842 | from loop 1121 to P7 | pushed
+patch | clean-24w-early-seed1-top-a | loop 1150 | 4354211842 | from P7, EM P1, SC2 P5 | blocked line, #927
+patch | clean-24w-top-a | loop 2228 | 4359454722 | from P5, EM P0, SC2 P7 | blocked line, #927
+walk | clean-24w-top-a | loop 2459 | 4358406146 | from loop 2447 to P0 | P
+walk | clean-24w-top-a | loop 2484 | 4357881858 | from loop 2464 to P6 | G2c
+patch | clean-24w-top-a | loop 2579 | 4358668290 | from P2, EM P1, SC2 P5 | blocked line, #927
+walk | clean-24w-top-a | loop 2616 | 4358668290 | from loop 2606 to P1 | P
+patch | clean-24w-top-a | loop 2680 | 4354998274 | from P4, EM P7, SC2 P0 | blocked line, #927
+patch | debug-create-36w-bot-a | loop 81 | 4361814017 | from P0, EM P7, SC2 P2 | blocked line, #927
+who mines first | debug-create-36w-bot-a | loop 122 | 4360241154 | at P2 | landed on one loop, #902
+patch | debug-create-36w-bot-a | loop 202 | 4362600449 | from P3, EM P7, SC2 P2 | blocked line, #927
+patch | debug-create-36w-bot-a | loop 267 | 4362600449 | from P4, EM P6, SC2 P3 | blocked line, #927
+walk | debug-create-36w-bot-a | loop 275 | 4357619714 | from loop 274 to P6 | G1
+patch | debug-create-36w-bot-a | loop 308 | 4357881858 | from P5, EM P7, SC2 P2 | blocked line, #927
+patch | debug-create-36w-bot-a | loop 479 | 4355260418 | from P3, EM P7, SC2 P2 | blocked line, #927
+walk | debug-create-36w-bot-a | loop 522 | 4355260418 | from loop 521 to P6 | G1
+patch | debug-create-36w-bot-a | loop 537 | 4354736130 | from P4, EM P2, SC2 P7 | follows from another's fault on this loop
+patch | debug-create-36w-bot-a | loop 537 | 4360241154 | from P5, EM P7, SC2 P2 | blocked line, #927
+patch | debug-create-36w-bot-a | loop 571 | 4361289729 | from P3, EM P7, SC2 P2 | blocked line, #927
+patch | debug-create-36w-bot-a | loop 623 | 4360241154 | from P3, EM P7, SC2 P2 | blocked line, #927
+order one loop late | debug-create-36w-bot-a | loop 655 | 4358406146 | from P7, to P4 | SC2's order one loop late, #902
+patch | debug-create-36w-bot-a | loop 763 | 4359716866 | from P5, EM P7, SC2 P2 | blocked line, #927
+walk | debug-create-36w-top-a | loop 53 | 4363386881 | from loop 46 to P0 | nexus side
+walk | debug-create-36w-top-a | loop 218 | 4359454722 | from loop 217 to P6 | G1
+patch | debug-create-36w-top-a | loop 260 | 4360765441 | from P0, EM P7, SC2 P1 | blocked line, #927
+walk | debug-create-36w-top-a | loop 355 | 4355260418 | from loop 354 to P6 | G1
+patch | debug-create-36w-top-a | loop 370 | 4355522562 | from P7, EM P1, SC2 P5 | blocked line, #927
+patch | debug-create-36w-top-a | loop 538 | 4354736130 | from P5, EM P7, SC2 P6 | blocked line, #927
+walk | debug-create-36w-top-a | loop 539 | 4354736130 | from loop 538 to P6 | G1
+patch | debug-create-36w-top-a | loop 626 | 4354211842 | from P5, EM P7, SC2 P6 | blocked line, #927
+walk | debug-create-36w-top-a | loop 627 | 4354211842 | from loop 626 to P6 | G1
+patch | debug-create-36w-top-a | loop 721 | 4356046850 | from P5, EM P7, SC2 P6 | blocked line, #927
+walk | debug-create-36w-top-a | loop 722 | 4356046850 | from loop 721 to P6 | G1
+patch | debug-create-36w-top-a | loop 814 | 4358668290 | from P5, EM P7, SC2 P6 | blocked line, #927
+walk | debug-create-36w-top-a | loop 815 | 4358668290 | from loop 814 to P6 | G1
+patch | gather-16w-p0-long-top-a | loop 214 | 4356571138 | from P3, EM P4, SC2 P2 | blocked line, #927
+patch | gather-24w-p0-long-bot-a | loop 247 | 4355522562 | from P7, EM P1, SC2 P0 | blocked line, #927
+patch | gather-24w-p0-long-bot-a | loop 714 | 4357619714 | from P7, EM P5, SC2 P3 | blocked line, #927
+order one loop late | gather-24w-p0-long-bot-a | loop 816 | 4358668290 | from P7, to P4 | SC2's order one loop late, #902
+order one loop late | gather-24w-p0-long-bot-a | loop 999 | 4354998274 | from P7, to P4 | SC2's order one loop late, #902
+order one loop late | gather-24w-p0-long-bot-b | loop 405 | 4355522562 | from P7, to P0 | SC2's order one loop late, #902
+order one loop late | gather-24w-p0-long-bot-b | loop 668 | 4358406146 | from P7, to P5 | SC2's order one loop late, #902
+patch | gather-24w-p0-long-bot-b | loop 802 | 4356571138 | from P4, EM P6, SC2 P0 | blocked line, #927
+walk | gather-24w-p0-long-bot-b | loop 814 | 4356571138 | from loop 802 to P0 | P
+walk | gather-24w-p0-long-bot-b | loop 888 | 4356571138 | from loop 879 to P6 | P2 point
+patch | gather-24w-p0-long-top-a | loop 226 | 4354998274 | from P2, EM P7, SC2 P4 | blocked line, #927
+walk | gather-24w-p0-long-top-a | loop 264 | 4354998274 | from loop 252 to P0 | P
+walk | gather-24w-p0-long-top-a | loop 315 | 4355260418 | from loop 294 to P6 | G2c
+walk | gather-24w-p0-long-top-a | loop 609 | 4358144002 | from loop 600 to P1 | P
+patch | gather-24w-p0-long-top-a | loop 669 | 4358144002 | from P7, EM P1, SC2 P5 | blocked line, #927
+walk | gather-24w-p0-long-top-a | loop 734 | 4359454722 | from loop 722 to P1 | P
+patch | gather-24w-p0-long-top-a | loop 752 | 4358668290 | from P4, EM P6, SC2 P0 | blocked line, #927
+walk | gather-24w-p0-long-top-a | loop 764 | 4358668290 | from loop 752 to P0 | P
+patch | gather-24w-p0-long-top-a | loop 886 | 4354998274 | from P2, EM P6, SC2 P4 | blocked line, #927
+walk | gather-24w-p0-long-top-a | loop 893 | 4356571138 | from loop 871 to P1 | G2c
+walk | gather-24w-p0-long-top-b | loop 490 | 4354211842 | from loop 471 to P6 | G2c
+walk | gather-24w-p0-long-top-b | loop 501 | 4354211842 | from loop 495 to P4 | G1
+patch | gather-24w-p0-long-top-b | loop 595 | 4358668290 | from P2, EM P7, SC2 P4 | blocked line, #927
+walk | gather-24w-p0-long-top-b | loop 870 | 4354473986 | from loop 858 to P0 | P
+patch | gather-36w-p0-long-bot-a | loop 269 | 4362076161 | from P4, EM P6, SC2 P3 | blocked line, #927
+walk | gather-36w-p0-long-bot-a | loop 277 | 4358930434 | from loop 276 to P6 | G1
+patch | gather-36w-p0-long-bot-a | loop 314 | 4362076161 | from P0, EM P7, SC2 P2 | blocked line, #927
+walk | gather-36w-p0-long-bot-a | loop 360 | 4362076161 | from loop 359 to P6 | G1
+patch | gather-36w-p0-long-bot-a | loop 539 | 4357881858 | from P5, EM P6, SC2 P1 | blocked line, #927
+patch | gather-36w-p0-long-bot-a | loop 770 | 4356571138 | from P4, EM P7, SC2 P3 | blocked line, #927
+walk | gather-36w-p0-long-bot-a | loop 856 | 4362862593 | from loop 827 to P6 | 1 fp
+patch | gather-36w-p0-long-bot-a | loop 857 | 4361551873 | from P5, EM P7, SC2 P2 | blocked line, #927
+walk | gather-36w-p0-long-bot-a | loop 924 | 4361551873 | from loop 914 to P1 | P
+patch | gather-36w-p0-long-bot-a | loop 994 | 4361027585 | from P5, EM P7, SC2 P2 | blocked line, #927
+patch | gather-36w-p0-long-bot-a | loop 1085 | 4360241154 | from P5, EM P7, SC2 P2 | blocked line, #927
+walk | gather-36w-p0-long-bot-b | loop 298 | 4362076161 | from loop 269 to P6 | 1 fp
+walk | gather-36w-p0-long-bot-b | loop 855 | 4354998274 | from loop 827 to P6 | 1 fp
+patch | gather-36w-p0-long-bot-b | loop 857 | 4359979010 | from P5, EM P7, SC2 P2 | blocked line, #927
+walk | gather-36w-p0-long-top-a | loop 53 | 4363386881 | from loop 46 to P0 | nexus side, the same walk as in debug-create-36w-top-a, loop 46
+walk | gather-36w-p0-long-top-a | loop 313 | 4356308994 | from loop 312 to P6 | G1
+walk | gather-36w-p0-long-top-a | loop 464 | 4360765441 | from loop 442 to P1 | G2c
+walk | gather-36w-p0-long-top-a | loop 527 | 4360503298 | from loop 506 to P6 | G2c
+walk | gather-36w-p0-long-top-a | loop 555 | 4360503298 | from loop 554 to P4 | G1
+walk | gather-36w-p0-long-top-a | loop 584 | 4362600449 | from loop 583 to P6 | G1
+patch | gather-36w-p0-long-top-a | loop 659 | 4355784706 | from P6, EM P5, SC2 P0 | blocked line, #927
+walk | gather-36w-p0-long-top-a | loop 664 | 4360765441 | from loop 644 home | P7 top
+walk | gather-36w-p0-long-top-b | loop 53 | 4363386881 | from loop 46 to P0 | nexus side, the same walk as in debug-create-36w-top-a, loop 46
+who mines first | gather-36w-p0-long-top-b | loop 111 | 4361551873 | at P4 | landed on one loop, #902
+walk | gather-36w-p0-long-top-b | loop 216 | 4360765441 | from loop 215 to P6 | G1
+patch | mineral-16w-bot-a | loop 3517 | 4355260417 | from P1, EM P6, SC2 P4 | blocked line, #927
+walk | mineral-16w-bot-a | loop 3950 | 4356308993 | from loop 3938 to P0 | P
+walk | mineral-16w-bot-a | loop 4335 | 4359979010 | from loop 4323 to P1 | P2 point
+patch | mineral-16w-top-a | loop 3630 | 4356571137 | from P0, EM P7, SC2 P6 | blocked line, #927
+patch | mineral-16w-top-a | loop 4208 | 4358668291 | from P2, EM P6, SC2 P4 | blocked line, #927
+walk | mineral-16w-top-a | loop 4398 | 4357619715 | from loop 4397 to P6 | G1
+stay or leave | mineral-24w-bot-a | loop 4403 | 4359716868 | from P5, EM P7, SC2 stays | not known, too near to the first row
+patch | mineral-24w-bot-a | loop 4453 | 4361027587 | from P7, EM P5, SC2 P3 | blocked line, #927
+order one loop late | mineral-24w-bot-a | loop 4687 | 4362338306 | from P7, to P5 | SC2's order one loop late, #902
+walk | mineral-24w-bot-a | loop 4774 | 4355522561 | from loop 4773 to P6 | G1
+walk | mineral-24w-bot-a | loop 4948 | 4360503299 | from loop 4939 to P1 | P
+order one loop late | mineral-24w-bot-a | loop 5056 | 4355260417 | from P7, to P5 | SC2's order one loop late, #902
+patch | mineral-24w-top-a | loop 4405 | 4355522561 | from P1, EM P7, SC2 P5 | blocked line, #927
+walk | mineral-24w-top-a | loop 4459 | 4358406146 | from loop 4418 to P6 | G2c
+walk | mineral-24w-top-a | loop 4539 | 4362076161 | from loop 4538 to P6 | G1
+patch | mineral-24w-top-a | loop 4585 | 4359716866 | from P3, EM P7, SC2 P6 | blocked line, #927
+walk | mineral-24w-top-a | loop 4598 | 4362076161 | from loop 4576 to P1 | G2c
+walk | mineral-24w-top-a | loop 4648 | 4362076161 | from loop 4604 to P3 | G2c
+walk | mineral-24w-top-a | loop 4694 | 4354736129 | from loop 4672 to P1 | G2c
+who mines first | mineral-24w-top-a | loop 4808 | 4361814017 | at P0 | landed on one loop, #902
+walk | mineral-24w-top-a | loop 4962 | 4356571137 | from loop 4961 to P6 | G1
+patch | mineral-36w-bot-a | loop 6542 | 4354736129 | from P2, EM P1, SC2 P5 | not known, too near to the first row
+walk | mineral-36w-bot-a | loop 6616 | 4358144003 | from loop 6585 home | G2c
+patch | mineral-36w-top-a | loop 6574 | 4361551873 | from P5, EM P7, SC2 P2 | blocked line, #927
+patch | mineral-36w-top-a | loop 6708 | 4361027585 | from P5, EM P7, SC2 P2 | blocked line, #927
+walk | production-ramp-36w-bot-a | loop 597 | 4358144003 | from loop 575 to P6 | 1 fp
+cargo | production-ramp-36w-bot-a | loop 2030 | 4359192578 | the emulator has it, SC2 not | a harvest one loop late, #902
+walk | production-ramp-36w-bot-a | loop 2207 | 4359454722 | from loop 2196 to P1 | P
+order one loop late | production-ramp-36w-bot-a | loop 2232 | 4359716866 | from P7, to P5 | SC2's order one loop late, #902
+patch | production-ramp-36w-bot-a | loop 2232 | 4359716866 | from P7, EM P6, SC2 P5 | an empty dock first, #927
+walk | production-ramp-36w-bot-a | loop 2560 | 4358668290 | from loop 2548 to P1 | P2 point
+walk | production-ramp-36w-bot-a | loop 2676 | 4354736129 | from loop 2664 to P0 | P
+walk | production-ramp-36w-bot-a | loop 2766 | 4360503298 | from loop 2754 to P0 | P
+patch | production-ramp-36w-bot-a | loop 2788 | 4360503298 | from P0, EM P7, SC2 P2 | blocked line, #927
+patch | production-ramp-36w-bot-a | loop 3079 | 4355784705 | from P4, EM P3, SC2 P0 | blocked line, #927
+walk | production-ramp-36w-bot-a | loop 3091 | 4355784705 | from loop 3079 to P0 | P
+patch | production-ramp-36w-bot-a | loop 3115 | 4356308993 | from P7, EM P5, SC2 P0 | blocked line, #927
+walk | production-ramp-36w-bot-a | loop 3229 | 4359454722 | from loop 3228 to P6 | G1
+walk | production-ramp-36w-bot-a | loop 3622 | 4356046849 | from loop 3594 to P6 | 1 fp
+walk | production-ramp-36w-bot-a | loop 3654 | 4361027585 | from loop 3643 to P6 | P
+patch | production-ramp-36w-bot-a | loop 3690 | 4354473985 | from P5, EM P6, SC2 P1 | blocked line, #927
+walk | production-ramp-36w-bot-a | loop 3692 | 4354473985 | from loop 3690 to P1 | P
+walk | production-ramp-36w-bot-a | loop 3838 | 4358144003 | from loop 3830 to P6 | P
+walk | production-ramp-36w-bot-a | loop 3977 | 4355522561 | from loop 3955 to P1 | G2c
+walk | production-ramp-36w-bot-a | loop 4005 | 4355522561 | from loop 3983 to P2 | P6 point
+walk | production-ramp-36w-bot-a | loop 4234 | 4356046849 | from loop 4233 to P6 | G1
+patch | production-ramp-36w-bot-a | loop 4316 | 4355522561 | from P4, EM P6, SC2 P0 | blocked line, #927
+walk | production-ramp-36w-bot-a | loop 4328 | 4355522561 | from loop 4316 to P0 | P
+walk | production-ramp-36w-bot-a | loop 4345 | 4355260417 | from loop 4339 to P1 | P
+walk | production-ramp-36w-bot-a | loop 4470 | 4356571137 | from loop 4460 to P1 | P
+walk | production-ramp-36w-bot-a | loop 4561 | 4356571137 | from loop 4560 to P6 | G1
+walk | production-ramp-36w-bot-a | loop 4649 | 4359454722 | from loop 4648 to P6 | G1
+walk | production-ramp-36w-bot-a | loop 4783 | 4359454722 | from loop 4766 home | 1 fp
+walk | production-ramp-36w-bot-a | loop 4915 | 4362862593 | from loop 4914 to P6 | G1
+walk | production-ramp-36w-bot-a | loop 4962 | 4356833281 | from loop 4950 to P0 | P
+walk | production-ramp-36w-bot-a | loop 6026 | 4358406146 | from loop 6025 to P6 | G1
+walk | production-ramp-36w-bot-a | loop 6211 | 4355260417 | from loop 6210 to P6 | G1
+patch | production-ramp-36w-bot-a | loop 6306 | 4361027585 | from P7, EM P1, SC2 P3 | blocked line, #927
+patch | production-ramp-36w-bot-a | loop 6394 | 4358930434 | from P7, EM P1, SC2 P3 | blocked line, #927
+patch | production-ramp-36w-bot-a | loop 6486 | 4357619714 | from P7, EM P1, SC2 P3 | blocked line, #927
+walk | production-ramp-36w-bot-a | loop 6559 | 4364435457 | from loop 6537 to P6 | 1 fp, the same walk as in production-ramp-36w-bot-a, loop 575
+walk | production-ramp-36w-top-a | loop 47 | 4356308993 | from loop 46 to P6 | G1
+walk | production-ramp-36w-top-a | loop 318 | 4356046849 | from loop 317 to P6 | G1
+walk | production-ramp-36w-top-a | loop 377 | 4356046849 | from loop 355 to P1 | G2c
+walk | production-ramp-36w-top-a | loop 671 | 4356046849 | from loop 650 to P6 | G2c
+walk | production-ramp-36w-top-a | loop 698 | 4356046849 | from loop 676 to P1 | G2c
+patch | production-ramp-36w-top-a | loop 1161 | 4358406146 | from P3, EM P7, SC2 P6 | blocked line, #927
+patch | production-ramp-36w-top-a | loop 1292 | 4355522561 | from P6, EM P5, SC2 P0 | blocked line, #927
+walk | production-ramp-36w-top-a | loop 1392 | 4358930434 | from loop 1391 to P6 | G1, the same walk as in like-for-like-16w-run2, loop 1391
+walk | production-ramp-36w-top-a | loop 1663 | 4359192578 | from loop 1662 to P6 | G1, the same walk as in like-for-like-16w-run2, loop 1391
+patch | production-ramp-36w-top-a | loop 3031 | 4360765441 | from P4, EM P1, SC2 P0 | blocked line, #927
+walk | production-ramp-36w-top-a | loop 3043 | 4360765441 | from loop 3031 to P0 | P
+walk | production-ramp-36w-top-a | loop 3361 | 4357619714 | from loop 3340 to P6 | G2c
+patch | production-ramp-36w-top-a | loop 3374 | 4360503298 | from P2, EM P7, SC2 P4 | blocked line, #927
+patch | production-ramp-36w-top-a | loop 3588 | 4361027585 | from P5, EM P7, SC2 P0 | blocked line, #927
+walk | production-ramp-36w-top-a | loop 3618 | 4358668290 | from loop 3617 to P6 | G1
+walk | production-ramp-36w-top-a | loop 3728 | 4359716866 | from loop 3715 to P0 | P
+walk | production-ramp-36w-top-a | loop 3814 | 4358930434 | from loop 3803 to P1 | P
+walk | production-ramp-36w-top-a | loop 3836 | 4357095425 | from loop 3823 to P6 | G1
+walk | production-ramp-36w-top-a | loop 3872 | 4361289729 | from loop 3862 to P1 | P
+walk | production-ramp-36w-top-a | loop 3912 | 4359979010 | from loop 3900 to P0 | P
+walk | production-ramp-36w-top-a | loop 3961 | 4356308993 | from loop 3940 to P6 | G2c
+walk | production-ramp-36w-top-a | loop 4186 | 4356833281 | from loop 4174 to P1 | P2 point
+walk | production-ramp-36w-top-a | loop 4216 | 4354211841 | from loop 4215 to P6 | G1, the same walk as in production-ramp-36w-top-a, loop 3617
+walk | production-ramp-36w-top-a | loop 4281 | 4354211841 | from loop 4253 to P3 | G2c
+walk | production-ramp-36w-top-a | loop 4499 | 4359979010 | from loop 4498 to P6 | G1
+patch | production-ramp-36w-top-a | loop 4513 | 4356308993 | from P5, EM P7, SC2 P2 | blocked line, #927
+patch | production-ramp-36w-top-a | loop 4643 | 4359192578 | from P5, EM P2, SC2 P3 | blocked line, #927
+patch | production-ramp-36w-top-a | loop 4867 | 4361814017 | from P5, EM P7, SC2 P2 | blocked line, #927
+walk | production-ramp-36w-top-a | loop 4903 | 4357095425 | from loop 4881 to P1 | G2c
+walk | production-ramp-36w-top-a | loop 4918 | 4361814017 | from loop 4897 to P6 | G2c
+stay or leave | production-ramp-36w-top-a | loop 5035 | 4354736129 | from P0, EM P0, SC2 P5 | follows from another's fault on this loop
+stay or leave | production-ramp-36w-top-a | loop 5035 | 4361027585 | from P7, EM P5, SC2 stays | the pair of loop 5035, #902
+cargo | production-ramp-36w-top-a | loop 5098 | 4361027585 | SC2 has it, the emulator not | the pair of loop 5035, #902
+cargo | production-ramp-36w-top-a | loop 5098 | 4362338305 | the emulator has it, SC2 not | the pair of loop 5035, #902
+walk | production-ramp-36w-top-a | loop 5196 | 4356308993 | from loop 5175 to P6 | G2c
+walk | production-ramp-36w-top-a | loop 5740 | 4354736129 | from loop 5739 to P6 | G1
+patch | production-ramp-36w-top-a | loop 6298 | 4357619714 | from P5, EM P7, SC2 P3 | blocked line, #927
+patch | production-ramp-36w-top-a | loop 6347 | 4362338305 | from P5, EM P7, SC2 P3 | blocked line, #927
+order one loop late | production-ramp-36w-top-a | loop 6598 | 4363386881 | from P7, to P5 | SC2's order one loop late, #902
+walk | start-12w-top-a | loop 47 | 4356308993 | from loop 46 to P6 | G1, the same walk as in production-ramp-36w-top-a, loop 46
+walk | start-12w-top-b | loop 47 | 4356308993 | from loop 46 to P6 | G1, the same walk as in production-ramp-36w-top-a, loop 46
+stay or leave | aband-chain-q12-bot-a | loop 314 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | aband-chain-q12-bot-b | loop 327 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | aband-chain-q12-top-a | loop 328 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | aband-chain-q12-top-b | loop 320 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | aband-chain-q20-bot-a | loop 281 | 4354998274 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | aband-chain-q20-bot-b | loop 312 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | aband-chain-q20-top-a | loop 312 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | aband-chain-q20-top-b | loop 324 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+patch | cal-p3-a-bot-a | loop 109 | 4354998274 | from P3, EM P2, SC2 P7 | follows from another's fault on this loop
+patch | cal-p3-a-bot-a | loop 109 | 4356308994 | from P3, EM P7, SC2 P2 | blocked line, #927
+patch | cal-p3-a-bot-b | loop 108 | 4356833282 | from P3, EM P2, SC2 P7 | follows from another's fault on this loop
+patch | cal-p3-a-bot-b | loop 108 | 4357095426 | from P3, EM P7, SC2 P2 | blocked line, #927
+patch | cal-p3-a-top-a | loop 111 | 4356308994 | from P3, EM P7, SC2 P1 | blocked line, #927
+patch | cal-p3-a-top-a | loop 116 | 4356571138 | from P3, EM P6, SC2 P7 | follows from another's fault on this loop
+patch | cal-p3-a-top-a | loop 116 | 4357095426 | from P3, EM P7, SC2 P6 | blocked line, #927
+patch | cal-p3-a-top-b | loop 114 | 4354473986 | from P3, EM P7, SC2 P1 | blocked line, #927
+patch | cal-p3-a-top-b | loop 116 | 4354736130 | from P3, EM P7, SC2 P6 | blocked line, #927
+patch | cal-p3-a-top-b | loop 116 | 4355260418 | from P3, EM P6, SC2 P7 | follows from another's fault on this loop
+patch | fill-unq-w1-d-top-b | loop 180 | 4355260418 | from P2, EM P6, SC2 P4 | blocked line, #927
+stay or leave | fill6-chain-q12-bot-a | loop 159 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | fill6-chain-q12-top-a | loop 163 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | fill6-chain-q12-top-b | loop 171 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | fill6-chain-q20-bot-a | loop 167 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+stay or leave | fill6-chain-q20-top-a | loop 167 | 4357095426 | from P0, EM P0, SC2 P7 | leaves with 24 or fewer left, #902
+patch | rot-p0-q25-top-c | loop 222 | 4357095426 | from P5, EM P4, SC2 P2 | blocked line, #927
+patch | wait-p0-w80-top-d | loop 220 | 4354211842 | from P3, EM P4, SC2 P2 | blocked line, #927
+patch | wait-p0-w88-top-b | loop 215 | 4354211842 | from P3, EM P4, SC2 P2 | blocked line, #927
+patch | wait-p0-w88-top-c | loop 223 | 4357095426 | from P5, EM P4, SC2 P2 | blocked line, #927
+patch | wait-p0-w88-top-d | loop 221 | 4357095426 | from P5, EM P4, SC2 P2 | blocked line, #927
+patch | x25-top-a | loop 217 | 4357095426 | from P5, EM P4, SC2 P2 | blocked line, #927
