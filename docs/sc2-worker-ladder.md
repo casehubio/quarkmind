@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Order of work,** before the ladder from the top: first what rungs 2 and 3 wait for: **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
+- **Order of work,** before the ladder from the top: first **#944** (play whole games of 8 to 36 workers loop by loop, with SC2's order, and hold the first difference: it shows which fault costs most), then **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#904** (rung 4, 24 and 36 workers), **#940** and **#900** (rung 1k, where a new worker appears and its way from there), **#945** (the engine orders its workers by SC2's coin toss), then gas (**#901**, **#905**), then the ladder from the top. No rung of their own, but rung 11 needs them: **#918** (train times, saving for a Hatchery: physics doc §9), **#929** and **#943** (research paid for twice).
 - **Walking.** The game walks by SC2's path finder. One worker alone is exact to and from all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). The walks still wrong each have a named fault (tables below, rung 1p). All but P6 point, P7 top, P0 gap and nexus side are set aside until there is new evidence.
 - **The game start with 12 workers.** Given the order SC2 handled its workers in, which the recordings have, all 12 (bottom base) and 11 of 12 (top base) stand where SC2's do for 500 loops. The one left takes another way round, fault G1. With the emulator's own shuffle this hangs on its seed, because two workers land at P4 on one loop: over the seeds 42 to 51 the top base has 5094 or 5547 of 6000 loops right, the bottom base 5094 or 6000 (`GameStartTest`). A recorded order removes it: rungs 2 and 3 are compared on recordings that hold SC2's list. To foretell the list without a recording needs the start number (#938) and the pairs of draws (#934); no rung waits for them.
 - **8, 16, 24 and 36 workers** are recorded, not compared loop by loop yet (boxes under rungs 3 and 4).
@@ -185,15 +185,15 @@ The rules of the choice: physics doc §0, "Which patch it goes to"; the checks: 
 - [ ] **How much a blocked line counts.** The one large question left in C0 and C2 to C5: it has a part in nearly every wrong pick, in C0 in every one. At least one whole tile ("choice: blocked counts one more"). On the top base SC2 changes it at one and the same position, so there it cannot be computed from positions: set aside. **On the bottom base nothing speaks against a fixed amount** ("choice: one rank, bottom base"): begin there. A lead for more than one tile, counted by hand, no check holds it: in `cal-p3-a-*` two workers land together, and the first takes the clear line of 6.2 (top base 7.6) tiles, not the blocked one of 5.1
 - [ ] **Levels C2 to C5, one at a time.** Every wrong choice left gets a named kind, as the walks have
 - [ ] Empty dock first: the one choice against it, `production-ramp-36w-bot-a` L2232
-- [ ] Start the emulator from the first loop of `gate1-8w-p0-long`, `gate1-12w-p0` and `gather-16w-p0-long` (both bases, no enemy) and compare loop by loop. SC2's workers were created at once there, not by production; today's comparison of mean walks starts from other places
+- [ ] (#944) Start the emulator from the first loop of `gate1-8w-p0-long`, `gate1-12w-p0` and `gather-16w-p0-long` (both bases, no enemy) and compare loop by loop. SC2's workers were created at once there, not by production; today's comparison of mean walks starts from other places
 - [ ] Which patch a leaving worker takes, one leave at a time
 - [ ] Chains of two and more
-- [ ] The start with 12 workers over whole games
+- [ ] (#944) The start with 12 workers over whole games
 - [ ] Workers per patch after each cycle equal SC2 at 8, 12, 16
 
 **4 — #904: Match SC2 at 24 and 36 workers, where being sent on cascades**
 
-- [ ] Start the emulator with the workers, places and order of `gather-24w-p0-long` and `gather-36w-p0-long` (both bases, no enemy) on their first loop, and compare loop by loop, first difference first. Two launches from one start part on loops 61 to 91, because SC2's unit list differs from seed to seed, so the recorded order is needed (#938, #934)
+- [ ] (#944) Start the emulator with the workers, places and order of `gather-24w-p0-long` and `gather-36w-p0-long` (both bases, no enemy) on their first loop, and compare loop by loop, first difference first. Two launches from one start part on loops 61 to 91, because SC2's unit list differs from seed to seed, so the recorded order is needed (#938, #934)
 - [x] When SC2 stays at a dock with two or more workers: when no other patch has fewer, at the dock and sent there (rung 2)
 - [ ] Share of trips sent on. SC2's: `decision-facts.py`, "sent on during a trip"
 - [ ] Workers per patch, SC2 against the emulator. SC2 without an enemy is nearly even: 24 workers on 8 patches, counted by the patch each was sent to last, stand 3 on each (`clean-24w-bot-a`) and 4, 3, 3, 3, 3, 3, 3, 2 (`clean-24w-top-a`). No test holds these numbers
