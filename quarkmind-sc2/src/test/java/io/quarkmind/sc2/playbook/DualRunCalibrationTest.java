@@ -578,8 +578,8 @@ class DualRunCalibrationTest {
      * Pins the table "fixed number of workers" of the physics doc, Current Accuracy: minerals after 304 ticks, SC2 and the emulator, with
      * the physics engine off and on. A row that differs is an open gap of rungs 2 to 4 and 11, not an accepted result; it is never tuned.
      * What it does not prove: that the workers do the same. Equal totals can hide errors that cancel. And it is one seed of the emulator's
-     * shuffle: over the seeds 42 to 49 the rows from 16 workers on, and the one with the MULE, spread by 20 to 40 minerals, those with 6
-     * workers and Zerg by 5 to 10 (2026-12-29). A step smaller than that says nothing.
+     * shuffle: over the seeds 42 to 49 the rows from 16 workers on spread by 15 to 30 minerals, the one with the MULE by 60, those
+     * with 6 workers and Zerg by 5; the others are the same with every seed (2026-12-31). A step smaller than that says nothing.
      */
     @Test
     void mineralsAtTheLastTick() {
@@ -611,17 +611,17 @@ class DualRunCalibrationTest {
         }
         org.junit.jupiter.api.Assertions.assertEquals("""
                 cal-mineral-baseline-4w: SC2 1165, emulator 1165 1165
-                cal-mineral-baseline-6w: SC2 1735, emulator 1755 1755
+                cal-mineral-baseline-6w: SC2 1735, emulator 1750 1750
                 cal-mineral-baseline-8w: SC2 2315, emulator 2275 2275
                 cal-mineral-baseline-10w: SC2 2860, emulator 2875 2875
-                cal-mineral-baseline-12w: SC2 3415, emulator 3425 3425
-                cal-mineral-baseline-terran: SC2 3415, emulator 3425 3425
-                cal-mineral-baseline-zerg: SC2 3460, emulator 3415 3415
+                cal-mineral-baseline-12w: SC2 3415, emulator 3415 3415
+                cal-mineral-baseline-terran: SC2 3415, emulator 3415 3415
+                cal-mineral-baseline-zerg: SC2 3460, emulator 3410 3410
                 cal-mineral-saturated-16w: SC2 4345, emulator 4615 4615
                 cal-mineral-saturated-24w: SC2 4065, emulator 4245 4245
-                cal-mineral-saturated-32w: SC2 3725, emulator 3790 3790
+                cal-mineral-saturated-32w: SC2 3725, emulator 3785 3785
                 cal-mineral-saturated-40w: SC2 3705, emulator 3285 3285
-                cal-mule-isolation: SC2 3555, emulator 3510 3510
+                cal-mule-isolation: SC2 3555, emulator 3475 3475
                 """, rows.toString());   // the MULE lands where a new probe comes out, an assumption (#939)
     }
 

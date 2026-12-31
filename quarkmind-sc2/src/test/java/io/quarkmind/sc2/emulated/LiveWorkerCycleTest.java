@@ -113,11 +113,20 @@ class LiveWorkerCycleTest {
             assertEquals(run.sc2.get(loop).toString(), run.em.get(loop).toString(), "position on deposit loop " + loop);
         }
     }
+/** SC2 pays on the loop after the landing, the one on which the cargo is gone ({@code decision-facts.py}, "the minerals grow on the loop the cargo goes"). */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(textBlock = RECORDINGS)
+    void paysOnTheLoopAfterTheLanding(String recording, int patch) throws Exception {
+        Run           run = run(recording, patch);
+        List<Integer> sc2 = run.sc2DepositLoops.stream().map(landing -> landing + 1).toList();
+        assertEquals(sc2, run.emPaid.subList(0, sc2.size()));
+    }
+
 
     private record Pos(int x, int y) {}
 
     private record Run(List<Pos> sc2, List<Pos> em, List<Integer> sc2DepositLoops, List<Integer> sc2Cycles,
-                       List<Integer> emCycles, List<Integer> sc2Cargo, List<Integer> emCargo, int exactLoops, int comparedLoops) {}
+                       List<Integer> emCycles, List<Integer> sc2Cargo, List<Integer> emCargo, List<Integer> emPaid, int exactLoops, int comparedLoops) {}
 
     /** Loop 0 of both traces is SC2's first deposit point. */
     private static Run run(String recording, int patch) throws Exception {
@@ -153,7 +162,7 @@ class LiveWorkerCycleTest {
         sim.placeAtDeposit("w", patch, sc2.get(0).x, sc2.get(0).y);
 
         List<Pos>     em         = new ArrayList<>(List.of(sc2.get(0)));
-        List<Integer> deliveries = new ArrayList<>(List.of(0));
+        List<Integer> deliveries = new ArrayList<>(List.of(1));   // that of SC2's first deposit
         List<Integer> emCargo    = new ArrayList<>();
         boolean[]     loaded     = {false};
         sim.setPerLoopCallback((loop, tag, pos, speed, task, target) -> {
@@ -174,7 +183,7 @@ class LiveWorkerCycleTest {
         int exact = 0;
         for (int i = 1; i < sc2.size(); i++) {if (sc2.get(i).equals(em.get(i))) {exact++;}}
         return new Run(sc2, em, deposits, lengths(deposits, deposits.size()), lengths(deliveries, deposits.size()),
-                       sc2Cargo, emCargo, exact, sc2.size() - 1);
+                       sc2Cargo, emCargo, deliveries, exact, sc2.size() - 1);
     }
 
     private static List<Integer> lengths(List<Integer> loops, int count) {

@@ -1097,7 +1097,8 @@ class SC2PhysicsVerificationTest {
     }
 
 
-    // The cargo is gone on landing: 0 loops, in SC2 and in the emulator (#895).
+    // No loop is spent at the nexus: the cargo goes on the loop after the landing and the first step out is made on the same one. Which loop
+    // that is, LiveWorkerCycleTest#paysOnTheLoopAfterTheLanding holds.
     @Test
     void depositDuration_sc2AndEm() throws Exception {
         JsonNode root      = MAPPER.readTree(PROFILER_DIR.resolve("noenemy/one-worker-p0-bot-a-run1.json").toFile());

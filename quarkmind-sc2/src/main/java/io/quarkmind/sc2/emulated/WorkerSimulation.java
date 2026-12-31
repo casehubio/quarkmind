@@ -515,6 +515,7 @@ class WorkerSimulation {
             if (w.assignedGasSlot != null) {continue;}
             if (w.task != WorkerTask.MINING_MINERALS
                 && w.task != WorkerTask.RETURNING_MINERALS
+                && w.task != WorkerTask.DEPOSITING_MINERALS
                 && w.task != WorkerTask.IDLE) {continue;}
             if (w.assignedPatch != null && w.assignedPatch.miners.contains(w)) {
                 w.assignedPatch.miners.remove(w);
@@ -901,20 +902,10 @@ class WorkerSimulation {
                     if (!w.isAtFinalTarget()) {
                         w.advanceWaypoint();
                     } else {
-                        double delivered = w.cargo;
-                        income += delivered;
-                        w.cargo = 0;
-                        notifyDelivery(w.tag, delivered, currentLoop);
-                        if (SimulatedWorker.DEPOSIT_DURATION_LOOPS <= 0) {
-                            notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.DEPOSITING, currentLoop);
-                            returnToPatchOrReassign(w, currentLoop);
-                            w.resetVelocity(); w.currentSpeed = 0;
-                            notifyPhase(w.tag, WorkerPhase.DEPOSITING, WorkerPhase.WALKING_TO_PATCH, currentLoop + 1);
-                            // The worker moved onto the deposit point this loop; SC2 takes the first step out on the next one.
-                            continue;
-                        }
+                        // SC2 shows the worker at the nexus with its cargo on this loop; on the next one it pays, has none and steps out.
                         w.task         = WorkerTask.DEPOSITING_MINERALS;
-                        w.phaseEndLoop = currentLoop + SimulatedWorker.DEPOSIT_DURATION_LOOPS;
+                        w.phaseEndLoop = currentLoop + 1 + SimulatedWorker.DEPOSIT_DURATION_LOOPS;
+                        w.resetVelocity(); w.currentSpeed = 0;
                         notifyPhase(w.tag, WorkerPhase.WALKING_TO_BASE, WorkerPhase.DEPOSITING, currentLoop);
                     }
                 }
@@ -922,14 +913,13 @@ class WorkerSimulation {
             }
 
             if (w.task == WorkerTask.DEPOSITING_MINERALS) {
-                if (currentLoop >= w.phaseEndLoop) {
-                    notifyPhase(w.tag, WorkerPhase.DEPOSITING, WorkerPhase.WALKING_TO_PATCH, currentLoop);
-                    returnToPatchOrReassign(w, currentLoop);
-                    w.resetVelocity(); w.currentSpeed = 0;
-                    loopConsumed = true;
-                    continue;
-                }
-                return income;
+                if (currentLoop < w.phaseEndLoop) {return income;}
+                income += w.cargo;
+                notifyDelivery(w.tag, w.cargo, currentLoop);
+                w.cargo = 0;
+                notifyPhase(w.tag, WorkerPhase.DEPOSITING, WorkerPhase.WALKING_TO_PATCH, currentLoop);
+                returnToPatchOrReassign(w, currentLoop);
+                continue;   // the first step out is made on this loop
             }
 
             return income;
@@ -1537,7 +1527,7 @@ class WorkerSimulation {
                 for (SimulatedWorker w : new ArrayList<>(workers.values())) {
                     if (excess <= 0) break;
                     if (w.baseIndex == baseIdx
-                            && (w.task == WorkerTask.MINING_MINERALS || w.task == WorkerTask.RETURNING_MINERALS)) {
+                            && (w.task == WorkerTask.MINING_MINERALS || w.task == WorkerTask.RETURNING_MINERALS || w.task == WorkerTask.DEPOSITING_MINERALS)) {
                         if (w.assignedPatch != null && w.assignedPatch.miners.contains(w)) {
                             w.assignedPatch.miners.remove(w);
                         }
@@ -1583,6 +1573,7 @@ class WorkerSimulation {
                     if (w.baseIndex == slot.baseIndex
                             && (w.task == WorkerTask.MINING_MINERALS
                                 || w.task == WorkerTask.RETURNING_MINERALS
+                                || w.task == WorkerTask.DEPOSITING_MINERALS
                                 || w.task == WorkerTask.IDLE)) {
                         if (w.assignedPatch != null && w.assignedPatch.miners.contains(w)) {
                             w.assignedPatch.miners.remove(w);

@@ -28,8 +28,8 @@ class WholeGameTest {
     /** Pinned exactly. The first loop that differs may only become later, and each has its fault named. */
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', textBlock = """
-            debug-create-8w-bot-a | loops 47 to 845: 8 of 8 workers exact, 6392 of 6392 places; none differs; cargo: 49 drops a loop early, 0 other
-            debug-create-8w-top-a | loops 47 to 845: 8 of 8 workers exact, 6392 of 6392 places; none differs; cargo: 48 drops a loop early, 0 other
+            debug-create-8w-bot-a | loops 47 to 845: 8 of 8 workers exact, 6392 of 6392 places; none differs; cargo: 0 differ
+            debug-create-8w-top-a | loops 47 to 845: 8 of 8 workers exact, 6392 of 6392 places; none differs; cargo: 0 differ
             """)
     void theFirstLoopThatDiffers(final String recording, final String expected) throws IOException {
         assertEquals(expected, new Game(recording).firstDifference());
@@ -105,26 +105,21 @@ class WholeGameTest {
             }
         }
 
-        /**
-         * The place of every worker on every loop after the first row, and of the first loop that differs every worker that does. The cargo is compared
-         * up to that loop. SC2 still shows it on the loop on which the worker lands at the nexus, the emulator does not: such a drop is counted apart.
-         */
+        /** The place of every worker on every loop after the first row, and of the first loop that differs every worker that does. The cargo is compared up to that loop. */
         String firstDifference() {
-            int                  first = sc2.firstKey(), last = sc2.lastKey(), workers = sc2.get(first).size(), same = 0, drops = 0, other = 0;
+            int                  first = sc2.firstKey(), last = sc2.lastKey(), workers = sc2.get(first).size(), same = 0, cargo = 0;
             Map<String, Integer> wrong = new TreeMap<>();   // by worker: its first loop that differs
             for (int loop = first + 1; loop <= last; loop++) {
                 for (var w : sc2.get(loop).entrySet()) {
-                    Row own = em.get(loop).get(w.getKey()), real = w.getValue();
-                    if (own.at.equals(real.at)) {same++;} else {wrong.putIfAbsent(w.getKey(), loop);}
-                    if (!wrong.isEmpty() || own.carrying == real.carrying) {continue;}
-                    boolean drop = real.carrying && em.get(loop - 1).get(w.getKey()).carrying && (loop == last || !sc2.get(loop + 1).get(w.getKey()).carrying);
-                    if (drop) {drops++;} else {other++;}
+                    Row own = em.get(loop).get(w.getKey());
+                    if (own.at.equals(w.getValue().at)) {same++;} else {wrong.putIfAbsent(w.getKey(), loop);}
+                    if (wrong.isEmpty() && own.carrying != w.getValue().carrying) {cargo++;}
                 }
             }
             int          at  = wrong.values().stream().mapToInt(l -> l).min().orElse(0);
             List<String> who = wrong.keySet().stream().filter(t -> wrong.get(t) == at).map(t -> t + " SC2 " + sc2.get(at).get(t) + " EM " + em.get(at).get(t)).toList();
-            return "loops %d to %d: %d of %d workers exact, %d of %d places; %s; cargo: %d drops a loop early, %d other".formatted(first + 1, last, workers - wrong.size(), workers,
-                    same, (last - first) * workers, at == 0 ? "none differs" : "first on loop " + at + ": " + String.join(", ", who), drops, other);
+            return "loops %d to %d: %d of %d workers exact, %d of %d places; %s; cargo: %d differ".formatted(first + 1, last, workers - wrong.size(), workers,
+                    same, (last - first) * workers, at == 0 ? "none differs" : "first on loop " + at + ": " + String.join(", ", who), cargo);
         }
     }
 

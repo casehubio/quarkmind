@@ -116,7 +116,7 @@ The rules in one place. All in whole fp, one loop at a time (`SimulatedWorker.mo
 | Outline | Footprint grown by 1536 fp (0.375 tiles, the worker's radius) with round corners. The nexus footprint has its corners cut by 6144 fp (1.5 tiles) | 1a, 1b |
 | End of the walk | The first loop inside the outline. The worker stands where that step ended | 1a |
 | At the patch | Cargo 46 loops after landing, first step home 54 loops after landing | 1c |
-| At the nexus | First step out on the loop after the landing, from rest. On that loop too the cargo is gone and the minerals grow, 15947 of 15947 and 20 of 20 (`decision-facts.py`); the emulator does both on the landing, one loop early | 1b |
+| At the nexus | First step out on the loop after the landing, from rest. On that loop too the cargo is gone and the minerals grow, 15947 of 15947 and 20 of 20 (`decision-facts.py`); the emulator does the same since 2026-12-31 (#944) | 1b |
 | Sent on by SC2 at a taken dock | First step on the loop after the arrival, from rest | 2a, 1o |
 | Given another target before it has come to rest | It keeps its speed and turns at once: the first step goes straight for the new aim, nothing of the old direction in it. Only an order of ours does that, in mid-walk or on the loop it arrives; SC2 sends a worker on at a taken dock only. **The emulator does not do this yet:** there it starts from rest (`WorkerSimulation.setTargetWithPathFp`) | 1o, script only (`PathFinderScriptTest`) |
 
@@ -311,7 +311,7 @@ Nothing counts as settled without a row here. `SettledRulesTest` fails the build
 | 1k | A new worker appears at (127.38, 47.34) on the bottom base and (126.63, 161.41) on the top base, or up to 13 fp beside it. The emulator puts it elsewhere | SC2 only | `RecordingScriptsTest#sc2DecidesAsWritten` | every recording in `path-finder-recordings.txt` |
 | 13 | Eight kinds of army units: top speed, how near two of them come, and that they have full speed at once; a miner walks through a standing worker | SC2 only | `RecordingScriptsTest#otherUnitsInSC2AreAsWritten` | `../calibration/cal-army-*`, `../calibration/cal-worker-collision-obstacle` |
 | 3 | One order for five workers and five single orders give the same game; 24 workers made at once end with 2 to 4 on each patch | SC2 only | `RecordingScriptsTest#otherUnitsInSC2AreAsWritten` | `noenemy/group-5w-p0-bot-a`, `noenemy/gate1-5w-p0-bot-a`, `noenemy/clean-24w-*` |
-| 1b | The cargo goes and the player's minerals grow on the loop after the landing at the nexus. The emulator does both on the landing, one loop early: `WholeGameTest` counts it for every drop | SC2 only | `RecordingScriptsTest#sc2DecidesAsWritten` | every recording in `path-finder-recordings.txt`; the minerals `noenemy/interrupt-*` only |
+| 1b | The cargo goes and the player's minerals grow on the loop after the landing at the nexus | Held | `LiveWorkerCycleTest#paysOnTheLoopAfterTheLanding`; SC2's side: `RecordingScriptsTest#sc2DecidesAsWritten` | every recording in `path-finder-recordings.txt`; the minerals `noenemy/interrupt-*` only |
 | 1b | At the nexus the facing turns on 3 loops, that of the drop and the next two. 10249 drops, 2 against it: our recorder gave another order in the turn. The walk does not hang on it | SC2 only | `RecordingScriptsTest#sc2DecidesAsWritten` | every recording in `path-finder-recordings.txt` that has the facing |
 | 3 | The mean walks with 8, 12, 16, 24 and 36 workers, how many are sent on during a trip, and that a trip without that is never longer than 3.62 tiles | SC2 only | `RecordingScriptsTest#sc2DecidesAsWritten` | every recording in `path-finder-recordings.txt` |
 
@@ -442,7 +442,7 @@ What is measured, by which test, and what the test pins. Nothing here is tuned. 
 | One worker alone, whole cycles | `LiveWorkerCycleTest` | exact on all 8 patches of both bases |
 | Stay or leave at a taken dock | `ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy` | 22 of 12790 differ, 72 more are not known; listed in `arrival-differences-noenemy.txt` |
 | Which patch a worker is sent on to | the same | 161 of 4455 differ, 242 more are not known |
-| Whole games from the first loop, in SC2's order of handling | `WholeGameTest#theFirstLoopThatDiffers` | 8 workers, both bases, loops 47 to 845: every worker on SC2's place on every loop, 6392 of 6392 each. The cargo goes one loop early at all 49 and 48 drops |
+| Whole games from the first loop, in SC2's order of handling | `WholeGameTest#theFirstLoopThatDiffers` | 8 workers, both bases, loops 47 to 845: every worker on SC2's place on every loop, 6392 of 6392 each, with cargo and without as SC2's |
 | The start with 12 workers, in SC2's order of handling | `GameStartTest#afterTheFirstWalkMostWorkersAreExactAndTheOthersGoElsewhere` | equal on 6000 of 6000 worker loops (bottom base) and 5547 of 6000 (top base: one worker goes round P6 the other way, rung 1p) |
 | The same in the emulator's own order | `GameStartTest#whoOfTwoThatLandTogetherIsSentOnHangsOnTheSeed` | those numbers or 5094, by the seed |
 | Minerals of 12 workers, tick by tick | `DualRunCalibrationTest#mineralsInTheFirst40Ticks` | all 40 ticks equal with the emulator's seed 42; with most other seeds one tick differs (#857) |
@@ -453,20 +453,20 @@ What is measured, by which test, and what the test pins. Nothing here is tuned. 
 | Playbook | Workers at the end | SC2 | Emulator | Difference |
 |---|---|---|---|---|
 | 4w | 4 | 1165 | 1165 | 0 |
-| 6w | 6 | 1735 | 1755 | +1.2% |
+| 6w | 6 | 1735 | 1750 | +0.9% |
 | 8w | 8 | 2315 | 2275 | −1.7% |
 | 10w | 10 | 2860 | 2875 | +0.5% |
-| 12w Protoss | 12 | 3415 | 3425 | +0.3% |
-| 12w Terran | 12 | 3415 | 3425 | +0.3% |
-| 12w Zerg | 12 | 3460 | 3415 | −1.3% |
+| 12w Protoss | 12 | 3415 | 3415 | 0 |
+| 12w Terran | 12 | 3415 | 3415 | 0 |
+| 12w Zerg | 12 | 3460 | 3410 | −1.4% |
 | 16w | 23 | 4345 | 4615 | +6.2% |
 | 24w | 31 | 4065 | 4245 | +4.4% |
-| 32w | 36 | 3725 | 3790 | +1.7% |
+| 32w | 36 | 3725 | 3785 | +1.6% |
 | 40w | 36 | 3705 | 3285 | −11.3% |
-| MULE (`cal-mule-isolation`) | 36 and a MULE | 3555 | 3510 | −1.3% |
+| MULE (`cal-mule-isolation`) | 36 and a MULE | 3555 | 3475 | −2.3% |
 
 - *The MULE* lands on the town hall's edge, 0.375 tiles out towards the minerals (`WorkerSimulation.rallySpawnPos`). That is an assumption: SC2's place is not recorded (#939). Before #935 it started inside the Orbital Command and gave 3560, right for the wrong reason. The town hall now pushes a worker on its way to a patch, and that held the MULE there.
-- *How to read it.* Go by the workers at the end, not by the name of the playbook. Equal totals can hide errors that cancel each other. The totals are those of one seed of the emulator's shuffle: over the seeds 42 to 49 the rows with 23 and more workers spread by 20 to 40 minerals, so a smaller step says nothing.
+- *How to read it.* Go by the workers at the end, not by the name of the playbook. Equal totals can hide errors that cancel each other. The totals are those of one seed of the emulator's shuffle: over the seeds 42 to 49 the rows with 23 and more workers spread by 15 to 30 minerals, the one with the MULE by 60 (3475 to 3535, mean 3514), so a smaller step says nothing. The rows with 4, 8, 10 and 12 Protoss or Terran workers are the same with all eight seeds.
 - *Open:* why the emulator earns too much with 23 and 31 workers; why 32w and 40w, both with 36 workers at the end, differ by 505 in the emulator and by 20 in SC2 (lead: the course of production or the choice of patch, not the walk); why 12w Zerg is lower. Rungs 2 to 4 and 11.
 
 **Printed, not pinned.** No number is given here, because nothing turns red when it changes:
@@ -695,7 +695,7 @@ How a worker walks and stops: §0. When it stays, leaves, and where it goes: §0
 |---|---|---|---|
 | From landing to the cargo | 46 | `LiveWorkerCycleTest#getsTheCargoOnSC2sLoop` | `starcraft.physics.steering.approach-animation-loops` 24 and `starcraft.physics.minerals.mining-duration-loops` 22. SC2 has one timer; the split is ours |
 | From the cargo to the first step home | 8 | `LiveWorkerCycleTest#standsAtThePatchAsLongAsSC2`, "pause" of `decision-facts.py` | `starcraft.physics.worker.post-pickup-loops` |
-| At the nexus | 0: it steps out on the loop after the landing. The emulator drops the cargo and pays on the landing, SC2 on the loop after it (§0, #944) | `LiveWorkerCycleTest#depositPointIsReachedBeforeTheFirstStepOut` | `starcraft.physics.worker.deposit-duration-loops` |
+| At the nexus | 0: on the loop after the landing it pays, has no cargo any more and steps out (§0, #944). In the emulator a MULE and a worker with gas still pay on the landing: SC2's loop is not looked up for them | `LiveWorkerCycleTest#depositPointIsReachedBeforeTheFirstStepOut`, `#paysOnTheLoopAfterTheLanding` | `starcraft.physics.worker.deposit-duration-loops` |
 | **Together** | **54** | | |
 
 - **The patch is free on the loop the cargo appears,** 8 loops before the miner walks. There is no lock after it. *Held by* `NextHarvestTest#aPatchIsFreeOnTheLoopTheCargoAppears` and "next harvest".

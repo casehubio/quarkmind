@@ -112,7 +112,7 @@ FACTS = {
     'first come': ('Of two workers that wait at one patch the one that landed first mines first.', 1628, 0),
     'pause': ('The first step home comes 8 loops after the cargo, also when another worker already mines there.', 16897, 0),
     'the cargo goes one loop after the landing': ('The worker lands at the nexus with its cargo and still has it on that loop. On the next one it has none and makes the first '
-                                                  'step out. The emulator takes the cargo and pays on the loop of the landing: one loop early (#944).', 15947, 0),
+                                                  'step out. The emulator does the same (LiveWorkerCycleTest#paysOnTheLoopAfterTheLanding).', 15947, 0),
     'the minerals grow on the loop the cargo goes': ("The player's minerals, 5 more on the loop after the landing, not on the landing. Only the interrupt-* recordings have them, "
                                                      'one worker each.', 20, 0),
     'interrupted harvest': ('A harvest that is broken off keeps nothing. Sent back, the worker needs the whole 46 loops from landing to cargo '
