@@ -355,7 +355,7 @@ Branch `issue-841-reroute-timing-calib-mod-sat`, commits c226a56d to b81bc3e7.
 
 - **The fault in the emulator of the time.** `evaluateArrival` worked out a target patch with the sort emptyDock > notRM > wholeDistance > mapScan. The caller threw it away and took the nearest patch by distance. Workers bounced between busy patches: 290 reroutes at 2.0 workers per patch.
 - **`recentlyMined` and `claimed`** were hard-coded false.
-- **The fix.** #875 wired all three (794e3555 on that branch). The emulator does it today in another form: §0 "Auto-mining contention" and `decision-facts.py`.
+- **The fix.** #875 wired all three (794e3555 on that branch, on main as 1bb1fab93). The emulator does it today in another form: §0 "Auto-mining contention" and `decision-facts.py`.
 - **"829 of 829 arrivals follow the sort"** was counted on sweep recordings with a live enemy, and so was "of 1030 disagreements in ArrivalDecisionTest, 897 come from the test, which cannot see recently mined patches". Neither number is evidence.
 - **The branch's diagnostic code** was written against the emulator of that day and is not on main: `boundPatch` tracking, and a pick-disagreement analysis in `ArrivalDecisionTest`.
 

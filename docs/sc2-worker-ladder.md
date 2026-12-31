@@ -8,7 +8,7 @@
 
 - **Order of work,** before the ladder from the top: first **#942** (land all the work of ten stamped branches on main), then what rungs 2 and 3 wait for: **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
 - **Walking.** The game walks by SC2's path finder. One worker alone is exact to and from all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). The walks still wrong each have a named fault (tables below, rung 1p). All but P6 point, P7 top, P0 gap and nexus side are set aside until there is new evidence.
-- **The game start with 12 workers.** Given the order SC2 handled its workers in, which the recordings have, all 12 (bottom base) and 11 of 12 (top base) stand where SC2's do for 500 loops. The one left takes another way round, fault G1. With the emulator's own shuffle this hangs on its seed, because two workers land at P4 on one loop: over the seeds 42 to 51 the top base has 5094 or 5547 of 6000 loops right, the bottom base 5094 or 6000 (`GameStartTest`). That is why #857 comes before rungs 2 and 3.
+- **The game start with 12 workers.** Given the order SC2 handled its workers in, which the recordings have, all 12 (bottom base) and 11 of 12 (top base) stand where SC2's do for 500 loops. The one left takes another way round, fault G1. With the emulator's own shuffle this hangs on its seed, because two workers land at P4 on one loop: over the seeds 42 to 51 the top base has 5094 or 5547 of 6000 loops right, the bottom base 5094 or 6000 (`GameStartTest`). A recorded order removes it: rungs 2 and 3 are compared on recordings that hold SC2's list. To foretell the list without a recording needs the start number (#938) and the pairs of draws (#934); no rung waits for them.
 - **8, 16, 24 and 36 workers** are recorded, not compared loop by loop yet (boxes under rungs 3 and 4).
 - **Evidence.** Only recordings without an enemy count, at any loop (see "How to work"). They lie in `profiler/noenemy/`; the path finder's gate and the tests of the game code read all of them.
 - **What holds it.** Every finding is a check and every failed idea is code: `path-finder-facts.py`, `decision-facts.py`, `path-finder-ideas.py`. Which test holds which rule: "Settled rules and the tests that hold them", physics doc §0.
@@ -90,7 +90,7 @@ Work from the top, after what "Order of work" above puts first. One rung at a ti
 | 1l | Make the gas walk of one worker exact, for each geyser on both bases | Not started. Recording approved | #901 | to be written |
 | 2 | Decide stay or leave exactly as SC2 for two workers on one patch | **Open, after 3.** Levels S1 to S4 | #902 | `ArrivalDecisionTest` |
 | 2a | Let a worker leave a patch on the same loop as SC2 | **Closed.** | — | `NextHarvestTest`, `GameStartTest` |
-| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **After #857**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. Levels C0 and C2 to C5 | #927 | `ArrivalDecisionTest` |
+| 3 | Share out 8, 12 and 16 workers over the patches exactly as SC2 | **Next**, before 2: a choice can be compared wherever SC2 itself sends a worker on. Finished only after 2. Levels C0 and C2 to C5 | #927 | `ArrivalDecisionTest` |
 | 4 | Match SC2 at 24 and 36 workers, where being sent on cascades | Waits for 3 | #904 | `ArrivalDecisionTest` |
 | 5 | Several workers on gas: who goes in, who waits, where | Waits for 1l and 2 | #905 | to be written |
 | 6 | Workers taken off or added: rebalancing as SC2 does it | Waits for 3 to 5 | #906 | to be written |
@@ -170,7 +170,7 @@ What SC2 does is counted by `decision-facts.py` ("its turn: ..."); where the emu
 
 - [x] Each worker sees the others as they stand at its own turn (#925). One rule in place of three
 - [x] The emulator's rule "not to a patch with more workers in total" is out (#925): SC2 has none
-- [x] 25 loops left (S2): nothing differs. Some are not known; the game follows a recorded order, and how SC2 makes it is #857
+- [x] 25 loops left (S2): nothing differs. Some are not known; the game follows a recorded order; SC2's generator is known (#857), its start number and the pairs of draws are not (#938, #934)
 - [x] 26 or more left (S3): nothing differs, some are not known
 - [ ] 24 or fewer left (S1): in all 21 cases SC2 leaves for a patch without a worker. "Leave when three belong to the own patch and none to another" is **no rule**: in that situation SC2 leaves 18 times and stays 51 times (`decision-facts.py`, "against a patch without a worker"). A difference of three is none either ("4 against 1" stays, 123 of 123). What decides is not known; time seems to play a part
 - [ ] Two or more at the patch (S4), 1 differs: `production-ramp-36w-top-a` L5035. SC2 stays, although another patch has fewer
@@ -193,7 +193,7 @@ The rules of the choice: physics doc §0, "Which patch it goes to"; the checks: 
 
 **4 — #904: Match SC2 at 24 and 36 workers, where being sent on cascades**
 
-- [ ] Start the emulator with the workers, places and order of `gather-24w-p0-long` and `gather-36w-p0-long` (both bases, no enemy) on their first loop, and compare loop by loop, first difference first. Two launches from one start part on loops 61 to 91, because SC2's unit list differs from seed to seed (#857), so the recorded order is needed
+- [ ] Start the emulator with the workers, places and order of `gather-24w-p0-long` and `gather-36w-p0-long` (both bases, no enemy) on their first loop, and compare loop by loop, first difference first. Two launches from one start part on loops 61 to 91, because SC2's unit list differs from seed to seed, so the recorded order is needed (#938, #934)
 - [x] When SC2 stays at a dock with two or more workers: when no other patch has fewer, at the dock and sent there (rung 2)
 - [ ] Share of trips sent on. SC2's: `decision-facts.py`, "sent on during a trip"
 - [ ] Workers per patch, SC2 against the emulator. SC2 without an enemy is nearly even: 24 workers on 8 patches, counted by the patch each was sent to last, stand 3 on each (`clean-24w-bot-a`) and 4, 3, 3, 3, 3, 3, 3, 2 (`clean-24w-top-a`). No test holds these numbers
@@ -260,7 +260,7 @@ The rules of the choice: physics doc §0, "Which patch it goes to"; the checks: 
 **11 — #911: Economies match SC2 without tuning**
 
 - [ ] 4 to 40 workers, all three races, minerals and gas. The figures of today: physics doc, "Current Accuracy"; held by `DualRunCalibrationTest#mineralsAtTheLastTick`
-- [ ] The first 40 ticks with 12 workers: all 40 have SC2's minerals, but only with 2 of the emulator's seeds 42 to 49; with the other 6 one tick differs, until SC2's order is known (#857) (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`)
+- [ ] The first 40 ticks with 12 workers: all 40 have SC2's minerals, but only with 2 of the emulator's seeds 42 to 49; with the other 6 one tick differs, until the emulator follows SC2's order: the recorded one, or one foretold once the start number and the pairs are known (#938, #934) (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`)
 - [ ] With 23 and 31 workers the emulator earns 6.2% and 4.4% too much. Not to be tuned: who is sent on, and where to, rungs 2 to 4
 - [ ] On made-up bases, and in tests with their own patches, the four small patches hold 750 minerals and the others 1500; in SC2 900 and 1800 (`decision-facts.py`, "minerals")
 - [ ] Own build times, one base (`cal-single-base-probes`): SC2 3695. The emulator's total is only printed; pin it
@@ -347,7 +347,7 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 | When SC2 cuts a step made too long by a push back to 720 fp and when it halves it, after a step without a push (chunk G2c) | 1p |
 | Which way the mesh is cut on another map | 9 |
 | How the game's seed becomes the start number of the generator that orders SC2's unit list. The generator itself is known and held (Warcraft III's, physics doc §1b, #857); three start numbers are known, no function gives them (#938) | 2 |
-| What draws the pairs of random numbers in the unit list, 13 to 16 in 600 loops. Not fidget timers of the starting probes, not the formula 160 + ((number × 321) >> 32), not all 32 units that can fidget; still open: a subset of them, another timer rule, another timed behaviour (#934, its "What to do") | 2 |
+| What draws the pairs of random numbers in the unit list, 13 to 16 in 600 loops. Ruled out: fidget timers of the 12 starting probes and the nexus; first delays of 160 + ((number × 320 or 321) >> 32) loops, from loop 0 or 1; all 32 units that can fidget. Open: a subset of them, another timer rule, another timed behaviour (#934, its "What to do") | 2 |
 | What makes a worker leave with 24 loops or fewer left, 21 times (S1 above) | 2 |
 | How long a mined patch is remembered: shown up to 93 loops (#854) | 3 |
 | How much a blocked line counts in the choice of a patch (on the top base it changes at the same position, on the bottom base it was never seen to) | 3 |
@@ -364,6 +364,7 @@ Not on the ladder. Nobody works on these while a rung is open.
 | What | Issue |
 |---|---|
 | Settings and constants that nothing reads (physics doc §19 lists all) | #856, #894 |
+| The unit-list test rests on a recording and a map the repo cannot make again | #937 |
 | Recorders: endless waits, cut-off runs saved as complete, Zerg army baseline | #853, #858, #817 |
 | Small test and config faults, old names in tests | #864, #872 |
 | Health and shields of 50 of 68 unit types are placeholders | #862 |

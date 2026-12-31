@@ -20,7 +20,7 @@
 - No changes to `evaluateArrival` (99.97% match, frozen)
 - No changes to `assignToNearestPatchByDistance` (frozen §0)
 - No changes to `returnToPatchOrReassign` (§15b Finding 4, frozen)
-- No changes to pick-target sort order (829/829, frozen)
+- No changes to pick-target sort order (829/829, frozen; counted with a live enemy, so no evidence: `docs/benchmarks/sc2-patch-choice-evidence.md`, "The reroute target that was thrown away")
 - `DEPOSIT_DURATION_LOOPS = 2` (measured, frozen)
 - `ARRIVAL_THRESHOLD = 0.07` (frozen)
 - Every gate must pass before the next starts
