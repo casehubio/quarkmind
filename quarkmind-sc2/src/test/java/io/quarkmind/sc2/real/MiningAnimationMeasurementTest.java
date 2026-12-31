@@ -56,6 +56,7 @@ class MiningAnimationMeasurementTest {
         }
 
         tracker.printResults();
+        transport.shutdown();
     }
 
     @org.junit.jupiter.api.Tag("sc2")
@@ -85,6 +86,7 @@ class MiningAnimationMeasurementTest {
         }
 
         tracker.printResults();
+        transport.shutdown();
     }
 
 

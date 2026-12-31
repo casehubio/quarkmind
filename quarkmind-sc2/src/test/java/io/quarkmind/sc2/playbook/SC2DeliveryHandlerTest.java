@@ -181,4 +181,37 @@ class SC2DeliveryHandlerTest {
         assertThat(outcome.success()).isFalse();
         assertThat(outcome.toString()).contains("rejected by the game");
     }
+
+@Test
+    void morphAction_buildingMorph_noSourceBuilding_fails() {
+        rich();
+        var outcome = handler.execute("morph-0", Map.of("action", "morph", "morph", "Lair", "source", "HATCHERY"), null);   // Protoss has no Hatchery
+        assertThat(outcome.success()).isFalse();
+        assertThat(outcome.toString()).contains("rejected by the game");
+    }
+
+@Test
+    void morphAction_unitMorph_noSourceUnit_fails() {
+        rich();
+        var outcome = handler.execute("morph-0", Map.of("action", "morph", "morph", "Baneling", "source", "ZERGLING"), null);   // nor a Zergling
+        assertThat(outcome.success()).isFalse();
+        assertThat(outcome.toString()).contains("rejected by the game");
+    }
+
+@Test
+    void morphAction_buildingMorph_succeeds() {
+        game.setPlayerRaceModel(io.quarkmind.sc2.emulated.RaceModelFactory.forRace(io.quarkmind.domain.Race.ZERG));
+        game.reset();
+        handler = new SC2DeliveryHandler(game);
+        rich();
+        var outcome = handler.execute("morph-0", Map.of("action", "morph", "morph", "Lair", "source", "HATCHERY"), null);
+        assertThat(outcome.success()).isTrue();
+        assertThat(outcome.result()).containsEntry("morph", "Lair");
+    }
+
+/** Enough of everything, so that only a missing source can be the reason for a refusal. */
+    private void rich() {
+        game.setMineralsForHarness(1000);
+        game.setVespeneForHarness(1000);
+    }
 }

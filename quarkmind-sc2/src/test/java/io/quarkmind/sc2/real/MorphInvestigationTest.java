@@ -213,7 +213,7 @@ class MorphInvestigationTest {
         } finally {
             System.out.println("\n=== Test 7: Build Barracks then morph with ability 1516 ===");
             log.forEach(System.out::println);
-            try {transport.quit();} catch (Exception ignored) {}
+            transport.shutdown();   // no game loop runs here, so quit() alone would leave SC2 running (#641)
         }
     }
 
@@ -230,7 +230,7 @@ class MorphInvestigationTest {
         try {
             driveLoop(transport, log, strategy);
         } finally {
-            try {transport.quit();} catch (Exception ignored) {}
+            transport.shutdown();   // no game loop runs here, so quit() alone would leave SC2 running (#641)
         }
 
         System.out.println("\n=== " + label + " ===");
