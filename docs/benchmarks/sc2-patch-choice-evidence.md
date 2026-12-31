@@ -358,6 +358,7 @@ Branch `issue-841-reroute-timing-calib-mod-sat`, commits c226a56d to b81bc3e7.
 - **The fix.** #875 wired all three (794e3555 on that branch, on main as 1bb1fab93). The emulator does it today in another form: §0 "Auto-mining contention" and `decision-facts.py`.
 - **"829 of 829 arrivals follow the sort"** was counted on sweep recordings with a live enemy, and so was "of 1030 disagreements in ArrivalDecisionTest, 897 come from the test, which cannot see recently mined patches". Neither number is evidence.
 - **`boundPatch`**, by which a worker on its way home counts at the patch it mined last, came to main two days later in 059128e47 (#879) under another name; today it is `belong` in `ArrivalDecisionTest`.
+- **The analysis of the wrong patches** (c226a56d9, 9659d6d42) is on main since 2026-12-31 as `ArrivalDecisionTest#wrongPatchesByWhatTheyDifferIn`, written for today's emulator and for recordings without an enemy.
 
 **The notes of 2026-12-14, word for word** (commits 6b18d50ec, 92d050353, 05569081e and b81bc3e75, on main since 2026-12-31, #942). Every number of SC2 in them was counted with a live enemy and is no evidence; the emulator is that of the day; the phase lengths were settled later (physics document §0).
 

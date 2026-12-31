@@ -42,6 +42,85 @@ class ArrivalDecisionTest {
         public String toString() {return "same " + same + ", differs " + differs + ", not known " + notKnown;}
     }
 
+    /** SC2 sent the worker to another patch than the emulator does, whatever is not known. {@code patches}: as the worker saw them at its turn. */
+    private record WrongPick(String file, int loop, int from, int sc2, int em, float x, float y, WorkerSimulation.PatchInfo[] patches) {
+
+        private boolean blocked(final int patch) {
+            int[][] centres = Stream.of(patches).map(p -> p.depleted() ? null : new int[]{p.centreFpX(), p.centreFpY()}).toArray(int[][]::new);
+            return LineToPatch.isBlocked(SC2Fixed.fromFloat(x), SC2Fixed.fromFloat(y), centres, patch);
+        }
+
+        /** Without the one more for a blocked line. */
+        private int wholeDistance(final int patch) {
+            return WorkerSimulation.distanceFp(SC2Fixed.fromFloat(x), SC2Fixed.fromFloat(y), patches[patch].centreFpX(), patches[patch].centreFpY()) >> 12;
+        }
+
+        /** The first thing the emulator ranks by, in its order, in which the two patches are not alike. */
+        private String firstDifference() {
+            WorkerSimulation.PatchInfo a = patches[sc2], b = patches[em];
+            if (a.isAcceptable() != b.isAcceptable()) {return "1 acceptable";}
+            if (a.workersThereOrSent() != b.workersThereOrSent()) {return "2 workers there or sent";}
+            if (a.isAcceptable() && a.recentlyMined() != b.recentlyMined()) {return "3 mined lately";}
+            if (wholeDistance(sc2) + (blocked(sc2) ? 1 : 0) != wholeDistance(em) + (blocked(em) ? 1 : 0)) {return "4 whole distance, one more when blocked";}
+            return "5 place on the map";
+        }
+
+        private String lines() {
+            return blocked(sc2) ? blocked(em) ? "both" : "only SC2's patch" : blocked(em) ? "only the emulator's patch" : "none";
+        }
+
+        private static String compared(final int sc2, final int em) {return sc2 > em ? "SC2's more" : sc2 < em ? "SC2's less" : "alike";}
+    }
+
+    private final List<WrongPick> wrongPicks = new ArrayList<>();
+
+    /**
+     * For the wrong patches of levels C0 to C5: by what SC2's patch and the emulator's differ, counted, by recording, and five in full with
+     * every patch as the worker saw it (from #841, there on recordings with a live enemy). It proves nothing and looks for no rule. It checks
+     * only that it counts each wrong patch the test above counts.
+     */
+    @org.junit.jupiter.api.Tag("diagnostic")
+    @Test
+    void wrongPatchesByWhatTheyDifferIn() throws IOException {
+        emDecisionMatchesSC2ArrivalsWithoutAnEnemy();
+        long listed = listed("arrival-differences-noenemy.txt").stream().filter(l -> l.startsWith("patch ") && !l.contains(" or ")).count();
+        assertEquals(listed, wrongPicks.size());
+        List<WrongPick> toAPatch = wrongPicks.stream().filter(w -> w.sc2 >= 0).toList();
+        System.out.printf("wrong patches %d, of these SC2 sent to no patch %d%n", wrongPicks.size(), wrongPicks.size() - toAPatch.size());
+        print("first difference", toAPatch, WrongPick::firstDifference);
+        print("a blocked line", toAPatch, WrongPick::lines);
+        print("whole distance", toAPatch, w -> WrongPick.compared(w.wholeDistance(w.sc2), w.wholeDistance(w.em)));
+        print("workers that belong there", toAPatch, w -> WrongPick.compared(w.patches[w.sc2].totalWorkers(), w.patches[w.em].totalWorkers()));
+        print("mined lately", toAPatch, w -> "SC2's " + w.patches[w.sc2].recentlyMined() + ", emulator's " + w.patches[w.em].recentlyMined());
+        print("place on the map", toAPatch, w -> {
+            int[] scan = WorkerSimulation.computeMapScanOrder(w.patches);
+            return WrongPick.compared(scan[w.sc2], scan[w.em]);
+        });
+        print("of those that differ in whole distance: SC2's distance and the lines", toAPatch.stream().filter(w -> w.firstDifference().startsWith("4")).toList(),
+              w -> WrongPick.compared(w.wholeDistance(w.sc2), w.wholeDistance(w.em)) + ", blocked: " + w.lines());
+        print("kind of recording", toAPatch, w -> w.file.startsWith("sweep") ? "sweep" : "other");
+        print("recording", toAPatch, WrongPick::file);
+        toAPatch.stream().filter(w -> !w.file.startsWith("sweep")).limit(5).forEach(ArrivalDecisionTest::print);
+    }
+
+    private static void print(final String title, final List<WrongPick> picks, final java.util.function.Function<WrongPick, String> by) {
+        System.out.println("\n" + title);
+        picks.stream().collect(java.util.stream.Collectors.groupingBy(by, TreeMap::new, java.util.stream.Collectors.counting()))
+             .forEach((k, n) -> System.out.printf("  %4d  %s%n", n, k));
+    }
+
+    private static void print(final WrongPick w) {
+        int[] scan = WorkerSimulation.computeMapScanOrder(w.patches);
+        System.out.printf("%n%s L%d at (%.4f, %.4f) from P%d, SC2 to P%d, emulator to P%d%n", w.file, w.loop, w.x, w.y, w.from, w.sc2, w.em);
+        System.out.println("  patch  acceptable  at dock  sent there  belong  mined lately  whole distance  blocked  place on the map");
+        for (int i = 0; i < w.patches.length; i++) {
+            WorkerSimulation.PatchInfo p = w.patches[i];
+            System.out.printf("  P%-5d %-11s %-8d %-11d %-7d %-13s %-15d %-8s %d%n", i, p.isAcceptable(), p.workersAtDock(), p.sentThere(), p.totalWorkers(), p.recentlyMined(),
+                              w.wholeDistance(i), i == w.from ? "-" : w.blocked(i), scan[i]);
+        }
+    }
+
+
     /**
      * What it proves: which of SC2's decisions at a taken dock the emulator takes too, shown by recordings in which no enemy lived
      * (the file says {@code "opponentRemoved": true}). Each worker sees the others as SC2 does at its turn, {@link RecordedTurns}.
@@ -179,6 +258,9 @@ class ArrivalDecisionTest {
 
                     boolean onePatch = sentTo.size() == 1;   // SC2 sends it on, so only the ways that do can be SC2's; whether it leaves is counted above
                     picks.computeIfAbsent(name.startsWith("sweep") ? "sweep" : onMap(curr.size()), k -> new Count()).add(onePatch || !sentTo.contains(sc2), sentTo.contains(sc2));
+                    if (onePatch && sentTo.get(0) != sc2) {
+                        wrongPicks.add(new WrongPick(name, gl, pi, sc2, sentTo.get(0), ws.x, ws.y, ways.stream().filter(way -> way.to() == sentTo.get(0)).findFirst().orElseThrow().seen()));
+                    }
                     if (!onePatch || sentTo.get(0) != sc2) {
                         exc.add(String.format("patch %s L%d from P%d SC2=P%d EM=%s", name, gl, pi, sc2, sentTo.stream().map(p -> "P" + p).collect(java.util.stream.Collectors.joining(" or "))));
                     }
