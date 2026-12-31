@@ -32,7 +32,7 @@ class WorkersAlwaysArriveTest {
         int          walks  = 0;
         while (walks < 4000) {
             float x = 122 + rng.nextFloat() * 12, y = 157 + rng.nextFloat() * 12;
-            if (onAPatch(x, y)) {continue;}
+            if (onAPatch(x, y) || inTheNexus(x, y)) {continue;}   // SC2 has no unit inside a footprint (#935)
             walks++;
             int             patch = rng.nextInt(PATCHES.length);
             SimulatedWorker w     = new SimulatedWorker("w", new Point2d(x, y), 0);
@@ -69,6 +69,11 @@ class WorkersAlwaysArriveTest {
 
         int expected = sc2.get("snapshots").get(300).get("minerals").asInt();
         assertThat((double) game.snapshot().minerals()).as("minerals at tick 300").isCloseTo(expected, within(expected * 0.02));
+    }
+
+    /** Inside the nexus at (124.5, 159.5), 5 by 5 tiles: the nexus pushes a worker on its way to a patch and would hold it there. */
+    private static boolean inTheNexus(float x, float y) {
+        return Math.abs(x - 124.5f) <= 2.5f && Math.abs(y - 159.5f) <= 2.5f;
     }
 
     private static boolean onAPatch(float x, float y) {

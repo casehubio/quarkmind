@@ -461,8 +461,9 @@ What is measured, by which test, and what the test pins. Nothing here is tuned. 
 | 24w | 31 | 4065 | 4245 | +4.4% |
 | 32w | 36 | 3725 | 3790 | +1.7% |
 | 40w | 36 | 3705 | 3285 | −11.3% |
-| MULE (`cal-mule-isolation`) | 36 and a MULE | 3555 | 3560 | +0.1% |
+| MULE (`cal-mule-isolation`) | 36 and a MULE | 3555 | 3510 | −1.3% |
 
+- *The MULE* lands on the town hall's edge, 0.375 tiles out towards the minerals (`WorkerSimulation.rallySpawnPos`). That is an assumption: SC2's place is not recorded (#939). Before #935 it started inside the Orbital Command and gave 3560, right for the wrong reason. The town hall now pushes a worker on its way to a patch, and that held the MULE there.
 - *How to read it.* Go by the workers at the end, not by the name of the playbook. Equal totals can hide errors that cancel each other. The totals are those of one seed of the emulator's shuffle: over the seeds 42 to 49 the rows with 23 and more workers spread by 20 to 40 minerals, so a smaller step says nothing.
 - *Open:* why the emulator earns too much with 23 and 31 workers; why 32w and 40w, both with 36 workers at the end, differ by 505 in the emulator and by 20 in SC2 (lead: the course of production or the choice of patch, not the walk); why 12w Zerg is lower. Rungs 2 to 4 and 11.
 
@@ -755,7 +756,7 @@ No recording shows a MULE loop by loop (rung 10).
 | | Emulator | SC2's data | Confidence of the emulator's value |
 |---|---|---|---|
 | Minerals per trip | 25 (`MULE_MINERAL_CARGO`) | 25 | **SC2 data** |
-| At the patch until the cargo | 66 loops: the 46 of a worker and 20 more (`MULE_MINING_OVERHEAD_LOOPS`) | 2.05 times a worker's time, which would be about 91 loops | **Fitted** to one total (#717) |
+| At the patch until the cargo | 66 loops: the 46 of a worker and 20 more (`MULE_MINING_OVERHEAD_LOOPS`) | 2.05 times a worker's time, which would be about 91 loops | **Fitted** to one total (#717), with the MULE starting inside the Orbital Command; since #935 it starts outside, so the fit no longer stands (#939) |
 | Life | 1452 loops (`MULE_LIFETIME_LOOPS`) | 90 seconds, 1440 loops | **Undecided**: read off whole ticks, 66 of them (#613) |
 
 It walks to the nearest patch, mines beside a worker without taking the dock, and brings the minerals home until its time is over. Its playbook comes within 0.1% of SC2 today (§Current Accuracy). That proves none of the values: 36 workers earn most of that total.
@@ -808,7 +809,7 @@ It walks to the nearest patch, mines beside a worker without taking the dock, an
 |----------|-------|--------|------------|
 | MULE lifetime | 1452 loops = 66 ticks | Read off whole ticks of a dual run (#613). SC2's data: 90 editor s = 1440 loops (`liberty`) | Undecided until a MULE is recorded loop by loop |
 | MULE cargo | 25 minerals | §4 "MULE (trip-based)"; SC2's data | **SC2 data** |
-| MULE standing time | 66 loops | the same | Fitted |
+| MULE standing time | 66 loops | the same | Fitted, to a start that no longer holds (#939) |
 | MULE calldown energy, Orbital Command starting energy | 50, 50 | SC2 mechanics | **Published** |
 | Addon minerals; gas of Reactor and Tech Lab | 50; 50 and 25 | SC2 mechanics | **Published** |
 

@@ -518,10 +518,10 @@ class WorkerSimulationTest {
     void explicitPatchAmounts_usedWhenProvided() {
         WorkerSimulation explicitSim = new WorkerSimulation();
         List<Resource> patches = List.of(
-                new Resource("m-1", new Point2d(44, 50), 1000),
-                new Resource("m-2", new Point2d(46, 50), 500),
-                new Resource("m-3", new Point2d(48, 50), 500),
-                new Resource("m-4", new Point2d(52, 50), 500)
+                new Resource("m-1", new Point2d(44, 57), 1000),   // above the nexus at (50, 50): at y = 50 three lay inside it (#935)
+                new Resource("m-2", new Point2d(46, 57), 500),
+                new Resource("m-3", new Point2d(48, 57), 500),
+                new Resource("m-4", new Point2d(52, 57), 500)
                                         );
         explicitSim.onTownHallCompleted(BASE_TAG, BASE_POS, patches);
         explicitSim.onInitialWorkers(List.of("w-1"), BASE_POS, BASE_TAG);

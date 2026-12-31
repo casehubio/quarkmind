@@ -621,8 +621,8 @@ class DualRunCalibrationTest {
                 cal-mineral-saturated-24w: SC2 4065, emulator 4245 4245
                 cal-mineral-saturated-32w: SC2 3725, emulator 3790 3790
                 cal-mineral-saturated-40w: SC2 3705, emulator 3285 3285
-                cal-mule-isolation: SC2 3555, emulator 3560 3560
-                """, rows.toString());
+                cal-mule-isolation: SC2 3555, emulator 3510 3510
+                """, rows.toString());   // the MULE lands where a new probe comes out, an assumption (#939)
     }
 
     /** Prints the tables "fixed number of workers" and "gas" of the physics doc, Current Accuracy. Measures, asserts nothing. */

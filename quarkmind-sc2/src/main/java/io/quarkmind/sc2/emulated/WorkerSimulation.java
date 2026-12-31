@@ -1750,7 +1750,10 @@ class WorkerSimulation {
     void addMule(String tag, Point2d position) {
         int baseIndex = findNearestBaseIndex(position);
         if (baseIndex < 0) {return;}
-        SimulatedWorker w = new SimulatedWorker(tag, position, baseIndex);
+        // Not inside the town hall, which pushes a worker on its way to a patch and would hold it there (#935). Where SC2 lands a
+        // MULE is not recorded: this is the town hall's edge, 0.375 tiles out towards the minerals, an assumption until a
+        // recording shows it (#939).
+        SimulatedWorker w = new SimulatedWorker(tag, rallySpawnPos(bases.get(baseIndex).position()), baseIndex);
         w.phaseEndLoop = -1;
         mules.put(tag, w);
         assignMuleToNearestPatch(w);
