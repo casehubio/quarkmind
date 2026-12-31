@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Order of work,** before the ladder from the top: what rungs 2 and 3 wait for: **#857** (the order in which SC2 handles its units, and the seed; no rung of its own: what is known stands in physics doc §1b), **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
+- **Order of work,** before the ladder from the top: what rungs 2 and 3 wait for: **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
 - **Walking.** The game walks by SC2's path finder. One worker alone is exact to and from all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). The walks still wrong each have a named fault (tables below, rung 1p). All but P6 point, P7 top, P0 gap and nexus side are set aside until there is new evidence.
 - **The game start with 12 workers.** Given the order SC2 handled its workers in, which the recordings have, all 12 (bottom base) and 11 of 12 (top base) stand where SC2's do for 500 loops. The one left takes another way round, fault G1. With the emulator's own shuffle this hangs on its seed, because two workers land at P4 on one loop: over the seeds 42 to 51 the top base has 5094 or 5547 of 6000 loops right, the bottom base 5094 or 6000 (`GameStartTest`). That is why #857 comes before rungs 2 and 3.
 - **8, 16, 24 and 36 workers** are recorded, not compared loop by loop yet (boxes under rungs 3 and 4).
@@ -345,7 +345,8 @@ What SC2 does and we do not know. Each belongs to a rung and waits for it.
 | What lets go of P4's corner points between 1134 and 1222 fp, and of P2's up to 670 fp (chunk P) | 1p |
 | When SC2 cuts a step made too long by a push back to 720 fp and when it halves it, after a step without a push (chunk G2c) | 1p |
 | Which way the mesh is cut on another map | 9 |
-| Which random numbers toss the coin that orders SC2's unit list. Known: a fixed seed repeats it, and how the list changes from loop to loop (physics doc §1b, #857) | 2 |
+| How the game's seed becomes the start number of the generator that orders SC2's unit list. The generator itself is known and held (Warcraft III's, physics doc §1b, #857); three start numbers are known, no function gives them (#938) | 2 |
+| What draws the pairs of random numbers in the unit list, 13 to 16 in 600 loops. Not fidget timers of the starting probes, not the formula 160 + ((number × 321) >> 32), not all 32 units that can fidget; still open: a subset of them, another timer rule, another timed behaviour (#934, its "What to do") | 2 |
 | What makes a worker leave with 24 loops or fewer left, 21 times (S1 above) | 2 |
 | How long a mined patch is remembered: shown up to 93 loops (#854) | 3 |
 | How much a blocked line counts in the choice of a patch (on the top base it changes at the same position, on the bottom base it was never seen to) | 3 |
