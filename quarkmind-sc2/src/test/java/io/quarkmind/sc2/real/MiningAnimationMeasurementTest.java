@@ -43,9 +43,7 @@ class MiningAnimationMeasurementTest {
         transport.botRaceStr = "PROTOSS";
         transport.connectRetryCount = 60;
         transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        launch(transport);
 
         MiningTracker tracker = new MiningTracker(transport);
         transport.runGameLoop(tracker);
@@ -56,7 +54,18 @@ class MiningAnimationMeasurementTest {
         }
 
         tracker.printResults();
-        transport.shutdown();
+    }
+
+    /** The game loop ends SC2 when it ends. Before it runs nobody does, and connect() has started SC2 already. */
+    private static void launch(final QuarkusSC2Transport transport) {
+        try {
+            transport.connect();
+            transport.createGame();
+            transport.joinGame();
+        } catch (RuntimeException e) {
+            transport.shutdown();
+            throw e;
+        }
     }
 
     @org.junit.jupiter.api.Tag("sc2")
@@ -73,9 +82,7 @@ class MiningAnimationMeasurementTest {
         transport.botRaceStr             = "PROTOSS";
         transport.connectRetryCount      = 60;
         transport.connectRetryIntervalMs = 5000;
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        launch(transport);
 
         DepletionTracker tracker = new DepletionTracker(transport);
         transport.runGameLoop(tracker);
@@ -86,7 +93,6 @@ class MiningAnimationMeasurementTest {
         }
 
         tracker.printResults();
-        transport.shutdown();
     }
 
 

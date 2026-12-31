@@ -8,7 +8,7 @@
 | Walk physics as described before the ladder (#852, #881, #885) | Edge targets, dock direction and the circle are gone from the walk; the step, the outline and the braking rule are exact now |
 | EM as built, and hard gates, before #895 | The rule for two or more workers is in the emulator since #879; the start and the assignment were replaced on rung 1f; the gates were looser than what holds today |
 | Count of walks with a wrong aim, before the mesh | A count from before the walking mesh; `profiler/walk-differences.txt` is the list now |
-| Walk distance baselines as described until 2026-12-25 (last part of this file) | The rows for 16, 24 and 36 workers were called production, but their workers were created at once |
+| Walk distance baselines as described until 2026-12-25 (the part of that name) | The rows for 16, 24 and 36 workers were called production, but their workers were created at once |
 | Remaining fix path (2026-12-13 to 12-17) | Finished or taken over by the ladder |
 | Dual-run table, worker settings and gas workers of November (last part of this file) | Counted with a live enemy, or the setting is gone |
 | Current Accuracy, as of 2026-12-17 | Measured before the exact walk; one explanation in it (uneven spread at 24 workers) did not hold |

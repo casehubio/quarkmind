@@ -42,4 +42,4 @@ A game isn't like that. If one worker picks the wrong patch, it's in somebody el
 
 ![Single walks against a whole game](images/2026-12-31-parts-and-games.svg)
 
-So that's what comes next, ahead of any further rule: take SC2's first loop, let the emulator play on by itself with 8, 12, 16, 24 and 36 workers, and write down the loop where it first differs. The recordings are already there. I expect some of those numbers to be embarrassing. They'll also say which of the faults we know about costs the most, and so far I've been choosing between them by feel.
+So that's what comes next, ahead of any further rule: take SC2's first loop, let the emulator play on by itself with 8, 12, 16, 24 and 36 workers, and write down the loop where it first differs. Most of the recordings are already there. I expect some of those numbers to be embarrassing. They'll also say which of the faults we know about costs the most, and so far I've been choosing between them by feel.

@@ -28,6 +28,19 @@ class MorphInvestigationTest {
         return transport;
     }
 
+    private static QuarkusSC2Transport launch() {
+        QuarkusSC2Transport transport = createTransport();
+        try {
+            transport.connect();
+            transport.createGame();
+            transport.joinGame();
+            return transport;
+        } catch (RuntimeException e) {
+            transport.shutdown();   // connect() has started SC2 already
+            throw e;
+        }
+    }
+
     private static final int CC_TYPE_ID = 18;
     private static final int OC_TYPE_ID = 132;
 
@@ -93,10 +106,7 @@ class MorphInvestigationTest {
     @Test
     void morphUsingQueriedAbilityId_logsActionResult() throws Exception {
         assumeTrue(QuarkusSC2Transport.isSC2Available());
-        QuarkusSC2Transport transport = createTransport();
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        QuarkusSC2Transport transport = launch();
 
         List<String> log = new ArrayList<>();
         log.add("[MorphProbe] strategy: BUILD_BARRACKS_THEN_MORPH");
@@ -219,10 +229,7 @@ class MorphInvestigationTest {
 
 
     private void runProbe(String label, MorphStrategy strategy) throws Exception {
-        QuarkusSC2Transport transport = createTransport();
-        transport.connect();
-        transport.createGame();
-        transport.joinGame();
+        QuarkusSC2Transport transport = launch();
 
         List<String> log = new ArrayList<>();
         log.add("[MorphProbe] strategy: " + strategy);

@@ -73,18 +73,20 @@ class ArrivalDecisionTest {
     }
 
     private final List<WrongPick> wrongPicks = new ArrayList<>();
+    private       int             wrongOfSeveral;   // the order is not on record, the emulator may go to several patches, none is SC2's
 
     /**
      * For the wrong patches of levels C0 to C5: by what SC2's patch and the emulator's differ, counted, by recording, and five in full with
-     * every patch as the worker saw it (from #841, there on recordings with a live enemy). It proves nothing and looks for no rule. It checks
-     * only that it counts each wrong patch the test above counts.
+     * every patch as the worker saw it (from #841, there on recordings with a live enemy). It proves nothing and looks for no rule. Left
+     * out and counted: those where the emulator may go to several patches and none is SC2's. With them it checks that it has each wrong patch of
+     * the list. After a change of a rule it counts first and fails then.
      */
     @org.junit.jupiter.api.Tag("diagnostic")
     @Test
     void wrongPatchesByWhatTheyDifferIn() throws IOException {
-        emDecisionMatchesSC2ArrivalsWithoutAnEnemy();
-        long listed = listed("arrival-differences-noenemy.txt").stream().filter(l -> l.startsWith("patch ") && !l.contains(" or ")).count();
-        assertEquals(listed, wrongPicks.size());
+        AssertionError changed = null;
+        try {emDecisionMatchesSC2ArrivalsWithoutAnEnemy();} catch (AssertionError e) {changed = e;}   // a rule was changed: count first, then say so
+        System.out.printf("left out: %d wrong patches where the recording leaves the emulator several, none of them SC2's%n", wrongOfSeveral);
         List<WrongPick> toAPatch = wrongPicks.stream().filter(w -> w.sc2 >= 0).toList();
         System.out.printf("wrong patches %d, of these SC2 sent to no patch %d%n", wrongPicks.size(), wrongPicks.size() - toAPatch.size());
         print("first difference", toAPatch, WrongPick::firstDifference);
@@ -101,6 +103,15 @@ class ArrivalDecisionTest {
         print("kind of recording", toAPatch, w -> w.file.startsWith("sweep") ? "sweep" : "other");
         print("recording", toAPatch, WrongPick::file);
         toAPatch.stream().filter(w -> !w.file.startsWith("sweep")).limit(5).forEach(ArrivalDecisionTest::print);
+        if (changed != null) {throw changed;}
+        long listed = listed("arrival-differences-noenemy.txt").stream().filter(l -> l.startsWith("patch ")).filter(ArrivalDecisionTest::neverSc2s).count();
+        assertEquals(listed, wrongPicks.size() + wrongOfSeveral);
+    }
+
+    /** A line of the list in which SC2's patch is not among the emulator's. */
+    private static boolean neverSc2s(final String line) {
+        int sc2 = line.indexOf(" SC2="), em = line.indexOf(" EM=");
+        return !List.of(line.substring(em + 4).split(" or ")).contains(line.substring(sc2 + 5, em));
     }
 
     private static void print(final String title, final List<WrongPick> picks, final java.util.function.Function<WrongPick, String> by) {
@@ -258,6 +269,7 @@ class ArrivalDecisionTest {
 
                     boolean onePatch = sentTo.size() == 1;   // SC2 sends it on, so only the ways that do can be SC2's; whether it leaves is counted above
                     picks.computeIfAbsent(name.startsWith("sweep") ? "sweep" : onMap(curr.size()), k -> new Count()).add(onePatch || !sentTo.contains(sc2), sentTo.contains(sc2));
+                    if (!onePatch && !sentTo.contains(sc2)) {wrongOfSeveral++;}
                     if (onePatch && sentTo.get(0) != sc2) {
                         wrongPicks.add(new WrongPick(name, gl, pi, sc2, sentTo.get(0), ws.x, ws.y, ways.stream().filter(way -> way.to() == sentTo.get(0)).findFirst().orElseThrow().seen()));
                     }
