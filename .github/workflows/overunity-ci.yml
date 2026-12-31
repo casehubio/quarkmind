@@ -25,6 +25,9 @@ jobs:
     uses: mdproctor/overunity/.github/workflows/reactor.yml@main
     with:
       build_mode: ${{ github.event.client_payload.build_mode || inputs.build_mode || 'full' }}
+      # The web page is not built here: the package it needs, casehub-pages-npm, comes empty from casehub-all.
+      # When casehubio/casehub-all#20 is mended, delete these three lines, so that a broken page is noticed again.
+      build_args: "-Dquarkus.quinoa=false"
       source_run_id: ${{ github.event.client_payload.source_run_id || '' }}
       source_repository: ${{ github.event.client_payload.source_repository || '' }}
     secrets:
