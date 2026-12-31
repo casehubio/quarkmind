@@ -10,6 +10,7 @@
 | Count of walks with a wrong aim, before the mesh | A count from before the walking mesh; `profiler/walk-differences.txt` is the list now |
 | Walk distance baselines as described until 2026-12-25 (last part of this file) | The rows for 16, 24 and 36 workers were called production, but their workers were created at once |
 | Remaining fix path (2026-12-13 to 12-17) | Finished or taken over by the ladder |
+| Dual-run table, worker settings and gas workers of November (last part of this file) | Counted with a live enemy, or the setting is gone |
 | Current Accuracy, as of 2026-12-17 | Measured before the exact walk; one explanation in it (uneven spread at 24 workers) did not hold |
 | §2 Worker movement as a trapezoid (#768, #831) | SC2 changes the speed by exactly 40 fp per loop and brakes by the outline, not by a stopping distance |
 | §3 Mineral mining: gap table, constants, cycle measurements, steering model | The steering model had no basis in SC2 (#826); cycle parts of 20, 42, 7, 2 and 12 loops were wrong; walk targets are no longer edge points |
@@ -1198,3 +1199,57 @@ Removed on the same day because no recorded walk needs them: looking along the l
 Not switched off in this test: letting go early when the way is open, and the clearance of 1024 fp itself. Both rest on their own counts above (76 and 232 decisions; 441 positions).
 
 What this means: the step, the braking, the stop at the outline and the push out are one rule each, without special cases (recorded for Probes on one map; SCV and Drone are rung 10). The choice of corner points is not like that yet: it is a set of observed effects, with different rules for the way out and the way home. SC2 very likely has one path finder. Finding it is rung 1o (#916); a search over the mesh triangles and a funnel is the first candidate, and it must give these effects without being told. Until then the rules above are frozen.
+
+## From the branches of 2026-11-11 and 2026-11-12 (on main since 2026-12-31, #942)
+
+Word for word from commits 18ff746d8 (#612), 46261dea8 (#642) and 6906f5021 (#639), written for the physics document of that time and never on main until now.
+
+### SC2 dual-run calibration results (TorchesAIE_v4, Base96883)
+
+| Baseline | SC2 minerals | EM minerals | Delta | SC2 vespene | EM vespene | Delta |
+|----------|-------------|------------|-------|-------------|------------|-------|
+| 12w Protoss (tick 304) | 3460 | 3459 | **−0.03%** | — | — | — |
+| 12w Terran (tick 304) | 3415 | match | **~0%** | — | — | — |
+| 12w Zerg (tick 304) | 3415 | match | **~0%** | — | — | — |
+| 16w saturation (tick 304) | 4260 | 4539 | +6.6% | — | — | — |
+| 24w saturation (tick 304) | 3725 | diverged tick 62 | — | — | — | — |
+| Gas 3w (tick 304) | 3885 | 4086 | +5.2% | 596 | 644 | +8.1% |
+| Gas 6w (tick 304) | 3430 | — | — | 876 | — | — |
+| MULE isolation (tick 304) | 3415 | diverged tick 25 | — | — | — | — |
+
+12w Protoss: EM now undershoots by 1 mineral (3459 vs 3460, −0.03%). Previously exact match — the worker stagger (#609) introduced a sub-mineral timing shift.
+
+16w gap at 6.6%: root cause is the EM trains 23 Probes (not 16 — continuous to supply cap). EM and SC2 have different Probe arrival timing even at identical per-worker rates. Investigation needed: per-tick Probe count comparison between EM and SC2 baseline.
+
+24w divergence at tick 62: unit count mismatch (units.PROBE expected=15 actual=17). The EM trains Probes faster than SC2 at high saturation, causing the structural divergence before mineral comparison is meaningful.
+
+MULE divergence at tick 25: unit count mismatch (units.SCV expected=12 actual=14). The EM trains SCVs from the start; the SC2 baseline's MULE isolation playbook uses debug API building placement, which interacts differently with the default SCV training queue.
+
+Gas 3w at 8.1% vespene delta: EM over-produces gas. Gas harvest duration (22 loops) absorbs per-cycle overhead, but 3w-per-geyser scheduling produces more gas than SC2's actual animation timing allows.
+
+*Today:* no evidence. SC2's side was recorded with a live enemy, and the emulator has changed since. Today's numbers are pinned in `DualRunCalibrationTest`.
+
+### Worker settings and how they were wired (#642)
+
+```properties
+starcraft.worker.patch-docking-overhead-loops=34.0
+starcraft.worker.patch-distance=7.0
+```
+
+**CDI scope:** `WorkerPhysicsConfig` and `EconomyConfig` are Java records produced via `@Produces @Singleton`. The `@Singleton` pseudo-scope is required — records are final and cannot be proxied by CDI's normal scopes (`@ApplicationScoped`). Fixed in #642.
+
+*Today:* `WorkerPhysicsConfig` and its producer are gone since 466e8e658 (#683), replaced by `PhysicsConfig`. The docking setting lived on there under another name until 1372e138c (#924); neither exists today. For `EconomyConfig` the sentence still holds: `EconomyConfigProducer`.
+
+### Gas workers in tests that replay games (#639)
+
+**Gas worker estimation constant:** `GAS_PER_WORKER_PER_MIN=34` — used in test harnesses to estimate gas worker count from GT vespeneCollectionRate. Calibrated via sweep across 118 oracle replays (#639): income MAPE floors at 15.2% in the 30-44 range; 34 minimises both income MAPE (15.4%) and rate MAPE (25.1%). Previous value (54) caused systematic worker under-estimation and added ~5% unnecessary rate error.
+
+| Field | MAPE | SC2 | Standing |
+|---|---|---|---|
+| vespeneCollectionRate | 25.1% | — | At structural floor — GAS_PER_WORKER_PER_MIN recalibrated 54→34 (#639) |
+
+| Test | What it measures | How to run |
+|---|---|---|
+| VespeneRateDecompositionTest | Vespene rate MAPE decomposition (income vs algorithm) + GAS_PER_WORKER_PER_MIN sweep | `-Pdiagnostic` |
+
+*Today:* the constant is 38.0 in all these tests but `VespeneRateDecompositionTest`, which still sweeps it. See `docs/benchmarks/economy-structural-floor.md`, paragraph 10.

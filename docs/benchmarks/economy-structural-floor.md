@@ -146,6 +146,42 @@ Per-loop acceleration model (#574) halved standalone mineral collection rate. mi
 **Affected fields:** mineralsCurrent, vespeneCurrent, mineralsCollectionRate, vespeneCollectionRate
 **Status:** Filed as #578. Tracker-driven mode unaffected (GT economy syncs mask the regression).
 
+### 10. Gas worker estimation constant recalibration (#639)
+
+*Written on 2026-11-12, on main since 2026-12-31 (#942), word for word. The numbers are those of the emulator of that day. The tests that replay games use 38.0, set by ae5078216 on another branch at the same time; only `VespeneRateDecompositionTest` uses 34.0. Both lie on the flat part of the table. Counted on 118 replays of real games, with live enemies: it says how well a test estimates, nothing about a rule of SC2.*
+
+`GAS_PER_WORKER_PER_MIN=54` systematically under-estimated gas worker counts — dividing GT rate by 54 produced fewer workers than reality (actual per-worker rate is ~34 gas/min). VespeneRateDecompositionTest sweep across 118 oracle replays:
+
+| Constant | Income MAPE | Rate(EMA) MAPE | Rate(SW) MAPE | Income Bias |
+|----------|-------------|----------------|---------------|-------------|
+| 30       | 15.7%       | 25.3%          | 25.7%         | -9.9        |
+| 34       | 15.4%       | 25.1%          | 26.3%         | -18.7       |
+| 38       | 15.2%       | 25.3%          | 25.9%         | -36.9       |
+| 54       | 17.7%       | 30.3%          | 30.3%         | -114.2      |
+
+**Key findings:**
+1. Income MAPE floors at ~15.2% regardless of constant (30-44 range) — structural, from per-worker gas harvest physics approximation
+2. Rate MAPE floors at ~25% — EMA vs SimpleWindow makes negligible difference at 7-min; both algorithms hit the same floor
+3. The EMA algorithm is NOT the root cause — confirmed by VespeneRateDecompositionTest showing Rate(EMA) ≈ Rate(SW)
+4. Constant of 54 added ~5% unnecessary error above the structural floor
+
+**Fix:** Recalibrated to 34 in all test harness code.
+
+**Remaining structural floor (~25% vespeneCollectionRate MAPE) sources:**
+- Per-worker gas harvest cycle approximation (concurrent geyser access model)
+- Integer worker count rounding (GT rate / constant → nearest integer)
+- PlayerStatsEvent 160-loop reporting cadence mismatch
+
+**Status:** Fixable portion resolved. Remaining 25% is structural floor.
+
+In the two tables above, the row for the gas rate became (they still show the state of 2026-11-08):
+
+| Field | MAPE | Floor | Left to improve | Why |
+|---|---|---|---|---|
+| vespeneCollectionRate | 25.1% | ~25% | ~0% | At floor — gas worker constant recalibrated (#639), remaining error structural (§10) |
+
+and among the fields that can still be improved: `vespeneCollectionRate / 25.1% / ~25% / At structural floor (#639)`
+
 ---
 
-Refs #534, #559, #560, #563, #564, #566, #569, #576, #578
+Refs #534, #559, #560, #563, #564, #566, #569, #576, #578, #639
