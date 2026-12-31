@@ -50,7 +50,7 @@ The main tests by category (not exhaustive: about 530 test files exist) and how 
 
 **Playbook calibration tests** (plain JUnit, economy validation):
 - `SC2PlaybookCalibrationTest` — runs economy-only and mechanic-specific playbooks (19 total, all races) against EmulatedGame; asserts unit/building/upgrade counts at tick checkpoints
-- `SC2DeliveryHandlerTest` — unit tests for six of the ten playbook actions (train, build, morph, ability, calldown, assert); research, kill, spawn and move have none here
+- `SC2DeliveryHandlerTest` — unit tests for seven of the ten playbook actions (train, build, research, morph, ability, calldown, assert); kill, spawn and move have none here
 - `ProtossRaceModelChronoTest`, `TerranRaceModelMuleTest`, `EmulatedGameChronoTest`, `ZergParallelTrainingTest` — race-specific ability and physics tests
 - Run with: `mvn test -pl quarkmind-sc2 -Dtest=SC2PlaybookCalibrationTest`
 

@@ -182,7 +182,7 @@ class SC2DeliveryHandlerTest {
         assertThat(outcome.toString()).contains("rejected by the game");
     }
 
-@Test
+    @Test
     void morphAction_buildingMorph_noSourceBuilding_fails() {
         rich();
         var outcome = handler.execute("morph-0", Map.of("action", "morph", "morph", "Lair", "source", "HATCHERY"), null);   // Protoss has no Hatchery
@@ -190,7 +190,7 @@ class SC2DeliveryHandlerTest {
         assertThat(outcome.toString()).contains("rejected by the game");
     }
 
-@Test
+    @Test
     void morphAction_unitMorph_noSourceUnit_fails() {
         rich();
         var outcome = handler.execute("morph-0", Map.of("action", "morph", "morph", "Baneling", "source", "ZERGLING"), null);   // nor a Zergling
@@ -198,7 +198,7 @@ class SC2DeliveryHandlerTest {
         assertThat(outcome.toString()).contains("rejected by the game");
     }
 
-@Test
+    @Test
     void morphAction_buildingMorph_succeeds() {
         game.setPlayerRaceModel(io.quarkmind.sc2.emulated.RaceModelFactory.forRace(io.quarkmind.domain.Race.ZERG));
         game.reset();
@@ -209,7 +209,75 @@ class SC2DeliveryHandlerTest {
         assertThat(outcome.result()).containsEntry("morph", "Lair");
     }
 
-/** Enough of everything, so that only a missing source can be the reason for a refusal. */
+    @Test
+    void researchAction_saysThatItStarted() {
+        game.debugCreateBuilding(io.quarkmind.domain.BuildingType.FORGE, new io.quarkmind.domain.Point2d(20, 20));
+        rich();
+        var outcome = research("PROTOSS_GROUND_WEAPONS_1");
+        assertThat(outcome.success()).isTrue();
+        assertThat(outcome.result()).containsEntry("started", true);
+    }
+
+    @Test
+    void researchAction_withoutEnoughGas_waitsAndStartsLater() {
+        game.debugCreateBuilding(io.quarkmind.domain.BuildingType.FORGE, new io.quarkmind.domain.Point2d(20, 20));
+        rich();
+        game.setVespeneForHarness(0);
+        waitsAndStartsLater();
+    }
+
+    @Test
+    void researchAction_withoutEnoughMinerals_waitsAndStartsLater() {
+        game.debugCreateBuilding(io.quarkmind.domain.BuildingType.FORGE, new io.quarkmind.domain.Point2d(20, 20));
+        rich();
+        game.setMineralsForHarness(0);
+        waitsAndStartsLater();
+    }
+
+    /** It waits on purpose (#482), but the step says so. */
+    private void waitsAndStartsLater() {
+        var outcome = research("PROTOSS_GROUND_WEAPONS_1");
+        assertThat(outcome.success()).isTrue();
+        assertThat(outcome.result()).containsEntry("started", false);
+        rich();
+        game.processDeferredResearchIntents();
+        assertThat(game.snapshot().minerals()).isEqualTo(900);
+        assertThat(game.snapshot().vespene()).isEqualTo(900);
+    }
+
+    @Test
+    void researchAction_alreadyDone_fails() {
+        game.debugCreateBuilding(io.quarkmind.domain.BuildingType.FORGE, new io.quarkmind.domain.Point2d(20, 20));
+        rich();
+        research("PROTOSS_GROUND_WEAPONS_1");
+        int ticks = SC2Data.upgradeTimeInLoops(io.quarkmind.domain.UpgradeType.PROTOSS_GROUND_WEAPONS_1) / SC2Data.LOOPS_PER_TICK + 2;
+        for (int i = 0; i < ticks; i++) {game.tick();}
+        assertThat(game.snapshot().playerUpgrades()).contains("ProtossGroundWeaponsLevel1");
+        var outcome = research("PROTOSS_GROUND_WEAPONS_1");
+        assertThat(outcome.success()).isFalse();
+        assertThat(outcome.toString()).contains("already researched");
+    }
+
+    @Test
+    void researchAction_ofAnotherRace_fails() {
+        rich();
+        var outcome = research("ZERGLING_SPEED");   // Protoss never has a Spawning Pool
+        assertThat(outcome.success()).isFalse();
+        assertThat(outcome.toString()).contains("SPAWNING_POOL");
+    }
+
+    @Test
+    void everyUpgradeIsResearchedInABuildingOfSomeRace() {
+        for (var upgrade : io.quarkmind.domain.UpgradeType.values()) {
+            assertThat(SC2Data.researchedAt(upgrade).race()).as(upgrade.name()).isNotNull();
+        }
+    }
+
+    private io.casehub.pages.playbook.StepOutcome research(final String upgrade) {
+        return handler.execute("research-0", Map.of("action", "research", "research", upgrade), null);
+    }
+
+    /** Enough of everything, so that nothing else can be the reason for a refusal. */
     private void rich() {
         game.setMineralsForHarness(1000);
         game.setVespeneForHarness(1000);

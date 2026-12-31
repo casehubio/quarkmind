@@ -96,10 +96,27 @@ public class SC2DeliveryHandler implements DeliveryHandler {
         return StepOutcome.ok(stepName, Map.of("building", bt.name()));
     }
 
+    /**
+     * Refused is what can never start: an upgrade that is done, or one of another race. What only lacks minerals, gas or its building waits in the
+     * game and starts when it can (#482); the outcome then says {@code started=false}.
+     */
     private StepOutcome doResearch(String stepName, Map<String, Object> data) {
-        UpgradeType ut = UpgradeType.valueOf((String) data.get("research"));
+        UpgradeType  ut       = UpgradeType.valueOf((String) data.get("research"));
+        BuildingType building = SC2Data.researchedAt(ut);
+        GameState    before   = game.snapshot();
+        if (before.playerUpgrades().contains(ut.pythonName())) {
+            return StepOutcome.fail(stepName, "already researched: " + ut);
+        }
+        if (building.race() != game.playerRaceModel().workerType().race()) {
+            return StepOutcome.fail(stepName, "research of another race: " + ut + " needs " + building);
+        }
         game.applyIntent(new ResearchIntent("pb-playbook", ut));
-        return StepOutcome.ok(stepName, Map.of("upgrade", ut.name()));
+        GameState after   = game.snapshot();
+        boolean   started = before.minerals() != after.minerals() || before.vespene() != after.vespene();   // it is paid for when it starts
+        if (!started) {
+            log.infof("[PLAYBOOK] %s: %s waits for minerals, gas or a free %s", stepName, ut, building);
+        }
+        return StepOutcome.ok(stepName, Map.of("upgrade", ut.name(), "started", started));
     }
 
     private StepOutcome doMorph(String stepName, Map<String, Object> data) {
