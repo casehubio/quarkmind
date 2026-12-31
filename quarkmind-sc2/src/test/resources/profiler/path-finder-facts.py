@@ -334,7 +334,7 @@ def let_go(pf, cases):
         off_p4 = lambda p: math.dist(p, (min(max(p[0], x0), x1), min(max(p[1], y0), y1)))
         if w.patch in (5, 7) and not any(off_p4((x, pf.MIRROR - y if w.bottom else y)) <= LET_GO_NEAR for x, y in w.at[1:]): continue
         n, map_y = pf.net(w.bottom, False, w.patch), lambda y: pf.MIRROR - y if w.bottom else y
-        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
+        boxes = pf.pushing(w)   # what pushes, as in the script and the game, the nexus too (#935)
         for k, a in enumerate(path(pf, w)):
             p, q, v = w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1]) if k else (0, 0)
             at, reach = (p[0], map_y(p[1])), lambda t: pf.next_place(p, v, (t[0] - p[0], map_y(t[1]) - p[1]), q, boxes) == q
@@ -379,7 +379,7 @@ def p2_point(pf, cases):
     for c in {(c.walk.bottom, c.walk.at): c for c in cases if not c.walk.home and (c.source, c.walk.patch) in ((2, 1), (2, 6))}.values():
         w, aims = c.walk, path(pf, c.walk)
         map_y = lambda y: pf.MIRROR - y if w.bottom else y
-        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if i != w.patch]
+        boxes = pf.pushing(w)   # what pushes, as in the script and the game, the nexus too (#935)
         for k in range(1, len(aims) - 1):
             p, q, v, a = w.at[k], w.at[k + 1], (w.at[k][0] - w.at[k - 1][0], w.at[k][1] - w.at[k - 1][1]), aims[k]
             if a[0] != pf.fp(130) - 1280 or abs(a[1] - pf.fp(162) + 573) > 1 or p[0] > pf.fp(130): continue   # those that start on the right are fault G1
@@ -403,7 +403,7 @@ def points(pf, cases):
     for c in cases:
         w = c.walk
         map_y = lambda y: pf.MIRROR - y if w.bottom else y
-        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp(map_y(pf.fp(y)) / 4096 - .5), pf.fp(map_y(pf.fp(y)) / 4096 + .5)) for i, (x, y) in enumerate(pf.PATCHES) if w.home or i != w.patch]
+        boxes = pf.pushing(w)   # what pushes, as in the script and the game, the nexus too (#935)
         for k, a in enumerate(path(pf, w)):
             at = next((n for n, x, y, side in (('P2NE', 132, 162, 1), ('P7SW', 130, 163, -1)) if a[0] == pf.fp(x) + 1280 * side and abs(a[1] - pf.fp(y)) in (905, 906)), None)
             if not k or not at: continue
@@ -453,7 +453,7 @@ def equal(pf, cases):
             if w.bottom and a == (pf.fp(132) + 1280, pf.fp(162) - 905): a = a[0], a[1] - 1
             then = next((t for t in aims[k:] if t != aims[k - 1]), None)
             if then is None or pf.square((p[0], map_y(p[1])), a) != v[0] ** 2 + v[1] ** 2: continue
-            boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp((208 - y if w.bottom else y) - .5), pf.fp((208 - y if w.bottom else y) + .5)) for i, (x, y) in enumerate(pf.PATCHES) if w.home or i != w.patch]
+            boxes = pf.pushing(w)   # what pushes, as in the script and the game, the nexus too (#935)
             reach = lambda t: pf.next_place(p, v, (t[0] - p[0], map_y(t[1]) - p[1]), q, boxes) == q
             if reach(a) != reach(then): (kept if reach(a) else let_go).add((p, v, q))
     wrong = ['equal: SC2 keeps a point exactly as far away as the last step was long: %s' % sorted(kept)] if kept else []
@@ -524,7 +524,7 @@ def too_long(pf, cases):
         v = [(q[0] - p[0], q[1] - p[1]) for p, q in zip(w.at, w.at[1:])]
         near = {k: min(math.dist(w.at[k], z) for z in corners[w.bottom]) for k in range(1, len(v)) if v[k - 1][0] ** 2 + v[k - 1][1] ** 2 > 600 ** 2}
         if not any(d < 1200 for d in near.values()): continue
-        boxes = [(pf.fp(x - 1), pf.fp(x + 1), pf.fp((208 - y if w.bottom else y) - .5), pf.fp((208 - y if w.bottom else y) + .5)) for i, (x, y) in enumerate(pf.PATCHES) if w.home or i != w.patch]
+        boxes = pf.pushing(w)   # what pushes, as in the script and the game, the nexus too (#935)
         aims = [(x, pf.MIRROR - y if w.bottom else y) for x, y in path(pf, w)]
 
         def end(k, how, boxes):

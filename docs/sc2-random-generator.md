@@ -13,6 +13,8 @@ The files are in `quarkmind-sc2/src/test/resources/profiler/random/`:
 | `ListRandom-numbers-seed1-top-a-run1.json`, `ListRandom-numbers-seed2-bot-a-run1.json` | The two games on that map, recorded by `ScriptedMapRecorderTest`, game seeds 1 and 2, without an enemy |
 | `random-table.py` | The derivation: works the table out of the two games and checks it |
 | `random-table.txt` | The table, as `random-table.py` writes it |
+| `list-draw0-seed1-unit-order.json` | SC2's unit list on loops 0 to 168 of a game of seed 1 on a map without the recorder's workers (ListRandom-draw0), taken from a recording without an enemy that lies in `.notes`, not in the repo; `UnitListTossTest` reads it |
+| `quarkmind-sc2/src/main/java/io/quarkmind/sc2/emulated/JassGenerator.java` | The generator in Java, its table copied from `random-table.txt`; `RandomTableTest` holds the two equal |
 
 ## The generator
 
