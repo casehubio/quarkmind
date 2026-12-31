@@ -581,7 +581,7 @@ None. All accountability gaps were closed by L2–L6. C6 validates the closures;
 | L7 Comparison Baseline | Low — documentation and benchmarks only; no production code |
 
 **Known limitations carried forward:**
-- Phase 2 dispatch pending: poc CaseEngine in use; SequenceWorker (engine#484) and `signalAndAwaitSync` (engine#483) not yet wired; benchmark numbers are Phase 1 transitional
+- Phase 2 dispatch pending: poc CaseEngine in use. `signalAndAwaitSync` is wired: `GameTickExecutor` calls it through `QuarkMindCaseHub` (engine#483 closed). SequenceWorker (engine#484, closed in the engine) is not used here yet. Benchmark numbers are Phase 1 transitional
 - C2–C5 §9.3 chapter entries: complete (#198)
 
 **Refs:** §9.4 Layer — Comparison Baseline; `docs/benchmarks/2026-06-16-l7-harness.md`; `docs/benchmarks/2026-06-16-l7-emulated.md`
