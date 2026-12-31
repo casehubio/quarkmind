@@ -194,7 +194,9 @@ IDEAS = {
                                                    'did this until 2026-12-29. Counted where it is asked: one there with 26 or more left.', 1831, 2),
     'its turn: the same without that': ('The same arrivals, however many belong to a patch.', 1833, 0),
     'its turn: leaves when another patch has 3 fewer': ('One there with 25 or fewer left: it leaves when to some other patch at least 3 workers fewer belong than to its own, '
-                                                        'itself counted. That it always stays is wrong on 20 only.', 2402, 187),}
+                                                        'itself counted. That it always stays is wrong on 20 only.', 2402, 187),
+    'its turn: the next one begins at the turn of the miner': ('The one that waits begins when the miner that has finished has its turn, not at its own. The emulator did this '
+                                                               'until 2026-12-31 (#944). Counted where the two decide otherwise.', 0, 16),}
 PLACES = [(125, 165.5), (131, 159.5), (131, 161.5), (126, 166.5), (130, 164.5), (129, 165.5), (132, 160.5), (131, 163.5)]   # p0 to p7, top base
 BY_TAG = {True: [3, 1, 0, 4, 5, 2, 6, 7], False: [3, 2, 4, 1, 6, 7, 5, 0]}   # bottom base or not
 
@@ -275,7 +277,8 @@ def walks_from_the_start(workers, goal, docked):
 
 
 At = collections.namedtuple('At', 'there sent left belong')   # left: loops the one that mines still needs, 0 when nobody does
-Turn = collections.namedtuple('Turn', 'loop worker own to seen perhaps')   # to: the patch it is sent to or None; perhaps: patches somebody may have been sent to
+# to: the patch it is sent to or None; perhaps: patches somebody may have been sent to; late: patches whose miner has finished and has its turn after this one
+Turn = collections.namedtuple('Turn', 'loop worker own to seen perhaps late')
 
 
 def at_their_turn(loops, order, workers, patches, goal, docked, cargo, first=lambda other, me: other < me):
@@ -300,12 +303,15 @@ def at_their_turn(loops, order, workers, patches, goal, docked, cargo, first=lam
             others = [t for t in loops[l] if t != me and t in order[l]]
             if not any(goal(loops[l][t]) == own and docked(loops[l][t]) for t in others): continue
             seen, known = {p: [0, 0, [], sum(home.get((t, l)) == p for t in others)] for p in patches}, True
+            late = set()
             for t in others:
                 q = l if first(order[l][t], order[l][me]) else l - 1
                 if t not in loops[q] or t not in loops[q + 1]: continue
                 now, to = goal(loops[q][t]), goal(loops[q + 1][t])
                 left = next((c - q for c in cargo[t] if c > q), None)
-                if now is not None and left == 1: continue
+                if now is not None and left == 1:
+                    if q < l: late.add(now)
+                    continue
                 if there(t, q) and now == to:
                     known &= left is not None
                     seen[now][0] += 1
@@ -315,7 +321,7 @@ def at_their_turn(loops, order, workers, patches, goal, docked, cargo, first=lam
             at = {p: At(n, s, min(left, default=0), b) for p, (n, s, left, b) in seen.items()}
             perhaps = {goal(loops[l][t]) for t in others if unsure.get(t, 0) >= l}
             also = {p: a._replace(sent=a.sent + 1) if p in perhaps else a for p, a in at.items()}
-            if known and stays_or_leaves(own, at) == stays_or_leaves(own, also): yield Turn(l, me, own, new, at, perhaps)
+            if known and stays_or_leaves(own, at) == stays_or_leaves(own, also): yield Turn(l, me, own, new, at, perhaps, late)
 
 
 def acceptable(a): return not a.sent and (a.there == 0 or a.there == 1 and a.left <= 25)
@@ -332,8 +338,10 @@ def stays_or_leaves(own, seen, dock_only=False, belong=False):
 
 def judge_turns(arrivals, say):
     """The findings "its turn", and the ideas that failed. arrivals: the same ones with one more way to look, as at_their_turn takes it."""
-    for l, _, own, to, seen, perhaps in arrivals(lambda other, me: other < me):
+    for l, _, own, to, seen, perhaps, late in arrivals(lambda other, me: other < me):
         (rule, says), leaves, fine = stays_or_leaves(own, seen), to is not None, [p for p, a in seen.items() if p != own and acceptable(a)]
+        not_begun = stays_or_leaves(own, {p: a._replace(left=0) if p in late and a.there == 1 and a.left == 46 else a for p, a in seen.items()})[1]
+        if not_begun != says: say('idea: its turn: the next one begins at the turn of the miner', not_begun == leaves, l)
         if leaves and fine and not perhaps: say('its turn: to an acceptable patch', to in fine, l)
         say('its turn: ' + rule, says == leaves, l)
         say('idea: its turn: rules', says == leaves, l)

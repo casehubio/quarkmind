@@ -210,7 +210,7 @@ When a worker changes its patch, whether it stays at a taken dock, and which pat
 - A worker that finds the next dock taken too can be sent on again, up to 12 times in one trip on record (`clean-24w-bot-a`, from loop 2618; "sent on 12 times in one trip"). If it stands at that patch already, this comes two loops after the first order ("sent on again").
 - There is no home patch. The next trip goes to the patch mined last ("next trip").
 - There are no slots at a dock. Where a worker stops follows from its own steps ("How a worker walks").
-- A patch is free on the loop its miner has the cargo, though the miner stands there for 8 loops more ("next harvest", "pause"). Whoever landed first mines next ("first come"). One harvest is a loop late, not explained: `production-ramp-36w-bot-a` L2031. A harvest that is broken off keeps nothing ("interrupted harvest"). All lengths: §3.
+- A patch is free on the loop its miner has the cargo, though the miner stands there for 8 loops more ("next harvest", "pause"). Whoever landed first mines next ("first come"). It begins at its own turn on that loop, also when the miner has its turn later (#944; against it: "its turn: the next one begins at the turn of the miner", 0 of 16). One harvest is a loop late, not explained: `production-ramp-36w-bot-a` L2031. A harvest that is broken off keeps nothing ("interrupted harvest"). All lengths: §3.
 
 **Stay or leave**
 
@@ -442,7 +442,7 @@ What is measured, by which test, and what the test pins. Nothing here is tuned. 
 | One worker alone, whole cycles | `LiveWorkerCycleTest` | exact on all 8 patches of both bases |
 | Stay or leave at a taken dock | `ArrivalDecisionTest#emDecisionMatchesSC2ArrivalsWithoutAnEnemy` | 22 of 12790 differ, 72 more are not known; listed in `arrival-differences-noenemy.txt` |
 | Which patch a worker is sent on to | the same | 161 of 4455 differ, 242 more are not known |
-| Whole games from the first loop, in SC2's order of handling | `WholeGameTest#theFirstLoopThatDiffers` | 8 workers, both bases, loops 47 to 845: every worker on SC2's place on every loop, 6392 of 6392 each, with cargo and without as SC2's |
+| Whole games from the first loop, in SC2's order of handling | `WholeGameTest#theFirstLoopThatDiffers` | 8 workers, both bases, loops 47 to 845: every worker on SC2's place on every loop, 6392 of 6392 each, with cargo and without as SC2's. 16 workers, two launches on each base, loops 47 to 1145: three games equal, 17584 of 17584 places each. The fourth and the nine with 24 and 36 workers differ from some loop on, from 53 to 490: ladder, table "Whole games" |
 | The start with 12 workers, in SC2's order of handling | `GameStartTest#afterTheFirstWalkMostWorkersAreExactAndTheOthersGoElsewhere` | equal on 6000 of 6000 worker loops (bottom base) and 5547 of 6000 (top base: one worker goes round P6 the other way, rung 1p) |
 | The same in the emulator's own order | `GameStartTest#whoOfTwoThatLandTogetherIsSentOnHangsOnTheSeed` | those numbers or 5094, by the seed |
 | Minerals of 12 workers, tick by tick | `DualRunCalibrationTest#mineralsInTheFirst40Ticks` | all 40 ticks equal with the emulator's seed 42; with most other seeds one tick differs (#857) |
@@ -459,8 +459,8 @@ What is measured, by which test, and what the test pins. Nothing here is tuned. 
 | 12w Protoss | 12 | 3415 | 3415 | 0 |
 | 12w Terran | 12 | 3415 | 3415 | 0 |
 | 12w Zerg | 12 | 3460 | 3410 | −1.4% |
-| 16w | 23 | 4345 | 4615 | +6.2% |
-| 24w | 31 | 4065 | 4245 | +4.4% |
+| 16w | 23 | 4345 | 4590 | +5.6% |
+| 24w | 31 | 4065 | 4260 | +4.8% |
 | 32w | 36 | 3725 | 3785 | +1.6% |
 | 40w | 36 | 3705 | 3285 | −11.3% |
 | MULE (`cal-mule-isolation`) | 36 and a MULE | 3555 | 3475 | −2.3% |
@@ -534,7 +534,7 @@ SC2 has two sources of chance ([PySC2](https://github.com/google-deepmind/pysc2/
 
 **The emulator** shuffles its mineral workers and its gas workers on every loop (`Random(42)` in `WorkerSimulation`, #634). `setSeed()` gives another order; `WorkerSimulation.turnOrder` lets it follow a recorded one; `JassGenerator.toss()` is SC2's rule, but only tests use it: the emulator does not follow SC2's list yet. On any single loop the shuffle has the same odds as SC2's rule: of two workers either is first with 1/2, whatever the order was before, and with more every order has the same share in the long run (worked out by going through all tosses of 2, 3 and 4 units; no test holds it). Only the step from one loop to the next differs: with three units 2 of the 6 orders cannot come next.
 
-**24-worker comparison (#857, 2026-12-30).** The emulator with the recorded turn order and SC2's starting positions against `profiler/noenemy/clean-24w-early-seed1-top-a-run1.json`: `EarlyMiningComparisonTest`, a diagnostic (`-Pdiagnostic`), prints the mean and the largest error in tiles and asserts no number, so no count is held here. The one start that was wrong was the push off the nexus (#935, `docs/sc2-path-finder.md`). The recording is held since 2026-12-31 (`path-finder-recordings.txt`, #944): 7 of its walks are wrong, all sent on by SC2, each with a named fault (`path-finder-open.txt`).
+**24-worker comparison (#857, 2026-12-30).** The emulator with the recorded turn order and SC2's starting positions against `profiler/noenemy/clean-24w-early-seed1-top-a-run1.json`: `EarlyMiningComparisonTest`, a diagnostic (`-Pdiagnostic`), prints the mean and the largest error in tiles and asserts no number, so no count is held here. `WholeGameTest` now plays the same recording and holds the first loop that differs, 446. The one start that was wrong was the push off the nexus (#935, `docs/sc2-path-finder.md`). The recording is held since 2026-12-31 (`path-finder-recordings.txt`, #944): 7 of its walks are wrong, all sent on by SC2, each with a named fault (`path-finder-open.txt`).
 
 **Two fresh games must be the same (#843).** Same JVM, same seed, same orders: same result on every loop. *Held by* `TwoFreshGamesTest`. The rule for the code: never go through the values or keys of an `IdentityHashMap`, nor through a `HashMap` or `HashSet` whose keys have no `hashCode()` of their own, where the order reaches the state of the game. Use the source list, a `LinkedHashMap`, or sort. So `NavMeshBuilder` collects its triangles from the list of the triangulator, not from its map.
 

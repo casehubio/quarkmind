@@ -86,6 +86,17 @@ class SeenAtItsTurnTest {
     }
 
     /**
+     * {@code gather-24w-p0-long-top-b}, loop 247: the cargo comes on this loop. The one that waits has its turn first and begins, 46 loops left; then
+     * one lands and leaves; the miner that has finished has its turn last. A harvest begins at the turn of the one that begins it.
+     */
+    @Test
+    void oneThatHasBegunBeforeTheMinersTurnIsNotWaitedFor() throws IOException {
+        assertThat(targetsAround("gather-24w-p0-long-top-b", 247, 4356571138L)).as("SC2: it leaves").hasSize(2);
+
+        assertThat(patchBehindTwo(false, new int[][]{{513896, 674363}, {513579, 674380}, {514188, 674325}}, 0, List.of("waits", "lands", "mines"))).isNotZero();
+    }
+
+    /**
      * {@code x25-top-d}, loop 227. Three belong to patch 7: one has just finished, one waits, and one walks there from the nexus. The last does not
      * count, so 7 has one worker with 0 loops left, like any other acceptable patch. It is the nearest of them, and SC2 sends the worker there.
      */
@@ -105,10 +116,13 @@ class SeenAtItsTurnTest {
         assertThat(WorkerSimulation.evaluateArrival(new io.quarkmind.domain.Point2d(522826 / 4096f, 676415 / 4096f), 6, patches).targetPatchIndex()).isEqualTo(7);
     }
 
-    /** All at patch 0, on SC2's places: one mines, one waits, and one lands that many loops before the cargo. They have their turns in the order "mines, lands, waits". */
     private static int patchBehindTwo(final boolean bottom, final int[][] places, final int left) {
-        List<String>     order = List.of("mines", "lands", "waits");
-        WorkerSimulation sim   = new WorkerSimulation();
+        return patchBehindTwo(bottom, places, left, List.of("mines", "lands", "waits"));
+    }
+
+    /** All at patch 0, on SC2's places: one mines, one waits, and one lands that many loops before the cargo. They have their turns in the given order. */
+    private static int patchBehindTwo(final boolean bottom, final int[][] places, final int left, final List<String> order) {
+        WorkerSimulation sim = new WorkerSimulation();
         sim.onTownHallCompleted("nexus", TorchesAIE.nexus(bottom), TorchesAIE.patches(bottom));
         sim.onInitialWorkers(order, TorchesAIE.nexus(bottom), "nexus");
         sim.turnOrder = workers -> workers.sort(Comparator.comparingInt(w -> order.indexOf(w.tag)));

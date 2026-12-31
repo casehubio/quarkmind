@@ -9,7 +9,8 @@
 - **Order of work,** before the ladder from the top: first **#944** (play whole games of 8 to 36 workers loop by loop, with SC2's order, and hold the first difference: it shows which fault costs most), then **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#904** (rung 4, 24 and 36 workers), **#940** and **#900** (rung 1k, where a new worker appears and its way from there), **#945** (the engine orders its workers by SC2's coin toss), then gas (**#901**, **#905**), then the ladder from the top. #944 and #945 have no rung of their own. Nor have these, which rung 11 needs: **#918** (train times, saving for a Hatchery: physics doc §9), **#929** and **#943** (research paid for twice).
 - **Walking.** The game walks by SC2's path finder. One worker alone is exact to and from all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). The walks still wrong each have a named fault (tables below, rung 1p). All but P6 point, P7 top, P0 gap and nexus side are set aside until there is new evidence.
 - **The game start with 12 workers.** Given the order SC2 handled its workers in, which the recordings have, all 12 (bottom base) and 11 of 12 (top base) stand where SC2's do for 500 loops. The one left takes another way round, fault G1. With the emulator's own shuffle this hangs on its seed, because two workers land at P4 on one loop: over the seeds 42 to 51 the top base has 5094 or 5547 of 6000 loops right, the bottom base 5094 or 6000 (`GameStartTest`). A recorded order removes it: rungs 2 and 3 are compared on recordings that hold SC2's list. To foretell the list without a recording needs the start number (#938) and the pairs of draws (#934); no rung waits for them.
-- **Whole games, loop by loop** (#944, `WholeGameTest`): with 8 workers, all sent to P0 at once, every worker stands where SC2's does on all 799 loops, on both bases. SC2 sends 7 of them on at the start, then each has a patch alone, so this says little about crowds. Two launches on each base without SC2's order (`debug-create-8w-far-*`, `debug-create-8w-mid-*`) cannot be played. 16, 24 and 36 workers are recorded, not compared yet (boxes under rungs 3 and 4).
+- **Whole games, loop by loop** (#944, `WholeGameTest`): with 8 workers, all sent to P0 at once, every worker stands where SC2's does on all 799 loops, on both bases. SC2 sends 7 of them on at the start, then each has a patch alone, so this says little about crowds. Two launches on each base without SC2's order (`debug-create-8w-far-*`, `debug-create-8w-mid-*`) cannot be played. With 16 workers, two launches on each base, 1099 loops, three of four games are equal on every loop. With 24 and 36 none is. What breaks each game first is in the table "Whole games" below; most often it is a blocked line, #927, the next in the order of work.
+- **Found by it and mended:** a worker that waits begins its harvest at its own turn, as soon as the miner has finished. The emulator let it begin at the turn of that miner, so one that landed in between could go the wrong way: SC2 was against it 16 of 16 times.
 - **Found by it and mended:** the emulator paid for a delivery on the loop of the landing, SC2 pays one loop later. With 12 workers, Protoss and Terran, the minerals after 304 ticks are now SC2's 3415, with every seed tried.
 - **Evidence.** Only recordings without an enemy count, at any loop (see "How to work"). They lie in `profiler/noenemy/`; the path finder's gate and the tests of the game code read all of them.
 - **What holds it.** Every finding is a check and every failed idea is code: `path-finder-facts.py`, `decision-facts.py`, `path-finder-ideas.py`. Which test holds which rule: "Settled rules and the tests that hold them", physics doc §0.
@@ -41,6 +42,21 @@
 | pushed | P1 to P7: right after a push off P2 SC2 lets go of its upper left corner point, the last one, 1024.18 fp away; without a push it keeps points as near (#936) | 1 | 1 | set aside |
 | **All** | 19119 of 19416 recorded walks are exact | **297** | **2168** | |
 <!-- end of progress -->
+
+**Whole games.** The first loop on which a worker stands elsewhere than SC2's, with SC2's order of handling from the recording. After its first difference a game says nothing more. `WholeGameTest` holds the games and fails when a line here is missing or names another loop. The five games without a difference are not listed: `debug-create-8w-bot-a` and `-top-a`, `gather-16w-p0-long-bot-a`, `-bot-b` and `-top-b`. Every fault was known before: from `arrival-differences-noenemy.txt` and `path-finder-open.txt`, the last two by the same walk in `debug-create-36w-top-a`.
+
+| Game | First loop | What goes wrong | Fault |
+|---|---|---|---|
+| `gather-16w-p0-long-top-a` | 215 | sent from P3 to P4, by SC2 to P2 | a blocked line, #927 |
+| `gather-24w-p0-long-top-a` | 227 | sent from P2 to P7, by SC2 to P4 | a blocked line, #927 |
+| `gather-24w-p0-long-bot-a` | 248 | sent from P7 to P1, by SC2 to P0 | a blocked line, #927 |
+| `gather-36w-p0-long-bot-a` | 270 | sent from P4 to P6, by SC2 to P3 | a blocked line, #927 |
+| `gather-24w-p0-long-bot-b` | 406 | leaves at once, in SC2 one loop later | SC2's order comes a loop late, cause not known, #902 |
+| `gather-24w-p0-long-top-b` | 490 | one step on the way from P2 to P6 | G2c |
+| `clean-24w-early-seed1-top-a` | 446 | one step on the way from P2 to P1 | P2 point |
+| `gather-36w-p0-long-bot-b` | 298 | one step on the way from P4 to P6 | 1 fp |
+| `gather-36w-p0-long-top-a` | 53 | the first way to P0, up to 26 fp off | nexus side |
+| `gather-36w-p0-long-top-b` | 53 | the same worker, the same way | nexus side |
 
 **Decisions, rungs 2 to 4.** The levels above are about walking. These are about staying, leaving and the choice of patch, smallest scenario first. `ArrivalDecisionTest` holds the table: it fails when a number here is not the one of today. A new kind of recording gets a level of its own.
 
@@ -174,6 +190,7 @@ What SC2 does is counted by `decision-facts.py` ("its turn: ..."); where the emu
 - [x] The emulator's rule "not to a patch with more workers in total" is out (#925): SC2 has none
 - [x] 25 loops left (S2): nothing differs. Some are not known; the game follows a recorded order; SC2's generator is known (#857), its start number and the pairs of draws are not (#938, #934)
 - [x] 26 or more left (S3): nothing differs, some are not known
+- [x] (#944) A waiting worker begins its harvest at its own turn, not at the turn of the miner that has finished (`SeenAtItsTurnTest#oneThatHasBegunBeforeTheMinersTurnIsNotWaitedFor`)
 - [ ] 24 or fewer left (S1): in all 21 cases SC2 leaves for a patch without a worker. "Leave when three belong to the own patch and none to another" is **no rule**: in that situation SC2 leaves 18 times and stays 51 times (`decision-facts.py`, "against a patch without a worker"). A difference of three is none either ("4 against 1" stays, 123 of 123). What decides is not known; time seems to play a part
 - [ ] Two or more at the patch (S4), 1 differs: `production-ramp-36w-top-a` L5035. SC2 stays, although another patch has fewer
 
@@ -188,7 +205,8 @@ The rules of the choice: physics doc §0, "Which patch it goes to"; the checks: 
 - [ ] **Levels C2 to C5, one at a time.** Every wrong choice left gets a named kind, as the walks have
 - [ ] Empty dock first: the one choice against it, `production-ramp-36w-bot-a` L2232
 - [x] (#944) 8 workers from the first loop of `debug-create-8w-bot-a` and `-top-a`, with SC2's order: equal on every loop (`WholeGameTest`)
-- [ ] (#944) The same with 16, `gather-16w-p0-long` (both bases, no enemy, with SC2's order). `gate1-8w-*` and `gate1-12w-*` do not have SC2's order. SC2's workers were created at once there, not by production; today's comparison of mean walks starts from other places
+- [x] (#944) The same with 16, `gather-16w-p0-long`: held by `WholeGameTest`, three of four games equal on every loop
+- [ ] The fourth, `gather-16w-p0-long-top-a`, breaks at a blocked line (table "Whole games"). `gate1-8w-*` and `gate1-12w-*` do not have SC2's order. SC2's workers were created at once there, not by production; today's comparison of mean walks starts from other places
 - [ ] Which patch a leaving worker takes, one leave at a time
 - [ ] Chains of two and more
 - [ ] (#944) The start with 12 workers over whole games. With SC2's order there are only the first 500 loops (`start-12w-*`, held by `GameStartTest`) and `mineral-12w-bot-a`, which begins in mid-game and has the bottom base only: more needs a new recording
@@ -196,7 +214,8 @@ The rules of the choice: physics doc §0, "Which patch it goes to"; the checks: 
 
 **4 — #904: Match SC2 at 24 and 36 workers, where being sent on cascades**
 
-- [ ] (#944) Start the emulator with the workers, places and order of `gather-24w-p0-long` and `gather-36w-p0-long` (both bases, no enemy) on their first loop, and compare loop by loop, first difference first. Two launches from one start part on loops 61 to 91, because SC2's unit list differs from seed to seed, so the recorded order is needed (#938, #934)
+- [x] (#944) Start the emulator with the workers, places and order of `gather-24w-p0-long` and `gather-36w-p0-long` (both bases, no enemy) and of `clean-24w-early-seed1-top-a` on their first loop, and compare loop by loop: `WholeGameTest`, table "Whole games"
+- [ ] Mend what breaks these nine games first, in the order of that table. Two launches from one start part on loops 61 to 91, because SC2's unit list differs from seed to seed, so the recorded order is needed (#938, #934)
 - [x] When SC2 stays at a dock with two or more workers: when no other patch has fewer, at the dock and sent there (rung 2)
 - [ ] Share of trips sent on. SC2's: `decision-facts.py`, "sent on during a trip"
 - [ ] Workers per patch, SC2 against the emulator. SC2 without an enemy is nearly even: 24 workers on 8 patches, counted by the patch each was sent to last, stand 3 on each (`clean-24w-bot-a`) and 4, 3, 3, 3, 3, 3, 3, 2 (`clean-24w-top-a`). No test holds these numbers
@@ -266,7 +285,7 @@ The rules of the choice: physics doc §0, "Which patch it goes to"; the checks: 
 - [ ] The first 40 ticks with 12 workers: all 40 have SC2's minerals, but only with 2 of the emulator's seeds 42 to 49; with the other 6 one tick differs, until the emulator follows SC2's order: the recorded one, or one foretold once the start number and the pairs are known (#938, #934) (`DualRunCalibrationTest#mineralsInTheFirst40Ticks`)
 - [x] (#944) Pay for a delivery on SC2's loop: the one after the landing, on which the cargo goes too (`LiveWorkerCycleTest#paysOnTheLoopAfterTheLanding`)
 - [ ] The same for gas and for a MULE: the emulator pays both on the landing. Look SC2's loop up in the gas recordings; a MULE needs a recording (#939)
-- [ ] With 23 and 31 workers the emulator earns 6.2% and 4.4% too much. Not to be tuned: who is sent on, and where to, rungs 2 to 4
+- [ ] With 23 and 31 workers the emulator earns 5.6% and 4.8% too much. Not to be tuned: who is sent on, and where to, rungs 2 to 4
 - [ ] On made-up bases, and in tests with their own patches, the four small patches hold 750 minerals and the others 1500; in SC2 900 and 1800 (`decision-facts.py`, "minerals")
 - [ ] Own build times, one base (`cal-single-base-probes`): SC2 3695. The emulator's total is only printed; pin it
 - [ ] Two bases, all three races. The second town hall of today's recordings does not stand at a mineral line: record them again at the real natural base

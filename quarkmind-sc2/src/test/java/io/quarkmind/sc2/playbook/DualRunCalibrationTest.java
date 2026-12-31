@@ -617,8 +617,8 @@ class DualRunCalibrationTest {
                 cal-mineral-baseline-12w: SC2 3415, emulator 3415 3415
                 cal-mineral-baseline-terran: SC2 3415, emulator 3415 3415
                 cal-mineral-baseline-zerg: SC2 3460, emulator 3410 3410
-                cal-mineral-saturated-16w: SC2 4345, emulator 4615 4615
-                cal-mineral-saturated-24w: SC2 4065, emulator 4245 4245
+                cal-mineral-saturated-16w: SC2 4345, emulator 4590 4590
+                cal-mineral-saturated-24w: SC2 4065, emulator 4260 4260
                 cal-mineral-saturated-32w: SC2 3725, emulator 3785 3785
                 cal-mineral-saturated-40w: SC2 3705, emulator 3285 3285
                 cal-mule-isolation: SC2 3555, emulator 3475 3475

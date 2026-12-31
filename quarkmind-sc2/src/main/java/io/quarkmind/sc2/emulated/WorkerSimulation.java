@@ -882,7 +882,6 @@ class WorkerSimulation {
                     w.walkStartLoop   = currentLoop + SimulatedWorker.POST_PICKUP_LOOPS;
                     w.walkToBaseAccum = 0;
                     setTargetWithPathFp(w, depositTargetFp(w));
-                    firstWaitingAt(w.assignedPatch).ifPresent(next -> tryStartMining(next, currentLoop));
                 }
                 return income;
             }
@@ -981,9 +980,12 @@ class WorkerSimulation {
                       .min(Comparator.comparingDouble(w -> w.landedLoop));
     }
 
-    /** Starts the harvest when the patch is free and nobody stands there who landed earlier. */
+    /**
+     * Starts the harvest when the patch is free and nobody stands there who landed earlier. It is free on the loop on which the miner gets its cargo,
+     * also when that one has its turn later: until then both are listed as miners.
+     */
     private void tryStartMining(SimulatedWorker w, double currentLoop) {
-        if (w.assignedPatch.miners.size() >= MineralPatch.MAX_MINERS) {return;}
+        if (w.assignedPatch.miners.stream().anyMatch(miner -> currentLoop < miner.phaseEndLoop)) {return;}
         if (firstWaitingAt(w.assignedPatch).filter(first -> first.landedLoop < w.landedLoop).isPresent()) {return;}
         WorkerPhase from = w.waitingSinceLoop > 0 ? WorkerPhase.WAITING_FOR_PATCH : WorkerPhase.WALKING_TO_PATCH;
         w.assignedPatch.miners.add(w);
@@ -1213,21 +1215,24 @@ class WorkerSimulation {
             MineralPatch p           = patches.get(i);
             double       harvesterLr = 0;   // nobody mines there: the last one has finished or the next has not begun
             boolean      finished    = false;
-            if (!p.miners.isEmpty()) {
-                double left = loopsLeft(p.miners.get(0), currentLoop);
-                finished = left <= 1;       // SC2 shows the cargo one loop after the harvest is over
-                if (!finished && left <= harvestLoops()) {harvesterLr = left;}
+            int          atDock      = 0;
+            for (SimulatedWorker miner : p.miners) {   // two on the loop on which one has finished and the next has begun before that one's turn
+                double left = loopsLeft(miner, currentLoop);
+                if (left <= 1) {   // SC2 shows the cargo one loop after the harvest is over
+                    finished = true;
+                } else {
+                    atDock++;
+                    harvesterLr = left;
+                }
             }
-            int atDock       = 0;
             int totalWorkers = 0;
             int sentThere    = 0;
             for (SimulatedWorker other : workers.values()) {
                 if (other == arrival) {continue;}
                 if (other.assignedPatch == p) {
                     totalWorkers++;
-                    if (p.miners.contains(other)) {
-                        if (!finished) {atDock++;}
-                    } else if (other.waitingSinceLoop > 0) {
+                    if (p.miners.contains(other)) {continue;}   // counted above
+                    if (other.waitingSinceLoop > 0) {
                         atDock++;
                     } else if (other.rerouted) {
                         sentThere++;
