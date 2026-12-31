@@ -55,7 +55,8 @@ public class DroolsDominanceWeightStrategy implements DominanceWeightStrategy {
             instance.fire();
         }
 
-        return applyModifiers(baseline, data.getModifiers());}
+        return applyModifiers(baseline, data.getModifiers());
+    }
 
     static DominanceWeights applyModifiers(DominanceWeights baseline,
                                            List<WeightModifier> modifiers) {
