@@ -6,7 +6,7 @@
 
 ## Where we are
 
-- **Order of work,** before the ladder from the top: what rungs 2 and 3 wait for: **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
+- **Order of work,** before the ladder from the top: first **#942** (eight stamped branches whose work is only partly on main; nothing is lost), then what rungs 2 and 3 wait for: **#927** (rung 3, a blocked line), **#902** (rung 2, stay or leave), **#918** (train times, saving for a Hatchery; no rung of its own, rung 11 needs it: physics doc §9), then the ladder from the top.
 - **Walking.** The game walks by SC2's path finder. One worker alone is exact to and from all 8 patches of both bases in every set-up (physics doc §0, "In which set-ups the walk is exact"). The walks still wrong each have a named fault (tables below, rung 1p). All but P6 point, P7 top, P0 gap and nexus side are set aside until there is new evidence.
 - **The game start with 12 workers.** Given the order SC2 handled its workers in, which the recordings have, all 12 (bottom base) and 11 of 12 (top base) stand where SC2's do for 500 loops. The one left takes another way round, fault G1. With the emulator's own shuffle this hangs on its seed, because two workers land at P4 on one loop: over the seeds 42 to 51 the top base has 5094 or 5547 of 6000 loops right, the bottom base 5094 or 6000 (`GameStartTest`). That is why #857 comes before rungs 2 and 3.
 - **8, 16, 24 and 36 workers** are recorded, not compared loop by loop yet (boxes under rungs 3 and 4).
@@ -223,6 +223,7 @@ The rules of the choice: physics doc §0, "Which patch it goes to"; the checks: 
 - [ ] First #917: the NavMesh can be built for every building layout; today 37 of 236 replay runs crash there
 - [ ] A walk that starts or ends away from the worker's own base still goes by the NavMesh, not by the path finder (from 1o; also 1l, 8 and 9)
 - [ ] Straight walks in 8 directions, from rest
+- [ ] On which loop a worker makes its first step after an order from outside, our bot's or a replay's: L, L + 1 or L + 2 (#941). Settled only for workers SC2 sends on itself, which step on the loop after their arrival (`NextHarvestTest`); can be read out of the recordings we have
 - [ ] A new order while walking
 - [ ] Turning back
 - [ ] How a walk ends when the target is a point, not a building
